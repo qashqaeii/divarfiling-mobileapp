@@ -11,6 +11,8 @@ android/captures/
 android/*.apk
 android/*.ap_
 android/*.aab
+# Gradle distribution is ~130MB (> GitHub 100MB limit without LFS). Keep local only; seed via scripts.
+android/gradle/distributions/*.zip
 
 # OS / IDE
 .DS_Store
