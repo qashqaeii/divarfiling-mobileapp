@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -35,6 +37,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import ir.divarfiling.mobile.core.design.AppColors
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
@@ -108,13 +111,23 @@ fun FilingDatasetCard(
     val interaction = remember { MutableInteractionSource() }
     val pressScale = rememberDfPressScale(interaction)
     val reveal = rememberDfReveal(index = (8 + entranceIndex.coerceIn(0, 5)))
-    val location = listOfNotNull(dataset.district, dataset.city).joinToString("، ")
+    val location = listOfNotNull(
+        dataset.city?.takeIf { it.isNotBlank() },
+        dataset.district?.takeIf { it.isNotBlank() },
+    ).distinct().joinToString(" · ")
     val format = dataset.fileFormat?.uppercase() ?: "JSON"
     val cardTitle = datasetDisplayTitle(dataset)
     val transaction = dataset.transactionType?.trim().orEmpty()
+    val dealBadge = when {
+        transaction.contains("اجاره") -> "اجاره"
+        transaction.contains("رهن") -> "رهن"
+        transaction.contains("فروش") -> "فروش"
+        transaction.isNotBlank() -> transaction.take(10)
+        else -> ""
+    }
     val accent = when {
-        transaction.contains("اجاره") -> AppColors.Blue
-        transaction.contains("رهن") -> AppColors.Amber
+        dealBadge.contains("اجاره") -> AppColors.Blue
+        dealBadge.contains("رهن") -> AppColors.Amber
         else -> DfThemeColors.primary()
     }
     val coverUrls = remember(dataset.id, dataset.thumbnailUrl, dataset.thumbnailUrls) {
@@ -126,6 +139,7 @@ fun FilingDatasetCard(
     val dateLabel = (dataset.updatedAt ?: dataset.createdAt)?.let { timestamp ->
         DateUtils.formatJalaliDateTime(timestamp) ?: DateUtils.formatJalaliDate(timestamp)
     }
+    val adsLabel = "${DateUtils.toPersianDigits(dataset.itemCount.toString())} آگهی"
 
     Surface(
         onClick = onClick,
@@ -145,184 +159,141 @@ fun FilingDatasetCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .height(118.dp)
                 .clip(FilingChrome.shape),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
                     .width(3.dp)
-                    .height(108.dp)
+                    .fillMaxHeight()
                     .background(accent.copy(alpha = 0.9f)),
             )
-            Column(modifier = Modifier.weight(1f)) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(if (coverUrls.isEmpty()) 56.dp else 88.dp)
-                        .clip(RoundedCornerShape(topEnd = 16.dp)),
-                ) {
-                    if (coverUrls.isEmpty()) {
-                        FilingDatasetCoverPlaceholder(
-                            itemCount = dataset.itemCount,
-                            format = format,
-                            accent = accent,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    } else {
-                        DfListingImage(
-                            thumbnailUrl = dataset.thumbnailUrl,
-                            images = datasetCoverFallbackUrls(dataset),
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.28f)),
-                                    ),
-                                ),
-                        )
-                    }
-                    Surface(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(8.dp),
-                        shape = AppShapes.Chip,
-                        color = Color.Black.copy(alpha = 0.45f),
-                    ) {
-                        Text(
-                            text = "${DateUtils.toPersianDigits(dataset.itemCount.toString())} آگهی",
-                            style = AppTypography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                        )
-                    }
-                }
-
-                Column(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        Text(
-                            text = cardTitle,
-                            modifier = Modifier.weight(1f),
-                            style = AppTypography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = DfThemeColors.textPrimary(),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-                            IconButton(onClick = onExport, modifier = Modifier.size(32.dp)) {
-                                Icon(
-                                    imageVector = DfIcons.Download,
-                                    contentDescription = "خروجی",
-                                    tint = DfThemeColors.textSecondary(),
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
-                            Box {
-                                IconButton(
-                                    onClick = { showMenu = true },
-                                    modifier = Modifier.size(32.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = DfIcons.MoreVertical,
-                                        contentDescription = "بیشتر",
-                                        tint = DfThemeColors.textSecondary(),
-                                        modifier = Modifier.size(16.dp),
-                                    )
-                                }
-                                DropdownMenu(
-                                    expanded = showMenu,
-                                    onDismissRequest = { showMenu = false },
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text("مشاهده آگهی‌ها") },
-                                        onClick = { showMenu = false; onClick() },
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("خروجی Excel / JSON") },
-                                        onClick = { showMenu = false; onExport() },
-                                    )
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text("حذف فایل", color = DfThemeColors.error())
-                                        },
-                                        onClick = { showMenu = false; onDelete() },
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        FormatBadge(format)
-                        if (transaction.isNotBlank()) {
-                            Surface(
-                                shape = AppShapes.Chip,
-                                color = accent.copy(alpha = 0.12f),
-                            ) {
-                                Text(
-                                    text = transaction,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                    style = AppTypography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = accent,
-                                    maxLines = 1,
-                                )
-                            }
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (showLocation && location.isNotBlank()) {
-                            Row(
-                                modifier = Modifier.weight(1f),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    imageVector = DfIcons.MapPin,
-                                    contentDescription = null,
-                                    tint = DfThemeColors.primary(),
-                                    modifier = Modifier.size(12.dp),
-                                )
-                                Text(
-                                    text = location,
-                                    style = AppTypography.meta,
-                                    color = DfThemeColors.textSecondary(),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        } else {
-                            Box(modifier = Modifier.weight(1f))
-                        }
-                        dateLabel?.let { jalaliDate ->
+            FilingDatasetThumb(
+                hasCover = coverUrls.isNotEmpty(),
+                thumbnailUrl = dataset.thumbnailUrl,
+                fallbackUrls = datasetCoverFallbackUrls(dataset),
+                itemCount = dataset.itemCount,
+                dealBadge = dealBadge.ifBlank { format },
+                accent = accent,
+                modifier = Modifier
+                    .padding(start = 10.dp, top = 10.dp, bottom = 10.dp)
+                    .width(84.dp)
+                    .fillMaxHeight()
+                    .clip(AppShapes.CardSmall),
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = cardTitle,
+                        style = AppTypography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (showLocation && location.isNotBlank()) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = DfIcons.MapPin,
+                                contentDescription = null,
+                                tint = DfThemeColors.primary(),
+                                modifier = Modifier.size(12.dp),
+                            )
                             Text(
-                                text = jalaliDate,
-                                style = AppTypography.labelSmall,
-                                color = DfThemeColors.textMuted(),
+                                text = location,
+                                style = AppTypography.meta,
+                                color = DfThemeColors.textSecondary(),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        FilingMetaChip(
+                            text = adsLabel,
+                            bg = DfThemeColors.primary().copy(alpha = 0.1f),
+                            fg = DfThemeColors.primary(),
+                        )
+                        FormatBadge(format)
+                        if (dealBadge.isNotBlank() && coverUrls.isNotEmpty()) {
+                            FilingMetaChip(
+                                text = dealBadge,
+                                bg = accent.copy(alpha = 0.12f),
+                                fg = accent,
+                            )
+                        }
+                    }
+                    dateLabel?.let { jalaliDate ->
+                        Text(
+                            text = jalaliDate,
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textMuted(),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+            Column(
+                modifier = Modifier
+                    .padding(end = 4.dp)
+                    .fillMaxHeight(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                IconButton(onClick = onExport, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        imageVector = DfIcons.Download,
+                        contentDescription = "خروجی",
+                        tint = DfThemeColors.textSecondary(),
+                        modifier = Modifier.size(17.dp),
+                    )
+                }
+                Box {
+                    IconButton(
+                        onClick = { showMenu = true },
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            imageVector = DfIcons.MoreVertical,
+                            contentDescription = "بیشتر",
+                            tint = DfThemeColors.textSecondary(),
+                            modifier = Modifier.size(17.dp),
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = showMenu,
+                        onDismissRequest = { showMenu = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("مشاهده آگهی‌ها") },
+                            onClick = { showMenu = false; onClick() },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("خروجی Excel / JSON") },
+                            onClick = { showMenu = false; onExport() },
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text("حذف فایل", color = DfThemeColors.error())
+                            },
+                            onClick = { showMenu = false; onDelete() },
+                        )
                     }
                 }
             }
@@ -331,50 +302,160 @@ fun FilingDatasetCard(
 }
 
 @Composable
-private fun FilingDatasetCoverPlaceholder(
+private fun FilingDatasetThumb(
+    hasCover: Boolean,
+    thumbnailUrl: String?,
+    fallbackUrls: List<String>,
     itemCount: Int,
-    format: String,
+    dealBadge: String,
     accent: Color,
     modifier: Modifier = Modifier,
 ) {
+    Box(modifier = modifier) {
+        if (hasCover) {
+            DfListingImage(
+                thumbnailUrl = thumbnailUrl,
+                images = fallbackUrls,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.Transparent,
+                                Color.Black.copy(alpha = 0.42f),
+                            ),
+                        ),
+                    ),
+            )
+            Text(
+                text = DateUtils.toPersianDigits(itemCount.toString()),
+                style = AppTypography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(8.dp),
+            )
+        } else {
+            FilingFolderGlyph(
+                accent = accent,
+                itemCount = itemCount,
+                badgeLabel = dealBadge,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun FilingFolderGlyph(
+    accent: Color,
+    itemCount: Int,
+    badgeLabel: String,
+    modifier: Modifier = Modifier,
+) {
+    val isDark = DfThemeColors.isDark()
+    val body = Brush.linearGradient(
+        listOf(
+            accent.copy(alpha = if (isDark) 0.88f else 0.95f),
+            accent.copy(alpha = if (isDark) 0.62f else 0.78f),
+        ),
+    )
     Box(
         modifier = modifier.background(
-            Brush.linearGradient(
+            Brush.verticalGradient(
                 listOf(
-                    accent.copy(alpha = 0.18f),
-                    DfThemeColors.surfaceVariant(),
+                    DfThemeColors.surfaceVariant().copy(alpha = if (isDark) 0.45f else 0.72f),
+                    DfThemeColors.surfaceVariant().copy(alpha = if (isDark) 0.28f else 0.42f),
                 ),
             ),
         ),
-        contentAlignment = Alignment.CenterStart,
+        contentAlignment = Alignment.Center,
     ) {
-        Row(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 4.dp)
+                .size(56.dp)
+                .background(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            accent.copy(alpha = 0.28f),
+                            Color.Transparent,
+                        ),
+                    ),
+                    shape = CircleShape,
+                ),
+        )
+        Box(
+            modifier = Modifier
+                .width(64.dp)
+                .height(58.dp),
         ) {
-            Icon(
-                imageVector = DfIcons.Folder,
-                contentDescription = null,
-                tint = accent,
-                modifier = Modifier.size(22.dp),
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 8.dp)
+                    .width(28.dp)
+                    .height(10.dp)
+                    .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                    .background(accent.copy(alpha = if (isDark) 0.75f else 0.9f)),
             )
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "پوشه استخراج",
-                    style = AppTypography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
-                )
-                Text(
-                    text = "${DateUtils.toPersianDigits(itemCount.toString())} آگهی · $format",
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textSecondary(),
-                )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(body)
+                    .padding(horizontal = 8.dp),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.Start,
+                ) {
+                    Text(
+                        text = DateUtils.toPersianDigits(itemCount.toString()),
+                        style = AppTypography.statNumber.copy(fontSize = 16.sp, lineHeight = 18.sp),
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = badgeLabel,
+                        style = AppTypography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White.copy(alpha = 0.88f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun FilingMetaChip(
+    text: String,
+    bg: Color,
+    fg: Color,
+) {
+    Surface(shape = AppShapes.Chip, color = bg) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            style = AppTypography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = fg,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -398,6 +479,7 @@ private fun FormatBadge(format: String) {
             style = AppTypography.labelSmall,
             color = fg,
             fontWeight = FontWeight.Bold,
+            maxLines = 1,
         )
     }
 }

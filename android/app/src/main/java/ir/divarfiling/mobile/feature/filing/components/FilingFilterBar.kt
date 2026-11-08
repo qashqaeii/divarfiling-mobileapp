@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -64,6 +64,11 @@ fun FilingSearchFilterPanel(
     modifier: Modifier = Modifier,
 ) {
     val reveal = rememberDfReveal(index = 5)
+    val hasActiveFilters = selectedFormat != FilingDatasetFilters.ALL_FORMATS ||
+        selectedCity != FilingDatasetFilters.ALL_CITIES ||
+        selectedTransaction != FilingDatasetFilters.ALL_TRANSACTIONS ||
+        query.isNotBlank()
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -71,14 +76,14 @@ fun FilingSearchFilterPanel(
             .dfReveal(reveal),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        border = FilingChrome.border(emphasized = query.isNotBlank()),
+        border = FilingChrome.border(emphasized = hasActiveFilters),
         shadowElevation = FilingChrome.elevation,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             FilingSearchField(
                 query = query,
@@ -86,7 +91,6 @@ fun FilingSearchFilterPanel(
                 placeholder = "جستجوی سریع در فایل‌ها…",
                 onSearch = onSearch,
             )
-            HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.7f))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -94,45 +98,28 @@ fun FilingSearchFilterPanel(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                FilingFilterApplyButton(
+                    active = hasActiveFilters,
+                    onClick = onApplyFilters,
+                )
                 FilingFilterChip(
                     label = selectedTransaction,
+                    selected = selectedTransaction != FilingDatasetFilters.ALL_TRANSACTIONS,
                     onSelect = onTransactionChange,
                     options = transactions,
                 )
                 FilingFilterChip(
                     label = selectedCity,
+                    selected = selectedCity != FilingDatasetFilters.ALL_CITIES,
                     onSelect = onCityChange,
                     options = cities,
                 )
                 FilingFilterChip(
                     label = selectedFormat,
+                    selected = selectedFormat != FilingDatasetFilters.ALL_FORMATS,
                     onSelect = onFormatChange,
                     options = formats,
                 )
-                Surface(
-                    onClick = onApplyFilters,
-                    shape = AppShapes.Chip,
-                    color = DfThemeColors.primary(),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = DfIcons.SlidersHorizontal,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Text(
-                            text = "اعمال",
-                            style = AppTypography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                        )
-                    }
-                }
             }
         }
     }
@@ -148,27 +135,43 @@ private fun FilingSearchField(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val borderColor by animateColorAsState(
-        targetValue = if (focused || query.isNotBlank()) {
-            DfThemeColors.primary().copy(alpha = 0.45f)
-        } else {
-            DfThemeColors.outlineSubtle()
+        targetValue = when {
+            focused -> DfThemeColors.primary().copy(alpha = 0.42f)
+            query.isNotBlank() -> DfThemeColors.primary().copy(alpha = 0.28f)
+            else -> DfThemeColors.outlineSubtle().copy(
+                alpha = if (DfThemeColors.isDark()) 0.55f else 0.72f,
+            )
         },
         animationSpec = tween(200, easing = FastOutSlowInEasing),
         label = "filingSearchBorder",
     )
+    val fieldBg by animateColorAsState(
+        targetValue = if (focused) {
+            DfThemeColors.surfaceVariant().copy(alpha = 0.58f)
+        } else {
+            DfThemeColors.surfaceVariant().copy(alpha = 0.42f)
+        },
+        animationSpec = tween(200, easing = FastOutSlowInEasing),
+        label = "filingSearchBg",
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = 46.dp)
             .border(1.dp, borderColor, AppShapes.Field)
-            .background(DfThemeColors.surfaceVariant().copy(alpha = 0.45f), AppShapes.Field)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .background(fieldBg, AppShapes.Field)
+            .padding(horizontal = 12.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(
             imageVector = DfIcons.Search,
             contentDescription = null,
-            tint = if (focused) DfThemeColors.primary() else DfThemeColors.textMuted(),
+            tint = if (focused || query.isNotBlank()) {
+                DfThemeColors.primary()
+            } else {
+                DfThemeColors.textMuted()
+            },
             modifier = Modifier.size(18.dp),
         )
         BasicTextField(
@@ -205,42 +208,101 @@ private fun FilingSearchField(
 }
 
 @Composable
+private fun FilingFilterApplyButton(
+    active: Boolean,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressScale = rememberDfPressScale(interaction)
+    Surface(
+        onClick = onClick,
+        shape = AppShapes.Chip,
+        color = if (active) {
+            DfThemeColors.primary()
+        } else {
+            DfThemeColors.primary().copy(alpha = 0.12f)
+        },
+        border = if (active) {
+            null
+        } else {
+            FilingChrome.border(emphasized = true)
+        },
+        interactionSource = interaction,
+        modifier = Modifier
+            .defaultMinSize(minWidth = 40.dp, minHeight = 40.dp)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            },
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+        ) {
+            Icon(
+                imageVector = DfIcons.SlidersHorizontal,
+                contentDescription = "اعمال فیلترها",
+                tint = if (active) Color.White else DfThemeColors.primary(),
+                modifier = Modifier.size(16.dp),
+            )
+        }
+    }
+}
+
+@Composable
 private fun FilingFilterChip(
     label: String,
     options: List<String>,
+    selected: Boolean,
     onSelect: (String) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val interaction = remember { MutableInteractionSource() }
     val pressScale = rememberDfPressScale(interaction)
+    val bg by animateColorAsState(
+        targetValue = if (selected) {
+            DfThemeColors.primary().copy(alpha = 0.12f)
+        } else {
+            DfThemeColors.surfaceVariant().copy(alpha = 0.5f)
+        },
+        animationSpec = tween(200, easing = FastOutSlowInEasing),
+        label = "filingFilterChipBg",
+    )
+    val content by animateColorAsState(
+        targetValue = if (selected) DfThemeColors.primary() else DfThemeColors.textPrimary(),
+        animationSpec = tween(200, easing = FastOutSlowInEasing),
+        label = "filingFilterChipContent",
+    )
     Box {
         Surface(
             onClick = { expanded = true },
             shape = AppShapes.Chip,
-            color = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
-            border = FilingChrome.border(),
+            color = bg,
+            border = FilingChrome.border(emphasized = selected),
             interactionSource = interaction,
-            modifier = Modifier.graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            },
+            modifier = Modifier
+                .defaultMinSize(minHeight = 40.dp)
+                .graphicsLayer {
+                    scaleX = pressScale
+                    scaleY = pressScale
+                },
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = label,
                     style = AppTypography.labelSmall,
-                    fontWeight = FontWeight.Medium,
-                    color = DfThemeColors.textPrimary(),
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = content,
                     maxLines = 1,
                 )
                 Icon(
                     imageVector = DfIcons.ChevronDown,
                     contentDescription = null,
-                    tint = DfThemeColors.textMuted(),
+                    tint = if (selected) DfThemeColors.primary() else DfThemeColors.textMuted(),
                     modifier = Modifier.size(14.dp),
                 )
             }
@@ -248,7 +310,17 @@ private fun FilingFilterChip(
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(option) },
+                    text = {
+                        Text(
+                            text = option,
+                            fontWeight = if (option == label) FontWeight.Bold else FontWeight.Normal,
+                            color = if (option == label) {
+                                DfThemeColors.primary()
+                            } else {
+                                DfThemeColors.textPrimary()
+                            },
+                        )
+                    },
                     onClick = {
                         onSelect(option)
                         expanded = false

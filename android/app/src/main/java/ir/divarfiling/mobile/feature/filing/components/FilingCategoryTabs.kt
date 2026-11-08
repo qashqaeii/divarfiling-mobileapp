@@ -92,7 +92,7 @@ private fun FilingCategoryChip(
     )
     val bg by animateColorAsState(
         targetValue = if (selected) {
-            DfThemeColors.primary().copy(alpha = 0.12f)
+            DfThemeColors.primary().copy(alpha = 0.14f)
         } else {
             FilingChrome.surface()
         },
@@ -101,7 +101,7 @@ private fun FilingCategoryChip(
     )
     val border by animateColorAsState(
         targetValue = if (selected) {
-            DfThemeColors.primary().copy(alpha = 0.28f)
+            DfThemeColors.primary().copy(alpha = 0.32f)
         } else {
             DfThemeColors.outlineSubtle().copy(
                 alpha = if (DfThemeColors.isDark()) 0.55f else 0.72f,
@@ -120,7 +120,7 @@ private fun FilingCategoryChip(
         shape = AppShapes.Chip,
         color = bg,
         border = BorderStroke(1.dp, border),
-        shadowElevation = 0.dp,
+        shadowElevation = if (selected) FilingChrome.elevation else 0.dp,
         interactionSource = interaction,
         modifier = Modifier.graphicsLayer {
             val s = pressScale * selectedScale
@@ -130,8 +130,8 @@ private fun FilingCategoryChip(
     ) {
         Row(
             modifier = Modifier
-                .defaultMinSize(minHeight = 36.dp)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .defaultMinSize(minHeight = 40.dp)
+                .padding(horizontal = 12.dp, vertical = 9.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -146,6 +146,7 @@ private fun FilingCategoryChip(
                 style = AppTypography.labelSmall,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 color = content,
+                maxLines = 1,
             )
         }
     }
