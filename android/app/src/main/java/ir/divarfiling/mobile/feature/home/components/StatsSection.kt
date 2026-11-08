@@ -34,10 +34,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -386,10 +390,17 @@ private fun KpiHouseVisual(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = 12.dp, bottom = 0.dp)
-                .graphicsLayer {
-                    // Black-key webp: Screen knocks out the black plate on purple card.
-                    compositingStrategy = CompositingStrategy.Offscreen
-                    blendMode = BlendMode.Screen
+                // Black-key webp: Screen composite removes the black plate on the purple card.
+                .drawWithCache {
+                    val layerPaint = Paint().apply { blendMode = BlendMode.Screen }
+                    onDrawWithContent {
+                        drawIntoCanvas { canvas ->
+                            val bounds = Rect(Offset.Zero, size)
+                            canvas.saveLayer(bounds, layerPaint)
+                            drawContent()
+                            canvas.restore()
+                        }
+                    }
                 },
         )
         Surface(
