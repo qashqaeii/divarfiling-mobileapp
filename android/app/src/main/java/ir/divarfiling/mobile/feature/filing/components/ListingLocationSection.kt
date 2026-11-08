@@ -19,13 +19,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
-import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import ir.divarfiling.mobile.core.design.components.DfPremiumCard
 import ir.divarfiling.mobile.core.filing.ListingLocationUtils
 import ir.divarfiling.mobile.core.network.ListingDetailDto
 
@@ -42,45 +39,30 @@ fun ListingLocationSection(
     val rows = remember(parts) { ListingLocationUtils.dossierRows(parts) }
     val headline = remember(parts) { ListingLocationUtils.headline(parts) }
 
-    DfPremiumCard(modifier = modifier) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = DfIcons.MapPin,
-                    contentDescription = null,
-                    tint = DfThemeColors.primary(),
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = "موقعیت ملک",
-                    style = AppTypography.sectionTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
-                )
-            }
+    FilingSectionCard(modifier = modifier) {
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            FilingSectionTitle(
+                title = "موقعیت ملک",
+                icon = DfIcons.MapPin,
+            )
 
             if (headline.isNotBlank()) {
                 Surface(
-                    shape = AppShapes.Chip,
-                    color = DfColors.PurpleContainer,
+                    shape = FilingChrome.shapeSmall,
+                    color = DfThemeColors.primary().copy(alpha = 0.1f),
+                    border = FilingChrome.border(emphasized = true),
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
                             imageVector = DfIcons.MapPin,
                             contentDescription = null,
-                            tint = DfColors.Purple,
+                            tint = DfThemeColors.primary(),
                             modifier = Modifier.size(14.dp),
                         )
                         Text(
@@ -135,8 +117,7 @@ fun ListingLocationSection(
                     LocationActionButton(
                         label = "مسیریابی",
                         icon = DfIcons.Compass,
-                        tint = DfColors.Green,
-                        background = DfColors.GreenLight,
+                        tint = DfThemeColors.success(),
                         onClick = onNavigate,
                         modifier = Modifier.weight(1f),
                     )
@@ -144,8 +125,7 @@ fun ListingLocationSection(
                 LocationActionButton(
                     label = "کپی لینک",
                     icon = DfIcons.Copy,
-                    tint = DfColors.Purple,
-                    background = DfColors.PurpleContainer,
+                    tint = DfThemeColors.primary(),
                     onClick = onCopyLink,
                     modifier = Modifier.weight(1f),
                 )
@@ -153,8 +133,7 @@ fun ListingLocationSection(
                     LocationActionButton(
                         label = "دیوار",
                         icon = DfIcons.ExternalLink,
-                        tint = DfColors.Blue,
-                        background = DfColors.BlueLight,
+                        tint = DfThemeColors.info(),
                         onClick = openDivar,
                         modifier = Modifier.weight(1f),
                     )
@@ -170,15 +149,15 @@ private fun LocationActionButton(
     label: String,
     icon: ImageVector,
     tint: Color,
-    background: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         onClick = onClick,
         modifier = modifier,
-        shape = AppShapes.CardSmall,
-        color = background,
+        shape = FilingChrome.shapeSmall,
+        color = FilingChrome.surface(),
+        border = FilingChrome.border(),
     ) {
         Row(
             modifier = Modifier

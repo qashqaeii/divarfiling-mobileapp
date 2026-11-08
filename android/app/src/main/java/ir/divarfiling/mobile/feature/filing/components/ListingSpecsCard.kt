@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
@@ -37,7 +36,6 @@ import ir.divarfiling.mobile.core.filing.ListingAdvertiserUtils
 import ir.divarfiling.mobile.core.filing.ListingLocationUtils
 import ir.divarfiling.mobile.core.filing.ListingSpecUtils
 import ir.divarfiling.mobile.core.network.ListingDetailDto
-import ir.divarfiling.mobile.feature.extract.components.ExtractSectionCard
 
 private data class ListingSpecItem(
     val label: String,
@@ -59,29 +57,14 @@ fun ListingSpecsCard(
     val sections = remember(listing) { buildListingSpecSections(listing) }
     val visibleSections = if (expanded) sections else sections.take(2)
 
-    ExtractSectionCard(modifier = modifier) {
+    FilingSectionCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = DfIcons.ClipboardList,
-                    contentDescription = null,
-                    tint = DfThemeColors.primary(),
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = "اطلاعات آگهی",
-                    style = AppTypography.sectionTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
-                )
-            }
+            FilingSectionTitle(
+                title = "اطلاعات آگهی",
+                icon = DfIcons.ClipboardList,
+            )
 
-            visibleSections.forEachIndexed { index, section ->
-                if (index > 0) HorizontalDivider(color = DfThemeColors.outlineSubtle())
+            visibleSections.forEach { section ->
                 SpecSection(section = section)
             }
 
@@ -92,7 +75,7 @@ fun ListingSpecsCard(
             ) {
                 listing.description?.takeIf { it.isNotBlank() }?.let { desc ->
                     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs)) {
-                        HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                        HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.55f))
                         Text(
                             text = "توضیحات",
                             style = AppTypography.cardTitle,
@@ -111,8 +94,9 @@ fun ListingSpecsCard(
             if (sections.size > 2 || !listing.description.isNullOrBlank()) {
                 Surface(
                     onClick = { expanded = !expanded },
-                    shape = AppShapes.ButtonPill,
-                    color = DfThemeColors.surfaceVariant(),
+                    shape = FilingChrome.shapeSmall,
+                    color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
+                    border = FilingChrome.border(),
                 ) {
                     Row(
                         modifier = Modifier
@@ -125,7 +109,7 @@ fun ListingSpecsCard(
                             text = if (expanded) "بستن" else "مشاهده بیشتر",
                             style = AppTypography.labelSmall,
                             color = DfThemeColors.primary(),
-                            fontWeight = FontWeight.Medium,
+                            fontWeight = FontWeight.SemiBold,
                         )
                         Icon(
                             imageVector = if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
@@ -142,48 +126,58 @@ fun ListingSpecsCard(
 
 @Composable
 private fun SpecSection(section: ListingSpecSection) {
-    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs)) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = FilingChrome.shapeSmall,
+        color = DfThemeColors.surfaceVariant().copy(alpha = 0.35f),
+        border = FilingChrome.border(),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
         ) {
-            Icon(
-                imageVector = section.icon,
-                contentDescription = null,
-                tint = DfThemeColors.primary(),
-                modifier = Modifier.size(14.dp),
-            )
-            Text(
-                text = section.title,
-                style = AppTypography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = DfThemeColors.primary(),
-            )
-        }
-        section.items.forEach { item ->
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 5.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Icon(
+                    imageVector = section.icon,
+                    contentDescription = null,
+                    tint = DfThemeColors.primary(),
+                    modifier = Modifier.size(14.dp),
+                )
                 Text(
-                    text = item.label,
+                    text = section.title,
                     style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
-                    modifier = Modifier.weight(0.42f),
-                    maxLines = 1,
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.primary(),
                 )
-                Text(
-                    text = item.value,
-                    style = AppTypography.bodyDescription,
-                    fontWeight = FontWeight.Medium,
-                    color = DfThemeColors.textPrimary(),
-                    modifier = Modifier.weight(0.58f),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            }
+            section.items.forEach { item ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 5.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = item.label,
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textMuted(),
+                        modifier = Modifier.weight(0.42f),
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = item.value,
+                        style = AppTypography.bodyDescription,
+                        fontWeight = FontWeight.Medium,
+                        color = DfThemeColors.textPrimary(),
+                        modifier = Modifier.weight(0.58f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

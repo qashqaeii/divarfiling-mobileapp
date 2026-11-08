@@ -72,14 +72,53 @@ fun ListingsSearchFilterPanel(
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
         border = FilingChrome.border(emphasized = hasActive),
-        shadowElevation = FilingChrome.elevation,
+        shadowElevation = if (hasActive) FilingChrome.elevationRaised else FilingChrome.elevation,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "جستجو و فیلتر",
+                        style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                    )
+                    Text(
+                        text = if (activeFilterCount > 0) {
+                            "${DateUtils.toPersianDigits(activeFilterCount.toString())} فیلتر فعال"
+                        } else {
+                            "جستجوی سریع یا فیلتر حرفه‌ای"
+                        },
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textMuted(),
+                    )
+                }
+                if (activeFilterCount > 0) {
+                    Surface(
+                        shape = AppShapes.Chip,
+                        color = DfThemeColors.primary().copy(alpha = 0.12f),
+                        border = FilingChrome.border(emphasized = true),
+                    ) {
+                        Text(
+                            text = DateUtils.toPersianDigits(activeFilterCount.toString()),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            style = AppTypography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = DfThemeColors.primary(),
+                        )
+                    }
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -88,11 +127,11 @@ fun ListingsSearchFilterPanel(
                 ListingsSearchField(
                     query = query,
                     onQueryChange = onQueryChange,
-                    placeholder = "جستجو در آگهی‌ها…",
+                    placeholder = "عنوان، محله، کد آگهی…",
                     onSearch = onSearch,
                     modifier = Modifier.weight(1f),
                 )
-                ListingsFilterIconButton(
+                ListingsFilterCta(
                     activeFilterCount = activeFilterCount,
                     onClick = onOpenFilters,
                 )
@@ -104,7 +143,7 @@ fun ListingsSearchFilterPanel(
 }
 
 @Composable
-private fun ListingsFilterIconButton(
+private fun ListingsFilterCta(
     activeFilterCount: Int,
     onClick: () -> Unit,
 ) {
@@ -115,34 +154,38 @@ private fun ListingsFilterIconButton(
         onClick = onClick,
         shape = AppShapes.Field,
         color = if (active) DfThemeColors.primary() else FilingChrome.surface(),
-        border = if (active) null else FilingChrome.border(),
+        border = if (active) null else FilingChrome.border(emphasized = true),
+        shadowElevation = if (active) FilingChrome.elevation else 0.dp,
         interactionSource = interaction,
         modifier = Modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .defaultMinSize(minWidth = 52.dp, minHeight = 50.dp)
             .graphicsLayer {
                 scaleX = press
                 scaleY = press
             },
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = DfIcons.SlidersHorizontal,
-                contentDescription = "فیلتر پیشرفته",
+                contentDescription = "فیلتر حرفه‌ای",
                 tint = if (active) Color.White else DfThemeColors.primary(),
                 modifier = Modifier.size(18.dp),
             )
-            if (active) {
-                Text(
-                    text = DateUtils.toPersianDigits(activeFilterCount.toString()),
-                    style = AppTypography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                )
-            }
+            Text(
+                text = if (active) {
+                    DateUtils.toPersianDigits(activeFilterCount.toString())
+                } else {
+                    "فیلتر"
+                },
+                style = AppTypography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = if (active) Color.White else DfThemeColors.primary(),
+                maxLines = 1,
+            )
         }
     }
 }
@@ -160,8 +203,8 @@ private fun ListingsSearchField(
     val focusManager = LocalFocusManager.current
     val borderColor by animateColorAsState(
         targetValue = when {
-            focused -> DfThemeColors.primary().copy(alpha = 0.4f)
-            query.isNotBlank() -> DfThemeColors.primary().copy(alpha = 0.24f)
+            focused -> DfThemeColors.primary().copy(alpha = 0.42f)
+            query.isNotBlank() -> DfThemeColors.primary().copy(alpha = 0.26f)
             else -> DfThemeColors.outlineSubtle().copy(
                 alpha = if (DfThemeColors.isDark()) 0.55f else 0.7f,
             )
@@ -169,14 +212,20 @@ private fun ListingsSearchField(
         animationSpec = tween(200, easing = FastOutSlowInEasing),
         label = "listingsSearchBorder",
     )
+    val fieldBg by animateColorAsState(
+        targetValue = if (focused) {
+            DfThemeColors.surfaceVariant().copy(alpha = 0.58f)
+        } else {
+            DfThemeColors.surfaceVariant().copy(alpha = 0.4f)
+        },
+        animationSpec = tween(200, easing = FastOutSlowInEasing),
+        label = "listingsSearchBg",
+    )
     Row(
         modifier = modifier
-            .defaultMinSize(minHeight = 48.dp)
+            .defaultMinSize(minHeight = 50.dp)
             .border(1.dp, borderColor, AppShapes.Field)
-            .background(
-                DfThemeColors.surfaceVariant().copy(alpha = if (focused) 0.55f else 0.4f),
-                AppShapes.Field,
-            )
+            .background(fieldBg, AppShapes.Field)
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -226,7 +275,10 @@ private fun ListingsSearchField(
                 tint = DfThemeColors.textMuted(),
                 modifier = Modifier
                     .size(16.dp)
-                    .clickable { onQueryChange("") },
+                    .clickable {
+                        onQueryChange("")
+                        onSearch()
+                    },
             )
         }
     }
@@ -278,6 +330,7 @@ fun ListingsActiveFilterChips(
             }
             if (filters.unique) ActiveFilterChip("بدون تکرار")
             if (filters.newOnly) ActiveFilterChip("فقط جدید")
+            if (filters.retentionWarning) ActiveFilterChip("آستانه پاک‌سازی")
             if (filters.sort.isNotBlank()) {
                 val label = ListingSortOptions.firstOrNull { it.first == filters.sort }?.second ?: filters.sort
                 ActiveFilterChip("مرتب: $label")

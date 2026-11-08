@@ -6,31 +6,37 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import ir.divarfiling.mobile.core.design.AppShapes
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import ir.divarfiling.mobile.core.design.components.DfFilterOption
 import ir.divarfiling.mobile.core.design.components.DfFilterChipRow
+import ir.divarfiling.mobile.core.design.components.DfFilterOption
 import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
-import ir.divarfiling.mobile.core.design.components.DfSheetSection
 import ir.divarfiling.mobile.core.design.components.DfSoftChip
 import ir.divarfiling.mobile.core.design.components.DfTextButton
+import ir.divarfiling.mobile.core.design.components.DfTextField
+import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -74,17 +80,25 @@ fun ListingFiltersSheet(
         yearMax = yearMaxText.toIntOrNull(),
     )
 
+    val draftActiveCount = syncNumericDraft().activeCount(includeSort = true)
+
     DfModalBottomSheet(onDismissRequest = onDismiss) {
         DfSheetScaffold(
             title = "فیلتر حرفه‌ای",
-            subtitle = "محله، امکانات، آگهی‌دهنده، ارزش و مرتب‌سازی",
-            icon = DfIcons.Filter,
+            subtitle = if (draftActiveCount > 0) {
+                "${DateUtils.toPersianDigits(draftActiveCount.toString())} معیار فعال · محله، امکانات، آگهی‌دهنده و ارزش"
+            } else {
+                "محله، امکانات، آگهی‌دهنده، ارزش و مرتب‌سازی"
+            },
+            sectionLabel = "فایلینگ",
+            icon = DfIcons.SlidersHorizontal,
             onClose = onDismiss,
+            bodyHeightFraction = 0.84f,
             footer = {
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                     if (onSaveFilter != null) {
                         DfTextButton(
-                            text = "ذخیره فیلتر فعلی",
+                            text = "ذخیره این فیلتر برای استفاده مجدد",
                             onClick = { onSaveFilter(syncNumericDraft()) },
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -108,26 +122,56 @@ fun ListingFiltersSheet(
                             modifier = Modifier.weight(1f),
                         )
                         DfPrimaryButton(
-                            text = "اعمال فیلتر",
+                            text = if (draftActiveCount > 0) {
+                                "اعمال (${DateUtils.toPersianDigits(draftActiveCount.toString())})"
+                            } else {
+                                "اعمال فیلتر"
+                            },
                             onClick = {
                                 onApply(syncNumericDraft())
                                 onDismiss()
                             },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1.15f),
                         )
                     }
                 }
             },
         ) {
-            DfSheetSection(title = "مرتب‌سازی") {
+            if (draftActiveCount > 0) {
+                FilterActiveSummary(
+                    count = draftActiveCount,
+                    onClear = {
+                        draft = ListingFilterState()
+                        priceMinText = ""
+                        priceMaxText = ""
+                        areaMinText = ""
+                        areaMaxText = ""
+                        yearMinText = ""
+                        yearMaxText = ""
+                    },
+                )
+            }
+
+            FilterPremiumSection(
+                title = "مرتب‌سازی",
+                subtitle = "ترتیب نمایش نتایج در لیست",
+            ) {
                 DfFilterChipRow(
                     options = ListingSortOptions.map { DfFilterOption(it.first, it.second) },
                     selected = draft.sort,
                     onSelect = { draft = draft.copy(sort = it) },
                 )
             }
-            DfSheetSection(title = "سریع") {
-                Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+
+            FilterPremiumSection(
+                title = "فیلترهای سریع",
+                subtitle = "میانبرهای پرکاربرد مشاور",
+            ) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     DfSoftChip(
                         text = "بدون تکرار",
                         selected = draft.unique,
@@ -145,20 +189,26 @@ fun ListingFiltersSheet(
                     )
                 }
             }
-            DfSheetSection(title = "محله") {
-                OutlinedTextField(
+
+            FilterPremiumSection(
+                title = "محله",
+                subtitle = if (neighborhoods.isNotEmpty()) {
+                    "انتخاب از ${DateUtils.toPersianDigits(neighborhoods.size.coerceAtMost(24).toString())} محله پرتکرار"
+                } else {
+                    "جستجو یا وارد کردن نام محله"
+                },
+            ) {
+                DfTextField(
                     value = draft.neighborhood,
                     onValueChange = { draft = draft.copy(neighborhood = it) },
-                    label = { Text("نام محله") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    shape = AppShapes.Field,
+                    label = "نام محله",
+                    placeholder = "مثلاً سعادت‌آباد",
                 )
                 if (neighborhoods.isNotEmpty()) {
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         neighborhoods.take(24).forEach { name ->
                             DfSoftChip(
@@ -174,110 +224,256 @@ fun ListingFiltersSheet(
                     }
                 }
             }
-            DfSheetSection(title = "محدوده قیمت") {
-                OutlinedTextField(
-                    value = priceMinText,
-                    onValueChange = { priceMinText = it.filter(Char::isDigit) },
-                    label = { Text("حداقل قیمت (تومان)") },
+
+            FilterPremiumSection(
+                title = "محدوده قیمت",
+                subtitle = "به تومان",
+            ) {
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    shape = AppShapes.Field,
-                )
-                OutlinedTextField(
-                    value = priceMaxText,
-                    onValueChange = { priceMaxText = it.filter(Char::isDigit) },
-                    label = { Text("حداکثر قیمت (تومان)") },
-                    modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    shape = AppShapes.Field,
-                )
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                ) {
+                    DfTextField(
+                        value = priceMinText,
+                        onValueChange = { priceMinText = it.filter(Char::isDigit) },
+                        label = "حداقل",
+                        placeholder = "از",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                    )
+                    DfTextField(
+                        value = priceMaxText,
+                        onValueChange = { priceMaxText = it.filter(Char::isDigit) },
+                        label = "حداکثر",
+                        placeholder = "تا",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
-            DfSheetSection(title = "مشخصات ملک") {
-                Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                    OutlinedTextField(
+
+            FilterPremiumSection(
+                title = "مشخصات ملک",
+                subtitle = "متراژ، اتاق و سال ساخت",
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                ) {
+                    DfTextField(
                         value = areaMinText,
                         onValueChange = { areaMinText = it.filter(Char::isDigit) },
-                        label = { Text("متراژ از") },
-                        modifier = Modifier.weight(1f),
+                        label = "متراژ از",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        shape = AppShapes.Field,
+                        modifier = Modifier.weight(1f),
                     )
-                    OutlinedTextField(
+                    DfTextField(
                         value = areaMaxText,
                         onValueChange = { areaMaxText = it.filter(Char::isDigit) },
-                        label = { Text("متراژ تا") },
-                        modifier = Modifier.weight(1f),
+                        label = "متراژ تا",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        shape = AppShapes.Field,
+                        modifier = Modifier.weight(1f),
                     )
                 }
-                OutlinedTextField(
+                DfTextField(
                     value = draft.rooms,
                     onValueChange = { draft = draft.copy(rooms = it.filter(Char::isDigit)) },
-                    label = { Text("تعداد اتاق") },
-                    modifier = Modifier.fillMaxWidth(),
+                    label = "تعداد اتاق",
+                    placeholder = "مثلاً ۲",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    shape = AppShapes.Field,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                    OutlinedTextField(
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                ) {
+                    DfTextField(
                         value = yearMinText,
                         onValueChange = { yearMinText = it.filter(Char::isDigit) },
-                        label = { Text("سال از") },
-                        modifier = Modifier.weight(1f),
+                        label = "سال از",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        shape = AppShapes.Field,
+                        modifier = Modifier.weight(1f),
                     )
-                    OutlinedTextField(
+                    DfTextField(
                         value = yearMaxText,
                         onValueChange = { yearMaxText = it.filter(Char::isDigit) },
-                        label = { Text("سال تا") },
-                        modifier = Modifier.weight(1f),
+                        label = "سال تا",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        shape = AppShapes.Field,
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
-            DfSheetSection(title = "امکانات") {
-                Text("پارکینگ", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                DfFilterChipRow(
-                    options = ListingTriStateOptions.map { DfFilterOption(it.first, it.second) },
+
+            FilterPremiumSection(
+                title = "امکانات",
+                subtitle = "پارکینگ، آسانسور و انباری",
+            ) {
+                FilterAmenitySelector(
+                    label = "پارکینگ",
                     selected = draft.parking,
                     onSelect = { draft = draft.copy(parking = it) },
                 )
-                Text("آسانسور", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                DfFilterChipRow(
-                    options = ListingTriStateOptions.map { DfFilterOption(it.first, it.second) },
+                FilterAmenitySelector(
+                    label = "آسانسور",
                     selected = draft.elevator,
                     onSelect = { draft = draft.copy(elevator = it) },
                 )
-                Text("انباری", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                DfFilterChipRow(
-                    options = ListingTriStateOptions.map { DfFilterOption(it.first, it.second) },
+                FilterAmenitySelector(
+                    label = "انباری",
                     selected = draft.storage,
                     onSelect = { draft = draft.copy(storage = it) },
                 )
             }
-            DfSheetSection(title = "نوع آگهی‌دهنده") {
+
+            FilterPremiumSection(
+                title = "نوع آگهی‌دهنده",
+                subtitle = "تفکیک مالک، مشاور و مشاور پنهان",
+            ) {
                 DfFilterChipRow(
                     options = ListingAdvertiserOptions.map { DfFilterOption(it.first, it.second) },
                     selected = draft.consultant,
                     onSelect = { draft = draft.copy(consultant = it) },
                 )
             }
-            DfSheetSection(title = "ارزش پیشنهادی") {
+
+            FilterPremiumSection(
+                title = "ارزش پیشنهادی",
+                subtitle = "نسبت قیمت آگهی به میانه بازار",
+            ) {
                 DfFilterChipRow(
                     options = ListingValueOptions.map { DfFilterOption(it.first, it.second) },
                     selected = draft.value,
                     onSelect = { draft = draft.copy(value = it) },
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterActiveSummary(
+    count: Int,
+    onClear: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = FilingChrome.shapeSmall,
+        color = DfThemeColors.primary().copy(alpha = 0.08f),
+        border = FilingChrome.border(emphasized = true),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "پیش‌نمایش فیلتر",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.primary(),
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = "${DateUtils.toPersianDigits(count.toString())} معیار انتخاب شده",
+                    style = AppTypography.bodyDescription,
+                    color = DfThemeColors.textPrimary(),
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+            DfTextButton(text = "بازنشانی", onClick = onClear, compact = true)
+        }
+    }
+}
+
+@Composable
+private fun FilterPremiumSection(
+    title: String,
+    subtitle: String? = null,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = FilingChrome.shape,
+        color = FilingChrome.surface(),
+        border = FilingChrome.border(),
+        shadowElevation = FilingChrome.elevation,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = title,
+                    style = AppTypography.cardTitle,
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.textPrimary(),
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textMuted(),
+                    )
+                }
+            }
+            content()
+        }
+    }
+}
+
+@Composable
+private fun FilterAmenitySelector(
+    label: String,
+    selected: String,
+    onSelect: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = label,
+            style = AppTypography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = DfThemeColors.textSecondary(),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ListingTriStateOptions.forEach { (value, optionLabel) ->
+                val isSelected = selected == value
+                Surface(
+                    onClick = { onSelect(value) },
+                    modifier = Modifier.weight(1f),
+                    shape = FilingChrome.shapeSmall,
+                    color = if (isSelected) {
+                        DfThemeColors.primary().copy(alpha = 0.12f)
+                    } else {
+                        DfThemeColors.surfaceVariant().copy(alpha = 0.45f)
+                    },
+                    border = if (isSelected) {
+                        FilingChrome.border(emphasized = true)
+                    } else {
+                        FilingChrome.border()
+                    },
+                ) {
+                    Text(
+                        text = optionLabel,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 11.dp),
+                        style = AppTypography.labelSmall,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isSelected) {
+                            DfThemeColors.primary()
+                        } else {
+                            DfThemeColors.textSecondary()
+                        },
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
     }

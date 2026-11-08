@@ -20,24 +20,32 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
 import ir.divarfiling.mobile.feature.crm.components.ListingSendSheet
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.design.AppSpacing
+import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfIcons
+import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfStatusBanner
 import ir.divarfiling.mobile.core.design.components.DfStatusTone
 import ir.divarfiling.mobile.core.design.components.DfDetailPageHeader
@@ -52,6 +60,7 @@ import ir.divarfiling.mobile.feature.crm.components.ContactReminderSheet
 import ir.divarfiling.mobile.core.filing.ListingImageUtils
 import ir.divarfiling.mobile.feature.share.PublicShareSettingsSheet
 import ir.divarfiling.mobile.feature.filing.components.AdvertiserAnalysisSheet
+import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 import ir.divarfiling.mobile.feature.filing.components.ListingDetailGallerySection
 import ir.divarfiling.mobile.feature.filing.components.ListingGalleryActionsRow
 import ir.divarfiling.mobile.feature.filing.components.ListingDetailHeader
@@ -532,7 +541,7 @@ private fun ListingDetailContent(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = AppSpacing.xxxl),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.sectionGap),
     ) {
             item {
                 ListingDetailGallerySection(
@@ -552,26 +561,18 @@ private fun ListingDetailContent(
             }
 
             item {
-                ListingGalleryActionsRow(
+                ListingDetailCommandPanel(
                     onEdit = onEdit,
                     onSaveAsPersonal = onSaveAsPersonal,
                     onOpenDivar = if (canOpenDivar) onOpenDivar else null,
                     onNavigate = if (canNavigate) onNavigate else null,
                     isAddedToPersonal = listing.isAddedToPersonal,
                     onViewPersonalProperty = onViewPersonalProperty,
-                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                )
-            }
-
-            item {
-                ListingQuickActionsRow(
                     onSendToContact = onSendToContact,
                     onShare = onShare,
                     onOwnerPhone = onOwnerPhone,
                     onWhatsAppShare = onWhatsAppShare,
-                    onOpenDivar = onOpenDivar,
                     onSetReminder = onSetReminder,
-                    onSaveAsPersonal = onSaveAsPersonal,
                     onOpenAi = onOpenAi,
                     onDelete = onDelete,
                     showSaveAsPersonal = !listing.isAddedToPersonal,
@@ -673,6 +674,75 @@ private fun ListingDetailContent(
                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                 )
             }
+    }
+}
+
+@Composable
+private fun ListingDetailCommandPanel(
+    onEdit: () -> Unit,
+    onSaveAsPersonal: () -> Unit,
+    onOpenDivar: (() -> Unit)?,
+    onNavigate: (() -> Unit)?,
+    isAddedToPersonal: Boolean,
+    onViewPersonalProperty: (() -> Unit)?,
+    onSendToContact: () -> Unit,
+    onShare: () -> Unit,
+    onOwnerPhone: () -> Unit,
+    onWhatsAppShare: () -> Unit,
+    onSetReminder: () -> Unit,
+    onOpenAi: (() -> Unit)?,
+    onDelete: (() -> Unit)?,
+    showSaveAsPersonal: Boolean,
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = AppSpacing.screenHorizontal),
+        shape = FilingChrome.shape,
+        color = FilingChrome.surface(),
+        border = FilingChrome.border(),
+        shadowElevation = FilingChrome.elevation,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = AppSpacing.xs),
+        ) {
+            Text(
+                text = "اقدامات سریع",
+                style = AppTypography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.textMuted(),
+                modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = 4.dp),
+            )
+            ListingGalleryActionsRow(
+                onEdit = onEdit,
+                onSaveAsPersonal = onSaveAsPersonal,
+                onOpenDivar = onOpenDivar,
+                onNavigate = onNavigate,
+                isAddedToPersonal = isAddedToPersonal,
+                onViewPersonalProperty = onViewPersonalProperty,
+                embedded = true,
+            )
+            HorizontalDivider(
+                color = DfThemeColors.outlineSubtle().copy(alpha = 0.55f),
+                thickness = 1.dp,
+                modifier = Modifier.padding(horizontal = AppSpacing.sm),
+            )
+            ListingQuickActionsRow(
+                onSendToContact = onSendToContact,
+                onShare = onShare,
+                onOwnerPhone = onOwnerPhone,
+                onWhatsAppShare = onWhatsAppShare,
+                onOpenDivar = onOpenDivar,
+                onSetReminder = onSetReminder,
+                onSaveAsPersonal = onSaveAsPersonal,
+                onOpenAi = onOpenAi,
+                onDelete = onDelete,
+                showSaveAsPersonal = showSaveAsPersonal,
+                embedded = true,
+            )
+        }
     }
 }
 

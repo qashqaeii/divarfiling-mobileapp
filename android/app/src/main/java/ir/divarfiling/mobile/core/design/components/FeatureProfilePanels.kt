@@ -1,9 +1,9 @@
 package ir.divarfiling.mobile.core.design.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -27,13 +27,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ir.divarfiling.mobile.core.design.AppElevations
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
-import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import ir.divarfiling.mobile.core.network.ListingFeatureGroupDto
 import ir.divarfiling.mobile.core.network.ListingFeatureItemDto
 import ir.divarfiling.mobile.core.network.ListingFeatureProfileDto
 
@@ -68,12 +67,12 @@ fun FeatureProfilePanels(
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 FeatureProfileHeader(title = title, subtitle = subtitle)
-                DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+                FeatureQuietCard {
                     Text(
                         text = emptyMessage,
                         modifier = Modifier.padding(AppSpacing.md),
                         style = AppTypography.bodyDescription,
-                        color = DfColors.TextMuted,
+                        color = DfThemeColors.textMuted(),
                     )
                 }
             }
@@ -83,7 +82,7 @@ fun FeatureProfilePanels(
 
     Column(
         modifier = paddedModifier,
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
     ) {
         FeatureProfileHeader(title = title, subtitle = subtitle)
 
@@ -137,16 +136,11 @@ private fun HighlightsShowcase(
     var expanded by remember { mutableStateOf(false) }
     val visible = if (expanded) highlights else highlights.take(4)
     val hiddenCount = (highlights.size - visible.size).coerceAtLeast(0)
+    val accent = DfThemeColors.primary()
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
-        color = DfThemeColors.surface(),
-        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = 0.dp,
-    ) {
+    FeatureQuietCard(modifier = modifier) {
         Column(
-            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Text(
@@ -161,7 +155,7 @@ private fun HighlightsShowcase(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
-                    Text("•", style = AppTypography.bodyDescription, color = DfColors.Purple)
+                    Text("•", style = AppTypography.bodyDescription, color = accent)
                     Text(
                         text = highlight,
                         style = AppTypography.bodyDescription,
@@ -175,7 +169,7 @@ private fun HighlightsShowcase(
                     text = if (expanded) "نمایش کمتر" else "مشاهده همه ($hiddenCount+)",
                     style = AppTypography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = DfColors.Purple,
+                    color = accent,
                     modifier = Modifier
                         .clickable { expanded = !expanded }
                         .padding(vertical = 4.dp),
@@ -192,15 +186,16 @@ fun DossierGroupPanel(
     modifier: Modifier = Modifier,
     @DrawableRes iconRes: Int? = null,
     icon: ImageVector? = null,
-    accent: Color = DfColors.Purple,
+    accent: Color = Color.Unspecified,
 ) {
     if (rows.isEmpty()) return
+    val resolvedAccent = if (accent == Color.Unspecified) DfThemeColors.primary() else accent
 
     FeatureGroupPanel(
         title = title,
         iconRes = iconRes,
         icon = icon,
-        accent = accent,
+        accent = resolvedAccent,
         items = rows.map { (label, value) -> FeatureRowItem(label = label, value = value) },
         modifier = modifier,
     )
@@ -241,15 +236,16 @@ private fun FeatureGroupPanel(
     modifier: Modifier = Modifier,
     @DrawableRes iconRes: Int? = null,
     icon: ImageVector? = null,
-    accent: Color = DfColors.Purple,
+    accent: Color = Color.Unspecified,
     initiallyExpanded: Boolean = true,
 ) {
     if (items.isEmpty()) return
     var expanded by remember { mutableStateOf(initiallyExpanded) }
+    val resolvedAccent = if (accent == Color.Unspecified) DfThemeColors.primary() else accent
 
-    DfPremiumCard(modifier = modifier.fillMaxWidth()) {
+    FeatureQuietCard(modifier = modifier) {
         Column(
-            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             Row(
                 modifier = Modifier
@@ -264,7 +260,7 @@ private fun FeatureGroupPanel(
                     icon != null -> Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = accent,
+                        tint = resolvedAccent,
                         modifier = Modifier.size(16.dp),
                     )
                 }
@@ -319,13 +315,37 @@ private fun FeatureGroupPanel(
                             )
                         }
                         if (index < items.lastIndex) {
-                            HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                            HorizontalDivider(
+                                color = DfThemeColors.outlineSubtle().copy(alpha = 0.55f),
+                            )
                         }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun FeatureQuietCard(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = AppShapes.Card,
+        color = DfThemeColors.surface().copy(
+            alpha = if (DfThemeColors.isDark()) 0.92f else 0.96f,
+        ),
+        border = BorderStroke(
+            width = 1.dp,
+            color = DfThemeColors.outlineSubtle().copy(
+                alpha = if (DfThemeColors.isDark()) 0.55f else 0.72f,
+            ),
+        ),
+        shadowElevation = AppElevations.subtle,
+        content = content,
+    )
 }
 
 @Composable
@@ -336,8 +356,8 @@ private fun FeatureSpecRow(
     modifier: Modifier = Modifier,
 ) {
     val stateColor = when (state) {
-        "yes" -> DfColors.Green
-        "no" -> DfColors.OverdueAccent
+        "yes" -> DfThemeColors.success()
+        "no" -> DfThemeColors.error()
         else -> DfThemeColors.textPrimary()
     }
 

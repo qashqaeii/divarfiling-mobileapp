@@ -14,10 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -29,7 +27,6 @@ import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
-import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import androidx.compose.foundation.layout.width
@@ -42,12 +39,11 @@ import ir.divarfiling.mobile.core.design.components.DfBadge
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
-import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.filing.ListingOccupancyContacts
 import ir.divarfiling.mobile.core.filing.ListingOccupancyPerson
 import ir.divarfiling.mobile.core.network.ListingLinkedContactDto
 import ir.divarfiling.mobile.core.network.ListingMetaDto
-import ir.divarfiling.mobile.feature.extract.components.ExtractSectionCard
 
 @Composable
 fun ListingNotesSection(
@@ -57,23 +53,22 @@ fun ListingNotesSection(
 ) {
     val note = meta?.note.orEmpty()
     val tag = meta?.tag.orEmpty()
-    ExtractSectionCard(modifier = modifier) {
+    FilingSectionCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(DfIcons.StickyNote, contentDescription = null, tint = DfThemeColors.warning(), modifier = Modifier.size(18.dp))
-                    Text("یادداشت آگهی", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
-                }
-                TextButton(onClick = onEdit) {
-                    Text(if (note.isBlank() && tag.isBlank()) "افزودن" else "ویرایش")
-                }
+                FilingSectionTitle(
+                    title = "یادداشت آگهی",
+                    icon = DfIcons.StickyNote,
+                    modifier = Modifier.weight(1f),
+                )
+                FilingSectionActionChip(
+                    text = if (note.isBlank() && tag.isBlank()) "افزودن" else "ویرایش",
+                    onClick = onEdit,
+                )
             }
             if (tag.isNotBlank()) {
                 DfBadge(text = tag)
@@ -112,6 +107,7 @@ fun ListingNotesSheet(
     DfSheetScaffold(
         title = "یادداشت آگهی",
         subtitle = "برچسب و یادداشت فقط برای فایلینگ شما ذخیره می‌شود",
+        sectionLabel = "فایلینگ",
         icon = DfIcons.StickyNote,
         iconContainerColor = DfThemeColors.warningContainer(),
         iconTint = DfThemeColors.warning(),
@@ -127,40 +123,80 @@ fun ListingNotesSheet(
             )
         },
     ) {
-        DfSheetSection(title = "برچسب") {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FilingChrome.shape,
+            color = FilingChrome.surface(),
+            border = FilingChrome.border(),
+            shadowElevation = FilingChrome.elevation,
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
-                (listOf("") + tagOptions).distinct().forEach { option ->
-                    val label = option.ifBlank { "بدون برچسب" }
-                    Surface(
-                        onClick = { onTagChange(option) },
-                        shape = AppShapes.Chip,
-                        color = if (tag == option) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant(),
-                    ) {
-                        Text(
-                            text = label,
-                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 12.dp),
-                            style = AppTypography.labelSmall,
-                            fontWeight = if (tag == option) FontWeight.Bold else FontWeight.Medium,
-                            color = if (tag == option) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary(),
-                            maxLines = 1,
-                        )
+                Text(
+                    text = "برچسب",
+                    style = AppTypography.cardTitle,
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.textPrimary(),
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    (listOf("") + tagOptions).distinct().forEach { option ->
+                        val label = option.ifBlank { "بدون برچسب" }
+                        val selected = tag == option
+                        Surface(
+                            onClick = { onTagChange(option) },
+                            shape = AppShapes.Chip,
+                            color = if (selected) {
+                                DfThemeColors.primary().copy(alpha = 0.12f)
+                            } else {
+                                DfThemeColors.surfaceVariant().copy(alpha = 0.5f)
+                            },
+                            border = FilingChrome.border(emphasized = selected),
+                        ) {
+                            Text(
+                                text = label,
+                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 12.dp),
+                                style = AppTypography.labelSmall,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
         }
-        DfSheetSection(title = "یادداشت") {
-            OutlinedTextField(
-                value = note,
-                onValueChange = onNoteChange,
-                label = { Text("یادداشت داخلی") },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 4,
-                enabled = !isSubmitting,
-                placeholder = { Text("نتیجه تماس، زمان بازدید، نکته مالک…") },
-            )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FilingChrome.shape,
+            color = FilingChrome.surface(),
+            border = FilingChrome.border(),
+            shadowElevation = FilingChrome.elevation,
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            ) {
+                Text(
+                    text = "یادداشت",
+                    style = AppTypography.cardTitle,
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.textPrimary(),
+                )
+                DfTextField(
+                    value = note,
+                    onValueChange = onNoteChange,
+                    label = "یادداشت داخلی",
+                    placeholder = "نتیجه تماس، زمان بازدید، نکته مالک…",
+                    singleLine = false,
+                    minLines = 4,
+                    enabled = !isSubmitting,
+                )
+            }
         }
     }
 }
@@ -194,36 +230,25 @@ fun ListingContactsSection(
             contacts = contacts,
         )
     }
-    ExtractSectionCard(modifier = modifier) {
+    FilingSectionCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(DfIcons.Users, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(18.dp))
-                    Column {
-                        Text(
-                            "مخاطبین این ملک",
-                            style = AppTypography.sectionTitle,
-                            fontWeight = FontWeight.Bold,
-                            color = DfThemeColors.textPrimary(),
-                        )
-                        val total = presentation.occupancy.size + presentation.others.size
-                        if (total > 0) {
-                            Text(
-                                "${DateUtils.toPersianDigits(total.toString())} نفر",
-                                style = AppTypography.labelSmall,
-                                color = DfThemeColors.textMuted(),
-                            )
-                        }
-                    }
-                }
-                TextButton(onClick = onAdd) { Text("ارسال به مخاطب") }
+                val total = presentation.occupancy.size + presentation.others.size
+                FilingSectionTitle(
+                    title = "مخاطبین این ملک",
+                    subtitle = if (total > 0) {
+                        "${DateUtils.toPersianDigits(total.toString())} نفر"
+                    } else {
+                        null
+                    },
+                    icon = DfIcons.Users,
+                    modifier = Modifier.weight(1f),
+                )
+                FilingSectionActionChip(text = "ارسال به مخاطب", onClick = onAdd)
             }
             if (presentation.occupancy.isEmpty() && presentation.others.isEmpty()) {
                 Text(
@@ -321,7 +346,7 @@ private fun ListingOccupancyRow(
                             onBale = onBale ?: {},
                         )
                     }
-                    TextButton(onClick = onEdit) { Text("ویرایش") }
+                    FilingSectionActionChip(text = "ویرایش", onClick = onEdit, emphasized = false)
                 }
             }
         }
@@ -329,16 +354,18 @@ private fun ListingOccupancyRow(
     if (onClick != null) {
         Surface(
             onClick = onClick,
-            shape = AppShapes.CardSmall,
-            color = DfThemeColors.surface(),
-            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+            shape = FilingChrome.shapeSmall,
+            color = FilingChrome.surface(),
+            border = FilingChrome.border(),
+            shadowElevation = FilingChrome.elevation,
             content = { content() },
         )
     } else {
         Surface(
-            shape = AppShapes.CardSmall,
-            color = DfThemeColors.surface(),
-            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+            shape = FilingChrome.shapeSmall,
+            color = FilingChrome.surface(),
+            border = FilingChrome.border(),
+            shadowElevation = FilingChrome.elevation,
             content = { content() },
         )
     }
@@ -354,9 +381,10 @@ private fun ListingContactRow(
 ) {
     Surface(
         onClick = onClick,
-        shape = AppShapes.CardSmall,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        shape = FilingChrome.shapeSmall,
+        color = FilingChrome.surface(),
+        border = FilingChrome.border(),
+        shadowElevation = FilingChrome.elevation,
     ) {
         Column(
             modifier = Modifier
@@ -402,10 +430,21 @@ private fun ListingContactRow(
             }
             Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                 if (onCall != null) {
-                    TextButton(onClick = onCall) { Text("تماس") }
+                    FilingSectionActionChip(text = "تماس", onClick = onCall, emphasized = false)
                 }
-                TextButton(onClick = onUnlink) {
-                    Text("حذف پیوند", color = DfThemeColors.error())
+                Surface(
+                    onClick = onUnlink,
+                    shape = AppShapes.Chip,
+                    color = DfThemeColors.error().copy(alpha = 0.1f),
+                    border = BorderStroke(1.dp, DfThemeColors.error().copy(alpha = 0.22f)),
+                ) {
+                    Text(
+                        text = "حذف پیوند",
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        style = AppTypography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.error(),
+                    )
                 }
             }
         }
@@ -427,16 +466,8 @@ fun ListingAiSummarySection(
     negotiationTip: String = "",
     emptyHint: String = "نکات کلیدی این آگهی را برای تماس و پیشنهاد به مشتری خلاصه کنید.",
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(0.5.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = 0.dp,
-        tonalElevation = 0.dp,
-    ) {
+    FilingSectionCard(modifier = modifier) {
         Column(
-            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -445,35 +476,18 @@ fun ListingAiSummarySection(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                        verticalAlignment = Alignment.CenterVertically,
+                    FilingSectionTitle(
+                        title = title,
+                        subtitle = "خلاصه حرفه‌ای برای تماس، پیشنهاد و مذاکره",
+                        icon = DfIcons.Sparkles,
                         modifier = Modifier.weight(1f),
-                    ) {
-                        Icon(
-                            DfIcons.Sparkles,
-                            contentDescription = null,
-                            tint = DfThemeColors.primary(),
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            text = title,
-                            style = AppTypography.cardTitle,
-                            fontWeight = FontWeight.Bold,
-                            color = DfThemeColors.textPrimary(),
-                        )
-                    }
+                    )
                     val badgeLabel = modelLabel?.takeIf { it.isNotBlank() }
                         ?: if (isFallback && summary.isNotBlank()) "مدل داخلی" else null
                     badgeLabel?.let {
                         DfBadge(text = it, color = DfThemeColors.surfaceVariant(), textColor = DfThemeColors.textMuted())
                     }
                 }
-                Text(
-                    text = "خلاصه حرفه‌ای برای تماس، پیشنهاد و مذاکره",
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
-                )
             }
 
             when {
@@ -526,11 +540,11 @@ fun ListingAiSummarySection(
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     ) {
-                        TextButton(onClick = onCopy) { Text("کپی") }
-                        TextButton(onClick = onGenerate) { Text("تولید مجدد") }
-                        TextButton(onClick = onOpenAssistant) { Text("دستیار") }
+                        FilingSectionActionChip(text = "کپی", onClick = onCopy, emphasized = false)
+                        FilingSectionActionChip(text = "تولید مجدد", onClick = onGenerate)
+                        FilingSectionActionChip(text = "دستیار", onClick = onOpenAssistant)
                     }
                 }
             }

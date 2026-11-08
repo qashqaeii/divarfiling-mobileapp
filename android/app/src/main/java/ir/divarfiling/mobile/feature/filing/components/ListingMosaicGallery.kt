@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
+import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.components.DfAsyncImage
 import ir.divarfiling.mobile.core.design.components.DfFullscreenImageViewer
 import ir.divarfiling.mobile.core.design.components.DfImagePlaceholder
@@ -81,10 +82,10 @@ fun ListingMosaicGallery(
                     .align(Alignment.BottomStart)
                     .padding(AppSpacing.xs),
                 shape = RoundedCornerShape(20.dp),
-                color = Color.Black.copy(alpha = 0.55f),
+                color = Color.Black.copy(alpha = 0.48f),
             ) {
                 Text(
-                    text = "1 / ${urls.size}",
+                    text = DateUtils.toPersianDigits("1 / ${urls.size}"),
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.labelMedium,
                     color = Color.White,
@@ -128,7 +129,7 @@ fun ListingMosaicGallery(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = "+$remaining عکس",
+                                text = DateUtils.toPersianDigits("+$remaining عکس"),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,

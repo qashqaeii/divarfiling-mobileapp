@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -19,16 +21,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import ir.divarfiling.mobile.core.design.AppElevations
-import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
-import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfComponentSpec
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.defaultMinSize
 
 @Composable
 fun ListingDetailGallerySection(
@@ -43,109 +40,54 @@ fun ListingDetailGallerySection(
     ) {
         ListingMosaicGallery(
             images = images,
+            height = 248.dp,
             modifier = Modifier.fillMaxWidth(),
         )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .statusBarsPadding()
                 .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.sm)
                 .align(Alignment.TopCenter),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ListingDetailBackButton(onClick = onBack)
-            Surface(
-                onClick = onFavoriteToggle,
-                shape = AppShapes.IconContainer,
-                color = DfThemeColors.surface().copy(alpha = 0.92f),
-                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-                shadowElevation = AppElevations.subtle,
-                modifier = Modifier.size(DfComponentSpec.MinTouchTargetDp.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = DfIcons.Heart,
-                        contentDescription = if (isFavorite) "حذف از علاقه‌مندی" else "افزودن به علاقه‌مندی",
-                        tint = if (isFavorite) DfThemeColors.error() else DfThemeColors.textMuted(),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ListingDetailToolbar(
-    title: String,
-    isFavorite: Boolean,
-    onBack: () -> Unit,
-    onFavoriteToggle: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = AppSpacing.xs),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ListingDetailBackButton(onClick = onBack)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "جزئیات آگهی",
-                style = AppTypography.sectionTitle,
-                fontWeight = FontWeight.Bold,
-                color = DfThemeColors.textPrimary(),
-                maxLines = 1,
+            ListingDetailOverlayButton(
+                onClick = onBack,
+                contentDescription = "بازگشت",
+                icon = DfIcons.ChevronLeft,
             )
-            if (title.isNotBlank()) {
-                Text(
-                    text = title,
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Surface(
-            onClick = onFavoriteToggle,
-            shape = AppShapes.IconContainer,
-            color = if (isFavorite) DfThemeColors.errorContainer() else DfThemeColors.surface(),
-            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-            shadowElevation = AppElevations.subtle,
-            modifier = Modifier.size(DfComponentSpec.MinTouchTargetDp.dp),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = DfIcons.Heart,
-                    contentDescription = if (isFavorite) "حذف از علاقه‌مندی" else "افزودن به علاقه‌مندی",
-                    tint = if (isFavorite) DfThemeColors.error() else DfThemeColors.textMuted(),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+            ListingDetailOverlayButton(
+                onClick = onFavoriteToggle,
+                contentDescription = if (isFavorite) "حذف از علاقه‌مندی" else "افزودن به علاقه‌مندی",
+                icon = DfIcons.Heart,
+                tint = if (isFavorite) DfThemeColors.error() else DfThemeColors.textSecondary(),
+            )
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ListingDetailBackButton(onClick: () -> Unit) {
+private fun ListingDetailOverlayButton(
+    onClick: () -> Unit,
+    contentDescription: String,
+    icon: ImageVector,
+    tint: Color = DfThemeColors.textSecondary(),
+) {
     Surface(
         onClick = onClick,
         shape = AppShapes.IconContainer,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        color = FilingChrome.surface(),
+        border = FilingChrome.border(),
+        shadowElevation = FilingChrome.elevation,
         modifier = Modifier.size(DfComponentSpec.MinTouchTargetDp.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = DfIcons.ChevronLeft,
-                contentDescription = "بازگشت",
-                tint = DfThemeColors.textPrimary(),
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -161,34 +103,27 @@ fun ListingGalleryActionsRow(
     isAddedToPersonal: Boolean = false,
     onViewPersonalProperty: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    embedded: Boolean = false,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
-    ) {
+    val content: @Composable () -> Unit = {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.xxs, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                .padding(horizontal = if (embedded) 4.dp else 6.dp, vertical = if (embedded) 2.dp else 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             GalleryActionChip(
                 label = "ویرایش",
                 icon = DfIcons.Pencil,
                 tint = DfThemeColors.primary(),
-                background = DfThemeColors.primaryContainer(),
                 enabled = true,
                 onClick = onEdit,
                 modifier = Modifier.weight(1f),
             )
             GalleryActionChip(
-                label = if (isAddedToPersonal) "مشاهده فایل شخصی" else "فایل شخصی",
+                label = if (isAddedToPersonal) "فایل شخصی" else "ذخیره شخصی",
                 icon = DfIcons.Building,
                 tint = DfThemeColors.warning(),
-                background = DfThemeColors.warningContainer(),
                 enabled = !isAddedToPersonal || onViewPersonalProperty != null,
                 onClick = {
                     if (isAddedToPersonal) {
@@ -203,7 +138,6 @@ fun ListingGalleryActionsRow(
                 label = "دیوار",
                 icon = DfIcons.ExternalLink,
                 tint = DfThemeColors.info(),
-                background = DfThemeColors.infoContainer(),
                 enabled = onOpenDivar != null,
                 onClick = { onOpenDivar?.invoke() },
                 modifier = Modifier.weight(1f),
@@ -212,12 +146,23 @@ fun ListingGalleryActionsRow(
                 label = "مسیریابی",
                 icon = DfIcons.Compass,
                 tint = DfThemeColors.success(),
-                background = DfThemeColors.successContainer(),
                 enabled = onNavigate != null,
                 onClick = { onNavigate?.invoke() },
                 modifier = Modifier.weight(1f),
             )
         }
+    }
+    if (embedded) {
+        Box(modifier = modifier.fillMaxWidth()) { content() }
+    } else {
+        Surface(
+            modifier = modifier.fillMaxWidth(),
+            shape = FilingChrome.shape,
+            color = FilingChrome.surface(),
+            border = FilingChrome.border(),
+            shadowElevation = FilingChrome.elevation,
+            content = { content() },
+        )
     }
 }
 
@@ -227,26 +172,25 @@ private fun GalleryActionChip(
     label: String,
     icon: ImageVector,
     tint: Color,
-    background: Color,
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val resolvedTint = if (enabled) tint else DfThemeColors.textMuted()
-    val resolvedBackground = if (enabled) background else DfThemeColors.surfaceVariant()
     Surface(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier,
-        shape = AppShapes.CardSmall,
-        color = resolvedBackground,
+        shape = FilingChrome.shapeSmall,
+        color = Color.Transparent,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 10.dp, horizontal = 2.dp),
+                .defaultMinSize(minHeight = DfComponentSpec.MinTouchTargetDp.dp)
+                .padding(vertical = 12.dp, horizontal = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             Icon(
                 imageVector = icon,
@@ -258,7 +202,7 @@ private fun GalleryActionChip(
                 text = label,
                 style = AppTypography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = resolvedTint,
+                color = if (enabled) DfThemeColors.textPrimary() else DfThemeColors.textMuted(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

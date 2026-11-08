@@ -14,10 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -47,6 +45,7 @@ import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSoftChip
 import ir.divarfiling.mobile.feature.filing.components.FilingDatasetSelectorSheet
+import ir.divarfiling.mobile.feature.filing.components.FilingInputSheet
 import ir.divarfiling.mobile.feature.filing.map.FilingDatasetSelectionLabels
 import ir.divarfiling.mobile.feature.filing.map.FilingOsmdroidMap
 import ir.divarfiling.mobile.feature.filing.map.MapListingPreviewCard
@@ -348,90 +347,59 @@ fun ListingsScreen(
         }
     }
 
-    if (state.showRenameDialog) {
-        AlertDialog(
-            onDismissRequest = viewModel::dismissRenameDialog,
-            title = { Text("تغییر نام فایل") },
-            text = {
-                OutlinedTextField(
-                    value = state.renameDraft,
-                    onValueChange = viewModel::onRenameDraftChange,
-                    label = { Text("نام فایل") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { viewModel.confirmRename(datasetId) },
-                    enabled = !state.isDatasetActionLoading,
-                ) {
-                    Text(if (state.isDatasetActionLoading) "در حال ذخیره…" else "ذخیره")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::dismissRenameDialog) { Text("انصراف") }
-            },
-        )
-    }
+    FilingInputSheet(
+        visible = state.showRenameDialog,
+        title = "تغییر نام فایل",
+        subtitle = "نام نمایشی این فایل در فایلینگ",
+        icon = DfIcons.Pencil,
+        value = state.renameDraft,
+        onValueChange = viewModel::onRenameDraftChange,
+        label = "نام فایل",
+        placeholder = "مثلاً فایل شمال تهران",
+        confirmText = if (state.isDatasetActionLoading) "در حال ذخیره…" else "ذخیره نام",
+        isSubmitting = state.isDatasetActionLoading,
+        onConfirm = { viewModel.confirmRename(datasetId) },
+        onDismiss = viewModel::dismissRenameDialog,
+    )
 
     if (state.pendingDeleteConsultants) {
-        AlertDialog(
-            onDismissRequest = viewModel::dismissDeleteConsultantsConfirm,
-            title = { Text("حذف آگهی‌های مشاور") },
-            text = {
-                Text("آگهی‌های مشاور از این فایل حذف می‌شوند. این عمل قابل بازگشت نیست.")
-            },
-            confirmButton = {
-                TextButton(onClick = { viewModel.confirmDeleteConsultants(datasetId) }) {
-                    Text("حذف")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::dismissDeleteConsultantsConfirm) { Text("انصراف") }
-            },
+        DfConfirmBottomSheet(
+            title = "حذف آگهی‌های مشاور",
+            message = "آگهی‌های مشاور از این فایل حذف می‌شوند. این عمل قابل بازگشت نیست.",
+            confirmText = "حذف آگهی‌ها",
+            destructive = true,
+            icon = DfIcons.Trash,
+            onConfirm = { viewModel.confirmDeleteConsultants(datasetId) },
+            onDismiss = viewModel::dismissDeleteConsultantsConfirm,
         )
     }
 
     if (state.pendingDeleteDisguisedConsultants) {
-        AlertDialog(
-            onDismissRequest = viewModel::dismissDeleteConsultantsConfirm,
-            title = { Text("حذف آگهی‌های مشاور پنهان") },
-            text = {
-                Text("آگهی‌های مشاور پنهان از این فایل حذف می‌شوند. این عمل قابل بازگشت نیست.")
-            },
-            confirmButton = {
-                TextButton(onClick = { viewModel.confirmDeleteDisguisedConsultants(datasetId) }) {
-                    Text("حذف")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::dismissDeleteConsultantsConfirm) { Text("انصراف") }
-            },
+        DfConfirmBottomSheet(
+            title = "حذف آگهی‌های مشاور پنهان",
+            message = "آگهی‌های مشاور پنهان از این فایل حذف می‌شوند. این عمل قابل بازگشت نیست.",
+            confirmText = "حذف آگهی‌ها",
+            destructive = true,
+            icon = DfIcons.Trash,
+            onConfirm = { viewModel.confirmDeleteDisguisedConsultants(datasetId) },
+            onDismiss = viewModel::dismissDeleteConsultantsConfirm,
         )
     }
 
-    if (state.showSaveFilterDialog) {
-        AlertDialog(
-            onDismissRequest = viewModel::dismissSaveFilterDialog,
-            title = { Text("ذخیره فیلتر") },
-            text = {
-                OutlinedTextField(
-                    value = state.saveFilterName,
-                    onValueChange = viewModel::onSaveFilterNameChange,
-                    label = { Text("نام فیلتر") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { viewModel.saveCurrentFilter(datasetId) }) { Text("ذخیره") }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::dismissSaveFilterDialog) { Text("انصراف") }
-            },
-        )
-    }
+    FilingInputSheet(
+        visible = state.showSaveFilterDialog,
+        title = "ذخیره فیلتر",
+        subtitle = "این ترکیب فیلتر را برای استفاده بعدی نگه دارید",
+        icon = DfIcons.Bookmark,
+        value = state.saveFilterName,
+        onValueChange = viewModel::onSaveFilterNameChange,
+        label = "نام فیلتر",
+        placeholder = "مثلاً زیر ارزش سعادت‌آباد",
+        helperText = "نام باید کوتاه و قابل تشخیص باشد",
+        confirmText = "ذخیره فیلتر",
+        onConfirm = { viewModel.saveCurrentFilter(datasetId) },
+        onDismiss = viewModel::dismissSaveFilterDialog,
+    )
 
     ListingFiltersSheet(
         visible = showFilters,
@@ -739,27 +707,20 @@ fun FilingSearchScreen(
         }
     }
 
-    if (state.showSaveFilterDialog) {
-        AlertDialog(
-            onDismissRequest = viewModel::dismissSaveFilterDialog,
-            title = { Text("ذخیره فیلتر") },
-            text = {
-                OutlinedTextField(
-                    value = state.saveFilterName,
-                    onValueChange = viewModel::onSaveFilterNameChange,
-                    label = { Text("نام فیلتر") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = viewModel::saveCurrentFilter) { Text("ذخیره") }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::dismissSaveFilterDialog) { Text("انصراف") }
-            },
-        )
-    }
+    FilingInputSheet(
+        visible = state.showSaveFilterDialog,
+        title = "ذخیره فیلتر",
+        subtitle = "این ترکیب فیلتر را برای استفاده بعدی نگه دارید",
+        icon = DfIcons.Bookmark,
+        value = state.saveFilterName,
+        onValueChange = viewModel::onSaveFilterNameChange,
+        label = "نام فیلتر",
+        placeholder = "مثلاً زیر ارزش سعادت‌آباد",
+        helperText = "نام باید کوتاه و قابل تشخیص باشد",
+        confirmText = "ذخیره فیلتر",
+        onConfirm = viewModel::saveCurrentFilter,
+        onDismiss = viewModel::dismissSaveFilterDialog,
+    )
 
     ListingFiltersSheet(
         visible = showFilters,

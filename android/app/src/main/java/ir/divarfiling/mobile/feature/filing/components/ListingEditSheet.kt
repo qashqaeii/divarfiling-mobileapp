@@ -1,13 +1,8 @@
 package ir.divarfiling.mobile.feature.filing.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,13 +15,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -36,8 +27,6 @@ import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
-import ir.divarfiling.mobile.core.design.DateUtils
-import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfDropdown
@@ -46,7 +35,7 @@ import ir.divarfiling.mobile.core.design.components.DfMoneyField
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetOptionRow
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
-import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.network.ListingDetailDto
 import ir.divarfiling.mobile.core.network.ListingFeatureFieldDto
 import ir.divarfiling.mobile.core.util.PhoneNormalizer
@@ -77,9 +66,10 @@ fun ListingEditSheet(
     DfSheetScaffold(
         title = "ویرایش آگهی",
         subtitle = listing.title.orEmpty().ifBlank { "به‌روزرسانی اطلاعات آگهی" },
+        sectionLabel = "فایلینگ",
         icon = DfIcons.Pencil,
         onClose = onDismiss,
-        bodyHeightFraction = 0.78f,
+        bodyHeightFraction = 0.86f,
         footer = {
             DfSheetActions(
                 primaryText = if (isSubmitting) "در حال ذخیره…" else "ذخیره تغییرات",
@@ -100,16 +90,15 @@ fun ListingEditSheet(
             )
         }
 
-        DfSheetSection(title = "اطلاعات اصلی") {
-            OutlinedTextField(
+        EditPremiumSection(title = "اطلاعات اصلی") {
+            DfTextField(
                 value = form.title,
                 onValueChange = { onFormChange(form.copy(title = it)) },
-                label = { Text("عنوان آگهی") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                label = "عنوان آگهی",
                 enabled = !isSubmitting,
+                singleLine = true,
             )
-            Text("آگهی‌دهنده", style = AppTypography.labelSmall, color = DfColors.TextMuted)
+            Text("آگهی‌دهنده", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
             Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                 listOf("شخصی", "مشاور").forEach { type ->
                     ChoiceChip(
@@ -120,7 +109,7 @@ fun ListingEditSheet(
                     )
                 }
             }
-            Text("وضعیت آگهی", style = AppTypography.labelSmall, color = DfColors.TextMuted)
+            Text("وضعیت آگهی", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
             Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                 ChoiceChip(
                     label = "فعال",
@@ -133,38 +122,35 @@ fun ListingEditSheet(
                     selected = form.isExpired,
                     onClick = { onFormChange(form.copy(isExpired = true)) },
                     modifier = Modifier.weight(1f),
-                    selectedColor = DfColors.Rose,
-                    selectedBackground = DfColors.RoseLight,
+                    selectedColor = DfThemeColors.error(),
+                    selectedBackground = DfThemeColors.errorContainer(),
                 )
             }
-            OutlinedTextField(
+            DfTextField(
                 value = form.ownerName,
                 onValueChange = { onFormChange(form.copy(ownerName = it)) },
-                label = { Text("نام مالک") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                label = "نام مالک",
                 enabled = !isSubmitting,
+                singleLine = true,
             )
-            OutlinedTextField(
+            DfTextField(
                 value = form.ownerPhone,
                 onValueChange = { onFormChange(form.copy(ownerPhone = PhoneNormalizer.normalize(it))) },
-                label = { Text("شماره تماس مالک") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                label = "شماره تماس مالک",
                 enabled = !isSubmitting,
+                singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             )
-            OutlinedTextField(
+            DfTextField(
                 value = form.link,
                 onValueChange = { onFormChange(form.copy(link = it)) },
-                label = { Text("لینک دیوار") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                label = "لینک دیوار",
                 enabled = !isSubmitting,
+                singleLine = true,
             )
         }
 
-        DfSheetSection(title = "اطلاعات مالی") {
+        EditPremiumSection(title = "اطلاعات مالی") {
             if (isRent) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DfMoneyField(
@@ -190,7 +176,7 @@ fun ListingEditSheet(
                     enabled = !isSubmitting,
                 )
             }
-            Text("وضعیت سکونت", style = AppTypography.labelSmall, color = DfColors.TextMuted)
+            Text("وضعیت سکونت", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
             Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                 ChoiceChip(
                     label = "تخلیه است",
@@ -206,23 +192,21 @@ fun ListingEditSheet(
                 )
             }
             if (!form.isVacant) {
-                OutlinedTextField(
-                    value = form.tenantName,
-                    onValueChange = { onFormChange(form.copy(tenantName = it)) },
-                    label = { Text("نام مستاجر فعلی") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    enabled = !isSubmitting,
-                )
-                OutlinedTextField(
-                    value = form.tenantPhone,
-                    onValueChange = { onFormChange(form.copy(tenantPhone = PhoneNormalizer.normalize(it))) },
-                    label = { Text("شماره تماس مستاجر") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    enabled = !isSubmitting,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                )
+                DfTextField(
+                value = form.tenantName,
+                onValueChange = { onFormChange(form.copy(tenantName = it)) },
+                label = "نام مستاجر فعلی",
+                enabled = !isSubmitting,
+                singleLine = true,
+            )
+                DfTextField(
+                value = form.tenantPhone,
+                onValueChange = { onFormChange(form.copy(tenantPhone = PhoneNormalizer.normalize(it))) },
+                label = "شماره تماس مستاجر",
+                enabled = !isSubmitting,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+            )
             }
             DfOccupancyVacancyDateSection(
                 vacancyDate = form.vacancyDate,
@@ -231,58 +215,57 @@ fun ListingEditSheet(
             )
         }
 
-        DfSheetSection(title = "مشخصات ملک") {
+        EditPremiumSection(title = "مشخصات ملک") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = form.area,
-                    onValueChange = { onFormChange(form.copy(area = it)) },
-                    label = { Text("متراژ (متر)") },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
-                    enabled = !isSubmitting,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                )
-                OutlinedTextField(
-                    value = form.rooms,
-                    onValueChange = { onFormChange(form.copy(rooms = it)) },
-                    label = { Text("تعداد اتاق") },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
-                    enabled = !isSubmitting,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                )
+                DfTextField(
+                value = form.area,
+                onValueChange = { onFormChange(form.copy(area = it)) },
+                label = "متراژ (متر)",
+                modifier = Modifier.weight(1f),
+                enabled = !isSubmitting,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+                DfTextField(
+                value = form.rooms,
+                onValueChange = { onFormChange(form.copy(rooms = it)) },
+                label = "تعداد اتاق",
+                modifier = Modifier.weight(1f),
+                enabled = !isSubmitting,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = form.floor,
-                    onValueChange = { onFormChange(form.copy(floor = it)) },
-                    label = { Text("طبقه") },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
-                    enabled = !isSubmitting,
-                )
-                OutlinedTextField(
-                    value = form.totalFloors,
-                    onValueChange = { onFormChange(form.copy(totalFloors = it)) },
-                    label = { Text("تعداد کل طبقات") },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
-                    enabled = !isSubmitting,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                )
+                DfTextField(
+                value = form.floor,
+                onValueChange = { onFormChange(form.copy(floor = it)) },
+                label = "طبقه",
+                modifier = Modifier.weight(1f),
+                enabled = !isSubmitting,
+                singleLine = true,
+            )
+                DfTextField(
+                value = form.totalFloors,
+                onValueChange = { onFormChange(form.copy(totalFloors = it)) },
+                label = "تعداد کل طبقات",
+                modifier = Modifier.weight(1f),
+                enabled = !isSubmitting,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
             }
-            OutlinedTextField(
+            DfTextField(
                 value = form.buildYear,
                 onValueChange = { onFormChange(form.copy(buildYear = it)) },
-                label = { Text("سال ساخت") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                label = "سال ساخت",
                 enabled = !isSubmitting,
+                singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
         }
 
-        DfSheetSection(title = "امکانات اصلی") {
+        EditPremiumSection(title = "امکانات اصلی") {
             AmenityTriRow("آسانسور", DfIcons.Layers, form.elevator) {
                 onFormChange(form.copy(elevator = it))
             }
@@ -314,7 +297,7 @@ fun ListingEditSheet(
 
         if (groupedFeatures.isNotEmpty()) {
             groupedFeatures.forEach { (groupTitle, fields) ->
-                DfSheetSection(title = groupTitle) {
+                EditPremiumSection(title = groupTitle) {
                     fields.forEach { field ->
                         val current = form.features[field.key] ?: field.value
                         val choices = ListingFeatureChoices.choicesFor(field.key, field.choices)
@@ -334,11 +317,10 @@ fun ListingEditSheet(
                             ) { selected ->
                                 onFormChange(form.copy(features = form.features + (field.key to selected)))
                             }
-                            else -> OutlinedTextField(
+                            else -> DfTextField(
                                 value = current,
                                 onValueChange = { onFormChange(form.copy(features = form.features + (field.key to it))) },
-                                label = { Text(field.label.ifBlank { field.key }) },
-                                modifier = Modifier.fillMaxWidth(),
+                                label = field.label.ifBlank { field.key },
                                 singleLine = true,
                                 enabled = !isSubmitting,
                             )
@@ -348,68 +330,67 @@ fun ListingEditSheet(
             }
         }
 
-        DfSheetSection(title = "موقعیت") {
-            OutlinedTextField(
+        EditPremiumSection(title = "موقعیت") {
+            DfTextField(
                 value = form.address,
                 onValueChange = { onFormChange(form.copy(address = it)) },
-                label = { Text("آدرس کامل") },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 2,
+                label = "آدرس کامل",
                 enabled = !isSubmitting,
+                singleLine = false,
+                minLines = 2,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+                DfTextField(
                     value = form.city,
                     onValueChange = { onFormChange(form.copy(city = it)) },
-                    label = { Text("شهر") },
+                    label = "شهر",
                     modifier = Modifier.weight(1f),
-                    singleLine = true,
                     enabled = !isSubmitting,
+                    singleLine = true,
                 )
-                OutlinedTextField(
+                DfTextField(
                     value = form.region,
                     onValueChange = { onFormChange(form.copy(region = it)) },
-                    label = { Text("منطقه") },
+                    label = "منطقه",
                     modifier = Modifier.weight(1f),
-                    singleLine = true,
                     enabled = !isSubmitting,
+                    singleLine = true,
                 )
             }
-            OutlinedTextField(
+            DfTextField(
                 value = form.neighborhood,
                 onValueChange = { onFormChange(form.copy(neighborhood = it)) },
-                label = { Text("محله") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                label = "محله",
                 enabled = !isSubmitting,
+                singleLine = true,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+                DfTextField(
                     value = form.latitude,
                     onValueChange = { onFormChange(form.copy(latitude = it)) },
-                    label = { Text("عرض جغرافیایی") },
+                    label = "عرض جغرافیایی",
                     modifier = Modifier.weight(1f),
-                    singleLine = true,
                     enabled = !isSubmitting,
+                    singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
-                OutlinedTextField(
+                DfTextField(
                     value = form.longitude,
                     onValueChange = { onFormChange(form.copy(longitude = it)) },
-                    label = { Text("طول جغرافیایی") },
+                    label = "طول جغرافیایی",
                     modifier = Modifier.weight(1f),
-                    singleLine = true,
                     enabled = !isSubmitting,
+                    singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
             }
         }
 
-        DfSheetSection(title = "تصاویر") {
+        EditPremiumSection(title = "تصاویر") {
             Text(
                 text = "اولین تصویر کاور است. لینک تصاویر دیوار را اضافه، حذف یا جابه‌جا کنید.",
                 style = AppTypography.labelSmall,
-                color = DfColors.TextMuted,
+                color = DfThemeColors.textMuted(),
             )
             form.images.forEachIndexed { index, url ->
                 ImageUrlRow(
@@ -450,15 +431,46 @@ fun ListingEditSheet(
             )
         }
 
-        DfSheetSection(title = "توضیحات") {
-            OutlinedTextField(
+        EditPremiumSection(title = "توضیحات") {
+            DfTextField(
                 value = form.description,
                 onValueChange = { onFormChange(form.copy(description = it)) },
-                label = { Text("توضیحات آگهی") },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 4,
+                label = "توضیحات آگهی",
                 enabled = !isSubmitting,
+                singleLine = false,
+                minLines = 4,
             )
+        }
+    }
+}
+
+
+
+@Composable
+private fun EditPremiumSection(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = FilingChrome.shape,
+        color = FilingChrome.surface(),
+        border = FilingChrome.border(),
+        shadowElevation = FilingChrome.elevation,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
+            Text(
+                text = title,
+                style = AppTypography.cardTitle,
+                fontWeight = FontWeight.Bold,
+                color = DfThemeColors.textPrimary(),
+            )
+            content()
         }
     }
 }
@@ -519,7 +531,8 @@ private fun ChoiceChip(
         onClick = onClick,
         modifier = modifier,
         shape = AppShapes.Chip,
-        color = if (selected) selectedBackground else DfThemeColors.surfaceVariant(),
+        color = if (selected) selectedBackground else DfThemeColors.surfaceVariant().copy(alpha = 0.5f),
+        border = FilingChrome.border(emphasized = selected),
     ) {
         Text(
             text = label,
@@ -546,27 +559,44 @@ private fun ImageUrlRow(
     onMoveDown: () -> Unit,
     onRemove: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        OutlinedTextField(
-            value = url,
-            onValueChange = onUrlChange,
-            label = { Text(if (isCover) "کاور" else "تصویر ${index + 1}") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            trailingIcon = {
-                Row {
-                    IconButton(onClick = onMoveUp, enabled = canMoveUp, modifier = Modifier.size(32.dp)) {
-                        Icon(DfIcons.ChevronUp, contentDescription = "بالا", modifier = Modifier.size(16.dp))
-                    }
-                    IconButton(onClick = onMoveDown, enabled = canMoveDown, modifier = Modifier.size(32.dp)) {
-                        Icon(DfIcons.ChevronDown, contentDescription = "پایین", modifier = Modifier.size(16.dp))
-                    }
-                    IconButton(onClick = onRemove, modifier = Modifier.size(32.dp)) {
-                        Icon(DfIcons.X, contentDescription = "حذف", tint = DfColors.Rose, modifier = Modifier.size(16.dp))
-                    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = FilingChrome.shapeSmall,
+        color = FilingChrome.surface(),
+        border = FilingChrome.border(),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            OutlinedTextField(
+                value = url,
+                onValueChange = onUrlChange,
+                label = { Text(if (isCover) "کاور" else "تصویر ${index + 1}") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                shape = AppShapes.Field,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                IconButton(onClick = onMoveUp, enabled = canMoveUp, modifier = Modifier.size(36.dp)) {
+                    Icon(DfIcons.ChevronUp, contentDescription = "بالا", modifier = Modifier.size(16.dp))
                 }
-            },
-        )
+                IconButton(onClick = onMoveDown, enabled = canMoveDown, modifier = Modifier.size(36.dp)) {
+                    Icon(DfIcons.ChevronDown, contentDescription = "پایین", modifier = Modifier.size(16.dp))
+                }
+                IconButton(onClick = onRemove, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        DfIcons.X,
+                        contentDescription = "حذف",
+                        tint = DfThemeColors.error(),
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+        }
     }
 }
 

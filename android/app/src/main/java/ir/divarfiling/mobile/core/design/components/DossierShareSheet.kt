@@ -21,8 +21,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppTypography
-import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
+import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DossierShareKind
 import ir.divarfiling.mobile.core.design.DossierShareOptions
 
@@ -65,10 +65,12 @@ fun DossierShareSheet(
     DfSheetScaffold(
         title = "اشتراک با مشتری",
         subtitle = subtitle,
+        sectionLabel = "فایلینگ",
         icon = DfIcons.Share2,
-        iconContainerColor = DfColors.BlueLight,
-        iconTint = DfColors.Blue,
+        iconContainerColor = DfThemeColors.infoContainer(),
+        iconTint = DfThemeColors.info(),
         onClose = onDismiss,
+        bodyHeightFraction = 0.78f,
         footer = {
             DfSheetActions(
                 primaryText = "ارسال واتساپ",
@@ -82,7 +84,7 @@ fun DossierShareSheet(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = AppShapes.Card,
-                color = DfColors.SurfaceVariant.copy(alpha = 0.55f),
+                color = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
             ) {
                 Text(
                     text = previewText,
@@ -92,7 +94,7 @@ fun DossierShareSheet(
                         .verticalScroll(rememberScrollState())
                         .padding(12.dp),
                     style = AppTypography.bodyDescription,
-                    color = DfColors.TextPrimary,
+                    color = DfThemeColors.textPrimary(),
                 )
             }
         }
@@ -102,7 +104,7 @@ fun DossierShareSheet(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = AppShapes.Card,
-                    color = DfColors.BlueLight.copy(alpha = 0.35f),
+                    color = DfThemeColors.infoContainer().copy(alpha = 0.35f),
                 ) {
                     Column(
                         modifier = Modifier.padding(12.dp),
@@ -116,18 +118,18 @@ fun DossierShareSheet(
                         Text(
                             "مشتری بدون نیاز به اپ، جزئیات و عکس‌ها را در مرورگر می‌بیند.",
                             style = AppTypography.labelSmall,
-                            color = DfColors.TextSecondary,
+                            color = DfThemeColors.textSecondary(),
                         )
                         Text(
                             publicShareUrl,
                             style = AppTypography.labelSmall,
-                            color = DfColors.TextMuted,
+                            color = DfThemeColors.textMuted(),
                         )
                         if (publicShareViewCount > 0) {
                             Text(
                                 "$publicShareViewCount بازدید",
                                 style = AppTypography.labelSmall,
-                                color = DfColors.TextMuted,
+                                color = DfThemeColors.textMuted(),
                             )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -276,14 +278,14 @@ fun ShareToggleRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(DfColors.Surface, AppShapes.Field)
+            .background(DfThemeColors.surface(), AppShapes.Field)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.Medium)
-            Text(subtitle, style = AppTypography.labelSmall, color = DfColors.TextMuted)
+            Text(subtitle, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }

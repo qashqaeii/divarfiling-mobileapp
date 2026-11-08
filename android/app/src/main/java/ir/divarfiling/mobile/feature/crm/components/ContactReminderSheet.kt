@@ -8,14 +8,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppTypography
-import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
+import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfDateTimeSelector
 import ir.divarfiling.mobile.core.design.components.DfGlassTextButton
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
@@ -52,8 +51,12 @@ fun ContactReminderSheet(
     DfSheetScaffold(
         title = sheetTitle,
         subtitle = "زمان پیگیری را تنظیم کنید",
+        sectionLabel = "فایلینگ",
         icon = DfIcons.AlarmClock,
+        iconContainerColor = DfThemeColors.warningContainer(),
+        iconTint = DfThemeColors.warning(),
         onClose = onDismiss,
+        bodyHeightFraction = 0.62f,
         footer = {
             DfSheetActions(
                 primaryText = if (isSubmitting) "در حال ثبت…" else primaryText,
@@ -106,7 +109,7 @@ fun ContactReminderSheet(
             Text(
                 text = "پس از انجام یادآور تکرارشونده، نوبت بعدی خودکار ساخته می‌شود.",
                 style = AppTypography.labelSmall,
-                color = DfColors.TextMuted,
+                color = DfThemeColors.textMuted(),
                 modifier = Modifier.padding(top = 4.dp),
             )
             onDelete?.let {

@@ -21,13 +21,11 @@ import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
-import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.filing.ListingMarketTier
 import ir.divarfiling.mobile.core.filing.ListingValueUtils
 import ir.divarfiling.mobile.core.network.ListingMarketBenchmarkDto
-import ir.divarfiling.mobile.feature.extract.components.ExtractSectionCard
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sign
@@ -79,7 +77,7 @@ fun ListingMarketBenchmarkCard(
     }
     val barProgress = min(1f, abs(data.diffPct ?: 0.0).toFloat() / 40f)
 
-    ExtractSectionCard(modifier = modifier) {
+    FilingSectionCard(modifier = modifier, raised = true) {
         Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -233,8 +231,9 @@ private fun MarketMetricTile(
 ) {
     Surface(
         modifier = modifier,
-        shape = AppShapes.CardSmall,
-        color = DfThemeColors.surfaceVariant().copy(alpha = 0.7f),
+        shape = FilingChrome.shapeSmall,
+        color = FilingChrome.surface(),
+        border = FilingChrome.border(),
     ) {
         Column(
             modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),

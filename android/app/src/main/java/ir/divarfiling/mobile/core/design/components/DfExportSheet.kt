@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.core.design.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,11 +16,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import ir.divarfiling.mobile.core.design.AppElevations
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
-import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
+import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.export.ExportFormat
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -35,14 +37,16 @@ fun DfExportSheet(
     DfSheetScaffold(
         title = title,
         subtitle = subtitle,
+        sectionLabel = "خروجی",
         iconRes = DfDecorIcons.Download,
         onClose = onDismiss,
+        bodyHeightFraction = 0.48f,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             Text(
                 text = "فرمت خروجی را انتخاب کنید",
                 style = AppTypography.labelSmall,
-                color = DfColors.TextMuted,
+                color = DfThemeColors.textMuted(),
             )
             formats.forEach { format ->
                 ExportFormatOption(
@@ -55,7 +59,8 @@ fun DfExportSheet(
                 Text(
                     text = "در حال آماده‌سازی فایل…",
                     style = AppTypography.labelSmall,
-                    color = DfColors.Purple,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.primary(),
                     modifier = Modifier.padding(top = AppSpacing.xs),
                 )
             }
@@ -80,8 +85,16 @@ private fun ExportFormatOption(
         enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
         shape = AppShapes.Card,
-        color = DfColors.Surface,
-        shadowElevation = 2.dp,
+        color = DfThemeColors.surface().copy(
+            alpha = if (DfThemeColors.isDark()) 0.92f else 0.96f,
+        ),
+        border = BorderStroke(
+            1.dp,
+            DfThemeColors.outlineSubtle().copy(
+                alpha = if (DfThemeColors.isDark()) 0.55f else 0.72f,
+            ),
+        ),
+        shadowElevation = AppElevations.subtle,
     ) {
         Row(
             modifier = Modifier
@@ -94,25 +107,25 @@ private fun ExportFormatOption(
                 resId = decorIcon,
                 containerSize = 40.dp,
                 imageSize = 22.dp,
-                background = DfColors.PurpleContainer,
+                background = DfThemeColors.primaryContainer(),
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = format.label,
                     style = AppTypography.cardTitle,
                     fontWeight = FontWeight.Bold,
-                    color = DfColors.TextPrimary,
+                    color = DfThemeColors.textPrimary(),
                 )
                 Text(
                     text = ".${format.extension}",
                     style = AppTypography.labelSmall,
-                    color = DfColors.TextMuted,
+                    color = DfThemeColors.textMuted(),
                 )
             }
             Icon(
                 imageVector = DfIcons.ChevronLeft,
                 contentDescription = null,
-                tint = DfColors.TextMuted,
+                tint = DfThemeColors.textMuted(),
                 modifier = Modifier.size(16.dp),
             )
         }

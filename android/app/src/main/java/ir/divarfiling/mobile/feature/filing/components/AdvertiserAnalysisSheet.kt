@@ -53,31 +53,45 @@ fun AdvertiserAnalysisSheet(
     DfModalBottomSheet(onDismissRequest = onDismiss) {
         DfSheetScaffold(
             title = "تحلیل آگهی‌دهنده",
-            subtitle = analysis.aiModelLabel.takeIf { it.isNotBlank() },
+            subtitle = analysis.aiModelLabel.takeIf { it.isNotBlank() } ?: "تشخیص مالک / مشاور",
+            sectionLabel = "فایلینگ",
             icon = DfIcons.WandSparkles,
             onClose = onDismiss,
-            scrollable = false,
+            scrollable = true,
+            bodyHeightFraction = 0.58f,
         ) {
-            Text(
-                text = buildString {
-                    append(verdictLabel)
-                    if (confidence.isNotBlank()) append(" ($confidence)")
-                },
-                style = AppTypography.bodyDescription,
-                fontWeight = FontWeight.Bold,
-                color = DfThemeColors.textPrimary(),
-            )
-
-            if (analysis.summary.isNotBlank()) {
-                Text(
-                    text = analysis.summary,
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textSecondary(),
-                    fontWeight = FontWeight.Normal,
-                    lineHeight = AppTypography.labelSmall.fontSize * 1.5,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = FilingChrome.shape,
+                color = FilingChrome.surface(),
+                border = FilingChrome.border(emphasized = true),
+                shadowElevation = FilingChrome.elevation,
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = buildString {
+                            append(verdictLabel)
+                            if (confidence.isNotBlank()) append(" ($confidence)")
+                        },
+                        style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                    )
+                    if (analysis.summary.isNotBlank()) {
+                        Text(
+                            text = analysis.summary,
+                            style = AppTypography.bodyDescription,
+                            color = DfThemeColors.textSecondary(),
+                            fontWeight = FontWeight.Normal,
+                            lineHeight = AppTypography.bodyDescription.fontSize * 1.45,
+                            maxLines = 6,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
 
             FeedbackSection(

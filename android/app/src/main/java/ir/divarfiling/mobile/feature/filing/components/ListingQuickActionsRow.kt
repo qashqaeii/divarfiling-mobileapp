@@ -1,10 +1,11 @@
 package ir.divarfiling.mobile.feature.filing.components
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,28 +23,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import ir.divarfiling.mobile.R
-import ir.divarfiling.mobile.core.design.AppElevations
-import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
-import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfComponentSpec
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.defaultMinSize
+import ir.divarfiling.mobile.core.design.DivarFilingTheme
 import ir.divarfiling.mobile.core.design.components.DfMoreAction
 import ir.divarfiling.mobile.core.design.components.DfMoreActionsSheet
-import ir.divarfiling.mobile.core.design.DivarFilingTheme
 
 @Composable
 fun ListingQuickActionsRow(
@@ -58,6 +53,7 @@ fun ListingQuickActionsRow(
     onDelete: (() -> Unit)? = null,
     showSaveAsPersonal: Boolean = true,
     modifier: Modifier = Modifier,
+    embedded: Boolean = false,
 ) {
     var showMore by remember { mutableStateOf(false) }
     val visible = listOf(
@@ -65,28 +61,28 @@ fun ListingQuickActionsRow(
             label = "ارسال",
             icon = DfIcons.UserPlus,
             tint = DfThemeColors.primary(),
-            background = DfThemeColors.primaryContainer(),
+            background = DfThemeColors.primary().copy(alpha = 0.12f),
             onClick = onSendToContact,
         ),
         QuickActionSpec(
             label = "اشتراک",
             icon = DfIcons.Share2,
             tint = DfThemeColors.textSecondary(),
-            background = DfThemeColors.surfaceVariant(),
+            background = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
             onClick = onShare,
         ),
         QuickActionSpec(
             label = "تلفن مالک",
             icon = DfIcons.Phone,
-            tint = DfThemeColors.textSecondary(),
-            background = DfThemeColors.surfaceVariant(),
+            tint = DfThemeColors.success(),
+            background = DfThemeColors.success().copy(alpha = 0.12f),
             onClick = onOwnerPhone,
         ),
         QuickActionSpec(
             label = "بیشتر",
             icon = DfIcons.MoreVertical,
             tint = DfThemeColors.textSecondary(),
-            background = DfThemeColors.surfaceVariant(),
+            background = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
             onClick = { showMore = true },
         ),
     )
@@ -99,19 +95,14 @@ fun ListingQuickActionsRow(
         onDelete?.let { add(DfMoreAction("حذف آگهی", it, DfIcons.Trash, destructive = true)) }
     }
 
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppSpacing.screenHorizontal),
-        shape = AppShapes.Card,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
-    ) {
+    val rowContent: @Composable () -> Unit = {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
+                .padding(
+                    horizontal = if (embedded) AppSpacing.xs else AppSpacing.sm,
+                    vertical = if (embedded) AppSpacing.xs else AppSpacing.sm,
+                ),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.Top,
         ) {
@@ -128,6 +119,20 @@ fun ListingQuickActionsRow(
                 )
             }
         }
+    }
+    if (embedded) {
+        Box(modifier = modifier.fillMaxWidth()) { rowContent() }
+    } else {
+        Surface(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = AppSpacing.screenHorizontal),
+            shape = FilingChrome.shape,
+            color = FilingChrome.surface(),
+            border = FilingChrome.border(),
+            shadowElevation = FilingChrome.elevation,
+            content = { rowContent() },
+        )
     }
     DfMoreActionsSheet(
         visible = showMore,
@@ -160,7 +165,7 @@ private fun ListingQuickActionButton(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
         modifier = modifier.padding(horizontal = 2.dp),
     ) {
         Surface(
@@ -184,18 +189,18 @@ private fun ListingQuickActionButton(
                         imageVector = icon,
                         contentDescription = label,
                         tint = tint,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                     iconRes != null && tintIconRes -> Icon(
                         painter = painterResource(iconRes),
                         contentDescription = label,
                         tint = tint,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                     iconRes != null -> Image(
                         painter = painterResource(iconRes),
                         contentDescription = label,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(20.dp),
                         contentScale = ContentScale.Fit,
                     )
                 }

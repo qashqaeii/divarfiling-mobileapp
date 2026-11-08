@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
-import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.FormatUtils
@@ -37,6 +35,7 @@ import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.filing.ListingImageUtils
 import ir.divarfiling.mobile.core.network.ListingDetailDto
 import ir.divarfiling.mobile.core.network.PropertyFolderDto
@@ -92,9 +91,10 @@ fun ListingPersonalFolderPickerSheet(
     DfSheetScaffold(
         title = "انتقال به فایل‌های شخصی",
         subtitle = "زونکن مقصد این فایل را انتخاب کنید.",
+        sectionLabel = "فایلینگ",
         icon = DfIcons.Building,
         onClose = if (!isSubmitting) onDismiss else null,
-        bodyHeightFraction = 0.72f,
+        bodyHeightFraction = 0.78f,
         footer = {
             DfSheetActions(
                 primaryText = primaryText,
@@ -121,12 +121,11 @@ fun ListingPersonalFolderPickerSheet(
                 onCancel = onDismissCreateForm,
             )
         } else {
-            OutlinedTextField(
+            DfTextField(
                 value = searchQuery,
                 onValueChange = onSearchChange,
-                label = { Text("جست‌وجوی زونکن") },
-                placeholder = { Text("نام زونکن یا کمد") },
-                modifier = Modifier.fillMaxWidth(),
+                label = "جست‌وجوی زونکن",
+                placeholder = "نام زونکن یا کمد",
                 singleLine = true,
                 enabled = !isSubmitting && !isLoadingFolders && folderSelectionEnabled,
             )
@@ -174,7 +173,7 @@ fun ListingPersonalFolderPickerSheet(
                     Text(
                         text = "زونکنی با این جست‌وجو پیدا نشد.",
                         style = AppTypography.bodyDescription,
-                        color = DfColors.TextMuted,
+                        color = DfThemeColors.textMuted(),
                     )
                 }
                 else -> {
@@ -188,7 +187,7 @@ fun ListingPersonalFolderPickerSheet(
                                     text = cabinetLabel,
                                     style = AppTypography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = DfColors.TextMuted,
+                                    color = DfThemeColors.textMuted(),
                                     modifier = Modifier.padding(top = AppSpacing.xs, bottom = 2.dp),
                                 )
                             }
@@ -255,20 +254,20 @@ private fun ListingTransferSummaryRow(listing: ListingDetailDto) {
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                color = DfColors.TextPrimary,
+                color = DfThemeColors.textPrimary(),
             )
             if (meta.isNotBlank()) {
                 Text(
                     text = meta,
                     style = AppTypography.labelSmall,
-                    color = DfColors.TextMuted,
+                    color = DfThemeColors.textMuted(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
     }
-    HorizontalDivider(color = DfColors.OutlineSubtle)
+    HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.55f))
 }
 
 @Composable
@@ -277,13 +276,17 @@ private fun WithoutFolderOptionRow(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val borderColor = if (selected) DfThemeColors.primary() else DfColors.OutlineSubtle
     Surface(
         onClick = onClick,
         enabled = enabled,
-        shape = AppShapes.CardSmall,
-        color = if (selected) DfThemeColors.primaryContainer().copy(alpha = 0.35f) else DfColors.SurfaceVariant.copy(alpha = 0.5f),
-        border = BorderStroke(1.dp, borderColor),
+        shape = FilingChrome.shapeSmall,
+        color = if (selected) {
+            DfThemeColors.primary().copy(alpha = 0.1f)
+        } else {
+            FilingChrome.surface()
+        },
+        border = FilingChrome.border(emphasized = selected),
+        shadowElevation = FilingChrome.elevation,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -299,7 +302,7 @@ private fun WithoutFolderOptionRow(
                     text = "بدون زونکن — فقط در فایل‌های شخصی",
                     style = AppTypography.labelLarge,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    color = DfColors.TextPrimary,
+                    color = DfThemeColors.textPrimary(),
                 )
             }
             if (selected) {
@@ -325,9 +328,13 @@ private fun PersonalFolderSelectRow(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        shape = AppShapes.CardSmall,
-        color = if (selected) color.copy(alpha = 0.12f) else DfColors.SurfaceVariant.copy(alpha = 0.45f),
-        border = BorderStroke(1.dp, if (selected) color.copy(alpha = 0.55f) else DfColors.OutlineSubtle),
+        shape = FilingChrome.shapeSmall,
+        color = if (selected) color.copy(alpha = 0.12f) else FilingChrome.surface(),
+        border = BorderStroke(
+            1.dp,
+            if (selected) color.copy(alpha = 0.55f) else DfThemeColors.outlineSubtle().copy(alpha = 0.72f),
+        ),
+        shadowElevation = FilingChrome.elevation,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -361,7 +368,7 @@ private fun PersonalFolderSelectRow(
                 Text(
                     text = subtitle,
                     style = AppTypography.labelSmall,
-                    color = DfColors.TextMuted,
+                    color = DfThemeColors.textMuted(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -388,12 +395,11 @@ private fun PersonalFolderCreateInlineForm(
     onCancel: () -> Unit,
 ) {
     DfSheetSection(title = "زونکن جدید") {
-        OutlinedTextField(
+        DfTextField(
             value = name,
             onValueChange = onNameChange,
-            label = { Text("نام زونکن") },
-            placeholder = { Text("مثلاً آپارتمان‌های شمال") },
-            modifier = Modifier.fillMaxWidth(),
+            label = "نام زونکن",
+            placeholder = "مثلاً آپارتمان‌های شمال",
             singleLine = true,
             enabled = !isSubmitting,
         )
@@ -416,7 +422,8 @@ private fun PersonalFolderCreateInlineForm(
 
 private fun parseFolderColorHex(hex: String): Color {
     val cleaned = hex.trim().removePrefix("#")
-    if (cleaned.length != 6) return DfColors.Purple
+    val fallback = Color(0xFF5B4FC9)
+    if (cleaned.length != 6) return fallback
     return try {
         Color(
             red = cleaned.substring(0, 2).toInt(16) / 255f,
@@ -424,6 +431,6 @@ private fun parseFolderColorHex(hex: String): Color {
             blue = cleaned.substring(4, 6).toInt(16) / 255f,
         )
     } catch (_: Exception) {
-        DfColors.Purple
+        fallback
     }
 }

@@ -1,16 +1,22 @@
 package ir.divarfiling.mobile.feature.filing.components
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.components.DfGlassTextButton
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
-import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.util.PhoneNormalizer
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -33,8 +39,10 @@ fun ListingOwnerPhoneSheet(
     DfSheetScaffold(
         title = "مالک آگهی",
         subtitle = "نام و شماره تماس مالک را برای پیگیری سریع نگه دارید",
+        sectionLabel = "فایلینگ",
         icon = DfIcons.Phone,
         onClose = onDismiss,
+        bodyHeightFraction = 0.52f,
         footer = {
             DfSheetActions(
                 primaryText = if (isSaving) "در حال ذخیره…" else "ذخیره شماره",
@@ -45,38 +53,49 @@ fun ListingOwnerPhoneSheet(
             )
         },
     ) {
-        DfSheetSection(title = "اطلاعات مالک") {
-            OutlinedTextField(
-                value = name,
-                onValueChange = onNameChange,
-                label = { Text("نام مالک") },
-                placeholder = { Text("مثلاً علی رضایی") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                enabled = !isSaving,
-            )
-            OutlinedTextField(
-                value = phone,
-                onValueChange = { onPhoneChange(PhoneNormalizer.normalize(it)) },
-                label = { Text("شماره موبایل مالک") },
-                placeholder = { Text("مثلاً ۰۹۱۲۱۲۳۴۵۶۷") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                enabled = !isSaving,
-            )
-            if (onOpenDivar != null && !divarUrl.isNullOrBlank()) {
-                DfGlassTextButton(
-                    text = "از دیوار ببین",
-                    onClick = onOpenDivar,
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FilingChrome.shape,
+            color = FilingChrome.surface(),
+            border = FilingChrome.border(),
+            shadowElevation = FilingChrome.elevation,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            ) {
+                DfTextField(
+                    value = name,
+                    onValueChange = onNameChange,
+                    label = "نام مالک",
+                    placeholder = "مثلاً علی رضایی",
+                    enabled = !isSaving,
                 )
-            }
-            if (phone.isNotBlank()) {
-                ListingOwnerContactActions(
-                    onCall = { onCall(phone) },
-                    onSms = { onSms(phone) },
-                    onWhatsApp = { onWhatsApp(phone) },
-                    onBale = { onBale(phone) },
+                DfTextField(
+                    value = phone,
+                    onValueChange = { onPhoneChange(PhoneNormalizer.normalize(it)) },
+                    label = "شماره موبایل مالک",
+                    placeholder = "مثلاً ۰۹۱۲۱۲۳۴۵۶۷",
+                    enabled = !isSaving,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 )
+                if (onOpenDivar != null && !divarUrl.isNullOrBlank()) {
+                    DfGlassTextButton(
+                        text = "از دیوار ببین",
+                        onClick = onOpenDivar,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (phone.isNotBlank()) {
+                    ListingOwnerContactActions(
+                        onCall = { onCall(phone) },
+                        onSms = { onSms(phone) },
+                        onWhatsApp = { onWhatsApp(phone) },
+                        onBale = { onBale(phone) },
+                    )
+                }
             }
         }
     }
