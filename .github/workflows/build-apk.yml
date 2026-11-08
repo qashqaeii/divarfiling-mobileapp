@@ -78,7 +78,7 @@ jobs:
           exit 1
 
       - name: Run unit tests
-        run: ./gradlew lintDirectDebug testDirectDebugUnitTest assembleDirectDebug --no-daemon
+        run: ./gradlew lintDirectDebug testDirectDebugUnitTest assembleDirectDebug --no-daemon --build-cache -Dkotlin.daemon.jvmargs=-Xmx4096m
 
   release:
     if: github.event_name != 'pull_request'
@@ -160,7 +160,7 @@ jobs:
       # Sequential Gradle runs: avoid parallel debug+release Kotlin compile OOM on GHA.
       # skip debug lint/assemble (PR) and duplicate lintDirectRelease (checkReleaseBuilds).
       - name: Run unit tests
-        run: ./gradlew testDirectDebugUnitTest --no-daemon --build-cache
+        run: ./gradlew testDirectDebugUnitTest --no-daemon --build-cache -Dkotlin.daemon.jvmargs=-Xmx4096m
 
       - name: Build signed release APK
         env:
@@ -168,7 +168,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew assembleDirectRelease --no-daemon --build-cache
+        run: ./gradlew assembleDirectRelease --no-daemon --build-cache -Dkotlin.daemon.jvmargs=-Xmx4096m
 
       - name: Read version info
         id: version
