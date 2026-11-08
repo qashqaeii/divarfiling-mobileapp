@@ -30,7 +30,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
-import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfErrorBanner
 import ir.divarfiling.mobile.core.design.components.DfPullRefresh
 import ir.divarfiling.mobile.core.design.components.DfSectionTitle
@@ -113,7 +112,7 @@ fun HomeScreen(
                 // Scaffold already clears the bottom bar; keep a calm end inset for the last section.
                 bottom = AppSpacing.xxl,
             ),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
         ) {
             item {
                 HomeHeader(
@@ -276,7 +275,7 @@ fun HomeScreen(
                     item {
                         HomeDashboardCard(
                             title = "کارهای امروز",
-                            iconRes = DfDecorIcons.ListTodo,
+                            icon = DfIcons.ListTodo,
                             expanded = todayExpanded,
                             onToggle = { todayExpanded = !todayExpanded },
                             footerLabel = "مشاهده همه کارها (${state.stats.todayTasksTotal.coerceAtLeast(state.todayTasks.size)})",
@@ -293,7 +292,7 @@ fun HomeScreen(
                     item {
                         HomeDashboardCard(
                             title = "اعلان‌ها",
-                            iconRes = DfDecorIcons.Bell,
+                            icon = DfIcons.Bell,
                             expanded = notificationsExpanded,
                             onToggle = { notificationsExpanded = !notificationsExpanded },
                             footerLabel = "مشاهده همه اعلان‌ها (${state.notificationBadgeCount.coerceAtLeast(state.notifications.size)})",
@@ -372,7 +371,7 @@ internal fun HomeScreenContentPreview() {
             top = AppSpacing.xxs,
             bottom = AppSpacing.xxl,
         ),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.lg),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
     ) {
         item {
             HomeHeader(
@@ -436,7 +435,7 @@ internal fun HomeScreenContentPreview() {
         item {
             HomeDashboardCard(
                 title = "کارهای امروز",
-                iconRes = DfDecorIcons.ListTodo,
+                icon = DfIcons.ListTodo,
                 expanded = true,
                 onToggle = {},
                 footerLabel = "مشاهده همه کارها (8)",

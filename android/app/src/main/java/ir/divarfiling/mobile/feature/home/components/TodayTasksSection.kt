@@ -1,13 +1,18 @@
 package ir.divarfiling.mobile.feature.home.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -27,7 +32,6 @@ import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
-import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfEmptyState
 import ir.divarfiling.mobile.core.design.components.DfShimmerBox
 import ir.divarfiling.mobile.feature.home.HomeTaskItem
@@ -52,7 +56,7 @@ fun TodayTasksSection(
 
     HomeDashboardCard(
         title = "کارهای امروز",
-        iconRes = DfDecorIcons.ListTodo,
+        icon = DfIcons.ListTodo,
         expanded = true,
         onToggle = {},
         footerLabel = "مشاهده همه کارها (${tasks.size.coerceAtLeast(0)})",
@@ -96,48 +100,57 @@ private fun TodayTaskRow(task: HomeTaskItem) {
         HomeTaskType.FollowUp -> Triple("پیگیری", DfIcons.RefreshCw, DfThemeColors.warning())
         HomeTaskType.Reminder -> Triple("یادآور", DfIcons.Bell, DfThemeColors.primary())
     }
+    val overdueHint = task.subtitle.contains("معوق", ignoreCase = false) ||
+        task.title.contains("معوق", ignoreCase = false)
+    val accent = if (overdueHint) DfThemeColors.warning() else typeMeta.third
     val timeLabel = DateUtils.toPersianDigits(task.time.trim().ifBlank { "—" })
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 52.dp)
-            .padding(vertical = AppSpacing.xs),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            .defaultMinSize(minHeight = 44.dp)
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Box(
+            modifier = Modifier
+                .width(3.dp)
+                .height(36.dp)
+                .background(accent, RoundedCornerShape(100.dp)),
+        )
         Icon(
             imageVector = typeMeta.second,
             contentDescription = typeMeta.first,
-            tint = typeMeta.third,
-            modifier = Modifier.size(20.dp),
+            tint = accent,
+            modifier = Modifier.size(18.dp),
         )
 
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
                 text = task.title,
-                style = AppTypography.bodyDescription,
+                style = AppTypography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = DfThemeColors.textPrimary(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Row(
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Surface(
                     shape = AppShapes.Chip,
-                    color = typeMeta.third.copy(alpha = 0.12f),
+                    color = accent.copy(alpha = 0.12f),
                 ) {
                     Text(
-                        text = typeMeta.first,
+                        text = if (overdueHint) "معوق" else typeMeta.first,
                         style = AppTypography.labelSmall,
                         fontWeight = FontWeight.Medium,
-                        color = typeMeta.third,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        color = accent,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                     )
                 }
                 if (task.subtitle.isNotBlank()) {
@@ -156,11 +169,11 @@ private fun TodayTaskRow(task: HomeTaskItem) {
         Text(
             text = timeLabel,
             style = AppTypography.timeLabel,
-            fontWeight = FontWeight.SemiBold,
-            color = DfThemeColors.textPrimary(),
+            fontWeight = FontWeight.Bold,
+            color = if (overdueHint) DfThemeColors.warning() else DfThemeColors.textPrimary(),
             maxLines = 1,
-            textAlign = TextAlign.Start,
-            modifier = Modifier.widthIn(min = 44.dp),
+            textAlign = TextAlign.End,
+            modifier = Modifier.widthIn(min = 40.dp),
         )
     }
 }

@@ -86,21 +86,21 @@ fun DfBottomNavigation(
             .fillMaxWidth()
             .navigationBarsPadding()
             .shadow(
-                elevation = AppElevations.navBar,
+                elevation = AppElevations.card,
                 shape = AppShapes.BottomNav,
                 ambientColor = DfThemeColors.shadow(),
-                spotColor = DfThemeColors.primary().copy(alpha = 0.08f),
+                spotColor = DfThemeColors.primary().copy(alpha = 0.05f),
             ),
         shape = AppShapes.BottomNav,
         color = DfThemeColors.surface().copy(alpha = 0.98f),
         tonalElevation = 0.dp,
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.65f)),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.55f)),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(AppSpacing.bottomNavHeight)
-                .padding(horizontal = AppSpacing.xxs, vertical = AppSpacing.xxs),
+                .height(64.dp)
+                .padding(horizontal = AppSpacing.xxs, vertical = 2.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -151,9 +151,9 @@ private fun DfCenterNavItem(
                     contentDescription = item.label
                 }
                 .shadow(
-                    elevation = if (isSelected) AppElevations.raised else AppElevations.subtle,
+                    elevation = if (isSelected) AppElevations.card else AppElevations.subtle,
                     shape = CircleShape,
-                    ambientColor = DfThemeColors.primary().copy(alpha = 0.18f),
+                    ambientColor = DfThemeColors.primary().copy(alpha = 0.12f),
                 )
                 .clip(CircleShape)
                 .background(
@@ -187,12 +187,12 @@ private fun DfCenterNavItem(
             text = item.label,
             style = AppTypography.bottomNav,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (isSelected) DfThemeColors.primary() else DfThemeColors.textMuted(),
+            color = if (isSelected) DfThemeColors.primary() else DfThemeColors.textSecondary(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
             modifier = Modifier
-                .padding(top = AppSpacing.xxs)
+                .padding(top = 2.dp)
                 .fillMaxWidth(),
         )
     }
@@ -204,7 +204,7 @@ private fun DfSideNavItem(
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
-    val tint = if (isSelected) DfThemeColors.primary() else DfThemeColors.textMuted().copy(alpha = 0.72f)
+    val tint = if (isSelected) DfThemeColors.primary() else DfThemeColors.textSecondary()
     val tabLabel = item.badge?.takeIf { it > 0 }?.let { count ->
         "${item.label}، ${if (count > 9) "9+" else count} اعلان"
     } ?: item.label
@@ -240,7 +240,7 @@ private fun DfSideNavItem(
                     resId = item.iconRes,
                     size = DfDecorSize.NavSide,
                     contentDescription = item.label,
-                    alpha = if (isSelected) 1f else 0.55f,
+                    alpha = if (isSelected) 1f else 0.78f,
                 )
             } else {
                 Icon(

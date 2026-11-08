@@ -122,7 +122,7 @@ private fun HomePriorityActionCard(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = if (emphasized) 72.dp else 60.dp)
+            .defaultMinSize(minHeight = if (emphasized) 56.dp else 52.dp)
             .dfReveal(reveal)
             .graphicsLayer {
                 scaleX = pressScale
@@ -146,38 +146,30 @@ private fun HomePriorityActionCard(
         ) {
             Box(
                 modifier = Modifier
-                    .width(4.dp)
-                    .defaultMinSize(minHeight = if (emphasized) 72.dp else 60.dp)
+                    .width(3.dp)
+                    .defaultMinSize(minHeight = if (emphasized) 56.dp else 52.dp)
                     .background(accent.copy(alpha = if (emphasized) 0.95f else 0.55f), RoundedCornerShape(0.dp)),
             )
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     imageVector = item.tone.defaultIcon(),
                     contentDescription = null,
                     tint = accent,
-                    modifier = Modifier.size(if (emphasized) 22.dp else 20.dp),
+                    modifier = Modifier.size(18.dp),
                 )
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    if (emphasized) {
-                        Text(
-                            text = "اقدام پیشنهادی",
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
-                            maxLines = 1,
-                        )
-                    }
                     Text(
                         text = item.title,
-                        style = AppTypography.cardTitle,
+                        style = AppTypography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = DfThemeColors.textPrimary(),
                         maxLines = 1,
@@ -191,12 +183,18 @@ private fun HomePriorityActionCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Text(
-                    text = item.cta,
-                    style = AppTypography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = accent,
-                )
+                Surface(
+                    shape = AppShapes.Chip,
+                    color = accent.copy(alpha = 0.12f),
+                ) {
+                    Text(
+                        text = item.cta,
+                        style = AppTypography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = accent,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
+                }
             }
         }
     }

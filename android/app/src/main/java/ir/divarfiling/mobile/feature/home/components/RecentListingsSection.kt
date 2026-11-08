@@ -49,9 +49,9 @@ import ir.divarfiling.mobile.core.design.components.DfShimmerBox
 import ir.divarfiling.mobile.core.design.components.rememberDfPressScale
 import ir.divarfiling.mobile.feature.home.RecentFileItem
 
-private val RecentFileCardHeight = 148.dp
-private val FolderVisualHeight = 72.dp
-private val FolderBodyWidth = 108.dp
+private val RecentFileCardHeight = 128.dp
+private val FolderVisualHeight = 58.dp
+private val FolderBodyWidth = 100.dp
 
 private fun transactionLabel(file: RecentFileItem): String = when {
     file.transactionType?.contains("اجاره", ignoreCase = true) == true -> "اجاره"
@@ -188,8 +188,8 @@ private fun PremiumFolderCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             PremiumFolderVisual(
                 accent = accent,
@@ -207,34 +207,40 @@ private fun PremiumFolderCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = location,
-                style = AppTypography.meta,
-                color = DfThemeColors.textSecondary(),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "${DateUtils.toPersianDigits(file.itemCount.toString())} آگهی",
+                    text = location,
                     style = AppTypography.meta,
-                    fontWeight = FontWeight.SemiBold,
-                    color = accent,
+                    color = DfThemeColors.textSecondary(),
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
                 displayDate?.let {
                     Text(
                         text = it,
-                        style = AppTypography.meta,
+                        style = AppTypography.labelSmall,
                         color = DfThemeColors.textMuted(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+            }
+            Surface(
+                shape = AppShapes.Chip,
+                color = accent.copy(alpha = 0.12f),
+            ) {
+                Text(
+                    text = "${DateUtils.toPersianDigits(file.itemCount.toString())} آگهی",
+                    style = AppTypography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = accent,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                )
             }
         }
     }
@@ -281,10 +287,10 @@ private fun PremiumFolderVisual(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .height(38.dp)
+                    .clip(RoundedCornerShape(10.dp))
                     .background(body)
-                    .padding(horizontal = AppSpacing.sm),
+                    .padding(horizontal = 10.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxSize(),

@@ -34,14 +34,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -111,7 +105,11 @@ fun StatsSection(
             HomeKpiMiniCard(
                 label = "انجام‌شده",
                 value = stats.todayTasksDone,
-                trend = formatTrendCaption(stats.tasksDoneDelta) ?: "امروز",
+                caption = if (stats.todayTasksTotal > 0) {
+                    "از ${DateUtils.toPersianDigits(stats.todayTasksTotal.toString())}"
+                } else {
+                    "امروز"
+                },
                 icon = DfIcons.CircleCheck,
                 iconTint = DfThemeColors.success(),
                 entranceIndex = 1,
@@ -120,35 +118,33 @@ fun StatsSection(
             HomeKpiMiniCard(
                 label = "یادآور",
                 value = stats.activeReminders,
-                trend = if (overdue > 0) {
+                caption = if (overdue > 0) {
                     "${DateUtils.toPersianDigits(overdue.toString())} معوق"
                 } else {
                     "فعال"
                 },
                 icon = DfIcons.Bell,
                 iconTint = if (overdue > 0) DfThemeColors.warning() else AppColors.Amber,
-                trendPositive = false,
-                highlighted = overdue > 0,
+                captionEmphasized = overdue > 0,
                 entranceIndex = 2,
                 modifier = Modifier.weight(1f),
             )
             HomeKpiMiniCard(
                 label = "مخاطب",
                 value = stats.contacts,
-                trend = formatTrendCaption(stats.contactsDelta) ?: "دفترچه",
+                caption = if (stats.contactsDelta > 0) {
+                    "+${DateUtils.toPersianDigits(stats.contactsDelta.toString())} جدید"
+                } else {
+                    "دفترچه"
+                },
                 icon = DfIcons.Users,
                 iconTint = DfThemeColors.primary(),
+                captionPositive = stats.contactsDelta > 0,
                 entranceIndex = 3,
                 modifier = Modifier.weight(1f),
             )
         }
     }
-}
-
-private fun formatTrendCaption(delta: Int): String? {
-    if (delta == 0) return null
-    val sign = if (delta > 0) "+" else ""
-    return "$sign${DateUtils.toPersianDigits(delta.toString())}٪"
 }
 
 @Composable
@@ -166,7 +162,7 @@ private fun KpiLoadingPlaceholders() {
         DfShimmerBox(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(152.dp)
+                .height(136.dp)
                 .graphicsLayer { alpha = alphas[0].value },
         )
         Row(
@@ -177,7 +173,7 @@ private fun KpiLoadingPlaceholders() {
                 DfShimmerBox(
                     modifier = Modifier
                         .weight(1f)
-                        .height(108.dp)
+                        .height(86.dp)
                         .graphicsLayer { alpha = alphas[index + 1].value },
                 )
             }
@@ -250,12 +246,12 @@ private fun HomeKpiHeroCard(
         colors = listOf(
             Color(0xFF6B5CE7),
             Color(0xFF4F3FC4),
-            Color(0xFF2E1F7A),
+            Color(0xFF2A1868),
         ),
     )
     Surface(
         modifier = modifier
-            .heightIn(min = 148.dp)
+            .heightIn(min = 132.dp)
             .dfReveal(entrance),
         shape = HomeChrome.shape,
         shadowElevation = HomeChrome.elevationRaised,
@@ -265,32 +261,43 @@ private fun HomeKpiHeroCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(gradient, HomeChrome.shape)
-                .clip(HomeChrome.shape)
-                .padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                .clip(HomeChrome.shape),
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 124.dp),
+                    .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                // RTL: first child → راست (متن)، second → چپ (خانه) — مطابق نمونه
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(end = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                        .padding(end = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
+                        Surface(
+                            shape = RoundedCornerShape(100.dp),
+                            color = Color.White.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
+                        ) {
+                            Text(
+                                text = "امروز",
+                                style = AppTypography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            )
+                        }
                         Text(
-                            text = "باقی‌مانده امروز",
+                            text = "باقی‌مانده",
                             style = AppTypography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color.White.copy(alpha = 0.92f),
+                            color = Color.White.copy(alpha = 0.9f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false),
@@ -298,13 +305,13 @@ private fun HomeKpiHeroCard(
                         Icon(
                             imageVector = DfIcons.BarChart,
                             contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.88f),
-                            modifier = Modifier.size(16.dp),
+                            tint = Color.White.copy(alpha = 0.85f),
+                            modifier = Modifier.size(15.dp),
                         )
                     }
                     Text(
                         text = DateUtils.toPersianDigits(displayRemaining.toString()),
-                        style = AppTypography.statNumber.copy(fontSize = 36.sp, lineHeight = 40.sp),
+                        style = AppTypography.statNumber.copy(fontSize = 34.sp, lineHeight = 38.sp),
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
                         maxLines = 1,
@@ -322,10 +329,10 @@ private fun HomeKpiHeroCard(
                             progress = { animatedProgress },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(7.dp)
+                                .height(6.dp)
                                 .clip(RoundedCornerShape(100.dp)),
-                            color = Color(0xFFB8A9FF),
-                            trackColor = Color.White.copy(alpha = 0.18f),
+                            color = Color(0xFFD4CBFF),
+                            trackColor = Color.White.copy(alpha = 0.16f),
                             drawStopIndicator = {},
                             gapSize = 0.dp,
                         )
@@ -337,7 +344,7 @@ private fun HomeKpiHeroCard(
                                 imageVector = DfIcons.TrendingUp,
                                 contentDescription = null,
                                 tint = Color(0xFFC4B5FD),
-                                modifier = Modifier.size(13.dp),
+                                modifier = Modifier.size(12.dp),
                             )
                             Text(
                                 text = "${DateUtils.toPersianDigits(displayProgress.toString())}٪ پیشرفت روزانه",
@@ -353,8 +360,8 @@ private fun HomeKpiHeroCard(
 
                 KpiHouseVisual(
                     modifier = Modifier
-                        .width(132.dp)
-                        .height(128.dp),
+                        .width(148.dp)
+                        .height(122.dp),
                 )
             }
         }
@@ -370,56 +377,28 @@ private fun KpiHouseVisual(modifier: Modifier = Modifier) {
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 8.dp)
-                .size(96.dp)
+                .padding(bottom = 6.dp)
+                .size(108.dp)
                 .background(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color(0xAAB8A9FF),
-                            Color(0x558B5CF6),
+                            Color(0x66C4B5FD),
+                            Color(0x338B5CF6),
                             Color.Transparent,
                         ),
                     ),
                     shape = CircleShape,
                 ),
         )
+        // No Screen blend — keeps house sharp and dimensional on the dark card.
         Image(
             painter = painterResource(DfDecorIcons.KpiHouse),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 12.dp, bottom = 0.dp)
-                // Black-key webp: Screen composite removes the black plate on the purple card.
-                .drawWithCache {
-                    val layerPaint = Paint().apply { blendMode = BlendMode.Screen }
-                    onDrawWithContent {
-                        drawIntoCanvas { canvas ->
-                            val bounds = Rect(Offset.Zero, size)
-                            canvas.saveLayer(bounds, layerPaint)
-                            drawContent()
-                            canvas.restore()
-                        }
-                    }
-                },
+                .padding(top = 2.dp),
         )
-        Surface(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 2.dp, end = 2.dp),
-            shape = RoundedCornerShape(100.dp),
-            color = Color.White.copy(alpha = 0.16f),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
-            shadowElevation = 0.dp,
-        ) {
-            Text(
-                text = "امروز",
-                style = AppTypography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = Color.White,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            )
-        }
     }
 }
 
@@ -427,24 +406,23 @@ private fun KpiHouseVisual(modifier: Modifier = Modifier) {
 private fun HomeKpiMiniCard(
     label: String,
     value: Int,
-    trend: String,
+    caption: String,
     icon: ImageVector,
     iconTint: Color,
     entranceIndex: Int,
     modifier: Modifier = Modifier,
-    trendPositive: Boolean = true,
-    highlighted: Boolean = false,
+    captionPositive: Boolean = false,
+    captionEmphasized: Boolean = false,
 ) {
     val entrance = rememberDfReveal(index = entranceIndex)
     val displayValue = rememberKpiCount(value, entrance.started)
-    val trendLooksPositive = trendPositive && trend.startsWith("+")
     Surface(
         modifier = modifier
-            .defaultMinSize(minHeight = 104.dp)
+            .defaultMinSize(minHeight = 84.dp)
             .dfReveal(entrance),
         shape = HomeChrome.shapeSmall,
         color = HomeChrome.surface(),
-        border = if (highlighted) {
+        border = if (captionEmphasized) {
             BorderStroke(1.dp, DfThemeColors.warning().copy(alpha = 0.28f))
         } else {
             HomeChrome.border()
@@ -454,53 +432,49 @@ private fun HomeKpiMiniCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(20.dp),
-            )
-            Text(
-                text = label,
-                style = AppTypography.meta,
-                fontWeight = FontWeight.Medium,
-                color = DfThemeColors.textSecondary(),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(
+                    text = label,
+                    style = AppTypography.labelSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = DfThemeColors.textSecondary(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Text(
                 text = DateUtils.toPersianDigits(displayValue.toString()),
-                style = AppTypography.statNumber,
+                style = AppTypography.statNumber.copy(fontSize = 22.sp, lineHeight = 28.sp),
                 fontWeight = FontWeight.Bold,
                 color = DfThemeColors.textPrimary(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Surface(
-                shape = RoundedCornerShape(100.dp),
+            Text(
+                text = caption,
+                style = AppTypography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
                 color = when {
-                    highlighted -> DfThemeColors.warning().copy(alpha = 0.12f)
-                    trendLooksPositive -> DfThemeColors.success().copy(alpha = 0.12f)
-                    else -> DfThemeColors.surfaceVariant()
+                    captionEmphasized -> DfThemeColors.warning()
+                    captionPositive -> DfThemeColors.success()
+                    else -> DfThemeColors.textMuted()
                 },
-            ) {
-                Text(
-                    text = trend,
-                    style = AppTypography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = when {
-                        highlighted -> DfThemeColors.warning()
-                        trendLooksPositive -> DfThemeColors.success()
-                        else -> DfThemeColors.textMuted()
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                )
-            }
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -511,14 +485,13 @@ private fun StatsSectionPreview() {
     DivarFilingTheme {
         StatsSection(
             stats = DashboardStats(
-                todayTasksDone = 52,
+                todayTasksDone = 12,
                 todayTasksRemaining = 4,
                 todayTasksTotal = 16,
                 dailyProgressPercent = 75,
-                tasksDoneDelta = 18,
                 activeReminders = 11,
                 contacts = 80,
-                contactsDelta = 12,
+                contactsDelta = 3,
                 overdueFollowups = 4,
             ),
             isLoading = false,

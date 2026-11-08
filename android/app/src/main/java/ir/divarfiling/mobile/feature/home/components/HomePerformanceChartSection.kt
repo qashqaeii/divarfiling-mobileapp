@@ -40,9 +40,8 @@ import ir.divarfiling.mobile.core.design.components.dfReveal
 import ir.divarfiling.mobile.core.design.components.rememberDfProgressPlay
 import ir.divarfiling.mobile.core.design.components.rememberDfReveal
 import ir.divarfiling.mobile.feature.home.DashboardStats
-import kotlin.math.max
 
-private data class DonutSlice(
+private data class LegendItem(
     val label: String,
     val value: Int,
     val color: Color,
@@ -62,16 +61,16 @@ fun HomePerformanceChartSection(
     val overdue = maxOf(stats.overdueFollowups, stats.overdueCount)
     val remainingClean = (stats.todayTasksRemaining - overdue).coerceAtLeast(0)
     val done = stats.todayTasksDone.coerceAtLeast(0)
+    val progressPercent = stats.dailyProgressPercent.coerceIn(0, 100)
 
-    val slices = remember(done, remainingClean, overdue) {
+    val legend = remember(done, remainingClean, overdue) {
         listOf(
-            DonutSlice("انجام‌شده", done, AppColors.Green),
-            DonutSlice("باقی‌مانده", remainingClean, AppColors.Purple),
-            DonutSlice("معوق", overdue, AppColors.Amber),
+            LegendItem("انجام‌شده", done, AppColors.Green),
+            LegendItem("باقی‌مانده", remainingClean, AppColors.Purple),
+            LegendItem("معوق", overdue, AppColors.Amber),
         ).filter { it.value > 0 }
     }
-    val totalTasks = slices.sumOf { it.value }.coerceAtLeast(0)
-    val progressPercent = stats.dailyProgressPercent.coerceIn(0, 100)
+    val totalTasks = legend.sumOf { it.value }
 
     val bars = remember(stats.contacts, stats.properties, stats.deals, stats.activeReminders) {
         listOf(
@@ -83,16 +82,8 @@ fun HomePerformanceChartSection(
     }
     val maxBar = bars.maxOfOrNull { it.value }?.coerceAtLeast(1) ?: 1
     val reveal = rememberDfReveal(index = 0)
-    val chartKey = remember(
-        done,
-        remainingClean,
-        overdue,
-        stats.contacts,
-        stats.properties,
-        stats.deals,
-        stats.activeReminders,
-    ) {
-        "$done|$remainingClean|$overdue|${stats.contacts}|${stats.properties}|${stats.deals}|${stats.activeReminders}"
+    val chartKey = remember(progressPercent, done, remainingClean, overdue, maxBar) {
+        "$progressPercent|$done|$remainingClean|$overdue|$maxBar"
     }
     val play = rememberDfProgressPlay(key = chartKey)
 
@@ -114,7 +105,7 @@ fun HomePerformanceChartSection(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(AppSpacing.md),
+                    .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
                 Row(
@@ -123,14 +114,16 @@ fun HomePerformanceChartSection(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
-                        modifier = Modifier.size(104.dp),
+                        modifier = Modifier.size(96.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        PremiumDonutChart(
-                            slices = slices,
+                        // Progress ring — 0% shows empty track only (never a full colored ring).
+                        ProgressDonut(
+                            progressPercent = progressPercent,
+                            play = play,
                             trackColor = DfThemeColors.surfaceVariant(),
-                            progress = play,
-                            modifier = Modifier.size(104.dp),
+                            progressColor = AppColors.Purple,
+                            modifier = Modifier.size(96.dp),
                         )
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
@@ -150,20 +143,20 @@ fun HomePerformanceChartSection(
                     }
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        if (slices.isEmpty()) {
+                        if (legend.isEmpty()) {
                             Text(
                                 text = "هنوز کاری برای امروز ثبت نشده",
                                 style = AppTypography.bodyDescription,
                                 color = DfThemeColors.textSecondary(),
                             )
                         } else {
-                            slices.forEach { slice ->
-                                DonutLegendRow(
-                                    label = slice.label,
-                                    value = slice.value,
-                                    color = slice.color,
+                            legend.forEach { item ->
+                                LegendRow(
+                                    label = item.label,
+                                    value = item.value,
+                                    color = item.color,
                                     total = totalTasks,
                                     progress = play,
                                 )
@@ -179,20 +172,36 @@ fun HomePerformanceChartSection(
                         .background(DfThemeColors.outlineSubtle()),
                 )
 
-                Text(
-                    text = "پورتفوی",
-                    style = AppTypography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = DfThemeColors.textSecondary(),
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "پورتفوی",
+                        style = AppTypography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = DfThemeColors.textSecondary(),
+                    )
+                    Text(
+                        text = "نسبت به بیشترین مقدار",
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textMuted(),
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     bars.forEachIndexed { index, bar ->
-                        val barPlay = (play - index * 0.08f).coerceIn(0f, 1f)
+                        val barPlay = (play - index * 0.06f).coerceIn(0f, 1f)
+                        val fraction = if (bar.value <= 0) {
+                            0f
+                        } else {
+                            (bar.value.toFloat() / maxBar.toFloat()) * barPlay
+                        }
                         PortfolioBarRow(
                             label = bar.label,
                             value = bar.value,
                             color = bar.color,
-                            fraction = (bar.value.toFloat() / maxBar.toFloat()) * barPlay,
+                            fraction = fraction,
                         )
                     }
                 }
@@ -202,16 +211,17 @@ fun HomePerformanceChartSection(
 }
 
 @Composable
-private fun PremiumDonutChart(
-    slices: List<DonutSlice>,
+private fun ProgressDonut(
+    progressPercent: Int,
+    play: Float,
     trackColor: Color,
-    progress: Float,
+    progressColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    val total = slices.sumOf { it.value }.toFloat().coerceAtLeast(1f)
-    val play = progress.coerceIn(0f, 1f)
+    val sweepTarget = (progressPercent.coerceIn(0, 100) / 100f) * 360f
+    val sweep = sweepTarget * play.coerceIn(0f, 1f)
     Canvas(modifier = modifier) {
-        val stroke = 12.dp.toPx()
+        val stroke = 10.dp.toPx()
         val diameter = size.minDimension - stroke
         val topLeft = Offset(
             (size.width - diameter) / 2f,
@@ -227,26 +237,22 @@ private fun PremiumDonutChart(
             size = arcSize,
             style = Stroke(width = stroke, cap = StrokeCap.Round),
         )
-        if (slices.isEmpty() || play <= 0f) return@Canvas
-        var start = -90f
-        slices.forEach { slice ->
-            val sweep = (slice.value / total) * 360f * play
+        if (sweep > 0.5f) {
             drawArc(
-                color = slice.color,
-                startAngle = start,
-                sweepAngle = max(sweep - 1.2f, 0.5f),
+                color = progressColor,
+                startAngle = -90f,
+                sweepAngle = sweep,
                 useCenter = false,
                 topLeft = topLeft,
                 size = arcSize,
                 style = Stroke(width = stroke, cap = StrokeCap.Round),
             )
-            start += sweep
         }
     }
 }
 
 @Composable
-private fun DonutLegendRow(
+private fun LegendRow(
     label: String,
     value: Int,
     color: Color,
@@ -254,7 +260,7 @@ private fun DonutLegendRow(
     progress: Float,
 ) {
     val shown = (value * progress).toInt().coerceAtMost(value)
-    val percent = if (total > 0) ((value * 100f) / total).toInt() else 0
+    val share = if (total > 0) ((value * 100f) / total).toInt() else 0
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -281,7 +287,7 @@ private fun DonutLegendRow(
             maxLines = 1,
         )
         Text(
-            text = "${DateUtils.toPersianDigits(percent.toString())}٪",
+            text = "${DateUtils.toPersianDigits(share.toString())}٪",
             style = AppTypography.meta,
             color = DfThemeColors.textMuted(),
             maxLines = 1,
@@ -308,19 +314,19 @@ private fun PortfolioBarRow(
             fontWeight = FontWeight.Medium,
             color = DfThemeColors.textSecondary(),
             maxLines = 1,
-            modifier = Modifier.width(52.dp),
+            modifier = Modifier.width(48.dp),
         )
         Box(
             modifier = Modifier
                 .weight(1f)
-                .height(7.dp)
+                .height(6.dp)
                 .background(DfThemeColors.surfaceVariant(), AppShapes.Chip),
         ) {
-            if (value > 0 && fraction > 0f) {
+            if (fraction > 0f) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(fraction.coerceIn(0.04f, 1f))
-                        .height(7.dp)
+                        .fillMaxWidth(fraction.coerceIn(0.02f, 1f))
+                        .height(6.dp)
                         .background(color, AppShapes.Chip),
                 )
             }
@@ -351,6 +357,26 @@ private fun HomePerformanceChartSectionPreview() {
                 properties = 19,
                 deals = 7,
                 activeReminders = 4,
+            ),
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, name = "Zero progress")
+@Composable
+private fun HomePerformanceChartZeroPreview() {
+    DivarFilingTheme {
+        HomePerformanceChartSection(
+            stats = DashboardStats(
+                todayTasksDone = 0,
+                todayTasksRemaining = 4,
+                todayTasksTotal = 4,
+                dailyProgressPercent = 0,
+                overdueFollowups = 4,
+                contacts = 10,
+                properties = 0,
+                deals = 0,
+                activeReminders = 2,
             ),
         )
     }

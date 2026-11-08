@@ -1,6 +1,7 @@
 package ir.divarfiling.mobile.feature.home.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -90,7 +92,7 @@ private fun QuickActionItem(
     Surface(
         onClick = action.onClick,
         modifier = modifier
-            .defaultMinSize(minHeight = 52.dp)
+            .defaultMinSize(minHeight = 48.dp)
             .dfReveal(reveal)
             .graphicsLayer {
                 scaleX = pressScale
@@ -104,23 +106,33 @@ private fun QuickActionItem(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
         ) {
-            when {
-                action.icon != null -> Icon(
-                    imageVector = action.icon,
-                    contentDescription = action.label,
-                    tint = iconTint,
-                    modifier = Modifier.size(20.dp),
-                )
-                action.iconRes != null -> DfDecorImage(
-                    resId = action.iconRes,
-                    size = 20.dp,
-                    contentDescription = action.label,
-                )
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .background(
+                        color = iconTint.copy(alpha = 0.10f),
+                        shape = RoundedCornerShape(10.dp),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                when {
+                    action.icon != null -> Icon(
+                        imageVector = action.icon,
+                        contentDescription = action.label,
+                        tint = iconTint,
+                        modifier = Modifier.size(17.dp),
+                    )
+                    action.iconRes != null -> DfDecorImage(
+                        resId = action.iconRes,
+                        size = 17.dp,
+                        contentDescription = action.label,
+                    )
+                }
             }
             Text(
                 text = action.label,
