@@ -809,7 +809,6 @@ internal fun FilingOsmdroidMap(
                 )
                 setTileSource(tileSourceState)
                 setMultiTouchControls(true)
-                setBuiltInZoomControls(false)
                 controller.setZoom(13.0)
                 if (viewportCallback != null) {
                     addMapListener(object : MapListener {
