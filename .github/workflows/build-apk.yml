@@ -48,6 +48,21 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x ./gradlew
 
+      # services.gradle.org گاهی به GitHub Releases می‌رود و 504 می‌دهد؛ warm + retry جدا از بیلد اصلی.
+      - name: Warm Gradle distribution
+        run: |
+          set -e
+          for i in 1 2 3 4 5; do
+            if ./gradlew --version --no-daemon; then
+              exit 0
+            fi
+            wait=$((i * 20))
+            echo "Gradle distribution download failed (attempt $i/5). Retrying in ${wait}s..."
+            sleep "$wait"
+          done
+          echo "::error::Failed to download Gradle distribution after 5 attempts (often transient CDN/504)."
+          exit 1
+
       - name: Run unit tests
         run: ./gradlew lintDirectDebug testDirectDebugUnitTest assembleDirectDebug --no-daemon
 
@@ -76,6 +91,20 @@ jobs:
 
       - name: Grant execute permission for gradlew
         run: chmod +x ./gradlew
+
+      - name: Warm Gradle distribution
+        run: |
+          set -e
+          for i in 1 2 3 4 5; do
+            if ./gradlew --version --no-daemon; then
+              exit 0
+            fi
+            wait=$((i * 20))
+            echo "Gradle distribution download failed (attempt $i/5). Retrying in ${wait}s..."
+            sleep "$wait"
+          done
+          echo "::error::Failed to download Gradle distribution after 5 attempts (often transient CDN/504)."
+          exit 1
 
       - name: Run quality gate (lint + unit tests + debug assemble)
         run: ./gradlew lintDirectDebug testDirectDebugUnitTest assembleDirectDebug --no-daemon
