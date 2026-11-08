@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.filing.map
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,7 +36,6 @@ import ir.divarfiling.mobile.core.design.components.DfDetailPageHeader
 import ir.divarfiling.mobile.core.design.components.DfDetailSkeleton
 import ir.divarfiling.mobile.core.design.components.DfErrorBanner
 import ir.divarfiling.mobile.core.design.components.DfHeaderSections
-import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfPullRefresh
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.core.network.DatasetMapMarkerDto
@@ -175,19 +177,19 @@ private fun PropertyMapPreviewCard(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
+    val context = LocalContext.current
+    Box(modifier = modifier.fillMaxWidth()) {
         MapListingPreviewCard(
             marker = marker,
             onOpen = onOpen,
-            onNavigate = onDismiss,
+            onNavigate = {
+                val lat = marker.lat ?: return@MapListingPreviewCard
+                val lng = marker.lng ?: return@MapListingPreviewCard
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse("geo:$lat,$lng?q=$lat,$lng")),
+                )
+            },
             onDismiss = onDismiss,
-        )
-        DfPrimaryButton(
-            text = "مشاهده فایل",
-            onClick = onOpen,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = AppSpacing.xs),
         )
     }
 }

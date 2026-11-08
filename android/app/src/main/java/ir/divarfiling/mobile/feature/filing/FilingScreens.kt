@@ -827,7 +827,7 @@ fun FilingSearchScreen(
                     )
                 }
                 selectedMapMarker?.let { marker ->
-                    Column(
+                    Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding()
@@ -844,11 +844,6 @@ fun FilingSearchScreen(
                                 )
                             },
                             onDismiss = { viewModel.selectMapMarker(null) },
-                        )
-                        DfPrimaryButton(
-                            text = "مشاهده آگهی",
-                            onClick = { marker.token?.let(onListingClick) },
-                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }

@@ -196,7 +196,8 @@ private fun presentListItem(element: JsonElement, index: Int): InsightBlock? {
     if (element is JsonPrimitive) {
         val text = element.contentOrNull?.trim().orEmpty()
         if (text.isBlank()) return null
-        return InsightBlock(title = "نکته $index", body = text)
+        // Title left blank so UI can render as a continuous tip row, not a cut-out card.
+        return InsightBlock(title = "", body = text)
     }
     if (element is JsonObject) {
         return if (isOpportunityObject(element)) {
@@ -208,11 +209,11 @@ private fun presentListItem(element: JsonElement, index: Int): InsightBlock? {
     if (element is JsonArray) {
         val text = presentStringList(element)
         if (text.isBlank()) return null
-        return InsightBlock(title = "مورد $index", body = text)
+        return InsightBlock(title = "", body = text)
     }
     val text = element.displayText().trim()
     if (text.isBlank() || text == "—") return null
-    return InsightBlock(title = "مورد $index", body = text)
+    return InsightBlock(title = "", body = text)
 }
 
 private fun presentGenericObject(obj: JsonObject, index: Int): InsightBlock? {

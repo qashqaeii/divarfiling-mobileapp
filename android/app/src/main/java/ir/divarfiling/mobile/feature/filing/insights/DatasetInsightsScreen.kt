@@ -1,40 +1,48 @@
 package ir.divarfiling.mobile.feature.filing.insights
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.AppLinks
-import ir.divarfiling.mobile.core.design.AppShapes
+import ir.divarfiling.mobile.core.ExternalBrowser
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
-import ir.divarfiling.mobile.core.design.DfColors
+import ir.divarfiling.mobile.core.design.DateUtils
+import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import ir.divarfiling.mobile.core.design.components.DfContinueOnWebRow
-import ir.divarfiling.mobile.core.design.components.DfCard
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfDetailSkeleton
 import ir.divarfiling.mobile.core.design.components.DfEmptyState
@@ -44,8 +52,9 @@ import ir.divarfiling.mobile.core.design.components.DfHeaderSections
 import ir.divarfiling.mobile.core.design.components.DfHubPageHeader
 import ir.divarfiling.mobile.core.design.components.DfPullRefresh
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
-import ir.divarfiling.mobile.core.design.components.DfSectionHeader
-import kotlinx.serialization.json.JsonElement
+import ir.divarfiling.mobile.feature.filing.components.FilingChrome
+import ir.divarfiling.mobile.feature.filing.components.FilingSectionCard
+import ir.divarfiling.mobile.feature.filing.components.FilingSectionTitle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,11 +81,9 @@ fun DatasetInsightsScreen(
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                     ) {
-                        DfHubPageHeader(
+                        InsightsPageHeader(
                             title = "تحلیل فایل",
-                            subtitle = "بینش‌های هوشمند فایلینگ",
-                            titleIconRes = DfDecorIcons.BarChart,
-                            sectionLabel = DfHeaderSections.FILING,
+                            subtitle = "بینش هوشمند پوشه استخراج",
                             onBack = onBack,
                         )
                         DfErrorBanner(state.error!!)
@@ -91,11 +98,9 @@ fun DatasetInsightsScreen(
                 }
                 insights == null -> {
                     Column(modifier = Modifier.fillMaxSize()) {
-                        DfHubPageHeader(
+                        InsightsPageHeader(
                             title = "تحلیل فایل",
-                            subtitle = "بینش‌های هوشمند فایلینگ",
-                            titleIconRes = DfDecorIcons.BarChart,
-                            sectionLabel = DfHeaderSections.FILING,
+                            subtitle = "بینش هوشمند پوشه استخراج",
                             onBack = onBack,
                         )
                         DfEmptyState(
@@ -109,83 +114,89 @@ fun DatasetInsightsScreen(
                     }
                 }
                 else -> {
+                    val snapshot = remember(insights.quickSnapshot) {
+                        if (insights.quickSnapshot.isEmpty()) {
+                            emptyList<InsightBlock>() to emptyList()
+                        } else {
+                            presentSnapshot(insights.quickSnapshot)
+                        }
+                    }
+                    val opportunities = remember(insights.opportunities) {
+                        presentElementList(insights.opportunities)
+                    }
+                    val insightBlocks = remember(insights.insights) {
+                        presentElementList(insights.insights)
+                    }
+                    val negotiation = remember(insights.negotiation) {
+                        presentElementList(insights.negotiation)
+                    }
+                    val hasDetailSections = opportunities.isNotEmpty() ||
+                        insightBlocks.isNotEmpty() ||
+                        negotiation.isNotEmpty()
+
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = AppSpacing.xxxl),
+                        contentPadding = PaddingValues(
+                            start = AppSpacing.screenHorizontal,
+                            end = AppSpacing.screenHorizontal,
+                            bottom = AppSpacing.xxxl,
+                        ),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
                     ) {
                         item {
-                            DfHubPageHeader(
+                            InsightsPageHeader(
                                 title = insights.dataset?.name ?: "تحلیل پوشه استخراج",
-                                subtitle = "نمای سریع موبایل — تحلیل عمیق در میزکار وب",
-                                titleIconRes = DfDecorIcons.BarChart,
-                                sectionLabel = DfHeaderSections.FILING,
+                                subtitle = "نمای تحلیلی موبایل · جزئیات کامل در میزکار وب",
                                 onBack = onBack,
                             )
                         }
-                        item {
-                            DfContinueOnWebRow(
-                                title = "ادامه در میزکار وب",
-                                subtitle = "مقایسه و تحلیل عمیق این پوشه در مرورگر",
-                                url = AppLinks.workspaceDataset(state.datasetId),
-                                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                            )
-                        }
                         state.error?.let { error ->
-                            item {
-                                DfErrorBanner(
-                                    error,
-                                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                                )
-                            }
+                            item { DfErrorBanner(error) }
                         }
                         item {
-                            InsightsMetaRow(
+                            InsightsOverviewSection(
                                 rowCount = insights.meta.rowCount,
                                 cleanCount = insights.meta.cleanCount,
                                 geoCount = insights.meta.geoCount,
                                 filterLabel = insights.meta.filterValueLabel,
-                                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                                webUrl = AppLinks.workspaceDataset(state.datasetId),
                             )
                         }
-                        if (insights.quickSnapshot.isNotEmpty()) {
-                            val (blocks, kpis) = presentSnapshot(insights.quickSnapshot)
+                        if (snapshot.second.isNotEmpty() || snapshot.first.isNotEmpty()) {
                             item {
-                                Box(Modifier.padding(horizontal = AppSpacing.screenHorizontal)) {
-                                    DfSectionHeader("خلاصه تحلیل")
-                                }
-                            }
-                            if (kpis.isNotEmpty()) {
-                                item {
-                                    InsightsKpiGrid(
-                                        items = kpis,
-                                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                                    )
-                                }
-                            }
-                            blocks.forEach { block ->
-                                item {
-                                    InsightBlockCard(
-                                        block = block,
-                                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                                    )
-                                }
+                                InsightsSummarySection(
+                                    kpis = snapshot.second,
+                                    blocks = snapshot.first,
+                                )
                             }
                         }
-                        presentedSection("فرصت‌ها", insights.opportunities, emphasizeOpportunity = true)
-                        presentedSection("بینش‌ها", insights.insights)
-                        presentedSection("مذاکره", insights.negotiation)
-                        if (
-                            insights.opportunities.isEmpty() &&
-                            insights.insights.isEmpty() &&
-                            insights.negotiation.isEmpty()
-                        ) {
+                        insightsGroupedSection(
+                            title = "فرصت‌ها",
+                            subtitle = "بهترین موقعیت‌های ارزش در این پوشه",
+                            icon = DfIcons.Sparkles,
+                            blocks = opportunities,
+                            style = InsightGroupStyle.Opportunity,
+                        )
+                        insightsGroupedSection(
+                            title = "بینش‌ها",
+                            subtitle = "خوانش بازار و الگوهای این فایل",
+                            icon = DfIcons.Lightbulb,
+                            blocks = insightBlocks,
+                            style = InsightGroupStyle.Insight,
+                        )
+                        insightsGroupedSection(
+                            title = "مذاکره",
+                            subtitle = "نکات کاربردی برای گفت‌وگو با طرف معامله",
+                            icon = DfIcons.Handshake,
+                            blocks = negotiation,
+                            style = InsightGroupStyle.Negotiation,
+                        )
+                        if (!hasDetailSections && snapshot.first.isEmpty() && snapshot.second.isEmpty()) {
                             item {
                                 DfEmptyState(
                                     title = "بینشی ثبت نشده",
                                     subtitle = "برای این فایل هنوز تحلیل تفصیلی موجود نیست.",
                                     variant = DfEmptyVariant.Empty,
-                                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                                 )
                             }
                         }
@@ -196,205 +207,408 @@ fun DatasetInsightsScreen(
     }
 }
 
-private fun LazyListScope.presentedSection(
+@Composable
+private fun InsightsPageHeader(
     title: String,
-    items: List<JsonElement>,
-    emphasizeOpportunity: Boolean = false,
+    subtitle: String,
+    onBack: () -> Unit,
 ) {
-    val blocks = presentElementList(items)
+    DfHubPageHeader(
+        title = title,
+        subtitle = subtitle,
+        titleIconRes = DfDecorIcons.BarChart,
+        sectionLabel = DfHeaderSections.FILING,
+        onBack = onBack,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+private enum class InsightGroupStyle { Opportunity, Insight, Negotiation }
+
+private fun LazyListScope.insightsGroupedSection(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    blocks: List<InsightBlock>,
+    style: InsightGroupStyle,
+) {
     if (blocks.isEmpty()) return
-    item {
-        Box(Modifier.padding(horizontal = AppSpacing.screenHorizontal)) {
-            DfSectionHeader(title, blocks.size)
-        }
-    }
-    itemsIndexed(blocks, key = { index, block -> "$title-$index-${block.title}" }) { _, block ->
-        InsightBlockCard(
-            block = block,
-            emphasizeOpportunity = emphasizeOpportunity,
-            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+    item(key = "section-$title") {
+        InsightsGroupedSection(
+            title = title,
+            subtitle = subtitle,
+            icon = icon,
+            blocks = blocks,
+            style = style,
         )
     }
 }
 
 @Composable
-private fun InsightsMetaRow(
+private fun InsightsOverviewSection(
     rowCount: Int,
     cleanCount: Int,
     geoCount: Int,
     filterLabel: String,
-    modifier: Modifier = Modifier,
+    webUrl: String,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-    ) {
-        MetaChip("$rowCount ردیف", Modifier.weight(1f))
-        MetaChip("$cleanCount تمیز", Modifier.weight(1f))
-        MetaChip("$geoCount موقعیت", Modifier.weight(1f))
-        MetaChip(filterLabel, Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun MetaChip(label: String, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .background(DfThemeColors.surfaceVariant(), AppShapes.CardSmall)
-            .padding(AppSpacing.sm),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            label,
-            style = AppTypography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = DfThemeColors.textPrimary(),
-            maxLines = 1,
-        )
-    }
-}
-
-@Composable
-private fun InsightsKpiGrid(
-    items: List<InsightKpi>,
-    modifier: Modifier = Modifier,
-) {
-    DfCard(modifier = modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-            items.chunked(2).forEach { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                ) {
-                    row.forEach { kpi ->
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(kpi.label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-                            Text(
-                                kpi.value,
-                                style = AppTypography.cardTitle,
-                                fontWeight = FontWeight.SemiBold,
-                                color = DfThemeColors.textPrimary(),
-                            )
-                        }
-                    }
-                    if (row.size == 1) {
-                        Box(modifier = Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun InsightBlockCard(
-    block: InsightBlock,
-    modifier: Modifier = Modifier,
-    emphasizeOpportunity: Boolean = false,
-) {
-    val isOpportunity = emphasizeOpportunity && block.kind == InsightBlockKind.OPPORTUNITY
-    DfCard(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        ) {
+    val context = LocalContext.current
+    FilingSectionCard(raised = true) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            FilingSectionTitle(
+                title = "نمای کلی",
+                subtitle = "شاخص‌های پایهٔ این پوشه",
+                icon = DfIcons.Layers,
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(
+                OverviewMetric(
+                    value = DateUtils.toPersianDigits(rowCount.toString()),
+                    label = "ردیف",
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                )
+                OverviewMetricDivider()
+                OverviewMetric(
+                    value = DateUtils.toPersianDigits(cleanCount.toString()),
+                    label = "تمیز",
+                    modifier = Modifier.weight(1f),
+                )
+                OverviewMetricDivider()
+                OverviewMetric(
+                    value = DateUtils.toPersianDigits(geoCount.toString()),
+                    label = "موقعیت",
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            if (filterLabel.isNotBlank()) {
+                Text(
+                    text = filterLabel,
+                    style = AppTypography.meta,
+                    color = DfThemeColors.textMuted(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.45f))
+            Surface(
+                onClick = {
+                    if (!ExternalBrowser.open(context, webUrl)) {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(webUrl)))
+                        }
+                    }
+                },
+                shape = FilingChrome.shapeSmall,
+                color = DfThemeColors.primary().copy(alpha = 0.08f),
+                border = FilingChrome.border(emphasized = true),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 11.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (isOpportunity && block.rank != null) {
+                    Icon(
+                        imageVector = DfIcons.ExternalLink,
+                        contentDescription = null,
+                        tint = DfThemeColors.primary(),
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
                         Text(
-                            "#${block.rank}",
+                            text = "ادامه در میزکار وب",
                             style = AppTypography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = DfThemeColors.primary(),
                         )
-                    }
-                    Text(
-                        block.title,
-                        style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.Bold,
-                        color = DfThemeColors.textPrimary(),
-                    )
-                    if (block.subtitle.isNotBlank()) {
                         Text(
-                            block.subtitle,
+                            text = "تحلیل عمیق و مقایسهٔ کامل در مرورگر",
                             style = AppTypography.meta,
-                            color = DfThemeColors.textSecondary(),
+                            color = DfThemeColors.textMuted(),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
-                }
-                if (!block.stars.isNullOrBlank()) {
-                    Text(
-                        block.stars,
-                        style = AppTypography.cardTitle,
-                        color = DfColors.Amber,
+                    Icon(
+                        imageVector = DfIcons.ChevronLeft,
+                        contentDescription = null,
+                        tint = DfThemeColors.primary(),
+                        modifier = Modifier.size(16.dp),
                     )
                 }
             }
+        }
+    }
+}
 
-            block.badge?.let { badge ->
-                Surface(shape = AppShapes.Chip, color = DfColors.GreenLight) {
-                    Text(
-                        badge,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        style = AppTypography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = DfColors.Green,
-                    )
+@Composable
+private fun OverviewMetric(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = value,
+            style = AppTypography.sectionTitle,
+            fontWeight = FontWeight.Bold,
+            color = DfThemeColors.textPrimary(),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = label,
+            style = AppTypography.labelSmall,
+            color = DfThemeColors.textMuted(),
+        )
+    }
+}
+
+@Composable
+private fun OverviewMetricDivider() {
+    Box(
+        modifier = Modifier
+            .padding(horizontal = 4.dp)
+            .width(1.dp)
+            .height(28.dp)
+            .background(DfThemeColors.outlineSubtle().copy(alpha = 0.55f)),
+    )
+}
+
+@Composable
+private fun InsightsSummarySection(
+    kpis: List<InsightKpi>,
+    blocks: List<InsightBlock>,
+) {
+    FilingSectionCard(raised = true) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            FilingSectionTitle(
+                title = "خلاصه تحلیل",
+                subtitle = "شاخص‌ها و سیگنال‌های کلیدی",
+                icon = DfIcons.BarChart,
+            )
+            if (kpis.isNotEmpty()) {
+                Column {
+                    kpis.forEachIndexed { index, kpi ->
+                        if (index > 0) {
+                            HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.4f))
+                        }
+                        InsightFactLine(label = kpi.label, value = kpi.value)
+                    }
                 }
             }
+            blocks.forEachIndexed { index, block ->
+                if (kpis.isNotEmpty() || index > 0) {
+                    HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.45f))
+                }
+                InsightEntryContent(
+                    block = block,
+                    style = InsightGroupStyle.Insight,
+                    index = index + 1,
+                    showIndex = false,
+                )
+            }
+        }
+    }
+}
 
-            block.priceLine?.takeIf { it.isNotBlank() }?.let { price ->
+@Composable
+private fun InsightsGroupedSection(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    blocks: List<InsightBlock>,
+    style: InsightGroupStyle,
+) {
+    FilingSectionCard(raised = style == InsightGroupStyle.Opportunity) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            FilingSectionTitle(
+                title = title,
+                subtitle = "$subtitle · ${DateUtils.toPersianDigits(blocks.size.toString())} مورد",
+                icon = icon,
+            )
+            blocks.forEachIndexed { index, block ->
+                if (index > 0) {
+                    HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.42f))
+                }
+                InsightEntryContent(
+                    block = block,
+                    style = style,
+                    index = index + 1,
+                    showIndex = style != InsightGroupStyle.Opportunity || block.rank == null,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun InsightEntryContent(
+    block: InsightBlock,
+    style: InsightGroupStyle,
+    index: Int,
+    showIndex: Boolean,
+) {
+    val tipLike = isTipLike(block)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (tipLike) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
                 Text(
-                    price,
-                    style = AppTypography.sectionTitle,
+                    text = DateUtils.toPersianDigits(index.toString()),
+                    style = AppTypography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = DfThemeColors.primary(),
+                    modifier = Modifier.padding(top = 2.dp),
                 )
-            }
-
-            if (block.body.isNotBlank()) {
                 Text(
-                    block.body,
+                    text = block.body.ifBlank { block.title },
                     style = AppTypography.bodyDescription,
-                    color = DfThemeColors.textSecondary(),
+                    color = DfThemeColors.textPrimary(),
+                    modifier = Modifier.weight(1f),
                 )
             }
+            return
+        }
 
-            block.amenityTierLabel?.let { tier ->
-                Surface(shape = AppShapes.Chip, color = DfThemeColors.primaryContainer()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            when {
+                style == InsightGroupStyle.Opportunity && block.rank != null -> {
                     Text(
-                        tier,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        style = AppTypography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        text = DateUtils.toPersianDigits(block.rank.toString()),
+                        style = AppTypography.sectionTitle,
+                        fontWeight = FontWeight.Bold,
                         color = DfThemeColors.primary(),
                     )
                 }
-            }
-
-            if (block.amenities.isNotEmpty()) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    block.amenities.forEach { amenity ->
-                        AmenityChip(amenity)
-                    }
+                showIndex && style != InsightGroupStyle.Opportunity -> {
+                    Text(
+                        text = DateUtils.toPersianDigits(index.toString()),
+                        style = AppTypography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textMuted(),
+                        modifier = Modifier.padding(top = 3.dp),
+                    )
                 }
             }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Text(
+                            text = block.title,
+                            style = AppTypography.cardTitle,
+                            fontWeight = FontWeight.Bold,
+                            color = DfThemeColors.textPrimary(),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (block.subtitle.isNotBlank()) {
+                            Text(
+                                text = block.subtitle,
+                                style = AppTypography.meta,
+                                color = DfThemeColors.textMuted(),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    block.stars?.takeIf { it.isNotBlank() }?.let { stars ->
+                        Text(
+                            text = stars,
+                            style = AppTypography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = DfThemeColors.warning(),
+                        )
+                    }
+                }
 
-            if (block.facts.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                    block.facts.forEach { fact ->
-                        InsightFactRow(fact = fact, stacked = fact.value.contains('\n'))
+                val metaBits = buildList {
+                    block.badge?.takeIf { it.isNotBlank() }?.let(::add)
+                    block.amenityTierLabel?.takeIf { it.isNotBlank() }?.let(::add)
+                }
+                if (metaBits.isNotEmpty()) {
+                    Text(
+                        text = metaBits.joinToString(" · "),
+                        style = AppTypography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (block.badge != null) DfThemeColors.success() else DfThemeColors.primary(),
+                    )
+                }
+
+                block.priceLine?.takeIf { it.isNotBlank() }?.let { price ->
+                    Text(
+                        text = price,
+                        style = AppTypography.bodyDescription,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.primary(),
+                    )
+                }
+
+                if (block.body.isNotBlank()) {
+                    Text(
+                        text = block.body,
+                        style = AppTypography.bodyDescription,
+                        color = DfThemeColors.textSecondary(),
+                    )
+                }
+
+                if (block.amenities.isNotEmpty()) {
+                    val amenityLine = block.amenities.joinToString(" · ") { amenity ->
+                        val state = when (amenity.state) {
+                            InsightAmenityState.YES -> "دارد"
+                            InsightAmenityState.NO -> "ندارد"
+                            InsightAmenityState.UNKNOWN -> "؟"
+                        }
+                        "${amenity.label} $state"
+                    }
+                    Text(
+                        text = amenityLine,
+                        style = AppTypography.meta,
+                        color = DfThemeColors.textMuted(),
+                    )
+                }
+
+                if (block.facts.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        block.facts.forEach { fact ->
+                            InsightFactLine(
+                                label = fact.label,
+                                value = fact.value,
+                                compact = true,
+                            )
+                        }
                     }
                 }
             }
@@ -403,35 +617,41 @@ private fun InsightBlockCard(
 }
 
 @Composable
-private fun InsightFactRow(
-    fact: InsightKpi,
-    stacked: Boolean,
+private fun InsightFactLine(
+    label: String,
+    value: String,
+    compact: Boolean = false,
 ) {
+    val stacked = value.contains('\n') || value.length > 42
     if (stacked) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(fact.label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-            Text(
-                fact.value,
-                style = AppTypography.bodyDescription,
-                color = DfThemeColors.textPrimary(),
-            )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = if (compact) 4.dp else 8.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+            Text(value, style = AppTypography.bodyDescription, color = DfThemeColors.textPrimary())
         }
         return
     }
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = if (compact) 4.dp else 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Top,
     ) {
         Text(
-            fact.label,
+            text = label,
             modifier = Modifier.weight(1f),
             style = AppTypography.labelSmall,
             color = DfThemeColors.textMuted(),
         )
+        Spacer(modifier = Modifier.width(12.dp))
         Text(
-            fact.value,
-            modifier = Modifier.weight(1f),
+            text = value,
+            modifier = Modifier.weight(1.1f),
             style = AppTypography.labelSmall,
             fontWeight = FontWeight.SemiBold,
             color = DfThemeColors.textPrimary(),
@@ -439,34 +659,12 @@ private fun InsightFactRow(
     }
 }
 
-@Composable
-private fun AmenityChip(amenity: InsightAmenityChip) {
-    val bg = when (amenity.state) {
-        InsightAmenityState.YES -> DfColors.GreenLight
-        InsightAmenityState.NO -> DfThemeColors.surfaceVariant()
-        InsightAmenityState.UNKNOWN -> DfThemeColors.surfaceVariant()
-    }
-    val fg = when (amenity.state) {
-        InsightAmenityState.YES -> DfColors.Green
-        InsightAmenityState.NO -> DfThemeColors.textMuted()
-        InsightAmenityState.UNKNOWN -> DfThemeColors.textSecondary()
-    }
-    val stateLabel = when (amenity.state) {
-        InsightAmenityState.YES -> "دارد"
-        InsightAmenityState.NO -> "ندارد"
-        InsightAmenityState.UNKNOWN -> "؟"
-    }
-    Surface(shape = AppShapes.Chip, color = bg) {
-        Text(
-            buildString {
-                append(amenity.label)
-                append(" · ")
-                append(stateLabel)
-            },
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            style = AppTypography.labelSmall,
-            fontWeight = if (amenity.isLuxury) FontWeight.SemiBold else FontWeight.Normal,
-            color = fg,
-        )
-    }
+private fun isTipLike(block: InsightBlock): Boolean {
+    if (block.kind == InsightBlockKind.OPPORTUNITY) return false
+    if (block.facts.isNotEmpty() || block.amenities.isNotEmpty()) return false
+    if (!block.priceLine.isNullOrBlank() || !block.badge.isNullOrBlank()) return false
+    if (block.body.isBlank()) return false
+    if (block.title.isBlank()) return true
+    val tipTitle = block.title.matches(Regex("""^(نکته|مورد)\s*\d+$"""))
+    return tipTitle || (block.title.length <= 12 && block.subtitle.isBlank())
 }
