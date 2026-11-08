@@ -1,8 +1,8 @@
 package ir.divarfiling.mobile.feature.home.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -38,7 +37,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppColors
-import ir.divarfiling.mobile.core.design.AppElevations
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
@@ -51,7 +49,9 @@ import ir.divarfiling.mobile.core.design.components.DfShimmerBox
 import ir.divarfiling.mobile.core.design.components.rememberDfPressScale
 import ir.divarfiling.mobile.feature.home.RecentFileItem
 
-private val RecentFileCardHeight = 188.dp
+private val RecentFileCardHeight = 148.dp
+private val FolderVisualHeight = 72.dp
+private val FolderBodyWidth = 108.dp
 
 private fun transactionLabel(file: RecentFileItem): String = when {
     file.transactionType?.contains("اجاره", ignoreCase = true) == true -> "اجاره"
@@ -78,7 +78,7 @@ fun RecentListingsSection(
     modifier: Modifier = Modifier,
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-    val cardWidth = (screenWidth * 0.62f).coerceIn(176.dp, 228.dp)
+    val cardWidth = (screenWidth * 0.48f).coerceIn(148.dp, 176.dp)
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -128,8 +128,8 @@ fun RecentListingsSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onViewAll)
-                .defaultMinSize(minHeight = 48.dp)
-                .padding(vertical = AppSpacing.xs),
+                .defaultMinSize(minHeight = 44.dp)
+                .padding(vertical = AppSpacing.xxs),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -179,17 +179,17 @@ private fun PremiumFolderCard(
                 scaleX = pressScale
                 scaleY = pressScale
             },
-        shape = AppShapes.Card,
-        shadowElevation = AppElevations.listingCard,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        shape = HomeChrome.shape,
+        shadowElevation = HomeChrome.elevation,
+        color = HomeChrome.surface(),
+        border = HomeChrome.border(),
         interactionSource = interaction,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             PremiumFolderVisual(
                 accent = accent,
@@ -197,54 +197,52 @@ private fun PremiumFolderCard(
                 badgeLabel = badgeLabel,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(96.dp),
+                    .height(FolderVisualHeight),
             )
-            Column(
+            Text(
+                text = fileTitle(file),
+                style = AppTypography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = DfThemeColors.textPrimary(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = location,
+                style = AppTypography.meta,
+                color = DfThemeColors.textSecondary(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = fileTitle(file),
-                    style = AppTypography.cardTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = location,
+                    text = "${DateUtils.toPersianDigits(file.itemCount.toString())} آگهی",
                     style = AppTypography.meta,
-                    color = DfThemeColors.textSecondary(),
+                    fontWeight = FontWeight.SemiBold,
+                    color = accent,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                displayDate?.let {
                     Text(
-                        text = "${DateUtils.toPersianDigits(file.itemCount.toString())} آگهی",
-                        style = AppTypography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = accent,
+                        text = it,
+                        style = AppTypography.meta,
+                        color = DfThemeColors.textMuted(),
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    displayDate?.let {
-                        Text(
-                            text = it,
-                            style = AppTypography.meta,
-                            color = DfThemeColors.textMuted(),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                 }
             }
         }
     }
 }
 
+/**
+ * Compact folder glyph with fixed proportions — avoids stretched sheets on wide cards.
+ */
 @Composable
 private fun PremiumFolderVisual(
     accent: Color,
@@ -253,100 +251,65 @@ private fun PremiumFolderVisual(
     modifier: Modifier = Modifier,
 ) {
     val isDark = DfThemeColors.isDark()
-    val back = if (isDark) accent.copy(alpha = 0.22f) else accent.copy(alpha = 0.12f)
-    val mid = if (isDark) accent.copy(alpha = 0.34f) else accent.copy(alpha = 0.20f)
-    val front = Brush.linearGradient(
+    val body = Brush.linearGradient(
         listOf(
-            accent.copy(alpha = if (isDark) 0.78f else 0.92f),
-            accent.copy(alpha = if (isDark) 0.55f else 0.72f),
+            accent.copy(alpha = if (isDark) 0.82f else 0.92f),
+            accent.copy(alpha = if (isDark) 0.58f else 0.72f),
         ),
     )
-
     Box(
         modifier = modifier
             .clip(AppShapes.CardSmall)
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        DfThemeColors.surfaceVariant(),
-                        DfThemeColors.surface(),
-                    ),
-                ),
-            )
-            .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
+            .background(DfThemeColors.surfaceVariant().copy(alpha = 0.55f)),
+        contentAlignment = Alignment.Center,
     ) {
-        // Back sheet
         Box(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 10.dp)
-                .fillMaxWidth(0.92f)
-                .height(52.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(back),
-        )
-        // Mid sheet
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 6.dp)
-                .fillMaxWidth(0.96f)
-                .height(56.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(mid),
-        )
-        // Folder tab
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 10.dp, bottom = 54.dp)
-                .width(54.dp)
-                .height(14.dp)
-                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-                .background(accent.copy(alpha = if (isDark) 0.55f else 0.75f)),
-        )
-        // Front folder body
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(58.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(front),
+                .width(FolderBodyWidth)
+                .height(56.dp),
         ) {
-            Row(
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .align(Alignment.TopStart)
+                    .padding(start = 10.dp)
+                    .width(36.dp)
+                    .height(12.dp)
+                    .clip(RoundedCornerShape(topStart = 7.dp, topEnd = 7.dp))
+                    .background(accent.copy(alpha = if (isDark) 0.7f else 0.85f)),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(body)
                     .padding(horizontal = AppSpacing.sm),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = DateUtils.toPersianDigits(itemCount.toString()),
-                        style = AppTypography.statNumber,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        maxLines = 1,
-                    )
-                    Text(
-                        text = "آگهی",
-                        style = AppTypography.labelSmall,
-                        color = Color.White.copy(alpha = 0.85f),
-                        maxLines = 1,
-                    )
-                }
-                Surface(
-                    shape = AppShapes.Chip,
-                    color = Color.White.copy(alpha = 0.2f),
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = badgeLabel,
-                        style = AppTypography.labelSmall,
+                        text = DateUtils.toPersianDigits(itemCount.toString()),
+                        style = AppTypography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        maxLines = 1,
                     )
+                    Surface(
+                        shape = AppShapes.Chip,
+                        color = Color.White.copy(alpha = 0.22f),
+                    ) {
+                        Text(
+                            text = badgeLabel,
+                            style = AppTypography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                        )
+                    }
                 }
             }
         }

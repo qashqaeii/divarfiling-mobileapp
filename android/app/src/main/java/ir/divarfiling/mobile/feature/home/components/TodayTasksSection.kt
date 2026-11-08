@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
@@ -95,11 +96,12 @@ private fun TodayTaskRow(task: HomeTaskItem) {
         HomeTaskType.FollowUp -> Triple("پیگیری", DfIcons.RefreshCw, DfThemeColors.warning())
         HomeTaskType.Reminder -> Triple("یادآور", DfIcons.Bell, DfThemeColors.primary())
     }
+    val timeLabel = DateUtils.toPersianDigits(task.time.trim().ifBlank { "—" })
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp)
-            .padding(vertical = AppSpacing.xxs),
+            .defaultMinSize(minHeight = 52.dp)
+            .padding(vertical = AppSpacing.xs),
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -107,7 +109,7 @@ private fun TodayTaskRow(task: HomeTaskItem) {
             imageVector = typeMeta.second,
             contentDescription = typeMeta.first,
             tint = typeMeta.third,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(20.dp),
         )
 
         Column(
@@ -119,7 +121,7 @@ private fun TodayTaskRow(task: HomeTaskItem) {
                 style = AppTypography.bodyDescription,
                 fontWeight = FontWeight.SemiBold,
                 color = DfThemeColors.textPrimary(),
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Row(
@@ -151,20 +153,15 @@ private fun TodayTaskRow(task: HomeTaskItem) {
             }
         }
 
-        Column(
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier.widthIn(min = 48.dp),
-        ) {
-            Text(
-                text = task.time,
-                style = AppTypography.timeLabel,
-                fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.textPrimary(),
-                maxLines = 1,
-                textAlign = TextAlign.End,
-            )
-        }
+        Text(
+            text = timeLabel,
+            style = AppTypography.timeLabel,
+            fontWeight = FontWeight.SemiBold,
+            color = DfThemeColors.textPrimary(),
+            maxLines = 1,
+            textAlign = TextAlign.Start,
+            modifier = Modifier.widthIn(min = 44.dp),
+        )
     }
 }
 

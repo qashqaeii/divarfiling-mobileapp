@@ -9,12 +9,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
@@ -36,8 +36,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppColors
-import ir.divarfiling.mobile.core.design.AppElevations
-import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
@@ -76,13 +74,12 @@ fun StatsSection(
             overdue > 0 ->
                 "${DateUtils.toPersianDigits(overdue.toString())} پیگیری معوق"
             stats.todayTasksTotal > 0 ->
-                "${DateUtils.toPersianDigits(stats.todayTasksDone.toString())} از ${DateUtils.toPersianDigits(stats.todayTasksTotal.toString())} انجام شده"
+                "${DateUtils.toPersianDigits(stats.todayTasksDone.toString())} از ${DateUtils.toPersianDigits(stats.todayTasksTotal.toString())} انجام‌شده"
             else -> "برنامه کاری امروز"
         }
 
         HomeKpiHeroCard(
-            label = "باقی‌مانده امروز",
-            value = remaining,
+            remaining = remaining,
             meta = heroMeta,
             progress = progress,
             showProgress = stats.todayTasksTotal > 0 || progress > 0,
@@ -150,7 +147,7 @@ private fun KpiLoadingPlaceholders() {
         DfShimmerBox(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(148.dp)
+                .height(118.dp)
                 .graphicsLayer { alpha = alphas[0].value },
         )
         Row(
@@ -161,7 +158,7 @@ private fun KpiLoadingPlaceholders() {
                 DfShimmerBox(
                     modifier = Modifier
                         .weight(1f)
-                        .height(108.dp)
+                        .height(96.dp)
                         .graphicsLayer { alpha = alphas[index + 1].value },
                 )
             }
@@ -219,8 +216,7 @@ private fun rememberKpiProgress(targetPercent: Int, play: Boolean): Float {
 
 @Composable
 private fun HomeKpiHeroCard(
-    label: String,
-    value: Int,
+    remaining: Int,
     meta: String,
     progress: Int,
     showProgress: Boolean,
@@ -228,7 +224,7 @@ private fun HomeKpiHeroCard(
     modifier: Modifier = Modifier,
 ) {
     val entrance = rememberDfReveal(index = entranceIndex)
-    val displayValue = rememberKpiCount(value, entrance.started)
+    val displayRemaining = rememberKpiCount(remaining, entrance.started)
     val animatedProgress = rememberKpiProgress(progress, entrance.started && showProgress)
     val displayProgress = (animatedProgress * 100f).toInt().coerceIn(0, 100)
     val gradient = Brush.linearGradient(
@@ -240,101 +236,79 @@ private fun HomeKpiHeroCard(
     )
     Surface(
         modifier = modifier
-            .defaultMinSize(minHeight = 148.dp)
+            .defaultMinSize(minHeight = 114.dp)
             .dfReveal(entrance),
-        shape = AppShapes.Hero,
-        shadowElevation = AppElevations.raised,
+        shape = HomeChrome.shape,
+        shadowElevation = HomeChrome.elevationRaised,
         color = Color.Transparent,
     ) {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(gradient, AppShapes.Hero),
+                .background(gradient, HomeChrome.shape)
+                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 8.dp, end = 8.dp)
-                    .size(96.dp)
-                    .background(Color.White.copy(alpha = 0.10f), CircleShape),
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 18.dp, bottom = 18.dp)
-                    .size(48.dp)
-                    .background(Color.White.copy(alpha = 0.08f), CircleShape),
-            )
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(AppSpacing.lg),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = label,
-                        style = AppTypography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White.copy(alpha = 0.9f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Surface(
-                        shape = AppShapes.Chip,
-                        color = Color.White.copy(alpha = 0.16f),
-                    ) {
-                        Text(
-                            text = "امروز",
-                            style = AppTypography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        )
-                    }
-                }
                 Text(
-                    text = DateUtils.toPersianDigits(displayValue.toString()),
+                    text = "پیشرفت روزانه",
+                    style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White.copy(alpha = 0.92f),
+                    maxLines = 1,
+                )
+                Text(
+                    text = "${DateUtils.toPersianDigits(displayProgress.toString())}٪",
                     style = AppTypography.statNumber,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
+            }
+            if (showProgress) {
+                LinearProgressIndicator(
+                    progress = { animatedProgress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp),
+                    color = Color.White,
+                    trackColor = Color.White.copy(alpha = 0.20f),
+                    drawStopIndicator = {},
+                    gapSize = 0.dp,
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                verticalAlignment = Alignment.Bottom,
+            ) {
                 Text(
-                    text = meta,
-                    style = AppTypography.bodyDescription,
-                    color = Color.White.copy(alpha = 0.86f),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    text = DateUtils.toPersianDigits(displayRemaining.toString()),
+                    style = AppTypography.statNumber,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    maxLines = 1,
                 )
-                if (showProgress) {
-                    Column(
-                        modifier = Modifier.padding(top = AppSpacing.xs),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
-                    ) {
-                        LinearProgressIndicator(
-                            progress = { animatedProgress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(7.dp),
-                            color = Color.White,
-                            trackColor = Color.White.copy(alpha = 0.22f),
-                            drawStopIndicator = {},
-                            gapSize = 0.dp,
-                        )
-                        Text(
-                            text = "${DateUtils.toPersianDigits(displayProgress.toString())}٪ پیشرفت روزانه",
-                            style = AppTypography.labelSmall,
-                            color = Color.White.copy(alpha = 0.8f),
-                            maxLines = 1,
-                        )
-                    }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "باقی‌مانده امروز",
+                        style = AppTypography.labelLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White.copy(alpha = 0.9f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = meta,
+                        style = AppTypography.meta,
+                        color = Color.White.copy(alpha = 0.78f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -356,25 +330,22 @@ private fun HomeKpiMiniCard(
     val displayValue = rememberKpiCount(value, entrance.started)
     Surface(
         modifier = modifier
-            .defaultMinSize(minHeight = 112.dp)
+            .defaultMinSize(minHeight = 92.dp)
             .dfReveal(entrance),
-        shape = AppShapes.StatCard,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(
-            1.dp,
-            if (highlighted) {
-                DfThemeColors.warning().copy(alpha = 0.38f)
-            } else {
-                DfThemeColors.outlineSubtle()
-            },
-        ),
-        shadowElevation = AppElevations.subtle,
+        shape = HomeChrome.shapeSmall,
+        color = HomeChrome.surface(),
+        border = if (highlighted) {
+            BorderStroke(1.dp, DfThemeColors.warning().copy(alpha = 0.28f))
+        } else {
+            HomeChrome.border()
+        },
+        shadowElevation = HomeChrome.elevation,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -385,7 +356,7 @@ private fun HomeKpiMiniCard(
                     imageVector = icon,
                     contentDescription = null,
                     tint = iconTint,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(18.dp),
                 )
                 Text(
                     text = caption,
@@ -396,6 +367,7 @@ private fun HomeKpiMiniCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = DateUtils.toPersianDigits(displayValue.toString()),
                 style = AppTypography.statNumber,

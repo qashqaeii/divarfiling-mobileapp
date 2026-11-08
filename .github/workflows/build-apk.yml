@@ -134,9 +134,7 @@ jobs:
           echo "::error::Failed to obtain Gradle 8.7. Seed android/gradle/distributions/gradle-8.7-bin.zip (Git LFS) or set GRADLE_DIST_URL secret."
           exit 1
 
-      - name: Run quality gate (lint + unit tests + debug assemble)
-        run: ./gradlew lintDirectDebug testDirectDebugUnitTest assembleDirectDebug --no-daemon
-
+      # Secrets before the heavy Gradle step so a missing key fails fast.
       - name: Prepare google-services.json
         run: |
           if [ ! -f app/google-services.json ]; then
@@ -159,21 +157,16 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > divarfiling-release.keystore
           ls -la divarfiling-release.keystore
 
-      - name: Run release lint
+      # One Gradle invocation:
+      # - skip debug lint/assemble (those belong on PR)
+      # - skip duplicate lintDirectRelease (checkReleaseBuilds=true already lints on assemble)
+      - name: Test + build signed release APK
         env:
           ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/android/divarfiling-release.keystore
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew lintDirectRelease --no-daemon
-
-      - name: Build signed release APKs
-        env:
-          ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/android/divarfiling-release.keystore
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew assembleDirectRelease --no-daemon
+        run: ./gradlew testDirectDebugUnitTest assembleDirectRelease --no-daemon --build-cache
 
       - name: Read version info
         id: version

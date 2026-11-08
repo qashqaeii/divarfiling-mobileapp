@@ -3,6 +3,7 @@ package ir.divarfiling.mobile.feature.home.components
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +12,8 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -20,14 +22,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import ir.divarfiling.mobile.core.design.AppColors
-import ir.divarfiling.mobile.core.design.AppElevations
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
@@ -95,11 +94,12 @@ fun HomePrioritySection(
                         HomePriorityKind.Contacts -> onContacts()
                     }
                 }
-                if (index == 0) {
-                    HomePriorityHeroCard(item = item, onClick = onClick)
-                } else {
-                    HomePrioritySecondaryCard(item = item, onClick = onClick)
-                }
+                HomePriorityActionCard(
+                    item = item,
+                    emphasized = index == 0,
+                    entranceIndex = index,
+                    onClick = onClick,
+                )
             }
         }
     }
@@ -107,163 +107,97 @@ fun HomePrioritySection(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomePriorityHeroCard(
+private fun HomePriorityActionCard(
     item: HomePriorityItem,
+    emphasized: Boolean,
+    entranceIndex: Int,
     onClick: () -> Unit,
 ) {
-    val reveal = rememberDfReveal(index = 0)
+    val reveal = rememberDfReveal(index = entranceIndex)
     val interaction = remember { MutableInteractionSource() }
     val pressScale = rememberDfPressScale(interaction)
-    val isWarning = item.tone == DfStatusTone.Warning
-    val gradient = if (isWarning) {
-        Brush.linearGradient(
-            listOf(AppColors.Amber, AppColors.Amber.copy(alpha = 0.85f)),
-        )
-    } else {
-        Brush.linearGradient(
-            listOf(AppColors.PurpleGradientStart, AppColors.Purple, AppColors.PurpleDark),
-        )
-    }
+    val colors = item.tone.colors()
+    val accent = colors.accent
     Surface(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 96.dp)
+            .defaultMinSize(minHeight = if (emphasized) 72.dp else 60.dp)
             .dfReveal(reveal)
             .graphicsLayer {
                 scaleX = pressScale
                 scaleY = pressScale
             },
-        shape = AppShapes.Card,
-        color = Color.Transparent,
-        shadowElevation = AppElevations.raised,
+        shape = HomeChrome.shape,
+        color = HomeChrome.surface(),
+        border = if (emphasized) {
+            BorderStroke(1.dp, accent.copy(alpha = 0.26f))
+        } else {
+            HomeChrome.border()
+        },
+        shadowElevation = if (emphasized) HomeChrome.elevationRaised else HomeChrome.elevation,
         interactionSource = interaction,
     ) {
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(gradient, AppShapes.Card)
-                .padding(AppSpacing.md),
+                .clip(HomeChrome.shape),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .defaultMinSize(minHeight = if (emphasized) 72.dp else 60.dp)
+                    .background(accent.copy(alpha = if (emphasized) 0.95f else 0.55f), RoundedCornerShape(0.dp)),
+            )
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     imageVector = item.tone.defaultIcon(),
                     contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(26.dp),
+                    tint = accent,
+                    modifier = Modifier.size(if (emphasized) 22.dp else 20.dp),
                 )
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Text(
-                        text = "اقدام پیشنهادی",
-                        style = AppTypography.labelSmall,
-                        color = Color.White.copy(alpha = 0.82f),
-                        maxLines = 1,
-                    )
+                    if (emphasized) {
+                        Text(
+                            text = "اقدام پیشنهادی",
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textMuted(),
+                            maxLines = 1,
+                        )
+                    }
                     Text(
                         text = item.title,
                         style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold,
+                        color = DfThemeColors.textPrimary(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = item.subtitle,
-                        style = AppTypography.bodyDescription,
-                        color = Color.White.copy(alpha = 0.88f),
-                        maxLines = 2,
+                        style = AppTypography.meta,
+                        color = DfThemeColors.textSecondary(),
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Surface(
-                    shape = AppShapes.Button,
-                    color = Color.White.copy(alpha = 0.2f),
-                ) {
-                    Text(
-                        text = item.cta,
-                        style = AppTypography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun HomePrioritySecondaryCard(
-    item: HomePriorityItem,
-    onClick: () -> Unit,
-) {
-    val reveal = rememberDfReveal(index = 1)
-    val interaction = remember { MutableInteractionSource() }
-    val pressScale = rememberDfPressScale(interaction)
-    val colors = item.tone.colors()
-    Surface(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 64.dp)
-            .dfReveal(reveal)
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            },
-        shape = AppShapes.Card,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
-        interactionSource = interaction,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = item.tone.defaultIcon(),
-                contentDescription = null,
-                tint = colors.accent,
-                modifier = Modifier.size(22.dp),
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
                 Text(
-                    text = item.title,
-                    style = AppTypography.cardTitle,
-                    fontWeight = FontWeight.SemiBold,
-                    color = DfThemeColors.textPrimary(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = item.subtitle,
-                    style = AppTypography.meta,
-                    color = DfThemeColors.textSecondary(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    text = item.cta,
+                    style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = accent,
                 )
             }
-            Text(
-                text = item.cta,
-                style = AppTypography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = colors.accent,
-            )
         }
     }
 }
@@ -290,18 +224,18 @@ private fun buildPriorityActions(
     if (overdue > 0) {
         items += HomePriorityItem(
             title = "پیگیری معوق",
-            subtitle = "${DateUtils.toPersianDigits(overdue.toString())} مورد منتظر تماس است",
+            subtitle = "${DateUtils.toPersianDigits(overdue.toString())} مورد منتظر اقدام است",
             cta = "شروع",
             kind = HomePriorityKind.Today,
             tone = DfStatusTone.Warning,
         )
-    }
-    if (stats.todayTasksRemaining > 0 || tasks.isNotEmpty()) {
+    } else if (stats.todayTasksRemaining > 0 || tasks.isNotEmpty()) {
+        // Avoid duplicating the same "today" signal when overdue already leads.
         val remaining = stats.todayTasksRemaining.coerceAtLeast(tasks.size)
         items += HomePriorityItem(
             title = "کار امروز",
             subtitle = tasks.firstOrNull()?.title
-                ?: "${DateUtils.toPersianDigits(remaining.toString())} کار باقی مانده",
+                ?: "${DateUtils.toPersianDigits(remaining.toString())} کار باقی‌مانده",
             cta = "شروع",
             kind = HomePriorityKind.Today,
             tone = DfStatusTone.Info,
@@ -331,7 +265,7 @@ private fun buildPriorityActions(
             )
         }
     }
-    if (stats.newFilesToday > 0 || recentFilesCount > 0 && items.size < 3) {
+    if (stats.newFilesToday > 0 || (recentFilesCount > 0 && items.size < 2)) {
         val count = stats.newFilesToday.coerceAtLeast(1)
         items += HomePriorityItem(
             title = "فایل جدید",
@@ -341,5 +275,5 @@ private fun buildPriorityActions(
             tone = DfStatusTone.Info,
         )
     }
-    return items.distinctBy { it.title }.take(3)
+    return items.distinctBy { it.title }.take(2)
 }

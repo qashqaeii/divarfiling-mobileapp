@@ -1,7 +1,5 @@
 package ir.divarfiling.mobile.feature.home
 
-import ir.divarfiling.mobile.core.design.DfColors
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,6 +28,7 @@ import ir.divarfiling.mobile.feature.postcall.ui.PostCallOnboardingCard
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.design.AppSpacing
+import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfErrorBanner
@@ -111,6 +110,7 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 top = AppSpacing.xxs,
+                // Scaffold already clears the bottom bar; keep a calm end inset for the last section.
                 bottom = AppSpacing.xxl,
             ),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.lg),
@@ -335,15 +335,15 @@ private fun buildQuickActions(
     onNavigateContacts: () -> Unit,
 ): List<QuickAction> {
     val second = if (hasAgency) {
-        QuickAction("آژانس", DfColors.Purple, onNavigateTeam, iconRes = DfDecorIcons.Users)
+        QuickAction("آژانس", onNavigateTeam, icon = DfIcons.Users)
     } else {
-        QuickAction("فایلینگ", DfColors.Purple, onNavigateFiling, iconRes = DfDecorIcons.Folder)
+        QuickAction("فایلینگ", onNavigateFiling, icon = DfIcons.Folder)
     }
     return listOf(
-        QuickAction("استخراج جدید", DfColors.Green, onNavigateExtract, iconRes = DfDecorIcons.Sparkles),
+        QuickAction("استخراج جدید", onNavigateExtract, icon = DfIcons.Sparkles),
         second,
-        QuickAction("فایل شخصی جدید", DfColors.Blue, onNavigateProperties, iconRes = DfDecorIcons.Building),
-        QuickAction("مخاطب جدید", DfColors.Amber, onNavigateContacts, iconRes = DfDecorIcons.Upload),
+        QuickAction("فایل شخصی جدید", onNavigateProperties, icon = DfIcons.Building),
+        QuickAction("مخاطب جدید", onNavigateContacts, icon = DfIcons.UserPlus),
     )
 }
 

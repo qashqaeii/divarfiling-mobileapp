@@ -1,7 +1,6 @@
 package ir.divarfiling.mobile.feature.home.components
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,14 +25,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import ir.divarfiling.mobile.core.design.AppElevations
-import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
-import ir.divarfiling.mobile.core.design.DfColors
+import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
-import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfDecorImage
 import ir.divarfiling.mobile.core.design.components.dfReveal
 import ir.divarfiling.mobile.core.design.components.rememberDfPressScale
@@ -41,10 +37,11 @@ import ir.divarfiling.mobile.core.design.components.rememberDfReveal
 
 data class QuickAction(
     val label: String,
-    val tint: Color,
     val onClick: () -> Unit,
     val icon: ImageVector? = null,
     @DrawableRes val iconRes: Int? = null,
+    /** Kept for call-site compatibility; icons use a unified premium tint. */
+    val tint: Color = Color.Unspecified,
 )
 
 @Composable
@@ -53,6 +50,7 @@ fun QuickActionsRow(
     modifier: Modifier = Modifier,
 ) {
     val rows = actions.chunked(2)
+    val iconTint = DfThemeColors.primary()
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
@@ -65,6 +63,7 @@ fun QuickActionsRow(
                 rowActions.forEachIndexed { colIndex, action ->
                     QuickActionItem(
                         action = action,
+                        iconTint = iconTint,
                         entranceIndex = rowIndex * 2 + colIndex,
                         modifier = Modifier.weight(1f),
                     )
@@ -81,6 +80,7 @@ fun QuickActionsRow(
 @Composable
 private fun QuickActionItem(
     action: QuickAction,
+    iconTint: Color,
     entranceIndex: Int,
     modifier: Modifier = Modifier,
 ) {
@@ -90,16 +90,16 @@ private fun QuickActionItem(
     Surface(
         onClick = action.onClick,
         modifier = modifier
-            .defaultMinSize(minHeight = 56.dp)
+            .defaultMinSize(minHeight = 52.dp)
             .dfReveal(reveal)
             .graphicsLayer {
                 scaleX = pressScale
                 scaleY = pressScale
             },
-        shape = AppShapes.CardSmall,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        shape = HomeChrome.shapeSmall,
+        color = HomeChrome.surface(),
+        border = HomeChrome.border(),
+        shadowElevation = HomeChrome.elevation,
         interactionSource = interaction,
     ) {
         Row(
@@ -110,16 +110,16 @@ private fun QuickActionItem(
                 .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
         ) {
             when {
-                action.iconRes != null -> DfDecorImage(
-                    resId = action.iconRes,
-                    size = 24.dp,
-                    contentDescription = action.label,
-                )
                 action.icon != null -> Icon(
                     imageVector = action.icon,
                     contentDescription = action.label,
-                    tint = action.tint,
-                    modifier = Modifier.size(22.dp),
+                    tint = iconTint,
+                    modifier = Modifier.size(20.dp),
+                )
+                action.iconRes != null -> DfDecorImage(
+                    resId = action.iconRes,
+                    size = 20.dp,
+                    contentDescription = action.label,
                 )
             }
             Text(
@@ -127,7 +127,7 @@ private fun QuickActionItem(
                 style = AppTypography.labelLarge,
                 color = DfThemeColors.textPrimary(),
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
@@ -141,10 +141,10 @@ private fun QuickActionsRowPreview() {
     DivarFilingTheme {
         QuickActionsRow(
             actions = listOf(
-                QuickAction("استخراج جدید", DfColors.Green, {}, iconRes = DfDecorIcons.Sparkles),
-                QuickAction("پیدا کردن فایل", DfColors.Purple, {}, iconRes = DfDecorIcons.Search),
-                QuickAction("فایل شخصی جدید", DfColors.Blue, {}, iconRes = DfDecorIcons.Building),
-                QuickAction("مخاطب جدید", DfColors.Amber, {}, iconRes = DfDecorIcons.Upload),
+                QuickAction("استخراج جدید", {}, icon = DfIcons.Sparkles),
+                QuickAction("فایلینگ", {}, icon = DfIcons.Folder),
+                QuickAction("فایل شخصی", {}, icon = DfIcons.Building),
+                QuickAction("مخاطب جدید", {}, icon = DfIcons.UserPlus),
             ),
             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
         )

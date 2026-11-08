@@ -8,7 +8,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,8 +28,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import ir.divarfiling.mobile.core.design.AppElevations
-import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfThemeColors
@@ -63,17 +60,17 @@ fun HomeDashboardCard(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = AppShapes.Card,
-            color = DfThemeColors.surface(),
-            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-            shadowElevation = AppElevations.card,
+            shape = HomeChrome.shape,
+            color = HomeChrome.surface(),
+            border = HomeChrome.border(),
+            shadowElevation = HomeChrome.elevation,
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable(onClick = onToggle)
-                        .defaultMinSize(minHeight = 52.dp)
+                        .defaultMinSize(minHeight = 48.dp)
                         .padding(
                             horizontal = AppSpacing.cardPadding,
                             vertical = AppSpacing.sm,
@@ -82,26 +79,26 @@ fun HomeDashboardCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.iconTextGap),
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.weight(1f),
                     ) {
                         when {
                             iconRes != null -> DfDecorImage(
                                 resId = iconRes,
-                                size = 24.dp,
+                                size = 20.dp,
                             )
                             icon != null -> Icon(
                                 imageVector = icon,
                                 contentDescription = null,
                                 tint = DfThemeColors.primary(),
-                                modifier = Modifier.size(22.dp),
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                         Text(
                             text = title,
                             style = AppTypography.sectionTitle,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = DfThemeColors.textPrimary(),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -112,7 +109,7 @@ fun HomeDashboardCard(
                         contentDescription = if (expanded) "بستن" else "باز کردن",
                         tint = DfThemeColors.textMuted(),
                         modifier = Modifier
-                            .size(22.dp)
+                            .size(20.dp)
                             .rotate(chevronRotation),
                     )
                 }
@@ -136,14 +133,14 @@ fun HomeDashboardCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable(onClick = onFooterClick)
-                                .defaultMinSize(minHeight = 48.dp)
+                                .defaultMinSize(minHeight = 44.dp)
                                 .padding(vertical = AppSpacing.xs),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 text = footerLabel,
-                                style = AppTypography.bodyDescription,
+                                style = AppTypography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
                                 color = DfThemeColors.primary(),
                                 maxLines = 1,
@@ -185,7 +182,7 @@ fun HomeSectionTitle(
         Text(
             text = title,
             style = AppTypography.sectionTitle,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             color = DfThemeColors.textPrimary(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

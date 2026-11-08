@@ -76,29 +76,20 @@ private fun NotificationRow(item: HomeNotificationItem, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .defaultMinSize(minHeight = AppSpacing.listRowMinHeight),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.iconTextGap),
-        verticalAlignment = Alignment.Top,
+            .defaultMinSize(minHeight = 52.dp)
+            .padding(vertical = AppSpacing.xxs),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = item.timeAgo,
-            style = AppTypography.labelSmall,
-            color = DfThemeColors.textMuted(),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(72.dp),
-        )
-
         Box(
             modifier = Modifier
-                .padding(top = 6.dp)
                 .size(8.dp)
-                .background(DfThemeColors.primary(), CircleShape),
+                .background(DfThemeColors.primary().copy(alpha = 0.85f), CircleShape),
         )
 
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.titleSubtitleGap),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
                 text = item.title,
@@ -113,11 +104,19 @@ private fun NotificationRow(item: HomeNotificationItem, onClick: () -> Unit) {
                     text = body,
                     style = AppTypography.meta,
                     color = DfThemeColors.textSecondary(),
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
+        Text(
+            text = item.timeAgo,
+            style = AppTypography.labelSmall,
+            color = DfThemeColors.textMuted(),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.width(64.dp),
+        )
     }
 }
 

@@ -92,9 +92,9 @@ fun DfBottomNavigation(
                 spotColor = DfThemeColors.primary().copy(alpha = 0.08f),
             ),
         shape = AppShapes.BottomNav,
-        color = DfThemeColors.surface().copy(alpha = 0.97f),
+        color = DfThemeColors.surface().copy(alpha = 0.98f),
         tonalElevation = 0.dp,
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.65f)),
     ) {
         Row(
             modifier = Modifier
@@ -204,7 +204,7 @@ private fun DfSideNavItem(
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
-    val tint = if (isSelected) DfThemeColors.primary() else DfThemeColors.textMuted()
+    val tint = if (isSelected) DfThemeColors.primary() else DfThemeColors.textMuted().copy(alpha = 0.72f)
     val tabLabel = item.badge?.takeIf { it > 0 }?.let { count ->
         "${item.label}، ${if (count > 9) "9+" else count} اعلان"
     } ?: item.label
@@ -230,9 +230,9 @@ private fun DfSideNavItem(
             if (isSelected) {
                 Box(
                     modifier = Modifier
-                        .size(width = 44.dp, height = 32.dp)
+                        .size(width = 40.dp, height = 28.dp)
                         .clip(AppShapes.Chip)
-                        .background(DfThemeColors.primaryContainer().copy(alpha = 0.72f)),
+                        .background(DfThemeColors.primaryContainer().copy(alpha = 0.85f)),
                 )
             }
             if (item.iconRes != null) {
@@ -240,7 +240,7 @@ private fun DfSideNavItem(
                     resId = item.iconRes,
                     size = DfDecorSize.NavSide,
                     contentDescription = item.label,
-                    alpha = if (isSelected) 1f else 0.48f,
+                    alpha = if (isSelected) 1f else 0.55f,
                 )
             } else {
                 Icon(
@@ -376,7 +376,7 @@ fun DfSectionTitle(
             Text(
                 text = title,
                 style = AppTypography.sectionTitle,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = DfThemeColors.textPrimary(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
