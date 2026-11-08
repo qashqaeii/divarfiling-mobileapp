@@ -15,10 +15,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -68,15 +68,25 @@ fun HomeDashboardCard(
             shape = AppShapes.Card,
             color = DfThemeColors.surface(),
             border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-            shadowElevation = AppElevations.subtle,
+            shadowElevation = AppElevations.card,
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .padding(vertical = AppSpacing.md)
+                        .size(width = 3.dp, height = 36.dp)
+                        .background(DfThemeColors.primary(), AppShapes.Chip),
+                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable(onClick = onToggle)
+                        .defaultMinSize(minHeight = 52.dp)
                         .padding(
                             horizontal = AppSpacing.cardPadding,
                             vertical = AppSpacing.sm,
@@ -91,27 +101,27 @@ fun HomeDashboardCard(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(36.dp)
+                                .size(40.dp)
                                 .background(DfThemeColors.primaryContainer(), AppShapes.IconContainer),
                             contentAlignment = Alignment.Center,
                         ) {
                             when {
                                 iconRes != null -> DfDecorImage(
                                     resId = iconRes,
-                                    size = 20.dp,
+                                    size = 22.dp,
                                 )
                                 icon != null -> Icon(
                                     imageVector = icon,
                                     contentDescription = null,
                                     tint = DfThemeColors.primary(),
-                                    modifier = Modifier.size(18.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                             }
                         }
                         Text(
                             text = title,
-                            style = AppTypography.cardTitle,
-                            fontWeight = FontWeight.SemiBold,
+                            style = AppTypography.sectionTitle,
+                            fontWeight = FontWeight.Bold,
                             color = DfThemeColors.textPrimary(),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -122,7 +132,7 @@ fun HomeDashboardCard(
                         contentDescription = if (expanded) "بستن" else "باز کردن",
                         tint = DfThemeColors.textMuted(),
                         modifier = Modifier
-                            .size(20.dp)
+                            .size(22.dp)
                             .rotate(chevronRotation),
                     )
                 }
@@ -138,7 +148,7 @@ fun HomeDashboardCard(
                             .padding(
                                 start = AppSpacing.cardPadding,
                                 end = AppSpacing.cardPadding,
-                                bottom = AppSpacing.xs,
+                                bottom = AppSpacing.sm,
                             ),
                     ) {
                         content()
@@ -146,14 +156,15 @@ fun HomeDashboardCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable(onClick = onFooterClick)
-                                .padding(vertical = AppSpacing.sm),
+                                .defaultMinSize(minHeight = 48.dp)
+                                .padding(vertical = AppSpacing.xs),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 text = footerLabel,
                                 style = AppTypography.bodyDescription,
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = FontWeight.SemiBold,
                                 color = DfThemeColors.primary(),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -166,6 +177,7 @@ fun HomeDashboardCard(
                             )
                         }
                     }
+                }
                 }
             }
         }
@@ -201,16 +213,11 @@ fun HomeSectionTitle(
         Text(
             text = title,
             style = AppTypography.sectionTitle,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             color = DfThemeColors.textPrimary(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
-        )
-        Box(
-            modifier = Modifier
-                .size(6.dp)
-                .background(DfThemeColors.primary(), CircleShape),
         )
     }
 }

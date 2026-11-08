@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.Color
 val DfScreenContainerColor: Color = Color.Transparent
 
 /**
- * Unified screen backdrop: liquid gradient mesh behind all app content.
+ * Unified screen backdrop: workspace art + soft brand wash behind all app content.
  * Wrap screen bodies (inside Scaffold `padding` when present) for a consistent premium look.
  */
 @Composable

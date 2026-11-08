@@ -151,10 +151,8 @@ private fun RecentFileCard(
         file.transactionType?.contains("رهن", ignoreCase = true) == true -> "رهن"
         else -> "فروش"
     }
-    val badgeColor = if (badgeLabel == "اجاره") DfColors.Blue else DfColors.Pink
-    val badgeIcon = if (badgeLabel == "اجاره") DfIcons.Building else DfIcons.Home
+    val badgeColor = if (badgeLabel == "اجاره") DfColors.Blue else DfThemeColors.primary()
     val displayDate = DateUtils.formatForDisplay(file.createdAt).takeIf { it != "—" }
-    val estimatedSizeMb = ((file.itemCount * 0.48f).coerceAtLeast(8f)).toInt()
 
     Surface(
         onClick = onClick,
@@ -162,7 +160,7 @@ private fun RecentFileCard(
             .width(cardWidth)
             .height(RecentFileCardHeight),
         shape = AppShapes.ListingCard,
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = AppElevations.listingCard,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
@@ -170,7 +168,7 @@ private fun RecentFileCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(108.dp),
+                    .height(112.dp),
             ) {
                 DfListingImage(
                     thumbnailUrl = file.thumbnailUrl,
@@ -178,21 +176,20 @@ private fun RecentFileCard(
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                 )
-                Box(modifier = Modifier.padding(8.dp)) {
-                    Surface(
-                        shape = AppShapes.IconContainer,
-                        color = badgeColor.copy(alpha = 0.92f),
-                        modifier = Modifier.size(28.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                badgeIcon,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(14.dp),
-                            )
-                        }
-                    }
+                Surface(
+                    shape = AppShapes.Chip,
+                    color = badgeColor.copy(alpha = 0.94f),
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(AppSpacing.xs),
+                ) {
+                    Text(
+                        text = badgeLabel,
+                        style = AppTypography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = AppSpacing.xs, vertical = 4.dp),
+                    )
                 }
             }
 
@@ -200,8 +197,13 @@ private fun RecentFileCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                    .padding(
+                        start = AppSpacing.sm,
+                        end = AppSpacing.sm,
+                        top = AppSpacing.sm,
+                        bottom = AppSpacing.md,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
             ) {
                 Text(
                     text = fileTitle(file),
@@ -214,32 +216,19 @@ private fun RecentFileCard(
                 displayDate?.let {
                     Text(
                         it,
-                        style = AppTypography.labelSmall,
+                        style = AppTypography.meta,
                         color = DfThemeColors.textMuted(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        "${file.itemCount} آگهی",
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textSecondary(),
-                    )
-                    Text(
-                        "${estimatedSizeMb}MB",
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
-                    )
-                    Icon(
-                        DfIcons.MoreVertical,
-                        contentDescription = null,
-                        tint = DfThemeColors.textMuted(),
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
+                Text(
+                    "${DateUtils.toPersianDigits(file.itemCount.toString())} آگهی",
+                    style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = DfThemeColors.textSecondary(),
+                    maxLines = 1,
+                )
             }
         }
     }

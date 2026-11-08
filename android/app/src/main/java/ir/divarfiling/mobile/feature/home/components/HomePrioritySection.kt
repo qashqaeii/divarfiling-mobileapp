@@ -46,7 +46,7 @@ fun HomePrioritySection(
             .padding(horizontal = AppSpacing.screenHorizontal),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
     ) {
-        DfSectionTitle(title = "مهم‌ترین اقدام امروز")
+        DfSectionTitle(title = "قدم بعدی")
         if (actions.isEmpty()) {
             DfEmptyState(
                 title = "امروز کاری ندارید",
@@ -56,9 +56,10 @@ fun HomePrioritySection(
                 onAction = onContacts,
             )
         } else {
-            actions.forEachIndexed { index, item ->
+            // یک اقدام غالب + حداکثر یک مورد ثانویه — Quiet Luxury
+            actions.take(2).forEachIndexed { index, item ->
                 DfNbaCard(
-                    compact = true,
+                    compact = index > 0,
                     action = DfNbaAction(
                         title = item.title,
                         subtitle = item.subtitle,

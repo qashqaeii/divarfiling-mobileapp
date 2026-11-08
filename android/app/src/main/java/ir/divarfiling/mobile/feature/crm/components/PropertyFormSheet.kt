@@ -245,7 +245,17 @@ fun PropertyFormSheet(
                 value = form.neighborhood,
                 onValueChange = { onFormChange(form.copy(neighborhood = it)) },
                 label = { Text("محله") },
-                placeholder = { Text("اختیاری") },
+                placeholder = { Text("مثلاً نیاوران") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                enabled = !isSubmitting,
+            )
+            OutlinedTextField(
+                value = form.street,
+                onValueChange = { onFormChange(form.copy(street = it)) },
+                label = { Text("خیابان") },
+                placeholder = { Text("مثلاً خ ولیعصر، خ شریعتی") },
+                supportingText = { Text("خیابان اصلی ملک؛ برای تطبیق و فیلتر دقیق‌تر") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 enabled = !isSubmitting,

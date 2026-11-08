@@ -1,7 +1,5 @@
 package ir.divarfiling.mobile.feature.home.components
 
-import ir.divarfiling.mobile.core.design.DfColors
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,11 +17,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.feature.home.HomeNotificationItem
@@ -64,7 +64,7 @@ fun NotificationsSectionContent(
         if (index < notifications.lastIndex) {
             HorizontalDivider(
                 modifier = Modifier.padding(vertical = AppSpacing.xs),
-                color = DfColors.OutlineSubtle,
+                color = DfThemeColors.outlineSubtle(),
             )
         }
     }
@@ -83,7 +83,7 @@ private fun NotificationRow(item: HomeNotificationItem, onClick: () -> Unit) {
         Text(
             text = item.timeAgo,
             style = AppTypography.labelSmall,
-            color = DfColors.TextMuted,
+            color = DfThemeColors.textMuted(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.width(72.dp),
@@ -93,7 +93,7 @@ private fun NotificationRow(item: HomeNotificationItem, onClick: () -> Unit) {
             modifier = Modifier
                 .padding(top = 6.dp)
                 .size(8.dp)
-                .background(DfColors.Purple, CircleShape),
+                .background(DfThemeColors.primary(), CircleShape),
         )
 
         Column(
@@ -101,12 +101,22 @@ private fun NotificationRow(item: HomeNotificationItem, onClick: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(AppSpacing.titleSubtitleGap),
         ) {
             Text(
-                text = item.body?.takeIf { it.isNotBlank() } ?: item.title,
+                text = item.title,
                 style = AppTypography.bodyDescription,
-                color = DfColors.TextPrimary,
-                maxLines = 3,
+                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.textPrimary(),
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            item.body?.takeIf { it.isNotBlank() }?.let { body ->
+                Text(
+                    text = body,
+                    style = AppTypography.meta,
+                    color = DfThemeColors.textSecondary(),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.core.design.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,11 +30,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import ir.divarfiling.mobile.R
 import ir.divarfiling.mobile.core.design.AppElevations
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
@@ -154,14 +160,41 @@ fun Modifier.liquidGlassSurface(
 
 @Composable
 fun DfLiquidBackground(modifier: Modifier = Modifier) {
+    val isDark = DfThemeColors.isDark()
     val bg = DfThemeColors.background()
-    val wash = DfThemeColors.primary().copy(alpha = 0.06f)
+    val wash = DfThemeColors.primary().copy(alpha = if (isDark) 0.08f else 0.05f)
+    val darkFilter = remember {
+        ColorFilter.colorMatrix(
+            ColorMatrix().apply { setToSaturation(0.82f) },
+        )
+    }
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(bg),
     ) {
-        // Subtle brand wash only — no multi-color liquid mesh
+        Image(
+            painter = painterResource(
+                if (isDark) R.drawable.bg_workspace_dark else R.drawable.bg_workspace_light,
+            ),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            colorFilter = if (isDark) darkFilter else null,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            bg.copy(alpha = if (isDark) 0.42f else 0.28f),
+                            bg.copy(alpha = if (isDark) 0.72f else 0.55f),
+                            bg.copy(alpha = if (isDark) 0.88f else 0.78f),
+                        ),
+                    ),
+                ),
+        )
         Box(
             Modifier
                 .fillMaxSize()

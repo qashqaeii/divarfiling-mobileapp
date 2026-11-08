@@ -17,6 +17,7 @@ data class PropertyFormState(
     val city: String = "",
     val district: String = "",
     val neighborhood: String = "",
+    val street: String = "",
     val postalCode: String = "",
     val latitude: String = "",
     val longitude: String = "",
@@ -76,6 +77,11 @@ data class PropertyFormState(
                 city = property.city.orEmpty(),
                 district = property.district.orEmpty(),
                 neighborhood = property.neighborhood.orEmpty(),
+                street = property.street.orEmpty().ifBlank {
+                    property.featureData["خیابان"].orEmpty().ifBlank {
+                        property.featureData["مکان_خیابان"].orEmpty()
+                    }
+                },
                 postalCode = property.postalCode.orEmpty(),
                 latitude = property.latitude?.toString().orEmpty(),
                 longitude = property.longitude?.toString().orEmpty(),

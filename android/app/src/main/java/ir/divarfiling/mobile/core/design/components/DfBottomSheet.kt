@@ -48,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
-import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 
@@ -73,7 +72,7 @@ fun DfModalBottomSheet(
         },
         sheetState = sheetState,
         modifier = modifier,
-        containerColor = DfColors.Surface,
+        containerColor = DfThemeColors.surface(),
         shape = AppShapes.Sheet,
         dragHandle = if (dismissOnScrimOrSwipe) {
             { DfSheetDragHandle() }
@@ -84,7 +83,7 @@ fun DfModalBottomSheet(
             shouldDismissOnBackPress = dismissOnScrimOrSwipe,
         ),
         tonalElevation = 0.dp,
-        scrimColor = Color.Black.copy(alpha = 0.45f),
+        scrimColor = Color.Black.copy(alpha = if (DfThemeColors.isDark()) 0.55f else 0.45f),
     ) {
         Column(
             modifier = Modifier
@@ -120,7 +119,7 @@ fun DfSheetDragHandle(modifier: Modifier = Modifier) {
                 .width(40.dp)
                 .height(4.dp)
                 .clip(CircleShape)
-                .background(DfColors.Outline.copy(alpha = 0.45f)),
+                .background(DfThemeColors.outline().copy(alpha = 0.55f)),
         )
         Box(
             modifier = Modifier
@@ -130,7 +129,7 @@ fun DfSheetDragHandle(modifier: Modifier = Modifier) {
                     Brush.horizontalGradient(
                         listOf(
                             Color.Transparent,
-                            DfColors.Purple.copy(alpha = 0.35f),
+                            DfThemeColors.primary().copy(alpha = 0.35f),
                             Color.Transparent,
                         ),
                     ),
@@ -147,8 +146,8 @@ fun DfSheetScaffold(
     sectionLabel: String? = null,
     icon: ImageVector? = null,
     @DrawableRes iconRes: Int? = null,
-    iconContainerColor: Color = DfColors.PurpleContainer,
-    iconTint: Color = DfColors.Purple,
+    iconContainerColor: Color? = null,
+    iconTint: Color? = null,
     onClose: (() -> Unit)? = null,
     scrollable: Boolean = true,
     bodyHeightFraction: Float = 0.52f,
@@ -170,8 +169,8 @@ fun DfSheetScaffold(
             sectionLabel = sectionLabel,
             icon = icon,
             iconRes = iconRes,
-            iconContainerColor = iconContainerColor,
-            iconTint = iconTint,
+            iconContainerColor = iconContainerColor ?: DfThemeColors.primaryContainer(),
+            iconTint = iconTint ?: DfThemeColors.primary(),
             onClose = onClose,
         )
         val bodyModifier = Modifier
@@ -208,10 +207,12 @@ fun DfSheetHeader(
     sectionLabel: String? = null,
     icon: ImageVector? = null,
     @DrawableRes iconRes: Int? = null,
-    iconContainerColor: Color = DfColors.PurpleContainer,
-    iconTint: Color = DfColors.Purple,
+    iconContainerColor: Color? = null,
+    iconTint: Color? = null,
     onClose: (() -> Unit)? = null,
 ) {
+    val resolvedIconContainer = iconContainerColor ?: DfThemeColors.primaryContainer()
+    val resolvedIconTint = iconTint ?: DfThemeColors.primary()
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -225,19 +226,19 @@ fun DfSheetHeader(
                 resId = iconRes,
                 containerSize = 44.dp,
                 imageSize = 28.dp,
-                background = iconContainerColor,
+                background = resolvedIconContainer,
             )
             icon != null -> Box(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(AppShapes.IconContainer)
-                    .background(iconContainerColor),
+                    .background(resolvedIconContainer),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = iconTint,
+                    tint = resolvedIconTint,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -251,7 +252,7 @@ fun DfSheetHeader(
                     text = label,
                     style = AppTypography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = DfColors.Purple,
+                    color = DfThemeColors.primary(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -260,13 +261,13 @@ fun DfSheetHeader(
                 text = title,
                 style = AppTypography.sectionTitle,
                 fontWeight = FontWeight.Bold,
-                color = DfColors.TextPrimary,
+                color = DfThemeColors.textPrimary(),
             )
             subtitle?.takeIf { it.isNotBlank() }?.let {
                 Text(
                     text = it,
                     style = AppTypography.bodyDescription,
-                    color = DfColors.TextMuted,
+                    color = DfThemeColors.textMuted(),
                 )
             }
         }
@@ -276,12 +277,12 @@ fun DfSheetHeader(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(DfColors.SurfaceVariant),
+                    .background(DfThemeColors.surfaceVariant()),
             ) {
                 Icon(
                     imageVector = DfIcons.X,
                     contentDescription = "بستن",
-                    tint = DfColors.TextMuted,
+                    tint = DfThemeColors.textMuted(),
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -306,7 +307,7 @@ fun DfSheetExpandableSection(
             onClick = onToggle,
             modifier = Modifier.fillMaxWidth(),
             shape = AppShapes.Chip,
-            color = DfColors.PurpleContainer.copy(alpha = if (expanded) 0.55f else 0.35f),
+            color = DfThemeColors.primaryContainer().copy(alpha = if (expanded) 0.55f else 0.35f),
         ) {
             Row(
                 modifier = Modifier
@@ -323,20 +324,20 @@ fun DfSheetExpandableSection(
                         text = title,
                         style = AppTypography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = DfColors.Purple,
+                        color = DfThemeColors.primary(),
                     )
                     subtitle?.takeIf { it.isNotBlank() }?.let {
                         Text(
                             text = it,
                             style = AppTypography.labelSmall,
-                            color = DfColors.TextMuted,
+                            color = DfThemeColors.textMuted(),
                         )
                     }
                 }
                 Icon(
                     imageVector = if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
                     contentDescription = null,
-                    tint = DfColors.Purple,
+                    tint = DfThemeColors.primary(),
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -365,7 +366,7 @@ fun DfSheetSection(
             text = title,
             style = AppTypography.labelLarge,
             fontWeight = FontWeight.SemiBold,
-            color = DfColors.Purple,
+            color = DfThemeColors.primary(),
         )
         content()
     }
@@ -377,7 +378,7 @@ fun DfSheetFooter(
     content: @Composable () -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        HorizontalDivider(color = DfColors.Outline.copy(alpha = 0.25f))
+        HorizontalDivider(color = DfThemeColors.outline().copy(alpha = 0.25f))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -414,7 +415,7 @@ fun DfSheetActions(
                 enabled = primaryEnabled && !isSubmitting,
                 modifier = Modifier.weight(1f),
                 shape = AppShapes.Button,
-                color = DfColors.OverdueAccent,
+                color = DfThemeColors.error(),
             ) {
                 Box(
                     modifier = Modifier
@@ -462,8 +463,12 @@ fun DfConfirmBottomSheet(
             title = title,
             subtitle = message,
             icon = icon,
-            iconContainerColor = if (destructive) DfColors.RoseLight else DfColors.PurpleContainer,
-            iconTint = if (destructive) DfColors.OverdueAccent else DfColors.Purple,
+            iconContainerColor = if (destructive) {
+                DfThemeColors.errorContainer()
+            } else {
+                DfThemeColors.primaryContainer()
+            },
+            iconTint = if (destructive) DfThemeColors.error() else DfThemeColors.primary(),
             onClose = onDismiss,
             scrollable = false,
             footer = {
@@ -495,23 +500,23 @@ fun DfSheetOptionRow(
     destructive: Boolean = false,
 ) {
     val accent = when {
-        destructive -> DfColors.OverdueAccent
-        selected -> DfColors.Purple
-        else -> DfColors.TextPrimary
+        destructive -> DfThemeColors.error()
+        selected -> DfThemeColors.primary()
+        else -> DfThemeColors.textPrimary()
     }
-    val iconTint = when {
-        destructive -> DfColors.OverdueAccent
-        selected -> DfColors.Purple
-        else -> DfColors.TextMuted
+    val resolvedIconTint = when {
+        destructive -> DfThemeColors.error()
+        selected -> DfThemeColors.primary()
+        else -> DfThemeColors.textMuted()
     }
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Chip,
         color = when {
-            destructive -> DfColors.RoseLight.copy(alpha = 0.7f)
-            selected -> DfColors.PurpleContainer.copy(alpha = 0.65f)
-            else -> DfColors.SurfaceVariant.copy(alpha = 0.5f)
+            destructive -> DfThemeColors.errorContainer().copy(alpha = 0.7f)
+            selected -> DfThemeColors.primaryContainer().copy(alpha = 0.65f)
+            else -> DfThemeColors.surfaceVariant().copy(alpha = 0.5f)
         },
     ) {
         Row(
@@ -529,7 +534,7 @@ fun DfSheetOptionRow(
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = iconTint,
+                        tint = resolvedIconTint,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -544,7 +549,7 @@ fun DfSheetOptionRow(
                 Text(
                     text = it,
                     style = AppTypography.labelSmall,
-                    color = if (selected) DfColors.Purple else DfColors.TextMuted,
+                    color = if (selected) DfThemeColors.primary() else DfThemeColors.textMuted(),
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.End,
                 )

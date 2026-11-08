@@ -2,6 +2,7 @@ package ir.divarfiling.mobile.feature.home.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -48,17 +48,26 @@ fun QuickActionsRow(
     actions: List<QuickAction>,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppSpacing.screenHorizontal),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+    val rows = actions.chunked(2)
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
     ) {
-        actions.forEach { action ->
-            QuickActionItem(
-                action = action,
-                modifier = Modifier.weight(1f),
-            )
+        rows.forEach { rowActions ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+            ) {
+                rowActions.forEach { action ->
+                    QuickActionItem(
+                        action = action,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (rowActions.size == 1) {
+                    Box(modifier = Modifier.weight(1f))
+                }
+            }
         }
     }
 }
@@ -69,50 +78,51 @@ private fun QuickActionItem(
     action: QuickAction,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        modifier = modifier.padding(vertical = AppSpacing.xxs),
+    Surface(
+        onClick = action.onClick,
+        modifier = modifier.defaultMinSize(minHeight = 56.dp),
+        shape = AppShapes.CardSmall,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        shadowElevation = AppElevations.subtle,
     ) {
-        Surface(
-            onClick = action.onClick,
-            shape = AppShapes.CardSmall,
-            color = DfThemeColors.surface(),
-            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-            shadowElevation = AppElevations.subtle,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             modifier = Modifier
-                .size(64.dp)
-                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+                .fillMaxWidth()
+                .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
         ) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.padding(AppSpacing.xs),
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(action.tint.copy(alpha = 0.12f), AppShapes.IconContainer),
             ) {
                 when {
                     action.iconRes != null -> DfDecorImage(
                         resId = action.iconRes,
-                        size = DfDecorSize.Large,
+                        size = DfDecorSize.Medium,
                         contentDescription = action.label,
                     )
                     action.icon != null -> Icon(
                         imageVector = action.icon,
                         contentDescription = action.label,
                         tint = action.tint,
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
+            Text(
+                text = action.label,
+                style = AppTypography.labelLarge,
+                color = DfThemeColors.textPrimary(),
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
         }
-        Text(
-            text = action.label,
-            style = AppTypography.bottomNav,
-            color = DfThemeColors.textSecondary(),
-            textAlign = TextAlign.Center,
-            fontWeight = FontWeight.Medium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
 }
 
@@ -127,6 +137,7 @@ private fun QuickActionsRowPreview() {
                 QuickAction("فایل شخصی جدید", DfColors.Blue, {}, iconRes = DfDecorIcons.Building),
                 QuickAction("مخاطب جدید", DfColors.Amber, {}, iconRes = DfDecorIcons.Upload),
             ),
+            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
         )
     }
 }

@@ -85,9 +85,14 @@ fun DfBottomNavigation(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .shadow(AppElevations.navBar, AppShapes.BottomNav, ambientColor = DfThemeColors.shadow()),
+            .shadow(
+                elevation = AppElevations.navBar,
+                shape = AppShapes.BottomNav,
+                ambientColor = DfThemeColors.shadow(),
+                spotColor = DfThemeColors.primary().copy(alpha = 0.08f),
+            ),
         shape = AppShapes.BottomNav,
-        color = DfThemeColors.surface().copy(alpha = 0.96f),
+        color = DfThemeColors.surface().copy(alpha = 0.97f),
         tonalElevation = 0.dp,
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
@@ -95,7 +100,7 @@ fun DfBottomNavigation(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(AppSpacing.bottomNavHeight)
-                .padding(horizontal = AppSpacing.xs),
+                .padding(horizontal = AppSpacing.xxs, vertical = AppSpacing.xxs),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -225,9 +230,9 @@ private fun DfSideNavItem(
             if (isSelected) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(DfThemeColors.primaryContainer().copy(alpha = 0.55f)),
+                        .size(width = 44.dp, height = 32.dp)
+                        .clip(AppShapes.Chip)
+                        .background(DfThemeColors.primaryContainer().copy(alpha = 0.72f)),
                 )
             }
             if (item.iconRes != null) {
@@ -235,7 +240,7 @@ private fun DfSideNavItem(
                     resId = item.iconRes,
                     size = DfDecorSize.NavSide,
                     contentDescription = item.label,
-                    alpha = if (isSelected) 1f else 0.5f,
+                    alpha = if (isSelected) 1f else 0.48f,
                 )
             } else {
                 Icon(
@@ -371,6 +376,7 @@ fun DfSectionTitle(
             Text(
                 text = title,
                 style = AppTypography.sectionTitle,
+                fontWeight = FontWeight.Bold,
                 color = DfThemeColors.textPrimary(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

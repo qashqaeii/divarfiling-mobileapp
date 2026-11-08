@@ -27,7 +27,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import ir.divarfiling.mobile.feature.postcall.ui.PostCallOnboardingCard
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.design.AppSpacing
@@ -79,7 +78,7 @@ fun HomeScreen(
     val updateViewModel: AppUpdateViewModel = hiltViewModel(activity)
     val updateState by updateViewModel.uiState.collectAsStateWithLifecycle()
     val usesInAppApkUpdate = UpdateDistribution.usesInAppApkUpdate
-    var todayExpanded by remember { mutableStateOf(false) }
+    var todayExpanded by remember { mutableStateOf(true) }
     var notificationsExpanded by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         updateViewModel.refreshForDashboard()
@@ -108,12 +107,16 @@ fun HomeScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = AppSpacing.xxl),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sectionGap),
+            contentPadding = PaddingValues(
+                top = AppSpacing.xxs,
+                bottom = AppSpacing.xxl,
+            ),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.lg),
         ) {
             item {
                 HomeHeader(
                     userName = state.userName,
+                    agencyName = state.agencyName,
                     notificationCount = state.notificationBadgeCount,
                     onNotificationsClick = onNavigateNotifications,
                     onMenuClick = onNavigateSettings,
@@ -198,19 +201,6 @@ fun HomeScreen(
                     StatsSection(stats = state.stats, isLoading = true)
                 }
                 item {
-                    HomePrioritySection(
-                        stats = state.stats,
-                        tasks = emptyList(),
-                        notifications = emptyList(),
-                        recentFilesCount = 0,
-                        onToday = onNavigateToday,
-                        onNotifications = onNavigateNotifications,
-                        onFiling = onNavigateFiling,
-                        onContacts = onNavigateContacts,
-                        onNotificationDeepLink = onNotificationDeepLink,
-                    )
-                }
-                item {
                     Column(
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
@@ -223,9 +213,21 @@ fun HomeScreen(
                                 onNavigateProperties = onNavigateProperties,
                                 onNavigateContacts = onNavigateContacts,
                             ),
-                            modifier = Modifier.padding(horizontal = 0.dp),
                         )
                     }
+                }
+                item {
+                    HomePrioritySection(
+                        stats = state.stats,
+                        tasks = emptyList(),
+                        notifications = emptyList(),
+                        recentFilesCount = 0,
+                        onToday = onNavigateToday,
+                        onNotifications = onNavigateNotifications,
+                        onFiling = onNavigateFiling,
+                        onContacts = onNavigateContacts,
+                        onNotificationDeepLink = onNotificationDeepLink,
+                    )
                 }
                 item { RecentListingsSection(files = emptyList(), isLoading = true, onFileClick = {}) }
             } else {
@@ -245,7 +247,6 @@ fun HomeScreen(
                                 onNavigateProperties = onNavigateProperties,
                                 onNavigateContacts = onNavigateContacts,
                             ),
-                            modifier = Modifier.padding(horizontal = 0.dp),
                         )
                     }
                 }
@@ -346,16 +347,46 @@ internal fun HomeScreenContentPreview() {
     ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = AppSpacing.xxl),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sectionGap),
+        contentPadding = PaddingValues(
+            top = AppSpacing.xxs,
+            bottom = AppSpacing.xxl,
+        ),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.lg),
     ) {
         item {
             HomeHeader(
                 userName = "حسین",
+                agencyName = "آژانس نمونه",
                 notificationCount = 9,
                 onNotificationsClick = {},
                 onMenuClick = {},
             )
+        }
+        item {
+            StatsSection(
+                stats = DashboardStats(
+                    todayTasksDone = 12,
+                    todayTasksRemaining = 8,
+                    todayTasksTotal = 20,
+                    dailyProgressPercent = 65,
+                    tasksDoneDelta = 3,
+                    activeReminders = 4,
+                    contacts = 48,
+                    overdueFollowups = 2,
+                ),
+                isLoading = false,
+            )
+        }
+        item {
+            Column(
+                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            ) {
+                DfSectionTitle(title = "دسترسی سریع")
+                QuickActionsRow(
+                    actions = buildQuickActions({}, {}, {}, {}),
+                )
+            }
         }
         item {
             HomePrioritySection(
@@ -375,36 +406,10 @@ internal fun HomeScreenContentPreview() {
             )
         }
         item {
-            StatsSection(
-                stats = DashboardStats(
-                    todayTasksDone = 12,
-                    todayTasksRemaining = 8,
-                    todayTasksTotal = 20,
-                    dailyProgressPercent = 65,
-                    tasksDoneDelta = 3,
-                    activeReminders = 4,
-                    contacts = 48,
-                ),
-                isLoading = false,
-            )
-        }
-        item {
-            Column(
-                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-            ) {
-                DfSectionTitle(title = "دسترسی سریع")
-                QuickActionsRow(
-                    actions = buildQuickActions({}, {}, {}, {}),
-                    modifier = Modifier.padding(horizontal = 0.dp),
-                )
-            }
-        }
-        item {
             HomeDashboardCard(
                 title = "کارهای امروز",
                 iconRes = DfDecorIcons.ListTodo,
-                expanded = false,
+                expanded = true,
                 onToggle = {},
                 footerLabel = "مشاهده همه کارها (8)",
                 onFooterClick = {},

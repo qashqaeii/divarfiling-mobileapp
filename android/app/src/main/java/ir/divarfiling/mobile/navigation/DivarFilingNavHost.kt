@@ -32,6 +32,7 @@ import ir.divarfiling.mobile.core.UrlQueryEncoding
 import ir.divarfiling.mobile.core.design.components.DfBottomNavigation
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfNavItem
+import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.feature.auth.LoginScreen
 import ir.divarfiling.mobile.feature.crm.ContactDetailScreen
 import ir.divarfiling.mobile.feature.crm.ContactsScreen
@@ -304,6 +305,7 @@ fun DivarFilingNavHost(
 
             Scaffold(
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                containerColor = DfScreenContainerColor,
                 bottomBar = {
                     if (showBottomBar) {
                         DfBottomNavigation(
