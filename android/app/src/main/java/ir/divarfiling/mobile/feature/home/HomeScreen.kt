@@ -37,6 +37,7 @@ import ir.divarfiling.mobile.core.design.components.DfPullRefresh
 import ir.divarfiling.mobile.core.design.components.DfSectionTitle
 import ir.divarfiling.mobile.feature.home.components.HomeDashboardCard
 import ir.divarfiling.mobile.feature.home.components.HomeHeader
+import ir.divarfiling.mobile.feature.home.components.HomePerformanceChartSection
 import ir.divarfiling.mobile.feature.home.components.HomePrioritySection
 import ir.divarfiling.mobile.feature.home.components.NotificationsSectionContent
 import ir.divarfiling.mobile.feature.home.components.QuickAction
@@ -68,6 +69,7 @@ fun HomeScreen(
     onNavigatePostCallSetup: () -> Unit = {},
     onNavigateTools: () -> Unit = {},
     onNavigateMore: () -> Unit = {},
+    onNavigateTeam: () -> Unit = {},
     onDatasetClick: (String) -> Unit = {},
     onNotificationDeepLink: (DeepLinkTarget) -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
@@ -117,6 +119,9 @@ fun HomeScreen(
                 HomeHeader(
                     userName = state.userName,
                     agencyName = state.agencyName,
+                    avatarUrl = state.avatarUrl,
+                    avatarKey = state.avatarKey,
+                    hasCustomAvatar = state.hasCustomAvatar,
                     notificationCount = state.notificationBadgeCount,
                     onNotificationsClick = onNavigateNotifications,
                     onMenuClick = onNavigateSettings,
@@ -208,8 +213,10 @@ fun HomeScreen(
                         DfSectionTitle(title = "دسترسی سریع")
                         QuickActionsRow(
                             actions = buildQuickActions(
+                                hasAgency = !state.agencyName.isNullOrBlank(),
                                 onNavigateExtract = onNavigateExtract,
-                                onNavigateFilingSearch = onNavigateFilingSearch,
+                                onNavigateFiling = onNavigateFiling,
+                                onNavigateTeam = onNavigateTeam,
                                 onNavigateProperties = onNavigateProperties,
                                 onNavigateContacts = onNavigateContacts,
                             ),
@@ -242,8 +249,10 @@ fun HomeScreen(
                         DfSectionTitle(title = "دسترسی سریع")
                         QuickActionsRow(
                             actions = buildQuickActions(
+                                hasAgency = !state.agencyName.isNullOrBlank(),
                                 onNavigateExtract = onNavigateExtract,
-                                onNavigateFilingSearch = onNavigateFilingSearch,
+                                onNavigateFiling = onNavigateFiling,
+                                onNavigateTeam = onNavigateTeam,
                                 onNavigateProperties = onNavigateProperties,
                                 onNavigateContacts = onNavigateContacts,
                             ),
@@ -309,22 +318,34 @@ fun HomeScreen(
                         onViewAll = onNavigateFiling,
                     )
                 }
+                item {
+                    HomePerformanceChartSection(stats = state.stats)
+                }
             }
         }
     }
 }
 
 private fun buildQuickActions(
+    hasAgency: Boolean,
     onNavigateExtract: () -> Unit,
-    onNavigateFilingSearch: () -> Unit,
+    onNavigateFiling: () -> Unit,
+    onNavigateTeam: () -> Unit,
     onNavigateProperties: () -> Unit,
     onNavigateContacts: () -> Unit,
-): List<QuickAction> = listOf(
-    QuickAction("استخراج جدید", DfColors.Green, onNavigateExtract, iconRes = DfDecorIcons.Sparkles),
-    QuickAction("پیدا کردن فایل", DfColors.Purple, onNavigateFilingSearch, iconRes = DfDecorIcons.Search),
-    QuickAction("فایل شخصی جدید", DfColors.Blue, onNavigateProperties, iconRes = DfDecorIcons.Building),
-    QuickAction("مخاطب جدید", DfColors.Amber, onNavigateContacts, iconRes = DfDecorIcons.Upload),
-)
+): List<QuickAction> {
+    val second = if (hasAgency) {
+        QuickAction("آژانس", DfColors.Purple, onNavigateTeam, iconRes = DfDecorIcons.Users)
+    } else {
+        QuickAction("فایلینگ", DfColors.Purple, onNavigateFiling, iconRes = DfDecorIcons.Folder)
+    }
+    return listOf(
+        QuickAction("استخراج جدید", DfColors.Green, onNavigateExtract, iconRes = DfDecorIcons.Sparkles),
+        second,
+        QuickAction("فایل شخصی جدید", DfColors.Blue, onNavigateProperties, iconRes = DfDecorIcons.Building),
+        QuickAction("مخاطب جدید", DfColors.Amber, onNavigateContacts, iconRes = DfDecorIcons.Upload),
+    )
+}
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 800, name = "Home 360×800")
 @Preview(showBackground = true, widthDp = 390, heightDp = 844, name = "Home 390×844")
@@ -384,7 +405,14 @@ internal fun HomeScreenContentPreview() {
             ) {
                 DfSectionTitle(title = "دسترسی سریع")
                 QuickActionsRow(
-                    actions = buildQuickActions({}, {}, {}, {}),
+                    actions = buildQuickActions(
+                        hasAgency = true,
+                        onNavigateExtract = {},
+                        onNavigateFiling = {},
+                        onNavigateTeam = {},
+                        onNavigateProperties = {},
+                        onNavigateContacts = {},
+                    ),
                 )
             }
         }
@@ -436,6 +464,21 @@ internal fun HomeScreenContentPreview() {
                 ),
                 isLoading = false,
                 onFileClick = {},
+            )
+        }
+        item {
+            HomePerformanceChartSection(
+                stats = DashboardStats(
+                    todayTasksDone = 12,
+                    todayTasksRemaining = 8,
+                    todayTasksTotal = 20,
+                    dailyProgressPercent = 65,
+                    overdueFollowups = 2,
+                    contacts = 48,
+                    properties = 19,
+                    deals = 7,
+                    activeReminders = 4,
+                ),
             )
         }
     }

@@ -30,8 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -158,16 +156,14 @@ fun Modifier.liquidGlassSurface(
         )
 }
 
+/**
+ * Fixed mobile workspace canvas — portrait assets from
+ * `androidBG.webp` / `androidBG-DARK.webp` (Quiet Luxury, clear center for UI).
+ */
 @Composable
 fun DfLiquidBackground(modifier: Modifier = Modifier) {
     val isDark = DfThemeColors.isDark()
     val bg = DfThemeColors.background()
-    val wash = DfThemeColors.primary().copy(alpha = if (isDark) 0.08f else 0.05f)
-    val darkFilter = remember {
-        ColorFilter.colorMatrix(
-            ColorMatrix().apply { setToSaturation(0.82f) },
-        )
-    }
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -178,29 +174,30 @@ fun DfLiquidBackground(modifier: Modifier = Modifier) {
                 if (isDark) R.drawable.bg_workspace_dark else R.drawable.bg_workspace_light,
             ),
             contentDescription = null,
+            // Portrait assets — Crop preserves framing without stretch
             contentScale = ContentScale.Crop,
-            colorFilter = if (isDark) darkFilter else null,
+            alignment = Alignment.Center,
             modifier = Modifier.fillMaxSize(),
         )
+        // Whisper scrub so cards stay readable; art stays visible in corners
         Box(
             Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(
-                            bg.copy(alpha = if (isDark) 0.42f else 0.28f),
-                            bg.copy(alpha = if (isDark) 0.72f else 0.55f),
-                            bg.copy(alpha = if (isDark) 0.88f else 0.78f),
-                        ),
-                    ),
-                ),
-        )
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(wash, Color.Transparent, Color.Transparent),
+                        colors = if (isDark) {
+                            listOf(
+                                bg.copy(alpha = 0.28f),
+                                bg.copy(alpha = 0.18f),
+                                bg.copy(alpha = 0.36f),
+                            )
+                        } else {
+                            listOf(
+                                bg.copy(alpha = 0.06f),
+                                Color.Transparent,
+                                bg.copy(alpha = 0.10f),
+                            )
+                        },
                     ),
                 ),
         )

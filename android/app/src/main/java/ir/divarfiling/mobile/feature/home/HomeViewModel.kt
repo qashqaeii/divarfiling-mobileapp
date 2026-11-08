@@ -52,6 +52,9 @@ class HomeViewModel @Inject constructor(
                     it.copy(
                         userName = user?.fullName?.substringBefore(" ") ?: "کاربر",
                         agencyName = user?.agencyName,
+                        avatarUrl = user?.avatarUrl,
+                        avatarKey = user?.avatarKey,
+                        hasCustomAvatar = user?.hasCustomAvatar == true,
                         license = license,
                         canExtract = license.canUseLightExtract,
                     )

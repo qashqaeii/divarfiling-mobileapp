@@ -7,6 +7,9 @@ import ir.divarfiling.mobile.core.license.LicenseState
 data class HomeUiState(
     val userName: String = "",
     val agencyName: String? = null,
+    val avatarUrl: String? = null,
+    val avatarKey: String? = null,
+    val hasCustomAvatar: Boolean = false,
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val error: String? = null,

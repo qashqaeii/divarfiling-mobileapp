@@ -2,7 +2,7 @@ package ir.divarfiling.mobile.feature.home.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,9 +16,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,7 +35,9 @@ import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfDecorImage
-import ir.divarfiling.mobile.core.design.components.DfDecorSize
+import ir.divarfiling.mobile.core.design.components.dfReveal
+import ir.divarfiling.mobile.core.design.components.rememberDfPressScale
+import ir.divarfiling.mobile.core.design.components.rememberDfReveal
 
 data class QuickAction(
     val label: String,
@@ -53,14 +57,15 @@ fun QuickActionsRow(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
     ) {
-        rows.forEach { rowActions ->
+        rows.forEachIndexed { rowIndex, rowActions ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
             ) {
-                rowActions.forEach { action ->
+                rowActions.forEachIndexed { colIndex, action ->
                     QuickActionItem(
                         action = action,
+                        entranceIndex = rowIndex * 2 + colIndex,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -76,15 +81,26 @@ fun QuickActionsRow(
 @Composable
 private fun QuickActionItem(
     action: QuickAction,
+    entranceIndex: Int,
     modifier: Modifier = Modifier,
 ) {
+    val reveal = rememberDfReveal(index = entranceIndex)
+    val interaction = remember { MutableInteractionSource() }
+    val pressScale = rememberDfPressScale(interaction)
     Surface(
         onClick = action.onClick,
-        modifier = modifier.defaultMinSize(minHeight = 56.dp),
+        modifier = modifier
+            .defaultMinSize(minHeight = 56.dp)
+            .dfReveal(reveal)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            },
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = AppElevations.subtle,
+        interactionSource = interaction,
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -93,25 +109,18 @@ private fun QuickActionItem(
                 .fillMaxWidth()
                 .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(action.tint.copy(alpha = 0.12f), AppShapes.IconContainer),
-            ) {
-                when {
-                    action.iconRes != null -> DfDecorImage(
-                        resId = action.iconRes,
-                        size = DfDecorSize.Medium,
-                        contentDescription = action.label,
-                    )
-                    action.icon != null -> Icon(
-                        imageVector = action.icon,
-                        contentDescription = action.label,
-                        tint = action.tint,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+            when {
+                action.iconRes != null -> DfDecorImage(
+                    resId = action.iconRes,
+                    size = 24.dp,
+                    contentDescription = action.label,
+                )
+                action.icon != null -> Icon(
+                    imageVector = action.icon,
+                    contentDescription = action.label,
+                    tint = action.tint,
+                    modifier = Modifier.size(22.dp),
+                )
             }
             Text(
                 text = action.label,

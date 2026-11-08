@@ -333,7 +333,13 @@ fun DivarFilingNavHost(
                     }
                 },
             ) { padding ->
-                Box(modifier = Modifier.padding(padding)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                ) {
+                    // Fixed workspace wallpaper behind all tab screens (does not scroll).
+                    ir.divarfiling.mobile.core.design.components.DfLiquidBackground()
                 NavHost(
                     navController = navController,
                     startDestination = Routes.HOME,
@@ -353,6 +359,7 @@ fun DivarFilingNavHost(
                             onNavigatePostCallSetup = { navController.navigate(Routes.POST_CALL_SETUP) },
                             onNavigateTools = { navController.navigate(Routes.TOOLS) },
                             onNavigateMore = { navController.navigate(Routes.MORE) },
+                            onNavigateTeam = { navController.navigate(Routes.TEAM) },
                             onDatasetClick = { id -> navController.navigate(Routes.listings(id)) },
                             onNotificationDeepLink = { target -> navController.navigateDeepLink(target) },
                         )

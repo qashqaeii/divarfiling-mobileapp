@@ -9,10 +9,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -70,18 +68,7 @@ fun HomeDashboardCard(
             border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
             shadowElevation = AppElevations.card,
         ) {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .padding(vertical = AppSpacing.md)
-                        .size(width = 3.dp, height = 36.dp)
-                        .background(DfThemeColors.primary(), AppShapes.Chip),
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -99,24 +86,17 @@ fun HomeDashboardCard(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.weight(1f),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .background(DfThemeColors.primaryContainer(), AppShapes.IconContainer),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            when {
-                                iconRes != null -> DfDecorImage(
-                                    resId = iconRes,
-                                    size = 22.dp,
-                                )
-                                icon != null -> Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    tint = DfThemeColors.primary(),
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
+                        when {
+                            iconRes != null -> DfDecorImage(
+                                resId = iconRes,
+                                size = 24.dp,
+                            )
+                            icon != null -> Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = DfThemeColors.primary(),
+                                modifier = Modifier.size(22.dp),
+                            )
                         }
                         Text(
                             text = title,
@@ -178,7 +158,6 @@ fun HomeDashboardCard(
                         }
                     }
                 }
-                }
             }
         }
     }
@@ -196,19 +175,12 @@ fun HomeSectionTitle(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .background(DfThemeColors.primaryContainer(), AppShapes.IconContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = DfThemeColors.primary(),
-                    modifier = Modifier.size(16.dp),
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = DfThemeColors.primary(),
+                modifier = Modifier.size(20.dp),
+            )
         }
         Text(
             text = title,

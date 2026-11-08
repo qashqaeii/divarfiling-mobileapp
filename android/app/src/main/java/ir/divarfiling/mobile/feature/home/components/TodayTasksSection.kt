@@ -1,8 +1,6 @@
 package ir.divarfiling.mobile.feature.home.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -10,14 +8,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,48 +89,30 @@ fun TodayTasksSectionContent(
 
 @Composable
 private fun TodayTaskRow(task: HomeTaskItem) {
-    val accent = when (task.type) {
-        HomeTaskType.Call -> DfThemeColors.success()
-        HomeTaskType.Visit -> DfThemeColors.info()
-        HomeTaskType.FollowUp -> DfThemeColors.warning()
-        HomeTaskType.Reminder -> DfThemeColors.primary()
+    val typeMeta = when (task.type) {
+        HomeTaskType.Call -> Triple("تماس", DfIcons.Phone, DfThemeColors.success())
+        HomeTaskType.Visit -> Triple("بازدید", DfIcons.MapPin, DfThemeColors.info())
+        HomeTaskType.FollowUp -> Triple("پیگیری", DfIcons.RefreshCw, DfThemeColors.warning())
+        HomeTaskType.Reminder -> Triple("یادآور", DfIcons.Bell, DfThemeColors.primary())
     }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 52.dp),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.iconTextGap),
+            .defaultMinSize(minHeight = 56.dp)
+            .padding(vertical = AppSpacing.xxs),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(width = 3.dp, height = 28.dp)
-                .clip(AppShapes.Chip)
-                .background(accent),
+        Icon(
+            imageVector = typeMeta.second,
+            contentDescription = typeMeta.first,
+            tint = typeMeta.third,
+            modifier = Modifier.size(22.dp),
         )
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(accent.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = when (task.type) {
-                    HomeTaskType.Call -> DfIcons.Phone
-                    HomeTaskType.Visit -> DfIcons.MapPin
-                    HomeTaskType.FollowUp -> DfIcons.RefreshCw
-                    HomeTaskType.Reminder -> DfIcons.Bell
-                },
-                contentDescription = null,
-                tint = accent,
-                modifier = Modifier.size(14.dp),
-            )
-        }
 
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
                 text = task.title,
@@ -143,26 +122,49 @@ private fun TodayTaskRow(task: HomeTaskItem) {
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (task.subtitle.isNotBlank()) {
-                Text(
-                    text = task.subtitle,
-                    style = AppTypography.meta,
-                    color = DfThemeColors.textMuted(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    shape = AppShapes.Chip,
+                    color = typeMeta.third.copy(alpha = 0.12f),
+                ) {
+                    Text(
+                        text = typeMeta.first,
+                        style = AppTypography.labelSmall,
+                        fontWeight = FontWeight.Medium,
+                        color = typeMeta.third,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
+                if (task.subtitle.isNotBlank()) {
+                    Text(
+                        text = task.subtitle,
+                        style = AppTypography.meta,
+                        color = DfThemeColors.textMuted(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
             }
         }
 
-        Text(
-            text = task.time,
-            style = AppTypography.timeLabel,
-            color = DfThemeColors.textSecondary(),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.End,
-            modifier = Modifier.widthIn(max = 96.dp),
-        )
+        Column(
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.widthIn(min = 48.dp),
+        ) {
+            Text(
+                text = task.time,
+                style = AppTypography.timeLabel,
+                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.textPrimary(),
+                maxLines = 1,
+                textAlign = TextAlign.End,
+            )
+        }
     }
 }
 
