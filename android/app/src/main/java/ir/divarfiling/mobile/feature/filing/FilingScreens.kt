@@ -10,19 +10,18 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,13 +32,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.ui.Alignment
+import ir.divarfiling.mobile.core.design.AppShapes
+import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSoftChip
@@ -58,7 +61,6 @@ import ir.divarfiling.mobile.core.design.components.DfDatasetCardSkeleton
 import ir.divarfiling.mobile.core.design.components.DfEmptyState
 import ir.divarfiling.mobile.core.design.components.DfEmptyVariant
 import ir.divarfiling.mobile.core.design.components.DfErrorBanner
-import ir.divarfiling.mobile.core.design.components.DfExportLinkButton
 import ir.divarfiling.mobile.core.design.components.DfConfirmBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfExportSheet
 import ir.divarfiling.mobile.core.design.components.DfHeaderSections
@@ -73,6 +75,7 @@ import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.feature.filing.components.DatasetQuickActionsRow
 import ir.divarfiling.mobile.feature.filing.components.DatasetSummaryCard
 import ir.divarfiling.mobile.feature.filing.components.FilingCategoryTabsRow
+import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 import ir.divarfiling.mobile.feature.filing.components.FilingDatasetCard
 import ir.divarfiling.mobile.feature.filing.components.FilingDatasetFilters
 import ir.divarfiling.mobile.feature.filing.components.FilingDatasetsSection
@@ -81,8 +84,11 @@ import ir.divarfiling.mobile.feature.filing.components.FilingHubHeader
 import ir.divarfiling.mobile.feature.filing.components.FilingStatsRow
 import ir.divarfiling.mobile.feature.filing.components.FilingSearchFilterPanel
 import ir.divarfiling.mobile.feature.filing.components.ListingsActiveFilterChips
+import ir.divarfiling.mobile.feature.filing.components.ListingsPageHeader
 import ir.divarfiling.mobile.feature.filing.components.ListingsSearchFilterPanel
 import ir.divarfiling.mobile.feature.filing.components.SavedFiltersChipRow
+import ir.divarfiling.mobile.core.design.components.dfReveal
+import ir.divarfiling.mobile.core.design.components.rememberDfReveal
 
 private data class FilingHubStats(
     val totalAds: Int,
@@ -331,7 +337,6 @@ fun ListingsScreen(
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     var showFilters by remember { mutableStateOf(false) }
-    var showDatasetMenu by remember { mutableStateOf(false) }
     val filterCount = activeListingFilterCount(state.filters)
     val dataset = state.dataset
 
@@ -466,57 +471,32 @@ fun ListingsScreen(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = AppSpacing.xl),
+                contentPadding = PaddingValues(
+                    top = AppSpacing.xxs,
+                    bottom = AppSpacing.xxl,
+                ),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
             ) {
                 item {
-                    DfHubPageHeader(
-                        title = "آگهی‌های فایل",
-                        subtitle = state.datasetName ?: "آگهی‌های استخراج‌شده از دیوار",
-                        sectionLabel = DfHeaderSections.FILING,
-                        titleIconRes = DfDecorIcons.Building,
-                        onBack = onBack,
-                        toolbarContent = {
-                            Box {
-                                IconButton(onClick = { showDatasetMenu = true }) {
-                                    Icon(
-                                        imageVector = DfIcons.MoreVertical,
-                                        contentDescription = "عملیات فایل",
-                                        tint = DfThemeColors.textSecondary(),
-                                    )
-                                }
-                                DropdownMenu(
-                                    expanded = showDatasetMenu,
-                                    onDismissRequest = { showDatasetMenu = false },
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text("تغییر نام") },
-                                        onClick = {
-                                            showDatasetMenu = false
-                                            viewModel.openRenameDialog()
-                                        },
-                                    )
-                                    if ((dataset?.consultantCount ?: 0) > 0) {
-                                        DropdownMenuItem(
-                                            text = { Text("حذف آگهی‌های مشاور") },
-                                            onClick = {
-                                                showDatasetMenu = false
-                                                viewModel.requestDeleteConsultants()
-                                            },
-                                        )
-                                    }
-                                    if ((dataset?.disguisedConsultantCount ?: 0) > 0) {
-                                        DropdownMenuItem(
-                                            text = { Text("حذف آگهی‌های مشاور پنهان") },
-                                            onClick = {
-                                                showDatasetMenu = false
-                                                viewModel.requestDeleteDisguisedConsultants()
-                                            },
-                                        )
-                                    }
-                                }
-                            }
+                    val datasetTitle = state.datasetName?.trim()?.takeIf { it.isNotBlank() }
+                    val listingCountLabel = state.filteredTotal?.let { total ->
+                        "${DateUtils.toPersianDigits(total.toString())} آگهی"
+                    }
+                    ListingsPageHeader(
+                        title = datasetTitle ?: "آگهی‌های فایل",
+                        subtitle = when {
+                            datasetTitle != null && listingCountLabel != null ->
+                                "آگهی‌های فایل · $listingCountLabel"
+                            datasetTitle != null -> "آگهی‌های فایل"
+                            else -> "آگهی‌های استخراج‌شده از دیوار"
                         },
+                        onBack = onBack,
+                        canRename = true,
+                        canDeleteConsultants = (dataset?.consultantCount ?: 0) > 0,
+                        canDeleteDisguised = (dataset?.disguisedConsultantCount ?: 0) > 0,
+                        onRename = viewModel::openRenameDialog,
+                        onDeleteConsultants = viewModel::requestDeleteConsultants,
+                        onDeleteDisguised = viewModel::requestDeleteDisguisedConsultants,
                     )
                 }
                 item {
@@ -530,15 +510,8 @@ fun ListingsScreen(
                     DatasetQuickActionsRow(
                         onInsights = onInsights,
                         onMap = onMap,
+                        onExport = viewModel::openExportSheet,
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                    )
-                }
-                item {
-                    DfExportLinkButton(
-                        onClick = viewModel::openExportSheet,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = AppSpacing.screenHorizontal),
                     )
                 }
                 item {
@@ -577,26 +550,71 @@ fun ListingsScreen(
                 if (state.isLoading && state.listings.isEmpty()) {
                     item {
                         DfCardListSkeleton(
-                            count = 5,
-                            itemHeight = 280.dp,
+                            count = 4,
+                            itemHeight = 300.dp,
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                         )
                     }
                 } else if (!state.isLoading && state.listings.isEmpty() && state.error == null) {
                     item {
                         DfEmptyState(
-                            title = "آگهی‌ای یافت نشد",
-                            subtitle = "فیلتر جستجو را تغییر دهید یا عبارت دیگری امتحان کنید",
+                            title = if (filterCount > 0 || state.query.isNotBlank()) {
+                                "نتیجه‌ای یافت نشد"
+                            } else {
+                                "آگهی‌ای در این فایل نیست"
+                            },
+                            subtitle = if (filterCount > 0 || state.query.isNotBlank()) {
+                                "فیلتر یا عبارت جستجو را تغییر دهید"
+                            } else {
+                                "پس از استخراج، آگهی‌ها اینجا نمایش داده می‌شوند"
+                            },
                             variant = if (filterCount > 0 || state.query.isNotBlank()) {
                                 DfEmptyVariant.NoResults
                             } else {
                                 DfEmptyVariant.Empty
                             },
-                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                            modifier = Modifier
+                                .padding(horizontal = AppSpacing.screenHorizontal)
+                                .padding(vertical = AppSpacing.lg),
                         )
                     }
                 } else {
-                    items(state.listings, key = { it.token }) { listing ->
+                    item {
+                        val listingsReveal = rememberDfReveal(index = 4)
+                        val shown = state.filteredTotal ?: state.listings.size
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = AppSpacing.screenHorizontal)
+                                .padding(top = AppSpacing.xxs)
+                                .dfReveal(listingsReveal),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "آگهی‌ها",
+                                style = AppTypography.sectionTitle,
+                                fontWeight = FontWeight.SemiBold,
+                                color = DfThemeColors.textPrimary(),
+                            )
+                            Surface(
+                                shape = AppShapes.Chip,
+                                color = DfThemeColors.primary().copy(alpha = 0.12f),
+                            ) {
+                                Text(
+                                    text = "${DateUtils.toPersianDigits(shown.toString())} مورد",
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    style = AppTypography.labelSmall,
+                                    color = DfThemeColors.primary(),
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
+                    }
+                    itemsIndexed(
+                        items = state.listings,
+                        key = { _, listing -> listing.token },
+                    ) { index, listing ->
                         FilingListingCard(
                             listing = listing,
                             onClick = { onListingClick(listing.token) },
@@ -610,16 +628,58 @@ fun ListingsScreen(
                             onShare = {
                                 shareListingDossier(context, listing)
                             },
+                            entranceIndex = index,
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                         )
                     }
                     if (state.hasMore) {
                         item {
-                            TextButton(
-                                onClick = { viewModel.loadMore(datasetId) },
-                                modifier = Modifier.fillMaxWidth(),
+                            val loadMoreReveal = rememberDfReveal(index = 2)
+                            Surface(
+                                onClick = {
+                                    if (!state.isLoadingMore) {
+                                        viewModel.loadMore(datasetId)
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = AppSpacing.screenHorizontal)
+                                    .padding(top = AppSpacing.xxs)
+                                    .dfReveal(loadMoreReveal),
+                                shape = FilingChrome.shapeSmall,
+                                color = FilingChrome.surface(),
+                                border = FilingChrome.border(emphasized = !state.isLoadingMore),
+                                shadowElevation = FilingChrome.elevation,
                             ) {
-                                Text(if (state.isLoadingMore) "در حال بارگذاری…" else "بارگذاری بیشتر")
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 13.dp),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    if (state.isLoadingMore) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier
+                                                .padding(end = 8.dp)
+                                                .size(16.dp),
+                                            strokeWidth = 2.dp,
+                                            color = DfThemeColors.primary(),
+                                        )
+                                    }
+                                    Text(
+                                        text = if (state.isLoadingMore) {
+                                            "در حال بارگذاری…"
+                                        } else {
+                                            "بارگذاری بیشتر"
+                                        },
+                                        style = AppTypography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = DfThemeColors.primary().copy(
+                                            alpha = if (state.isLoadingMore) 0.78f else 1f,
+                                        ),
+                                    )
+                                }
                             }
                         }
                     }
