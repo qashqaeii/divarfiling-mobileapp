@@ -58,6 +58,8 @@ object DfDecorIcons {
     val ListTodo: Int = R.drawable.list_todo
     val User: Int = R.drawable.user
     val TrendingUp: Int = R.drawable.trending_up
+    /** 3D house hero for Home KPI card — black-key art. */
+    val KpiHouse: Int = R.drawable.kpi_house
     val Filter: Int = R.drawable.filter
 
     // Property amenities

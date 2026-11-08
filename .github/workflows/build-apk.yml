@@ -157,16 +157,18 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > divarfiling-release.keystore
           ls -la divarfiling-release.keystore
 
-      # One Gradle invocation:
-      # - skip debug lint/assemble (those belong on PR)
-      # - skip duplicate lintDirectRelease (checkReleaseBuilds=true already lints on assemble)
-      - name: Test + build signed release APK
+      # Sequential Gradle runs: avoid parallel debug+release Kotlin compile OOM on GHA.
+      # skip debug lint/assemble (PR) and duplicate lintDirectRelease (checkReleaseBuilds).
+      - name: Run unit tests
+        run: ./gradlew testDirectDebugUnitTest --no-daemon --build-cache
+
+      - name: Build signed release APK
         env:
           ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/android/divarfiling-release.keystore
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew testDirectDebugUnitTest assembleDirectRelease --no-daemon --build-cache
+        run: ./gradlew assembleDirectRelease --no-daemon --build-cache
 
       - name: Read version info
         id: version
