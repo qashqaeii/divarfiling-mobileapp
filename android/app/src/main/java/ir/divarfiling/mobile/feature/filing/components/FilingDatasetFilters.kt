@@ -31,6 +31,17 @@ object FilingDatasetFilters {
     fun uniqueFormats(datasets: List<DatasetDto>): List<String> =
         listOf(ALL_FORMATS) + datasets.mapNotNull { it.fileFormat?.uppercase() }.distinct().sorted()
 
+    /** Persian display label for dataset file formats (filter values stay English codes). */
+    fun formatDisplayLabel(format: String): String {
+        if (format == ALL_FORMATS) return ALL_FORMATS
+        return when (format.trim().uppercase()) {
+            "XLSX", "XLS" -> "فرمت اکسل"
+            "JSON" -> "فرمت جیسان"
+            "CSV" -> "فرمت CSV"
+            else -> "فرمت ${format.trim().uppercase()}"
+        }
+    }
+
     fun uniqueCities(datasets: List<DatasetDto>): List<String> =
         listOf(ALL_CITIES) + datasets.mapNotNull { it.city?.takeIf { city -> city.isNotBlank() } }.distinct().sorted()
 

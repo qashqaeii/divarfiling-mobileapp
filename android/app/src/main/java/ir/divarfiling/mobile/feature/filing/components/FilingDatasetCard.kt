@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,6 +44,8 @@ import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfListingImage
+import ir.divarfiling.mobile.core.design.components.DfPremiumDropdownMenu
+import ir.divarfiling.mobile.core.design.components.DfPremiumDropdownMenuItem
 import ir.divarfiling.mobile.core.design.components.dfReveal
 import ir.divarfiling.mobile.core.design.components.rememberDfPressScale
 import ir.divarfiling.mobile.core.design.components.rememberDfReveal
@@ -276,22 +276,24 @@ fun FilingDatasetCard(
                             modifier = Modifier.size(17.dp),
                         )
                     }
-                    DropdownMenu(
+                    DfPremiumDropdownMenu(
                         expanded = showMenu,
                         onDismissRequest = { showMenu = false },
                     ) {
-                        DropdownMenuItem(
-                            text = { Text("مشاهده آگهی‌ها") },
+                        DfPremiumDropdownMenuItem(
+                            text = "مشاهده آگهی‌ها",
+                            leadingIcon = DfIcons.LayoutList,
                             onClick = { showMenu = false; onClick() },
                         )
-                        DropdownMenuItem(
-                            text = { Text("خروجی Excel / JSON") },
+                        DfPremiumDropdownMenuItem(
+                            text = "خروجی اکسل / جیسان",
+                            leadingIcon = DfIcons.Download,
                             onClick = { showMenu = false; onExport() },
                         )
-                        DropdownMenuItem(
-                            text = {
-                                Text("حذف فایل", color = DfThemeColors.error())
-                            },
+                        DfPremiumDropdownMenuItem(
+                            text = "حذف فایل",
+                            leadingIcon = DfIcons.Trash,
+                            destructive = true,
                             onClick = { showMenu = false; onDelete() },
                         )
                     }
@@ -467,6 +469,7 @@ internal fun datasetDisplayTitle(dataset: DatasetDto): String =
 
 @Composable
 private fun FormatBadge(format: String) {
+    val label = FilingDatasetFilters.formatDisplayLabel(format)
     val (bg, fg) = when (format.uppercase()) {
         "CSV" -> AppColors.GreenLight to AppColors.OnSuccess
         "XLSX", "XLS" -> AppColors.SuccessContainer to AppColors.OnSuccess
@@ -474,7 +477,7 @@ private fun FormatBadge(format: String) {
     }
     Surface(shape = AppShapes.Chip, color = bg) {
         Text(
-            text = format,
+            text = label,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
             style = AppTypography.labelSmall,
             color = fg,

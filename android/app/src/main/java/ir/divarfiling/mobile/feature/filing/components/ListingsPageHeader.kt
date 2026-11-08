@@ -4,16 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,14 +21,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.components.DfPremiumDropdownMenu
+import ir.divarfiling.mobile.core.design.components.DfPremiumDropdownMenuItem
 import ir.divarfiling.mobile.core.design.components.dfReveal
 import ir.divarfiling.mobile.core.design.components.rememberDfReveal
 
@@ -54,6 +53,8 @@ fun ListingsPageHeader(
     var showMenu by remember { mutableStateOf(false) }
     val hasMenuActions = canRename || canDeleteConsultants || canDeleteDisguised
     val reveal = rememberDfReveal(index = 0, offsetY = 8f, initialScale = 0.985f)
+    val iconTint = DfThemeColors.textSecondary()
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -68,49 +69,34 @@ fun ListingsPageHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                .padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
+            IconButton(
                 onClick = onBack,
-                shape = CircleShape,
-                color = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier
+                    .size(44.dp)
+                    .semantics { contentDescription = "بازگشت" },
             ) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "بازگشت",
-                        tint = DfThemeColors.textSecondary(),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = DfThemeColors.primary().copy(alpha = 0.12f),
-                modifier = Modifier.size(36.dp),
-            ) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = DfIcons.Folder,
-                        contentDescription = null,
-                        tint = DfThemeColors.primary(),
-                        modifier = Modifier
-                            .size(18.dp)
-                            .graphicsLayer {
-                                alpha = 0.55f + (reveal.alpha * 0.45f)
-                                scaleX = 0.92f + (reveal.scale * 0.08f)
-                                scaleY = 0.92f + (reveal.scale * 0.08f)
-                            },
-                    )
-                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "بازگشت",
+                    tint = iconTint,
+                    modifier = Modifier.size(20.dp),
+                )
             }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
+                Text(
+                    text = "فایلینگ",
+                    style = AppTypography.labelSmall.copy(letterSpacing = 0.4.sp),
+                    fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.primary(),
+                    maxLines = 1,
+                )
                 Text(
                     text = title,
                     style = AppTypography.sectionTitle,
@@ -133,22 +119,25 @@ fun ListingsPageHeader(
                 Box {
                     IconButton(
                         onClick = { showMenu = true },
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier
+                            .size(44.dp)
+                            .semantics { contentDescription = "عملیات فایل" },
                     ) {
                         Icon(
                             imageVector = DfIcons.MoreVertical,
                             contentDescription = "عملیات فایل",
-                            tint = DfThemeColors.textSecondary(),
+                            tint = iconTint,
                             modifier = Modifier.size(20.dp),
                         )
                     }
-                    DropdownMenu(
+                    DfPremiumDropdownMenu(
                         expanded = showMenu,
                         onDismissRequest = { showMenu = false },
                     ) {
                         if (canRename) {
-                            DropdownMenuItem(
-                                text = { Text("تغییر نام") },
+                            DfPremiumDropdownMenuItem(
+                                text = "تغییر نام",
+                                leadingIcon = DfIcons.Pencil,
                                 onClick = {
                                     showMenu = false
                                     onRename()
@@ -156,8 +145,10 @@ fun ListingsPageHeader(
                             )
                         }
                         if (canDeleteConsultants) {
-                            DropdownMenuItem(
-                                text = { Text("حذف آگهی‌های مشاور") },
+                            DfPremiumDropdownMenuItem(
+                                text = "حذف آگهی‌های مشاور",
+                                leadingIcon = DfIcons.Trash,
+                                destructive = true,
                                 onClick = {
                                     showMenu = false
                                     onDeleteConsultants()
@@ -165,13 +156,10 @@ fun ListingsPageHeader(
                             )
                         }
                         if (canDeleteDisguised) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = "حذف آگهی‌های مشاور پنهان",
-                                        color = DfThemeColors.error(),
-                                    )
-                                },
+                            DfPremiumDropdownMenuItem(
+                                text = "حذف آگهی‌های مشاور پنهان",
+                                leadingIcon = DfIcons.Trash,
+                                destructive = true,
                                 onClick = {
                                     showMenu = false
                                     onDeleteDisguised()

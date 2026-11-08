@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,6 +40,8 @@ import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.components.DfPremiumDropdownMenu
+import ir.divarfiling.mobile.core.design.components.DfPremiumDropdownMenuItem
 import ir.divarfiling.mobile.core.design.components.dfReveal
 import ir.divarfiling.mobile.core.design.components.rememberDfPressScale
 import ir.divarfiling.mobile.core.design.components.rememberDfReveal
@@ -103,22 +103,23 @@ fun FilingSearchFilterPanel(
                     onClick = onApplyFilters,
                 )
                 FilingFilterChip(
-                    label = selectedTransaction,
+                    value = selectedTransaction,
                     selected = selectedTransaction != FilingDatasetFilters.ALL_TRANSACTIONS,
                     onSelect = onTransactionChange,
                     options = transactions,
                 )
                 FilingFilterChip(
-                    label = selectedCity,
+                    value = selectedCity,
                     selected = selectedCity != FilingDatasetFilters.ALL_CITIES,
                     onSelect = onCityChange,
                     options = cities,
                 )
                 FilingFilterChip(
-                    label = selectedFormat,
+                    value = selectedFormat,
                     selected = selectedFormat != FilingDatasetFilters.ALL_FORMATS,
                     onSelect = onFormatChange,
                     options = formats,
+                    optionLabel = FilingDatasetFilters::formatDisplayLabel,
                 )
             }
         }
@@ -251,14 +252,16 @@ private fun FilingFilterApplyButton(
 
 @Composable
 private fun FilingFilterChip(
-    label: String,
+    value: String,
     options: List<String>,
     selected: Boolean,
     onSelect: (String) -> Unit,
+    optionLabel: (String) -> String = { it },
 ) {
     var expanded by remember { mutableStateOf(false) }
     val interaction = remember { MutableInteractionSource() }
     val pressScale = rememberDfPressScale(interaction)
+    val displayLabel = optionLabel(value)
     val bg by animateColorAsState(
         targetValue = if (selected) {
             DfThemeColors.primary().copy(alpha = 0.12f)
@@ -293,7 +296,7 @@ private fun FilingFilterChip(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = label,
+                    text = displayLabel,
                     style = AppTypography.labelSmall,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     color = content,
@@ -307,20 +310,14 @@ private fun FilingFilterChip(
                 )
             }
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DfPremiumDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
             options.forEach { option ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = option,
-                            fontWeight = if (option == label) FontWeight.Bold else FontWeight.Normal,
-                            color = if (option == label) {
-                                DfThemeColors.primary()
-                            } else {
-                                DfThemeColors.textPrimary()
-                            },
-                        )
-                    },
+                DfPremiumDropdownMenuItem(
+                    text = optionLabel(option),
+                    selected = option == value,
                     onClick = {
                         onSelect(option)
                         expanded = false

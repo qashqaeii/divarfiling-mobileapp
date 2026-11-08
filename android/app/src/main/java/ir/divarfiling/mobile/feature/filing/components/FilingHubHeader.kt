@@ -5,13 +5,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -19,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -33,8 +32,6 @@ import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
-import ir.divarfiling.mobile.core.design.components.DfDecorIcons
-import ir.divarfiling.mobile.core.design.components.DfDecorImage
 import ir.divarfiling.mobile.core.design.components.dfReveal
 import ir.divarfiling.mobile.core.design.components.rememberDfReveal
 
@@ -53,6 +50,7 @@ fun FilingHubHeader(
     } else {
         "پوشه‌های استخراج‌شده"
     }
+    val iconTint = DfThemeColors.textSecondary()
 
     Surface(
         modifier = modifier
@@ -72,26 +70,18 @@ fun FilingHubHeader(
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = DfThemeColors.primary().copy(alpha = 0.12f),
-                modifier = Modifier.size(40.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    Icon(
-                        imageVector = DfIcons.Folder,
-                        contentDescription = null,
-                        tint = DfThemeColors.primary(),
-                        modifier = Modifier
-                            .size(20.dp)
-                            .graphicsLayer {
-                                alpha = 0.55f + (reveal.alpha * 0.45f)
-                                scaleX = 0.92f + (reveal.scale * 0.08f)
-                                scaleY = 0.92f + (reveal.scale * 0.08f)
-                            },
-                    )
-                }
-            }
+            Icon(
+                imageVector = DfIcons.Folder,
+                contentDescription = null,
+                tint = DfThemeColors.primary(),
+                modifier = Modifier
+                    .size(22.dp)
+                    .graphicsLayer {
+                        alpha = 0.55f + (reveal.alpha * 0.45f)
+                        scaleX = 0.92f + (reveal.scale * 0.08f)
+                        scaleY = 0.92f + (reveal.scale * 0.08f)
+                    },
+            )
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -114,6 +104,7 @@ fun FilingHubHeader(
             }
             FilingHeaderBellButton(
                 notificationCount = notificationCount,
+                iconTint = iconTint,
                 onClick = onNotificationsClick,
             )
             IconButton(
@@ -125,7 +116,7 @@ fun FilingHubHeader(
                 Icon(
                     imageVector = DfIcons.MoreVertical,
                     contentDescription = "گزینه‌ها",
-                    tint = DfThemeColors.textSecondary(),
+                    tint = iconTint,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -136,6 +127,7 @@ fun FilingHubHeader(
 @Composable
 private fun FilingHeaderBellButton(
     notificationCount: Int,
+    iconTint: Color,
     onClick: () -> Unit,
 ) {
     Box {
@@ -143,10 +135,11 @@ private fun FilingHeaderBellButton(
             onClick = onClick,
             modifier = Modifier.size(44.dp),
         ) {
-            DfDecorImage(
-                resId = DfDecorIcons.Bell,
-                size = 22.dp,
+            Icon(
+                imageVector = DfIcons.Bell,
                 contentDescription = "اعلان‌ها",
+                tint = iconTint,
+                modifier = Modifier.size(20.dp),
             )
         }
         if (notificationCount > 0) {

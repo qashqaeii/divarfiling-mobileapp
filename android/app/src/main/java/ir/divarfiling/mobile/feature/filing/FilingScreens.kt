@@ -74,7 +74,6 @@ import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.feature.filing.components.DatasetQuickActionsRow
 import ir.divarfiling.mobile.feature.filing.components.DatasetSummaryCard
-import ir.divarfiling.mobile.feature.filing.components.FilingCategoryTabsRow
 import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 import ir.divarfiling.mobile.feature.filing.components.FilingDatasetCard
 import ir.divarfiling.mobile.feature.filing.components.FilingDatasetFilters
@@ -109,11 +108,9 @@ fun DatasetsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var searchDraft by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf("all") }
     var formatFilter by remember { mutableStateOf(FilingDatasetFilters.ALL_FORMATS) }
     var cityFilter by remember { mutableStateOf(FilingDatasetFilters.ALL_CITIES) }
     var transactionFilter by remember { mutableStateOf(FilingDatasetFilters.ALL_TRANSACTIONS) }
-    var favoriteIds by remember { mutableStateOf(setOf<String>()) }
 
     val filingHubStats = remember(state.datasets) {
         val totalAds = FilingDatasetFilters.totalAds(state.datasets)
@@ -127,17 +124,15 @@ fun DatasetsScreen(
 
     val filteredDatasets = remember(
         state.datasets,
-        selectedCategory,
         formatFilter,
         cityFilter,
         transactionFilter,
         searchDraft,
-        favoriteIds,
     ) {
         FilingDatasetFilters.filterDatasets(
             datasets = state.datasets,
-            categoryTabId = selectedCategory,
-            favoriteIds = favoriteIds,
+            categoryTabId = "all",
+            favoriteIds = emptySet(),
             formatFilter = formatFilter,
             cityFilter = cityFilter,
             transactionFilter = transactionFilter,
@@ -220,12 +215,6 @@ fun DatasetsScreen(
                         onCityChange = { cityFilter = it },
                         onTransactionChange = { transactionFilter = it },
                         onApplyFilters = { },
-                    )
-                }
-                item {
-                    FilingCategoryTabsRow(
-                        selectedTabId = selectedCategory,
-                        onTabSelected = { selectedCategory = it },
                     )
                 }
                 state.error?.let { error ->
@@ -586,7 +575,7 @@ fun ListingsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = AppSpacing.screenHorizontal)
-                                .padding(top = AppSpacing.xxs)
+                                .padding(top = AppSpacing.xxs, bottom = AppSpacing.xxs)
                                 .dfReveal(listingsReveal),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
@@ -600,10 +589,11 @@ fun ListingsScreen(
                             Surface(
                                 shape = AppShapes.Chip,
                                 color = DfThemeColors.primary().copy(alpha = 0.12f),
+                                border = FilingChrome.border(emphasized = true),
                             ) {
                                 Text(
                                     text = "${DateUtils.toPersianDigits(shown.toString())} مورد",
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                     style = AppTypography.labelSmall,
                                     color = DfThemeColors.primary(),
                                     fontWeight = FontWeight.Bold,

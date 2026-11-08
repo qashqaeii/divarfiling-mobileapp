@@ -3,7 +3,8 @@ package ir.divarfiling.mobile.feature.filing.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -19,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,7 +40,6 @@ import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
-import ir.divarfiling.mobile.core.design.DfComponentSpec
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfSoftChip
@@ -78,84 +77,72 @@ fun ListingsSearchFilterPanel(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            ListingsSearchField(
-                query = query,
-                onQueryChange = onQueryChange,
-                placeholder = "جستجو در عنوان، محله یا شهر…",
-                onSearch = onSearch,
-            )
-            HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.7f))
-            val filterInteraction = remember { MutableInteractionSource() }
-            val filterPress = rememberDfPressScale(filterInteraction)
-            Surface(
-                onClick = onOpenFilters,
-                shape = FilingChrome.shapeSmall,
-                color = if (activeFilterCount > 0) {
-                    DfThemeColors.primary().copy(alpha = 0.12f)
-                } else {
-                    DfThemeColors.surfaceVariant().copy(alpha = 0.45f)
-                },
-                border = FilingChrome.border(emphasized = activeFilterCount > 0),
-                interactionSource = filterInteraction,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .graphicsLayer {
-                        scaleX = filterPress
-                        scaleY = filterPress
-                    },
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = DfComponentSpec.MinTouchTargetDp.dp)
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = DfIcons.SlidersHorizontal,
-                            contentDescription = null,
-                            tint = DfThemeColors.primary(),
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            text = "فیلتر پیشرفته",
-                            style = AppTypography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = DfThemeColors.primary(),
-                        )
-                    }
-                    if (activeFilterCount > 0) {
-                        Surface(
-                            shape = AppShapes.Chip,
-                            color = DfThemeColors.primary(),
-                        ) {
-                            Text(
-                                text = DateUtils.toPersianDigits(activeFilterCount.toString()),
-                                style = AppTypography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            )
-                        }
-                    } else {
-                        Text(
-                            text = "تنظیم",
-                            style = AppTypography.meta,
-                            color = DfThemeColors.textMuted(),
-                        )
-                    }
-                }
+                ListingsSearchField(
+                    query = query,
+                    onQueryChange = onQueryChange,
+                    placeholder = "جستجو در آگهی‌ها…",
+                    onSearch = onSearch,
+                    modifier = Modifier.weight(1f),
+                )
+                ListingsFilterIconButton(
+                    activeFilterCount = activeFilterCount,
+                    onClick = onOpenFilters,
+                )
             }
             savedFiltersSlot?.invoke()
             activeFilterChips?.invoke()
+        }
+    }
+}
+
+@Composable
+private fun ListingsFilterIconButton(
+    activeFilterCount: Int,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val press = rememberDfPressScale(interaction)
+    val active = activeFilterCount > 0
+    Surface(
+        onClick = onClick,
+        shape = AppShapes.Field,
+        color = if (active) DfThemeColors.primary() else FilingChrome.surface(),
+        border = if (active) null else FilingChrome.border(),
+        interactionSource = interaction,
+        modifier = Modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .graphicsLayer {
+                scaleX = press
+                scaleY = press
+            },
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = DfIcons.SlidersHorizontal,
+                contentDescription = "فیلتر پیشرفته",
+                tint = if (active) Color.White else DfThemeColors.primary(),
+                modifier = Modifier.size(18.dp),
+            )
+            if (active) {
+                Text(
+                    text = DateUtils.toPersianDigits(activeFilterCount.toString()),
+                    style = AppTypography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                )
+            }
         }
     }
 }
@@ -166,85 +153,81 @@ private fun ListingsSearchField(
     onQueryChange: (String) -> Unit,
     placeholder: String,
     onSearch: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val focusManager = LocalFocusManager.current
     val borderColor by animateColorAsState(
-        targetValue = if (focused || query.isNotBlank()) {
-            DfThemeColors.primary().copy(alpha = 0.45f)
-        } else {
-            DfThemeColors.outlineSubtle()
+        targetValue = when {
+            focused -> DfThemeColors.primary().copy(alpha = 0.4f)
+            query.isNotBlank() -> DfThemeColors.primary().copy(alpha = 0.24f)
+            else -> DfThemeColors.outlineSubtle().copy(
+                alpha = if (DfThemeColors.isDark()) 0.55f else 0.7f,
+            )
         },
         animationSpec = tween(200, easing = FastOutSlowInEasing),
         label = "listingsSearchBorder",
     )
-    Surface(
-        shape = AppShapes.Field,
-        color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
-        border = BorderStroke(1.dp, borderColor),
+    Row(
+        modifier = modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .border(1.dp, borderColor, AppShapes.Field)
+            .background(
+                DfThemeColors.surfaceVariant().copy(alpha = if (focused) 0.55f else 0.4f),
+                AppShapes.Field,
+            )
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(
-                imageVector = DfIcons.Search,
-                contentDescription = null,
-                tint = if (focused) DfThemeColors.primary() else DfThemeColors.textMuted(),
-                modifier = Modifier.size(18.dp),
-            )
-            BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                modifier = Modifier.weight(1f),
-                textStyle = AppTypography.bodyDescription.copy(color = DfThemeColors.textPrimary()),
-                singleLine = true,
-                cursorBrush = SolidColor(DfThemeColors.primary()),
-                interactionSource = interaction,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(
-                    onSearch = {
-                        focusManager.clearFocus()
-                        onSearch()
-                    },
-                ),
-                decorationBox = { inner ->
-                    if (query.isEmpty()) {
-                        Text(
-                            text = placeholder,
-                            style = AppTypography.bodyDescription,
-                            color = DfThemeColors.textMuted(),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    inner()
+        Icon(
+            imageVector = DfIcons.Search,
+            contentDescription = null,
+            tint = if (focused || query.isNotBlank()) {
+                DfThemeColors.primary()
+            } else {
+                DfThemeColors.textMuted()
+            },
+            modifier = Modifier.size(18.dp),
+        )
+        BasicTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier.weight(1f),
+            textStyle = AppTypography.bodyDescription.copy(color = DfThemeColors.textPrimary()),
+            singleLine = true,
+            cursorBrush = SolidColor(DfThemeColors.primary()),
+            interactionSource = interaction,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(
+                onSearch = {
+                    focusManager.clearFocus()
+                    onSearch()
                 },
+            ),
+            decorationBox = { inner ->
+                if (query.isEmpty()) {
+                    Text(
+                        text = placeholder,
+                        style = AppTypography.bodyDescription,
+                        color = DfThemeColors.textMuted(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                inner()
+            },
+        )
+        if (query.isNotBlank()) {
+            Icon(
+                imageVector = DfIcons.X,
+                contentDescription = "پاک کردن",
+                tint = DfThemeColors.textMuted(),
+                modifier = Modifier
+                    .size(16.dp)
+                    .clickable { onQueryChange("") },
             )
-            if (query.isNotBlank()) {
-                Icon(
-                    imageVector = DfIcons.X,
-                    contentDescription = "پاک کردن",
-                    tint = DfThemeColors.textMuted(),
-                    modifier = Modifier
-                        .size(18.dp)
-                        .clickable { onQueryChange("") },
-                )
-                Text(
-                    text = "جستجو",
-                    style = AppTypography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = DfThemeColors.primary(),
-                    modifier = Modifier.clickable {
-                        focusManager.clearFocus()
-                        onSearch()
-                    },
-                )
-            }
         }
     }
 }
@@ -310,7 +293,7 @@ fun ListingsActiveFilterChips(
 private fun ActiveFilterChip(text: String) {
     Surface(
         shape = AppShapes.Chip,
-        color = DfThemeColors.primary().copy(alpha = 0.10f),
+        color = DfThemeColors.primary().copy(alpha = 0.1f),
         border = FilingChrome.border(emphasized = true),
     ) {
         Text(
