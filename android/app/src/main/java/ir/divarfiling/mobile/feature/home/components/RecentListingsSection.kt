@@ -16,7 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import ir.divarfiling.mobile.core.design.AppColors
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
@@ -46,12 +48,14 @@ import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
 import ir.divarfiling.mobile.core.design.components.DfEmptyState
 import ir.divarfiling.mobile.core.design.components.DfShimmerBox
+import ir.divarfiling.mobile.core.design.components.dfReveal
 import ir.divarfiling.mobile.core.design.components.rememberDfPressScale
+import ir.divarfiling.mobile.core.design.components.rememberDfReveal
 import ir.divarfiling.mobile.feature.home.RecentFileItem
 
-private val RecentFileCardHeight = 128.dp
-private val FolderVisualHeight = 58.dp
-private val FolderBodyWidth = 100.dp
+private val RecentFileCardHeight = 156.dp
+private val FolderVisualHeight = 78.dp
+private val FolderBodyWidth = 118.dp
 
 private fun transactionLabel(file: RecentFileItem): String = when {
     file.transactionType?.contains("اجاره", ignoreCase = true) == true -> "اجاره"
@@ -61,10 +65,9 @@ private fun transactionLabel(file: RecentFileItem): String = when {
 
 private fun fileTitle(file: RecentFileItem): String {
     val district = file.district?.trim().orEmpty()
-    val transaction = transactionLabel(file)
     return when {
-        district.isNotBlank() -> "$district — $transaction"
-        file.city?.isNotBlank() == true -> "${file.city} — $transaction"
+        district.isNotBlank() -> district
+        file.city?.isNotBlank() == true -> file.city.orEmpty()
         else -> "پوشه استخراج"
     }
 }
@@ -78,7 +81,7 @@ fun RecentListingsSection(
     modifier: Modifier = Modifier,
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-    val cardWidth = (screenWidth * 0.48f).coerceIn(148.dp, 176.dp)
+    val cardWidth = (screenWidth * 0.50f).coerceIn(156.dp, 188.dp)
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -115,10 +118,11 @@ fun RecentListingsSection(
             contentPadding = PaddingValues(horizontal = AppSpacing.screenHorizontal),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
         ) {
-            items(files.take(6), key = { it.id }) { file ->
+            itemsIndexed(files.take(6), key = { _, file -> file.id }) { index, file ->
                 PremiumFolderCard(
                     file = file,
                     cardWidth = cardWidth,
+                    entranceIndex = index,
                     onClick = { onFileClick(file.id) },
                 )
             }
@@ -154,6 +158,7 @@ fun RecentListingsSection(
 private fun PremiumFolderCard(
     file: RecentFileItem,
     cardWidth: Dp,
+    entranceIndex: Int,
     onClick: () -> Unit,
 ) {
     val badgeLabel = transactionLabel(file)
@@ -165,22 +170,24 @@ private fun PremiumFolderCard(
     val displayDate = DateUtils.formatForDisplay(file.createdAt).takeIf { it != "—" }
     val location = listOfNotNull(
         file.city?.takeIf { it.isNotBlank() },
-        file.district?.takeIf { it.isNotBlank() },
+        file.district?.takeIf { it.isNotBlank() && it != fileTitle(file) },
     ).joinToString(" · ").ifBlank { "بدون موقعیت" }
     val interaction = remember { MutableInteractionSource() }
     val pressScale = rememberDfPressScale(interaction)
+    val reveal = rememberDfReveal(index = entranceIndex.coerceIn(0, 4))
 
     Surface(
         onClick = onClick,
         modifier = Modifier
             .width(cardWidth)
             .height(RecentFileCardHeight)
+            .dfReveal(reveal)
             .graphicsLayer {
                 scaleX = pressScale
                 scaleY = pressScale
             },
         shape = HomeChrome.shape,
-        shadowElevation = HomeChrome.elevation,
+        shadowElevation = HomeChrome.elevationRaised,
         color = HomeChrome.surface(),
         border = HomeChrome.border(),
         interactionSource = interaction,
@@ -188,8 +195,8 @@ private fun PremiumFolderCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 10.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             PremiumFolderVisual(
                 accent = accent,
@@ -209,9 +216,15 @@ private fun PremiumFolderCard(
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Icon(
+                    imageVector = DfIcons.MapPin,
+                    contentDescription = null,
+                    tint = DfThemeColors.primary(),
+                    modifier = Modifier.size(12.dp),
+                )
                 Text(
                     text = location,
                     style = AppTypography.meta,
@@ -230,24 +243,12 @@ private fun PremiumFolderCard(
                     )
                 }
             }
-            Surface(
-                shape = AppShapes.Chip,
-                color = accent.copy(alpha = 0.12f),
-            ) {
-                Text(
-                    text = "${DateUtils.toPersianDigits(file.itemCount.toString())} آگهی",
-                    style = AppTypography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = accent,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                )
-            }
         }
     }
 }
 
 /**
- * Compact folder glyph with fixed proportions — avoids stretched sheets on wide cards.
+ * Taller Quiet Luxury folder glyph — type badge + ad count read clearly.
  */
 @Composable
 private fun PremiumFolderVisual(
@@ -259,51 +260,81 @@ private fun PremiumFolderVisual(
     val isDark = DfThemeColors.isDark()
     val body = Brush.linearGradient(
         listOf(
-            accent.copy(alpha = if (isDark) 0.82f else 0.92f),
-            accent.copy(alpha = if (isDark) 0.58f else 0.72f),
+            accent.copy(alpha = if (isDark) 0.88f else 0.95f),
+            accent.copy(alpha = if (isDark) 0.62f else 0.78f),
         ),
     )
     Box(
         modifier = modifier
             .clip(AppShapes.CardSmall)
-            .background(DfThemeColors.surfaceVariant().copy(alpha = 0.55f)),
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        DfThemeColors.surfaceVariant().copy(alpha = if (isDark) 0.45f else 0.7f),
+                        DfThemeColors.surfaceVariant().copy(alpha = if (isDark) 0.28f else 0.42f),
+                    ),
+                ),
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 6.dp)
+                .size(72.dp)
+                .background(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            accent.copy(alpha = 0.28f),
+                            Color.Transparent,
+                        ),
+                    ),
+                    shape = CircleShape,
+                ),
+        )
+        Box(
+            modifier = Modifier
                 .width(FolderBodyWidth)
-                .height(56.dp),
+                .height(66.dp),
         ) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(start = 10.dp)
-                    .width(36.dp)
-                    .height(12.dp)
-                    .clip(RoundedCornerShape(topStart = 7.dp, topEnd = 7.dp))
-                    .background(accent.copy(alpha = if (isDark) 0.7f else 0.85f)),
+                    .padding(start = 12.dp)
+                    .width(42.dp)
+                    .height(14.dp)
+                    .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                    .background(accent.copy(alpha = if (isDark) 0.75f else 0.9f)),
             )
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .height(38.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .height(50.dp)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(body)
-                    .padding(horizontal = 10.dp),
+                    .padding(horizontal = 12.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxSize(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = DateUtils.toPersianDigits(itemCount.toString()),
-                        style = AppTypography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        maxLines = 1,
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(
+                            text = DateUtils.toPersianDigits(itemCount.toString()),
+                            style = AppTypography.statNumber.copy(fontSize = 20.sp, lineHeight = 24.sp),
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = "آگهی",
+                            style = AppTypography.labelSmall,
+                            color = Color.White.copy(alpha = 0.82f),
+                            maxLines = 1,
+                        )
+                    }
                     Surface(
                         shape = AppShapes.Chip,
                         color = Color.White.copy(alpha = 0.22f),
@@ -313,7 +344,7 @@ private fun PremiumFolderVisual(
                             style = AppTypography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                         )
                     }
                 }

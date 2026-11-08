@@ -162,7 +162,7 @@ private fun KpiLoadingPlaceholders() {
         DfShimmerBox(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(136.dp)
+                .height(148.dp)
                 .graphicsLayer { alpha = alphas[0].value },
         )
         Row(
@@ -251,7 +251,7 @@ private fun HomeKpiHeroCard(
     )
     Surface(
         modifier = modifier
-            .heightIn(min = 132.dp)
+            .heightIn(min = 148.dp)
             .dfReveal(entrance),
         shape = HomeChrome.shape,
         shadowElevation = HomeChrome.elevationRaised,
@@ -266,9 +266,9 @@ private fun HomeKpiHeroCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                    .padding(start = 14.dp, end = 0.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 Column(
                     modifier = Modifier
@@ -360,8 +360,8 @@ private fun HomeKpiHeroCard(
 
                 KpiHouseVisual(
                     modifier = Modifier
-                        .width(148.dp)
-                        .height(122.dp),
+                        .width(172.dp)
+                        .height(140.dp),
                 )
             }
         }
@@ -377,8 +377,8 @@ private fun KpiHouseVisual(modifier: Modifier = Modifier) {
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 6.dp)
-                .size(108.dp)
+                .padding(bottom = 4.dp)
+                .size(120.dp)
                 .background(
                     brush = Brush.radialGradient(
                         colors = listOf(
@@ -395,9 +395,7 @@ private fun KpiHouseVisual(modifier: Modifier = Modifier) {
             painter = painterResource(DfDecorIcons.KpiHouse),
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 2.dp),
+            modifier = Modifier.fillMaxSize(),
         )
     }
 }

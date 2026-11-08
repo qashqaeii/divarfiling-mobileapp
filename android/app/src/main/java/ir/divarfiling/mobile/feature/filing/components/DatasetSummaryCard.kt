@@ -1,6 +1,7 @@
 package ir.divarfiling.mobile.feature.filing.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,13 +13,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import ir.divarfiling.mobile.core.design.AppElevations
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
@@ -26,6 +30,7 @@ import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
+import ir.divarfiling.mobile.core.design.components.rememberDfPressScale
 import ir.divarfiling.mobile.core.network.DatasetDto
 
 @Composable
@@ -43,14 +48,14 @@ fun DatasetSummaryCard(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.CardSmall,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        shape = FilingChrome.shapeSmall,
+        color = FilingChrome.surface(),
+        border = FilingChrome.border(),
+        shadowElevation = FilingChrome.elevation,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -105,7 +110,7 @@ private fun DatasetSummaryStat(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
-    accent: androidx.compose.ui.graphics.Color = DfThemeColors.textPrimary(),
+    accent: Color = DfThemeColors.textPrimary(),
 ) {
     Column(
         modifier = modifier,
@@ -162,36 +167,48 @@ fun DatasetQuickActionsRow(
 @Composable
 private fun DatasetQuickActionButton(
     label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    tint: androidx.compose.ui.graphics.Color,
-    background: androidx.compose.ui.graphics.Color,
+    icon: ImageVector,
+    tint: Color,
+    background: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressScale = rememberDfPressScale(interaction)
     Surface(
         onClick = onClick,
-        modifier = modifier,
-        shape = AppShapes.CardSmall,
-        color = background.copy(alpha = if (DfThemeColors.isDark()) 0.35f else 0.72f),
-        border = BorderStroke(1.dp, tint.copy(alpha = 0.18f)),
-        shadowElevation = 0.dp,
+        modifier = modifier.graphicsLayer {
+            scaleX = pressScale
+            scaleY = pressScale
+        },
+        shape = FilingChrome.shapeSmall,
+        color = FilingChrome.surface(),
+        border = BorderStroke(1.dp, tint.copy(alpha = 0.22f)),
+        shadowElevation = FilingChrome.elevation,
+        interactionSource = interaction,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.sm, vertical = 12.dp),
-            horizontalArrangement = Arrangement.Center,
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(18.dp),
-            )
+            Surface(
+                shape = AppShapes.Chip,
+                color = background.copy(alpha = if (DfThemeColors.isDark()) 0.28f else 0.7f),
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier
+                        .padding(6.dp)
+                        .size(16.dp),
+                )
+            }
             Text(
                 text = label,
-                modifier = Modifier.padding(start = 6.dp),
                 style = AppTypography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = tint,

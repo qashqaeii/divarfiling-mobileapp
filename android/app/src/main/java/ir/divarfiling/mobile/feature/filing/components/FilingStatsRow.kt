@@ -1,11 +1,10 @@
 package ir.divarfiling.mobile.feature.filing.components
 
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -13,24 +12,31 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import ir.divarfiling.mobile.core.design.AppElevations
-import ir.divarfiling.mobile.core.design.AppShapes
+import androidx.compose.ui.unit.sp
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
-import ir.divarfiling.mobile.core.design.DfColors
+import ir.divarfiling.mobile.core.design.DateUtils
+import ir.divarfiling.mobile.core.design.DfAnimation
+import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import ir.divarfiling.mobile.core.design.components.DfDecorIcons
-import java.text.NumberFormat
+import ir.divarfiling.mobile.core.design.DivarFilingTheme
+import ir.divarfiling.mobile.core.design.components.dfReveal
+import ir.divarfiling.mobile.core.design.components.rememberDfReveal
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun FilingStatsRow(
@@ -40,56 +46,55 @@ fun FilingStatsRow(
     datasetsThisMonth: Int,
     modifier: Modifier = Modifier,
 ) {
-    val numberFormat = NumberFormat.getNumberInstance(Locale("fa", "IR"))
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = AppSpacing.screenHorizontal),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
         ) {
-            FilingStatCard(
-                value = numberFormat.format(totalAds),
-                label = "از کل فایل‌ها",
-                title = "کل آگهی‌ها",
-                iconRes = DfDecorIcons.ClipboardList,
-                background = DfThemeColors.primaryContainer(),
+            FilingStatMiniCard(
+                label = "کل آگهی‌ها",
+                valueInt = totalAds,
+                caption = "از همه فایل‌ها",
+                icon = DfIcons.ClipboardList,
                 iconTint = DfThemeColors.primary(),
+                entranceIndex = 1,
                 modifier = Modifier.weight(1f),
             )
-            FilingStatCard(
-                value = numberFormat.format(filesCount),
-                label = "تعداد فایل",
-                title = "فایل‌ها",
-                iconRes = DfDecorIcons.Layers,
-                background = DfThemeColors.successContainer(),
+            FilingStatMiniCard(
+                label = "فایل‌ها",
+                valueInt = filesCount,
+                caption = "پوشه استخراج",
+                icon = DfIcons.Folder,
                 iconTint = DfThemeColors.success(),
+                entranceIndex = 2,
                 modifier = Modifier.weight(1f),
             )
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
         ) {
-            FilingStatCard(
-                value = String.format(Locale.US, "%.1f GB", estimatedSizeGb),
-                label = "تخمین حجم",
-                title = "حجم کل",
-                iconRes = DfDecorIcons.Database,
-                background = DfThemeColors.infoContainer(),
+            FilingStatMiniCard(
+                label = "حجم کل",
+                valueText = String.format(Locale.US, "%.1f", estimatedSizeGb),
+                caption = "گیگابایت تخمینی",
+                icon = DfIcons.Database,
                 iconTint = DfThemeColors.info(),
+                entranceIndex = 3,
                 modifier = Modifier.weight(1f),
             )
-            FilingStatCard(
-                value = numberFormat.format(datasetsThisMonth),
-                label = "پوشه‌های ایجادشده",
-                title = "ماه جاری",
-                iconRes = DfDecorIcons.Calendar,
-                background = DfThemeColors.warningContainer(),
+            FilingStatMiniCard(
+                label = "ماه جاری",
+                valueInt = datasetsThisMonth,
+                caption = "پوشه جدید",
+                icon = DfIcons.Calendar,
                 iconTint = DfThemeColors.warning(),
+                entranceIndex = 4,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -97,84 +102,106 @@ fun FilingStatsRow(
 }
 
 @Composable
-private fun FilingStatCard(
-    value: String,
+private fun rememberFilingCount(target: Int, play: Boolean): Int {
+    val anim = remember { Animatable(0f) }
+    var hasEntered by remember { mutableStateOf(false) }
+    LaunchedEffect(play, target) {
+        if (!play) {
+            anim.snapTo(0f)
+            return@LaunchedEffect
+        }
+        if (!hasEntered) {
+            anim.snapTo(0f)
+            anim.animateTo(target.toFloat(), DfAnimation.tweenCount)
+            hasEntered = true
+        } else {
+            anim.animateTo(target.toFloat(), DfAnimation.tweenMedium)
+        }
+    }
+    return anim.value.roundToInt()
+}
+
+@Composable
+private fun FilingStatMiniCard(
     label: String,
-    title: String,
-    background: Color,
+    caption: String,
+    icon: ImageVector,
+    iconTint: Color,
+    entranceIndex: Int,
     modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
-    @DrawableRes iconRes: Int? = null,
-    iconTint: Color = DfColors.Purple,
+    valueInt: Int? = null,
+    valueText: String? = null,
 ) {
+    val entrance = rememberDfReveal(index = entranceIndex)
+    val displayValue = if (valueInt != null) {
+        DateUtils.toPersianDigits(rememberFilingCount(valueInt, entrance.started).toString())
+    } else {
+        valueText.orEmpty()
+    }
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
-        tonalElevation = 0.dp,
+        modifier = modifier
+            .defaultMinSize(minHeight = 84.dp)
+            .dfReveal(entrance),
+        shape = FilingChrome.shapeSmall,
+        color = FilingChrome.surface(),
+        border = FilingChrome.border(),
+        shadowElevation = FilingChrome.elevation,
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(AppSpacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            Surface(
-                shape = AppShapes.IconContainer,
-                color = background,
-                modifier = Modifier.size(36.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    when {
-                        iconRes != null -> Image(
-                            painter = painterResource(iconRes),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            contentScale = ContentScale.Fit,
-                        )
-                        icon != null -> Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = iconTint,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                }
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = title,
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textSecondary(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = value,
-                    style = AppTypography.cardTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(18.dp),
                 )
                 Text(
                     text = label,
                     style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
+                    fontWeight = FontWeight.Medium,
+                    color = DfThemeColors.textSecondary(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            Text(
+                text = displayValue,
+                style = AppTypography.statNumber.copy(fontSize = 22.sp, lineHeight = 28.sp),
+                fontWeight = FontWeight.Bold,
+                color = DfThemeColors.textPrimary(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = caption,
+                style = AppTypography.labelSmall,
+                fontWeight = FontWeight.Medium,
+                color = DfThemeColors.textMuted(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360)
+@Composable
+private fun FilingStatsRowPreview() {
+    DivarFilingTheme {
+        FilingStatsRow(
+            totalAds = 1840,
+            filesCount = 12,
+            estimatedSizeGb = 1.4,
+            datasetsThisMonth = 3,
+        )
     }
 }

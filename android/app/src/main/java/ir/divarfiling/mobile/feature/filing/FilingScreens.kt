@@ -179,7 +179,7 @@ fun DatasetsScreen(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = listBottomPad),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
             ) {
                 item {
                     FilingHubHeader(
@@ -216,12 +216,12 @@ fun DatasetsScreen(
                         onApplyFilters = { },
                     )
                 }
-                    item {
-                        FilingCategoryTabsRow(
-                            selectedTabId = selectedCategory,
-                            onTabSelected = { selectedCategory = it },
-                        )
-                    }
+                item {
+                    FilingCategoryTabsRow(
+                        selectedTabId = selectedCategory,
+                        onTabSelected = { selectedCategory = it },
+                    )
+                }
                 state.error?.let { error ->
                     item { DfErrorBanner(error, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) }
                 }
@@ -251,13 +251,14 @@ fun DatasetsScreen(
                                 count = datasets.size,
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                                    datasets.forEach { dataset ->
+                                    datasets.forEachIndexed { index, dataset ->
                                         FilingDatasetCard(
                                             dataset = dataset,
                                             onClick = { onDatasetClick(dataset.id) },
                                             onExport = { viewModel.openExportSheet(dataset) },
                                             onDelete = { viewModel.openDeleteSheet(dataset) },
                                             showLocation = location == FilingDatasetFilters.UNGROUPED_LOCATION,
+                                            entranceIndex = index,
                                         )
                                     }
                                 }
