@@ -1,8 +1,17 @@
 name: Build Release APK
 
-# Builds run only when manually started from GitHub Actions.
+# Automatically build signed APKs for Android changes on main; manual runs remain available.
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/build-apk.yml'
   workflow_dispatch:
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: true
 
 defaults:
   run:
@@ -16,6 +25,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Show source commit
+        run: echo "Building commit $GITHUB_SHA on $GITHUB_REF_NAME"
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -189,7 +201,7 @@ jobs:
       - name: Upload release APKs
         uses: actions/upload-artifact@v4
         with:
-          name: divar-filing-v${{ steps.version.outputs.name }}-${{ steps.version.outputs.code }}-release
+          name: divar-filing-v${{ steps.version.outputs.name }}-${{ steps.version.outputs.code }}-${{ github.sha }}-release
           path: android/release-output/*.apk
           if-no-files-found: error
           retention-days: 90
