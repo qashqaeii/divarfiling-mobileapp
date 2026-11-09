@@ -72,8 +72,9 @@ fun ExtractLoadingExperience(
         phaseProgress.toInt().coerceIn(0, 100)
     }
     val percentLabel = "${DateUtils.toPersianDigits(percentInt.toString())}٪"
-    val remainingSeconds = estimateRemainingSeconds(phase, itemProgress, elapsedSeconds, progressTotal)
+    val remainingSeconds = if (progressTotal > 0 && progressCurrent > 0) estimateRemainingSeconds(phase, itemProgress, elapsedSeconds, progressTotal) else -1L
     val remainingLabel = when {
+        progressTotal <= 0 || progressCurrent <= 0 -> "در حال محاسبه…"
         elapsedSeconds < 3L -> "در حال محاسبه…"
         remainingSeconds <= 0L && itemProgress < 0.08f -> "در حال محاسبه…"
         remainingSeconds <= 0L -> "چند لحظه"
@@ -168,14 +169,20 @@ fun ExtractLoadingExperience(
                 color = DfThemeColors.textMuted(),
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                ExtractPhase.entries.forEach { step ->
-                    ExtractPhaseRow(
-                        step = step,
-                        current = phase,
-                    )
-                }
-            }
+            Text(
+                text = when (phase) {
+                    ExtractPhase.Connecting, ExtractPhase.Preparing, ExtractPhase.LaunchingDivar ->
+                        "در حال آماده‌سازی و برقراری ارتباط"
+                    ExtractPhase.Extracting -> "در حال دریافت آگهی‌ها"
+                    ExtractPhase.Downloading -> "در حال تکمیل اطلاعات آگهی‌ها"
+                    ExtractPhase.Saving -> "در حال ذخیره‌سازی در فایلینگ"
+                    ExtractPhase.Completed -> "استخراج تکمیل شد"
+                },
+                style = AppTypography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.textSecondary(),
+            )
+
         }
     }
 }
