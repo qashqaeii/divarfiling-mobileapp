@@ -465,8 +465,8 @@ fun ContactsScreen(
                                 .padding(horizontal = AppSpacing.screenHorizontal),
                             shape = FilingChrome.shape,
                             color = DfThemeColors.info().copy(alpha = 0.08f),
-                            border = BorderStroke(1.dp, DfThemeColors.info().copy(alpha = 0.20f)),
-                            shadowElevation = FilingChrome.elevation,
+                            border = BorderStroke(0.7.dp, DfThemeColors.info().copy(alpha = 0.20f)),
+                            shadowElevation = 0.dp,
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
@@ -566,7 +566,7 @@ fun ContactsScreen(
                                 .padding(horizontal = AppSpacing.screenHorizontal),
                             shape = FilingChrome.shapeSmall,
                             color = DfThemeColors.primary().copy(alpha = 0.08f),
-                            border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.18f)),
+                            border = BorderStroke(0.7.dp, DfThemeColors.primary().copy(alpha = 0.18f)),
                         ) {
                             Row(
                                 modifier = Modifier
