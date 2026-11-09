@@ -28,7 +28,7 @@ fun ContactProfileDossier(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
     ) {
         sections.forEachIndexed { index, section ->
             DossierGroupPanel(
@@ -37,7 +37,7 @@ fun ContactProfileDossier(
                 iconRes = section.iconRes,
                 icon = section.icon,
                 accent = section.accent,
-                initiallyExpanded = index == 0,
+                initiallyExpanded = index == 0 || (sections.size == 2 && index == 1),
                 modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
             )
         }
@@ -64,9 +64,6 @@ private fun buildContactDossierSections(
         contact.priority?.takeIf { it.isNotBlank() }?.let { add("اولویت" to it) }
         contact.source?.takeIf { it.isNotBlank() }?.let { add("منبع جذب" to it) }
         contact.tags?.takeIf { it.isNotBlank() }?.let { add("برچسب‌ها" to it) }
-        contact.phone?.takeIf { it.isNotBlank() }?.let { add("تلفن" to it) }
-        contact.phoneAlt?.takeIf { it.isNotBlank() }?.let { add("تلفن دوم" to it) }
-        contact.email?.takeIf { it.isNotBlank() }?.let { add("ایمیل" to it) }
         contact.city?.takeIf { it.isNotBlank() }?.let { add("شهر" to it) }
         contact.district?.takeIf { it.isNotBlank() }?.let { add("منطقه" to it) }
         contact.job?.takeIf { it.isNotBlank() }?.let { add("شغل" to it) }
@@ -74,19 +71,6 @@ private fun buildContactDossierSections(
         contact.nationalId?.takeIf { it.isNotBlank() }?.let { add("کد ملی" to it) }
         contact.leaseDeadline?.takeIf { it.isNotBlank() }?.let { raw ->
             DateUtils.formatJalaliDate(raw)?.let { add("مهلت اجاره" to it) }
-        }
-        contact.createdAt?.let { ts ->
-            DateUtils.formatJalaliDateTime(ts)?.let { add("تاریخ ثبت" to it) }
-        }
-        contact.updatedAt?.let { ts ->
-            DateUtils.formatJalaliDateTime(ts)?.let { add("آخرین بروزرسانی" to it) }
-        }
-        contact.nextFollowUpAt?.let { ts ->
-            DateUtils.formatJalaliDateTime(ts)?.let { add("پیگیری بعدی" to it) }
-        }
-        if (contact.matchEligible) add("تطبیق هوشمند" to "فعال")
-        contact.matchingTolerancePercent?.takeIf { it > 0 }?.let {
-            add("تحمل تطبیق" to "${DateUtils.toPersianDigits(it.toString())}٪")
         }
     }
     if (identityRows.isNotEmpty()) {
@@ -96,6 +80,22 @@ private fun buildContactDossierSections(
                 rows = identityRows,
                 iconRes = DfDecorIcons.User,
                 accent = DfColors.Blue,
+            ),
+        )
+    }
+
+    val communicationRows = buildList {
+        contact.phone?.takeIf { it.isNotBlank() }?.let { add("تلفن اصلی" to it) }
+        contact.phoneAlt?.takeIf { it.isNotBlank() }?.let { add("تلفن دوم" to it) }
+        contact.email?.takeIf { it.isNotBlank() }?.let { add("ایمیل" to it) }
+    }
+    if (communicationRows.isNotEmpty()) {
+        sections.add(
+            ContactDossierSection(
+                title = "راه‌های ارتباطی",
+                rows = communicationRows,
+                icon = DfIcons.Phone,
+                accent = DfColors.Green,
             ),
         )
     }
@@ -177,6 +177,32 @@ private fun buildContactDossierSections(
                 ),
             )
         }
+    }
+
+    val followUpRows = buildList {
+        contact.nextFollowUpAt?.let { ts ->
+            DateUtils.formatJalaliDateTime(ts)?.let { add("پیگیری بعدی" to it) }
+        }
+        if (contact.matchEligible) add("تطبیق هوشمند" to "فعال")
+        contact.matchingTolerancePercent?.takeIf { it > 0 }?.let {
+            add("تحمل تطبیق" to "${DateUtils.toPersianDigits(it.toString())}٪")
+        }
+        contact.createdAt?.let { ts ->
+            DateUtils.formatJalaliDateTime(ts)?.let { add("تاریخ ثبت" to it) }
+        }
+        contact.updatedAt?.let { ts ->
+            DateUtils.formatJalaliDateTime(ts)?.let { add("آخرین بروزرسانی" to it) }
+        }
+    }
+    if (followUpRows.isNotEmpty()) {
+        sections.add(
+            ContactDossierSection(
+                title = "پیگیری و سوابق",
+                rows = followUpRows,
+                icon = DfIcons.Clock,
+                accent = DfColors.Blue,
+            ),
+        )
     }
 
     return sections
