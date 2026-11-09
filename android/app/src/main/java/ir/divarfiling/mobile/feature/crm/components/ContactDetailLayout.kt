@@ -1254,62 +1254,132 @@ fun ContactLinkedListingCard(
     onOpenLink: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ContactDetailChromeCard(modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                listing.title ?: listing.token,
-                style = AppTypography.cardTitle,
-                fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.textPrimary(),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = FilingChrome.shape,
+        color = FilingChrome.surface(),
+        border = FilingChrome.border(),
+        shadowElevation = FilingChrome.elevation,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.Top,
             ) {
-                listing.price?.let {
-                    Text(
-                        it,
-                        style = AppTypography.bodyDescription,
-                        color = DfThemeColors.success(),
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                Surface(
+                    shape = FilingChrome.shapeSmall,
+                    color = DfThemeColors.primary().copy(alpha = 0.08f),
+                    modifier = Modifier.size(42.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            DfIcons.Share2,
+                            contentDescription = null,
+                            tint = DfThemeColors.primary(),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
-                listing.role?.takeIf { it.isNotBlank() }?.let { role ->
-                    ContactMetaChip(
-                        text = role,
-                        color = DfThemeColors.textSecondary(),
-                        background = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        listing.title?.takeIf { it.isNotBlank() } ?: listing.token,
+                        style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    listing.role?.takeIf { it.isNotBlank() }?.let { role ->
+                        ContactMetaChip(
+                            text = role,
+                            color = DfThemeColors.primary(),
+                            background = DfThemeColors.primary().copy(alpha = 0.08f),
+                        )
+                    }
                 }
             }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = FilingChrome.shapeSmall,
-                color = DfThemeColors.surfaceVariant().copy(
-                    alpha = if (DfThemeColors.isDark()) 0.28f else 0.38f,
-                ),
-                shadowElevation = 0.dp,
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+            listing.price?.takeIf { it.isNotBlank() }?.let { price ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = FilingChrome.shapeSmall,
+                    color = DfThemeColors.surfaceVariant().copy(alpha = 0.34f),
                 ) {
-                    TextButton(onClick = onShareWhatsApp) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Text(
+                            "قیمت فایل",
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textMuted(),
+                        )
+                        Text(
+                            price,
+                            style = AppTypography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = DfThemeColors.textPrimary(),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Surface(
+                    onClick = onShareWhatsApp,
+                    modifier = Modifier.weight(1f),
+                    shape = FilingChrome.shapeSmall,
+                    color = DfColors.Green.copy(alpha = 0.09f),
+                    border = BorderStroke(0.5.dp, DfColors.Green.copy(alpha = 0.18f)),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 11.dp, horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_whatsapp),
                             contentDescription = null,
                             tint = DfColors.Green,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(17.dp),
                         )
-                        Text("واتساپ", color = DfColors.Green, style = AppTypography.labelSmall)
+                        Text(
+                            "ارسال واتساپ",
+                            modifier = Modifier.padding(start = 6.dp),
+                            style = AppTypography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = DfColors.Green,
+                        )
                     }
-                    listing.link?.takeIf { it.isNotBlank() }?.let { link ->
-                        TextButton(onClick = { onOpenLink(link) }) {
-                            Text("مشاهده", color = DfThemeColors.textSecondary(), style = AppTypography.labelSmall)
+                }
+                listing.link?.takeIf { it.isNotBlank() }?.let { link ->
+                    Surface(
+                        onClick = { onOpenLink(link) },
+                        modifier = Modifier.weight(1f),
+                        shape = FilingChrome.shapeSmall,
+                        color = DfThemeColors.surfaceVariant().copy(alpha = 0.38f),
+                        border = BorderStroke(0.5.dp, DfThemeColors.outline().copy(alpha = 0.2f)),
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(vertical = 11.dp, horizontal = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                "مشاهده فایل",
+                                style = AppTypography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = DfThemeColors.textPrimary(),
+                            )
                         }
                     }
                 }
