@@ -119,7 +119,7 @@ fun CrmPropertyMapScreen(
                 else -> {
                     Box(modifier = Modifier.fillMaxSize()) {
                         FilingOsmdroidMap(
-                            markers = shownMarkers,
+                            markers = markers,
                             selectedToken = selected?.token,
                             onMarkerClick = { token ->
                                 val id = markers.firstOrNull { it.token == token }?.propertyId
@@ -219,7 +219,7 @@ fun CrmPropertyMapScreen(
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 )
                             }
-                            if (markers.isNotEmpty() && selected == null) {
+                            if (shownMarkers.isNotEmpty() && selected == null) {
                                 Surface(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -255,7 +255,7 @@ fun CrmPropertyMapScreen(
                                                 color = DfThemeColors.primaryContainer(),
                                             ) {
                                                 Text(
-                                                    text = DateUtils.toPersianDigits(markers.size.toString()),
+                                                    text = DateUtils.toPersianDigits(shownMarkers.size.toString()),
                                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                                     style = AppTypography.cardTitle,
                                                     color = DfThemeColors.primary(),
@@ -287,7 +287,7 @@ fun CrmPropertyMapScreen(
                                     trackColor = DfThemeColors.primaryContainer(),
                                 )
                             }
-                            if (markers.isEmpty() && !state.isMapLoading && state.mapData != null) {
+                            if (shownMarkers.isEmpty() && !state.isMapLoading && state.mapData != null) {
                                 Surface(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -302,11 +302,11 @@ fun CrmPropertyMapScreen(
                                         verticalArrangement = Arrangement.spacedBy(4.dp),
                                     ) {
                                         Text(
-                                            "در این محدوده فایلی پیدا نشد",
+                                            if (markers.isNotEmpty()) "برای این فیلتر فایلی پیدا نشد" else "فایل مکان‌داری پیدا نشد",
                                             style = AppTypography.cardTitle,
                                         )
                                         Text(
-                                            "نقشه را جابه‌جا کنید تا فایل‌های محدوده جدید بارگذاری شوند",
+                                            if (markers.isNotEmpty()) "فیلتر معاملات را تغییر دهید" else "فایل‌های بدون مختصات روی نقشه نمایش داده نمی‌شوند",
                                             style = AppTypography.bodyDescription,
                                             color = DfThemeColors.textSecondary(),
                                         )
@@ -367,7 +367,7 @@ fun CrmPropertyMapScreen(
                         .height(420.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    items(listMarkers, key = { it.propertyId ?: it.token.orEmpty() }) { marker ->
+                    items(listMarkers, key = { it.propertyId ?: 0L }) { marker ->
                         Surface(
                             onClick = { marker.propertyId?.let(onPropertyClick) },
                             shape = RoundedCornerShape(18.dp),
