@@ -155,9 +155,9 @@ fun ContactListCard(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        Row(
+                        FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             contact.customerType?.takeIf { it.isNotBlank() }?.let { type ->
                                 ContactMetaChip(
@@ -180,7 +180,7 @@ fun ContactListCard(
                         horizontalAlignment = Alignment.End,
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        if (archived) {
+                        if (archived && !statusText.contains("بایگانی")) {
                             ContactSoftBadge(
                                 text = "بایگانی",
                                 color = DfThemeColors.textSecondary(),
