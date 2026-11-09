@@ -383,6 +383,7 @@ fun PropertyNearbyPoisSection(
     }
     }
 }
+}
 
 @Composable
 private fun NearbyPoisMetaRow(payload: NearbyPoisPayloadDto) {
