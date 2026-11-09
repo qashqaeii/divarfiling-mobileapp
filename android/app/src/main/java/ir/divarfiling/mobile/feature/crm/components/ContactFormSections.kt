@@ -686,12 +686,17 @@ fun ContactMatchingToleranceSlider(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("انعطاف تطبیق")
+            Text(
+                text = "انعطاف تطبیق",
+                style = AppTypography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.textPrimary(),
+            )
             Text(
                 text = "$coerced٪",
-                style = AppTypography.labelSmall,
+                style = AppTypography.labelLarge,
                 color = DfThemeColors.primary(),
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
             )
         }
         androidx.compose.material3.Slider(
@@ -703,7 +708,7 @@ fun ContactMatchingToleranceSlider(
         )
         Text(
             text = "هرچه بیشتر باشد، پیشنهادهای بیشتری (با فاصله از معیارها) نمایش داده می‌شود.",
-            style = MaterialTheme.typography.bodySmall,
+            style = AppTypography.labelSmall,
             color = DfThemeColors.textMuted(),
         )
     }
