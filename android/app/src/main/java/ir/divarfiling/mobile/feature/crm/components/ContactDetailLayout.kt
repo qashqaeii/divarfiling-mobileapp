@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.R
@@ -134,7 +135,7 @@ fun ContactDetailHero(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(100.dp)
+                        .height(82.dp)
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
@@ -149,7 +150,7 @@ fun ContactDetailHero(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(top = 18.dp, start = 18.dp)
-                        .size(84.dp)
+                        .size(68.dp)
                         .clip(CircleShape)
                         .background(typeVisual.accent.copy(alpha = 0.07f)),
                 )
@@ -157,7 +158,7 @@ fun ContactDetailHero(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(top = 8.dp, end = 8.dp)
-                        .size(72.dp)
+                        .size(56.dp)
                         .clip(CircleShape)
                         .background(typeVisual.accent.copy(alpha = 0.06f)),
                 )
@@ -174,8 +175,8 @@ fun ContactDetailHero(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -218,7 +219,7 @@ fun ContactDetailHero(
                     }
 
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(contentAlignment = Alignment.BottomEnd) {
@@ -260,7 +261,7 @@ fun ContactDetailHero(
                         }
                         Column(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
                         ) {
                             if (typeLabel != null) {
                                 Text(
@@ -301,7 +302,7 @@ fun ContactDetailHero(
                     }
 
                     if (followUpLabel != null || !contact.notes.isNullOrBlank()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (followUpLabel != null) {
                                 Surface(
                                     shape = RoundedCornerShape(100.dp),
@@ -340,7 +341,7 @@ fun ContactDetailHero(
                                     shadowElevation = 0.dp,
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
                                         Box(
@@ -378,7 +379,7 @@ fun ContactDetailHero(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                                    .padding(horizontal = 6.dp, vertical = 6.dp),
                                 horizontalArrangement = Arrangement.SpaceEvenly,
                                 verticalAlignment = Alignment.Top,
                             ) {
@@ -493,21 +494,6 @@ fun ContactDetailNextStepCard(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = colors.accent.copy(alpha = 0.14f),
-                                modifier = Modifier.size(30.dp),
-                                shadowElevation = 0.dp,
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = DfIcons.Sparkles,
-                                        contentDescription = null,
-                                        tint = colors.accent,
-                                        modifier = Modifier.size(15.dp),
-                                    )
-                                }
-                            }
                             Text(
                                 text = "قدم بعدی",
                                 style = AppTypography.labelLarge,
@@ -708,7 +694,7 @@ fun ContactDetailInsightStrip(
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    if (rowTiles.size == 1) Box(modifier = Modifier.weight(1f))
+                    // A single financial insight should occupy the full row on narrow screens.
                 }
             }
         }
@@ -750,8 +736,7 @@ private fun ContactInsightTile(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 68.dp)
-                .padding(horizontal = 10.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Box(
@@ -879,8 +864,10 @@ private fun ContactDetailActionWell(
             style = AppTypography.labelSmall,
             fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Medium,
             color = if (emphasized) action.tint else DfThemeColors.textMuted(),
-            maxLines = 1,
+            maxLines = 2,
+            minLines = 2,
             overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -941,12 +928,12 @@ fun ContactDetailStatusBar(
                         enabled = enabled,
                         shape = RoundedCornerShape(100.dp),
                         color = if (selected) {
-                            colors.third.copy(alpha = 0.85f)
+                            colors.first.copy(alpha = if (DfThemeColors.isDark()) 0.26f else 0.15f)
                         } else {
                             DfThemeColors.surfaceVariant().copy(alpha = 0.45f)
                         },
                         border = if (selected) {
-                            BorderStroke(1.dp, colors.first.copy(alpha = 0.35f))
+                            BorderStroke(1.5.dp, colors.first.copy(alpha = 0.80f))
                         } else {
                             null
                         },
@@ -970,7 +957,7 @@ fun ContactDetailStatusBar(
                                 style = AppTypography.labelSmall,
                                 color = when {
                                     !enabled -> DfThemeColors.textMuted()
-                                    selected -> colors.second
+                                    selected -> colors.first
                                     else -> DfThemeColors.textSecondary()
                                 },
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
