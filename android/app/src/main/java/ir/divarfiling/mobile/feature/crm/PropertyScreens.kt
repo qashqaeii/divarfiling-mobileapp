@@ -359,7 +359,7 @@ fun PropertiesScreen(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = listBottomPad),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
                 item {
                     PropertiesHeader(
@@ -371,14 +371,39 @@ fun PropertiesScreen(
                     )
                 }
                 item {
-                    DfFilterChipRow(
-                        options = PropertyArchiveScope.entries.map { DfFilterOption(it, it.label) },
-                        selected = state.archiveScope,
-                        onSelect = viewModel::onArchiveScopeChange,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = AppSpacing.screenHorizontal),
-                    )
+                    androidx.compose.material3.Surface(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                        color = DfThemeColors.surface(),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            PropertyArchiveScope.entries.forEach { scope ->
+                                val active = scope == state.archiveScope
+                                androidx.compose.material3.Surface(
+                                    onClick = { viewModel.onArchiveScopeChange(scope) },
+                                    modifier = Modifier.weight(1f),
+                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(13.dp),
+                                    color = if (active) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
+                                    border = if (active) androidx.compose.foundation.BorderStroke(
+                                        1.dp, DfThemeColors.primary().copy(alpha = 0.4f),
+                                    ) else null,
+                                ) {
+                                    Text(
+                                        text = scope.label,
+                                        modifier = Modifier.padding(vertical = 11.dp),
+                                        style = AppTypography.labelLarge,
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (active) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
                 item {
                     DfSecondaryButton(
@@ -435,7 +460,8 @@ fun PropertiesScreen(
                         )
                     }
                     item {
-                        DfExportLinkButton(
+                        DfSecondaryButton(
+                            text = "دریافت خروجی  ·  انتخاب Excel، JSON یا CSV",
                             onClick = viewModel::openExportSheet,
                             modifier = Modifier
                                 .fillMaxWidth()
