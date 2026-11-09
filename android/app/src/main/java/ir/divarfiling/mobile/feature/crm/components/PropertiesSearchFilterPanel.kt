@@ -82,7 +82,7 @@ fun PropertiesSearchFilterPanel(
                         singleLine = true,
                     )
                 }
-                if (expandedFilters || hasActiveFilters) DfFilterDropdownRow {
+                if (expandedFilters || transactionStatus != null || dealMode != null || propertyType != null) DfFilterDropdownRow {
                     DfFilterDropdown(
                         label = txLabel,
                         options = listOf(ALL_TX) + PropertyConstants.TX_STATUSES,
@@ -121,7 +121,7 @@ fun PropertiesSearchFilterPanel(
                                 text = "پاک‌سازی فیلترها",
                                 style = AppTypography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = DfColors.Purple,
+                                color = DfThemeColors.primary(),
                             )
                         }
                     }
