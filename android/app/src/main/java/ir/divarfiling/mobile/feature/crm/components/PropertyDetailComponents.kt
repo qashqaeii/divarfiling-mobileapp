@@ -212,7 +212,7 @@ fun PropertyDetailMediaHeader(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(220.dp)
+                        .height(252.dp)
                         .background(
                             Brush.linearGradient(
                                 listOf(dealAccent.copy(alpha = 0.25f), DfThemeColors.primaryContainer()),
@@ -231,7 +231,7 @@ fun PropertyDetailMediaHeader(
                 DfImageGallery(
                     images = imageUrls,
                     modifier = Modifier.fillMaxWidth(),
-                    heroHeight = 220.dp,
+                    heroHeight = 252.dp,
                 )
             }
             IconButton(
@@ -564,22 +564,40 @@ fun PropertyDetailPriceBoard(
                 fontWeight = FontWeight.Bold,
                 color = DfThemeColors.textPrimary(),
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-            ) {
-                property.salePrice?.let {
-                    PropertyPriceCell("فروش", FormatUtils.formatPriceToman(it), accent, Modifier.weight(1f))
+            val deal = property.dealMode.orEmpty().lowercase()
+            val rental = deal.contains("اجاره") || deal.contains("رهن") ||
+                deal.contains("rent") || deal.contains("lease")
+            val sale = deal.contains("فروش") || deal.contains("sale") || deal.contains("buy")
+            val showRental = rental || (!sale && (property.deposit ?: 0L) > 0L)
+            val showSale = sale || (!rental && !showRental)
+            val validSale = property.salePrice?.takeIf { it > 0L }
+            val validDeposit = property.deposit?.takeIf { it > 0L }
+            val validRent = property.rent?.takeIf { it > 0L }
+            if (showRental) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                ) {
+                    PropertyPriceCell(
+                        "رهن",
+                        validDeposit?.let(FormatUtils::formatPriceToman) ?: "ثبت نشده",
+                        DfThemeColors.info(),
+                        Modifier.weight(1f),
+                    )
+                    PropertyPriceCell(
+                        "اجاره",
+                        validRent?.let(FormatUtils::formatPriceToman) ?: "ثبت نشده",
+                        DfThemeColors.warning(),
+                        Modifier.weight(1f),
+                    )
                 }
-                property.deposit?.let {
-                    PropertyPriceCell("رهن", FormatUtils.formatPriceToman(it), DfThemeColors.info(), Modifier.weight(1f))
-                }
-                property.rent?.let {
-                    PropertyPriceCell("اجاره", FormatUtils.formatPriceToman(it), DfThemeColors.warning(), Modifier.weight(1f))
-                }
-            }
-            if (property.salePrice == null && property.deposit == null && property.rent == null) {
-                Text("قیمت ثبت نشده", style = AppTypography.bodyDescription, color = DfThemeColors.textMuted())
+            } else if (showSale) {
+                PropertyPriceCell(
+                    "قیمت فروش",
+                    validSale?.let(FormatUtils::formatPriceToman) ?: "ثبت نشده",
+                    accent,
+                    Modifier.fillMaxWidth(),
+                )
             }
         }
     }
