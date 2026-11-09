@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.extract.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +17,10 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +50,7 @@ fun ExtractStatsCard(
     averageTimeLabel: String,
     modifier: Modifier = Modifier,
 ) {
+    var showDetails by remember { mutableStateOf(false) }
     val used = (dailyLimit - remainingToday).coerceIn(0, dailyLimit)
     val usagePercent = if (dailyLimit > 0) (used * 100f / dailyLimit).roundToInt() else 0
     val progress = if (dailyLimit > 0) used.toFloat() / dailyLimit else 0f
@@ -122,6 +129,15 @@ fun ExtractStatsCard(
                 }
             }
 
+            Text(
+                text = if (showDetails) "بستن آمار استخراج" else "مشاهده جزئیات عملکرد",
+                modifier = Modifier.fillMaxWidth().clickable { showDetails = !showDetails }.padding(vertical = AppSpacing.xs),
+                style = AppTypography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.primary(),
+            )
+            AnimatedVisibility(visible = showDetails) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -156,6 +172,8 @@ fun ExtractStatsCard(
                     accent = DfThemeColors.info(),
                     modifier = Modifier.weight(1f),
                 )
+            }
+                }
             }
         }
     }
