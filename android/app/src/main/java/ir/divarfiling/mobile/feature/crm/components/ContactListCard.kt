@@ -97,7 +97,7 @@ fun ContactListCard(
         } else {
             FilingChrome.surface()
         },
-        shadowElevation = FilingChrome.elevation,
+        shadowElevation = 0.dp,
         border = androidx.compose.foundation.BorderStroke(
             0.7.dp,
             if (selected) DfThemeColors.primary().copy(alpha = 0.20f)
@@ -350,7 +350,7 @@ internal fun ContactActionWell(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(5.dp),
-        modifier = Modifier.padding(horizontal = 4.dp),
+        modifier = Modifier.padding(horizontal = 2.dp),
     ) {
         Surface(
             onClick = onClick,
