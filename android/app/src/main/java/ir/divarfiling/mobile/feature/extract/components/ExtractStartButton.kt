@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.feature.extract.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +30,7 @@ import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfIcons
+import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
 import ir.divarfiling.mobile.core.design.components.DfGlassButtonVariant
@@ -41,78 +44,50 @@ fun ExtractStartButton(
     title: String = "شروع استخراج",
     subtitle: String = "استخراج آگهی‌ها را با تنظیمات فوق آغاز کنید",
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .liquidGlassSurface(
-                shape = AppShapes.Hero,
-                variant = DfGlassButtonVariant.Primary,
-                elevation = AppElevations.raised,
-                enabled = enabled,
-            )
-            .then(
-                if (enabled) {
-                    Modifier.clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onClick,
-                    )
-                } else {
-                    Modifier
-                },
-            )
-            .padding(AppSpacing.cardPadding),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        onClick = onClick,
+        enabled = enabled,
+        shape = AppShapes.CardSmall,
+        color = if (enabled) DfThemeColors.primary() else DfThemeColors.surfaceVariant(),
+        border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle()),
     ) {
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .liquidGlassSurface(
-                    shape = AppShapes.IconContainer,
-                    variant = DfGlassButtonVariant.Secondary,
-                    elevation = AppElevations.subtle,
-                    enabled = enabled,
-                ),
-            contentAlignment = Alignment.Center,
+        Row(
+            modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Image(
-                painter = painterResource(DfDecorIcons.Rocket),
+            Icon(
+                imageVector = DfIcons.ArrowRight,
                 contentDescription = null,
-                modifier = Modifier.size(26.dp),
-                contentScale = ContentScale.Fit,
+                tint = if (enabled) Color.White else DfThemeColors.textMuted(),
+                modifier = Modifier.size(22.dp),
             )
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
                     text = title,
                     style = AppTypography.cardTitle,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = if (enabled) Color.White else DfThemeColors.textMuted(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
                 )
-                Icon(
-                    imageVector = DfIcons.ArrowRight,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(18.dp),
+                Text(
+                    text = subtitle,
+                    style = AppTypography.labelSmall,
+                    color = if (enabled) Color.White.copy(alpha = 0.86f) else DfThemeColors.textMuted(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(
-                text = subtitle,
-                style = AppTypography.labelSmall,
-                color = Color.White.copy(alpha = 0.88f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+            Icon(
+                imageVector = DfIcons.Layers,
+                contentDescription = null,
+                tint = if (enabled) Color.White.copy(alpha = 0.9f) else DfThemeColors.textMuted(),
+                modifier = Modifier.size(22.dp),
             )
         }
     }
