@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -166,12 +167,12 @@ fun ContactMatchesSheet(
     }
 
     DfModalBottomSheet(onDismissRequest = onDismiss) {
-        // A dedicated bounded viewport avoids the blank result area caused by
-        // the generic sheet scaffold's weighted body in this modal.
+        // ModalBottomSheet measures its content with an unbounded vertical constraint.
+        // A weighted child in a fixed-height nested Column can be measured at zero
+        // height on some devices, leaving only the header visible.
+        // Keep the result viewport explicitly bounded and scrollable instead.
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height((LocalConfiguration.current.screenHeightDp * 0.82f).dp),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             DfSheetHeader(
                 title = "فایل‌های پیشنهادی",
@@ -182,8 +183,8 @@ fun ContactMatchesSheet(
             )
             Column(
                 modifier = Modifier
-                    .weight(1f)
                     .fillMaxWidth()
+                    .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.64f).dp)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
