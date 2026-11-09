@@ -1,12 +1,7 @@
 name: Build Release APK
 
-# Automatically build signed APKs for Android changes on main; manual runs remain available.
+# Manual only: run from Actions > Build Release APK > Run workflow.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'android/**'
-      - '.github/workflows/build-apk.yml'
   workflow_dispatch:
 
 concurrency:
