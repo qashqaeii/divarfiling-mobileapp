@@ -205,18 +205,6 @@ fun PropertyDetailTabbedContent(
             )
         }
 
-        if (detail.canEdit && detail.availableFolders.isNotEmpty()) {
-            item {
-                PropertyFolderPicker(
-                    property = property,
-                    availableFolders = detail.availableFolders,
-                    isSubmitting = isSubmitting,
-                    onToggle = onToggleFolder,
-                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                )
-            }
-        }
-
         item {
             when (selectedTab) {
                 PropertyDetailTab.OVERVIEW -> PropertyDossierPanel(
@@ -261,6 +249,17 @@ fun PropertyDetailTabbedContent(
         }
 
         if (selectedTab == PropertyDetailTab.OVERVIEW) {
+            if (detail.canEdit && detail.availableFolders.isNotEmpty()) {
+                item {
+                    PropertyFolderPicker(
+                        property = property,
+                        availableFolders = detail.availableFolders,
+                        isSubmitting = isSubmitting,
+                        onToggle = onToggleFolder,
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                    )
+                }
+            }
             if (property.isArchived) {
                 item {
                     PropertyArchivedInfoSection(
