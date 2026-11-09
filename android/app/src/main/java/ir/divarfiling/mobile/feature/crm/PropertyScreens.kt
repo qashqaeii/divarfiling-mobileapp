@@ -31,6 +31,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.launch
@@ -116,6 +118,7 @@ fun PropertiesScreen(
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    var showFilingOrganizer by remember { mutableStateOf(false) }
     val hasSavableCriteria = state.query.isNotBlank() ||
         state.transactionStatus != null ||
         state.dealMode != null ||
@@ -388,15 +391,6 @@ fun PropertiesScreen(
                     )
                 }
                 item {
-                    DfSecondaryButton(
-                        text = "نقشه فایل‌های شخصی",
-                        onClick = onNavigateMap,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = AppSpacing.screenHorizontal),
-                    )
-                }
-                item {
                     DfFilterChipRow(
                         options = PropertyArchiveScope.entries.map { DfFilterOption(it, it.label) },
                         selected = state.archiveScope,
@@ -404,30 +398,6 @@ fun PropertiesScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = AppSpacing.screenHorizontal),
-                    )
-                }
-                item {
-                    PropertyFilingNav(
-                        cabinets = state.propertyCabinets,
-                        folders = state.propertyFolders,
-                        selectedCabinetId = state.selectedCabinetId,
-                        selectedFolderId = state.selectedFolderId,
-                        unassignedFolderCount = state.unassignedFolderCount,
-                        totalCount = if (state.archiveScope == PropertyArchiveScope.ACTIVE) {
-                            state.propertiesTotal.takeIf { it > 0 }
-                                ?: state.propertyFolders.sumOf { it.propertyCount }
-                        } else {
-                            0
-                        },
-                        onSelectAllCabinets = viewModel::clearPropertyCabinetFilter,
-                        onSelectCabinet = viewModel::selectPropertyCabinet,
-                        onSelectUnassigned = viewModel::selectUnassignedCabinet,
-                        onCreateCabinet = viewModel::openCreateCabinetDialog,
-                        onManageCabinets = viewModel::openManageCabinetsSheet,
-                        onSelectAllFolders = viewModel::clearPropertyFolderFilter,
-                        onSelectFolder = viewModel::selectPropertyFolder,
-                        onCreateFolder = viewModel::openCreateFolderDialog,
-                        onManageFolders = viewModel::openManageFoldersSheet,
                     )
                 }
                 if (state.properties.isNotEmpty() && state.archiveScope == PropertyArchiveScope.ACTIVE) {
@@ -463,6 +433,52 @@ fun PropertiesScreen(
                         onPropertyTypeChange = viewModel::onPropertyTypeChange,
                         onResetFilters = viewModel::clearFilters,
                     )
+                }
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = AppSpacing.screenHorizontal),
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        DfSecondaryButton(
+                            text = if (showFilingOrganizer) "بستن کمد و زونکن" else "کمد و زونکن",
+                            onClick = { showFilingOrganizer = !showFilingOrganizer },
+                            modifier = Modifier.weight(1f),
+                        )
+                        DfSecondaryButton(
+                            text = "نقشه",
+                            onClick = onNavigateMap,
+                            modifier = Modifier.weight(0.7f),
+                        )
+                    }
+                }
+                if (showFilingOrganizer) {
+                item {
+                    PropertyFilingNav(
+                        cabinets = state.propertyCabinets,
+                        folders = state.propertyFolders,
+                        selectedCabinetId = state.selectedCabinetId,
+                        selectedFolderId = state.selectedFolderId,
+                        unassignedFolderCount = state.unassignedFolderCount,
+                        totalCount = if (state.archiveScope == PropertyArchiveScope.ACTIVE) {
+                            state.propertiesTotal.takeIf { it > 0 }
+                                ?: state.propertyFolders.sumOf { it.propertyCount }
+                        } else {
+                            0
+                        },
+                        onSelectAllCabinets = viewModel::clearPropertyCabinetFilter,
+                        onSelectCabinet = viewModel::selectPropertyCabinet,
+                        onSelectUnassigned = viewModel::selectUnassignedCabinet,
+                        onCreateCabinet = viewModel::openCreateCabinetDialog,
+                        onManageCabinets = viewModel::openManageCabinetsSheet,
+                        onSelectAllFolders = viewModel::clearPropertyFolderFilter,
+                        onSelectFolder = viewModel::selectPropertyFolder,
+                        onCreateFolder = viewModel::openCreateFolderDialog,
+                        onManageFolders = viewModel::openManageFoldersSheet,
+                    )
+                }
                 }
                 if (hasSavableCriteria) {
                     item {
