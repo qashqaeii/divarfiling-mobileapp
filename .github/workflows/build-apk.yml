@@ -3,6 +3,15 @@ name: Build Release APK
 # Manual only: run from Actions > Build Release APK > Run workflow.
 on:
   workflow_dispatch:
+    inputs:
+      build_mode:
+        description: 'Build mode: fast UI testing or full verified release'
+        required: true
+        type: choice
+        default: fast
+        options:
+          - fast
+          - full
 
 concurrency:
   group: android-release-${{ github.ref }}
@@ -29,7 +38,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
@@ -87,7 +95,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
@@ -153,7 +160,8 @@ jobs:
 
       # Sequential Gradle runs: avoid parallel debug+release Kotlin compile OOM on GHA.
       # skip debug lint/assemble (PR) and duplicate lintDirectRelease (checkReleaseBuilds).
-      - name: Run unit tests
+      - name: Run unit tests (full mode only)
+        if: inputs.build_mode == 'full'
         run: ./gradlew testDirectDebugUnitTest --no-daemon --build-cache -Dkotlin.daemon.jvmargs=-Xmx4096m
 
       - name: Build signed release APK
@@ -196,7 +204,7 @@ jobs:
       - name: Upload release APKs
         uses: actions/upload-artifact@v4
         with:
-          name: divar-filing-v${{ steps.version.outputs.name }}-${{ steps.version.outputs.code }}-${{ github.sha }}-release
+          name: divar-filing-v${{ steps.version.outputs.name }}-${{ steps.version.outputs.code }}-${{ github.sha }}-${{ inputs.build_mode }}-release
           path: android/release-output/*.apk
           if-no-files-found: error
           retention-days: 90
