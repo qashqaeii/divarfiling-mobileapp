@@ -792,7 +792,6 @@ fun PropertyDetailQuickActions(
 ) {
     var showMore by remember { mutableStateOf(false) }
     val moreActions = buildList {
-        onContentStudio?.let { add(DfMoreAction("استودیوی تولید محتوا", it, DfIcons.Sparkles)) }
         add(DfMoreAction("ویرایش", onEdit, DfIcons.Pencil))
         onCreateDeal?.let { add(DfMoreAction("معامله جدید", it, DfIcons.Handshake)) }
         onTeamShare?.let { add(DfMoreAction("اشتراک با تیم", it, DfIcons.Users)) }
@@ -804,7 +803,8 @@ fun PropertyDetailQuickActions(
     }
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onContentStudio != null) {
             PropertyQuickAction(
@@ -907,9 +907,9 @@ fun PropertyTxStatusSection(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("وضعیت معامله", style = AppTypography.labelSmall, fontWeight = FontWeight.SemiBold, color = DfColors.TextMuted)
+            Text("وضعیت معامله", style = AppTypography.labelSmall, fontWeight = FontWeight.SemiBold, color = DfThemeColors.textSecondary())
             if (isSubmitting) {
-                Text("در حال به‌روزرسانی…", style = AppTypography.labelSmall, color = DfColors.Purple)
+                Text("در حال به‌روزرسانی…", style = AppTypography.labelSmall, color = DfThemeColors.primary())
             }
         }
         DfDropdown(
