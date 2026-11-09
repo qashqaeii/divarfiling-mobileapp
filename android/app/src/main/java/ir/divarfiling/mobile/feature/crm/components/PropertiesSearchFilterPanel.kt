@@ -66,7 +66,7 @@ fun PropertiesSearchFilterPanel(
             ) {
                 TextButton(onClick = { expandedFilters = !expandedFilters }) {
                     Text(
-                        text = if (expandedFilters) "بستن فیلترهای پیشرفته" else "شهر و فیلترهای پیشرفته",
+                        text = if (expandedFilters) "بستن فیلتر شهر" else "فیلتر شهر",
                         style = AppTypography.labelSmall,
                         color = DfColors.Purple,
                     )
