@@ -28,7 +28,7 @@ object PropertyFilters {
 
     private fun validAmount(value: Long?): Long? = value?.takeIf { it > 0L }
 
-    private fun isRentalDeal(property: PropertyDto): Boolean {
+    fun isRentalDeal(property: PropertyDto): Boolean {
         val mode = property.dealMode.orEmpty().lowercase()
         return mode.contains("رهن") || mode.contains("اجاره") ||
             mode.contains("rent") || mode.contains("lease")
