@@ -898,8 +898,14 @@ fun PropertyTxStatusSection(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    Column(
+    Surface(
         modifier = modifier.fillMaxWidth(),
+        shape = AppShapes.Card,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+    ) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         Row(
@@ -907,7 +913,7 @@ fun PropertyTxStatusSection(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("وضعیت معامله", style = AppTypography.labelSmall, fontWeight = FontWeight.SemiBold, color = DfThemeColors.textSecondary())
+            Text("وضعیت معامله", style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold, color = DfThemeColors.textSecondary())
             if (isSubmitting) {
                 Text("در حال به‌روزرسانی…", style = AppTypography.labelSmall, color = DfThemeColors.primary())
             }
@@ -921,6 +927,7 @@ fun PropertyTxStatusSection(
                 if (status != currentStatus) onStatusChange(status)
             },
         )
+    }
     }
 }
 
