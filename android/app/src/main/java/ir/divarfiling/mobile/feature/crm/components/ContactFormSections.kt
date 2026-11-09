@@ -348,7 +348,7 @@ fun ContactPropertyPrefsFormSection(
     }
 
     if (matchEligible) {
-        DfSheetSection(title = "تطبیق هوشمند") {
+        DfSheetSection(title = "تنظیمات تطبیق هوشمند") {
             ContactMatchingToleranceSlider(
                 value = matchingTolerancePercent,
                 enabled = enabled,
@@ -371,7 +371,7 @@ fun ContactChannelsFormSection(
     val phoneReady = CrmContactChannels.phoneReady(phone)
     val normalizedPhone = PhoneNormalizer.normalize(phone)
 
-    DfSheetSection(title = "کانال‌های پیام") {
+    DfSheetSection(title = "راه‌های ارتباطی") {
         Text(
             text = "روش‌هایی که می‌توانید با این مخاطب در ارتباط باشید",
             style = MaterialTheme.typography.bodySmall,
@@ -400,7 +400,7 @@ fun ContactChannelsFormSection(
         }
     }
 
-    DfSheetSection(title = "شبکه‌های اجتماعی") {
+    DfSheetSection(title = "پیام‌رسان‌ها و شبکه‌های اجتماعی") {
         Text(
             text = "برای تلگرام، بله و… از شماره موبایل استفاده می‌شود؛ اینستاگرام نیاز به آیدی دارد.",
             style = MaterialTheme.typography.bodySmall,
