@@ -399,19 +399,7 @@ fun ContactsScreen(
                 }
             }
         },
-        floatingActionButton = {
-            Box(
-                Modifier
-                    .navigationBarsPadding()
-                    .padding(end = AppSpacing.xs, bottom = AppSpacing.xxs),
-            ) {
-                DfExtendedFab(
-                    text = if (ownerMode) "مالک جدید" else "مخاطب جدید",
-                    icon = DfIcons.UserPlus,
-                    onClick = { showCreateMenu = true },
-                )
-            }
-        },
+
     ) { padding ->
         val listBottomPad = AppSpacing.listScrollBelowExtendedFab
         DfPullRefresh(
@@ -547,6 +535,20 @@ fun ContactsScreen(
                             )
                         },
                     )
+                }
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = AppSpacing.screenHorizontal),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        DfExtendedFab(
+                            text = if (ownerMode) "مالک جدید" else "مخاطب جدید",
+                            icon = DfIcons.UserPlus,
+                            onClick = { showCreateMenu = true },
+                        )
+                    }
                 }
                 if (hasSavableCriteria) {
                     item {
