@@ -330,7 +330,6 @@ fun ContactMatchesSheet(
                     )
                 }
             }
-            }
             if (!isLoading && matches?.eligible != false && allMatches.isNotEmpty()) {
                 MatchSuggestFooter(
                     selectedCount = selectedCount,
