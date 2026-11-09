@@ -52,72 +52,104 @@ fun PropertyLocationSection(
 ) {
     val lat = property.latitude
     val lng = property.longitude
-    val hasCoords = lat != null && lng != null && !(lat == 0.0 && lng == 0.0)
+    val hasCoords = lat != null && lng != null &&
+        lat in -90.0..90.0 && lng in -180.0..180.0 &&
+        !(lat == 0.0 && lng == 0.0)
 
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+    DfPremiumCard(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DfDecorImage(resId = DfDecorIcons.MapPin, size = 16.dp)
-                Text("موقعیت", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-            }
-            if (canEdit) {
-                DfSecondaryButton(
-                    text = if (hasCoords) "ویرایش روی نقشه" else "ثبت روی نقشه",
-                    onClick = onEditLocation,
-                    enabled = !isSubmitting,
-                    modifier = Modifier,
-                )
-            }
-        }
-
-        DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(AppSpacing.sm),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-            ) {
-                Text(
-                    PropertyFilters.locationLabel(property),
-                    style = AppTypography.bodyDescription,
-                    color = DfThemeColors.textSecondary(),
-                )
-                property.address?.takeIf { it.isNotBlank() }?.let { address ->
-                    Text(address, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                Surface(
+                    shape = AppShapes.CardSmall,
+                    color = DfThemeColors.primaryContainer(),
+                ) {
+                    Icon(
+                        DfIcons.MapPin,
+                        contentDescription = null,
+                        tint = DfThemeColors.primary(),
+                        modifier = Modifier.padding(9.dp).size(20.dp),
+                    )
                 }
-                property.postalCode?.takeIf { it.isNotBlank() }?.let { postal ->
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "کد پستی: $postal",
+                        "موقعیت ملک",
+                        style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                    )
+                    Text(
+                        if (hasCoords) "موقعیت روی نقشه ثبت شده" else "موقعیت دقیق ثبت نشده",
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textMuted(),
                     )
                 }
-                if (hasCoords) {
-                    ListingMiniMap(
-                        latitude = lat!!,
-                        longitude = lng!!,
-                        title = property.title,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                } else {
+                if (canEdit) {
                     Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = AppShapes.CardSmall,
-                        color = DfColors.SurfaceVariant.copy(alpha = 0.5f),
+                        onClick = onEditLocation,
+                        enabled = !isSubmitting,
+                        shape = AppShapes.Chip,
+                        color = DfThemeColors.primaryContainer(),
+                        border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.18f)),
                     ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(DfIcons.Pencil, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
+                            Text(
+                                if (hasCoords) "ویرایش" else "ثبت موقعیت",
+                                style = AppTypography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = DfThemeColors.primary(),
+                            )
+                        }
+                    }
+                }
+            }
+            Text(
+                PropertyFilters.locationLabel(property),
+                style = AppTypography.bodyDescription,
+                color = DfThemeColors.textPrimary(),
+            )
+            property.address?.takeIf { it.isNotBlank() }?.let { address ->
+                Text(address, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+            }
+            property.postalCode?.takeIf { it.isNotBlank() }?.let { postal ->
+                Text("کد پستی: $postal", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+            }
+            if (hasCoords) {
+                ListingMiniMap(
+                    latitude = lat!!,
+                    longitude = lng!!,
+                    title = property.title,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = AppShapes.CardSmall,
+                    color = DfThemeColors.surfaceVariant(),
+                    border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(DfIcons.MapPin, contentDescription = null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(20.dp))
                         Text(
-                            "موقعیت دقیق روی نقشه ثبت نشده است.",
-                            modifier = Modifier.padding(AppSpacing.sm),
+                            "برای نمایش نقشه و مسیریابی، موقعیت ملک را ثبت کنید.",
                             style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
+                            color = DfThemeColors.textSecondary(),
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
@@ -141,39 +173,49 @@ fun PropertyNavigationSection(
     }
     if (apps.isEmpty()) return
 
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    DfPremiumCard(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            Icon(DfIcons.Compass, null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
-            Text("مسیریابی", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
-            apps.forEach { app ->
-                Surface(
-                    onClick = {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(app.url)))
-                    },
-                    shape = AppShapes.Chip,
-                    color = DfThemeColors.primaryContainer(),
-                    border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.22f)),
-                ) {
-                    Text(
-                        app.label,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                        style = AppTypography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = DfThemeColors.primary(),
-                    )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(DfIcons.Compass, null, tint = DfThemeColors.primary(), modifier = Modifier.size(19.dp))
+                Text("مسیریابی", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+            }
+            Text(
+                "مسیر ملک را در برنامه دلخواه باز کنید",
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textMuted(),
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                apps.forEach { app ->
+                    Surface(
+                        onClick = {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(app.url))
+                            if (intent.resolveActivity(context.packageManager) != null) {
+                                context.startActivity(intent)
+                            }
+                        },
+                        shape = AppShapes.CardSmall,
+                        color = DfThemeColors.surfaceVariant(),
+                        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(DfIcons.Compass, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
+                            Text(app.label, style = AppTypography.labelSmall, fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary())
+                        }
+                    }
                 }
             }
         }
