@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -167,10 +166,9 @@ fun ContactMatchesSheet(
     }
 
     DfModalBottomSheet(onDismissRequest = onDismiss) {
-        // ModalBottomSheet measures its content with an unbounded vertical constraint.
-        // A weighted child in a fixed-height nested Column can be measured at zero
-        // height on some devices, leaving only the header visible.
-        // Keep the result viewport explicitly bounded and scrollable instead.
+        // The sheet may receive unbounded height constraints. The result viewport
+        // needs an explicit non-zero height; weight and heightIn(max) can collapse
+        // or be measured inconsistently, leaving the header as the only visible item.
         Column(
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -184,12 +182,12 @@ fun ContactMatchesSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.64f).dp)
+                    .height((LocalConfiguration.current.screenHeightDp * 0.58f).dp)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
             ) {
-            // Avoid nested fillMaxHeight scrolling columns inside the sheet.
+            // Render loading, empty and populated states in the same fixed viewport.
             when {
                     isLoading -> MatchLoadingState()
                 matches?.eligible == false -> {
