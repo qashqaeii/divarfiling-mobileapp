@@ -2,6 +2,7 @@ package ir.divarfiling.mobile.feature.crm.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -34,6 +36,7 @@ import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
+import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
 import java.text.NumberFormat
@@ -48,41 +51,60 @@ fun PropertiesStatsRow(
     modifier: Modifier = Modifier,
 ) {
     val numberFormat = NumberFormat.getNumberInstance(Locale("fa", "IR"))
-    Row(
+    Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = AppSpacing.screenHorizontal)
-            .height(52.dp)
-            .clip(AppShapes.Card)
-            .background(DfColors.Surface),
+            .padding(horizontal = AppSpacing.screenHorizontal),
+        shape = AppShapes.Card,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.6f)),
+        shadowElevation = 0.dp,
     ) {
-        PropertiesStatCell(
-            value = numberFormat.format(totalCount),
-            label = "کل",
-            iconRes = DfDecorIcons.Building,
-            modifier = Modifier.weight(1f),
-        )
-        PropertiesStatDivider()
-        PropertiesStatCell(
-            value = numberFormat.format(saleCount),
-            label = "فروش",
-            iconRes = DfDecorIcons.Coins,
-            modifier = Modifier.weight(1f),
-        )
-        PropertiesStatDivider()
-        PropertiesStatCell(
-            value = numberFormat.format(rentCount),
-            label = "اجاره",
-            iconRes = DfDecorIcons.Tag,
-            modifier = Modifier.weight(1f),
-        )
-        PropertiesStatDivider()
-        PropertiesStatCell(
-            value = numberFormat.format(activeCount),
-            label = "فعال",
-            iconRes = DfDecorIcons.Zap,
-            modifier = Modifier.weight(1f),
-        )
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(Brush.horizontalGradient(
+                        listOf(DfThemeColors.primary(), DfThemeColors.primary().copy(alpha = 0.25f)),
+                    )),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(76.dp)
+                    .padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PropertiesStatCell(
+                    value = numberFormat.format(totalCount),
+                    label = "کل فایل‌ها",
+                    iconRes = DfDecorIcons.Building,
+                    modifier = Modifier.weight(1f),
+                )
+                PropertiesStatDivider()
+                PropertiesStatCell(
+                    value = numberFormat.format(saleCount),
+                    label = "فروش",
+                    iconRes = DfDecorIcons.Coins,
+                    modifier = Modifier.weight(1f),
+                )
+                PropertiesStatDivider()
+                PropertiesStatCell(
+                    value = numberFormat.format(rentCount),
+                    label = "اجاره",
+                    iconRes = DfDecorIcons.Tag,
+                    modifier = Modifier.weight(1f),
+                )
+                PropertiesStatDivider()
+                PropertiesStatCell(
+                    value = numberFormat.format(activeCount),
+                    label = "فعال",
+                    iconRes = DfDecorIcons.Zap,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
     }
 }
 
@@ -124,14 +146,14 @@ private fun PropertiesStatCell(
                 text = value,
                 style = AppTypography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                color = DfColors.TextPrimary,
+                color = DfThemeColors.textPrimary(),
                 maxLines = 1,
             )
         }
         Text(
             text = label,
             style = AppTypography.labelSmall,
-            color = DfColors.TextMuted,
+            color = DfThemeColors.textMuted(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -146,7 +168,7 @@ private fun PropertiesStatDivider() {
             .fillMaxHeight()
             .padding(vertical = 10.dp)
             .size(width = 1.dp, height = 32.dp)
-            .background(DfColors.Outline.copy(alpha = 0.25f)),
+            .background(DfThemeColors.outlineSubtle().copy(alpha = 0.55f)),
     )
 }
 
