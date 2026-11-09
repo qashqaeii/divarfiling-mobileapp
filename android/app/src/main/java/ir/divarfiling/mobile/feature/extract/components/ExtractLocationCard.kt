@@ -86,7 +86,7 @@ fun ExtractLocationCard(
                     .heightIn(min = 56.dp),
                 shape = AppShapes.Field,
                 color = DfThemeColors.surface(),
-                border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outline()),
+                border = androidx.compose.foundation.BorderStroke(0.7.dp, DfThemeColors.outlineSubtle()),
             ) {
                 Box(
                     modifier = Modifier
@@ -209,15 +209,18 @@ fun ExtractLocationCard(
                                 color = DfColors.PurpleDark,
                             )
                         }
-                        if (provinceName.isNotBlank()) {
-                            LocationSelectedRow(label = "استان $provinceName", icon = DfIcons.Building)
-                        }
-                        if (cityName.isNotBlank()) {
-                            LocationSelectedRow(label = "شهر $cityName", icon = DfIcons.Building)
-                        }
-                        districtName?.takeIf { it.isNotBlank() }?.let { district ->
-                            LocationSelectedRow(label = "منطقه $district", useMapPin = true)
-                        }
+                        Text(
+                            text = listOfNotNull(
+                                provinceName.takeIf { it.isNotBlank() }?.let { "استان $it" },
+                                cityName.takeIf { it.isNotBlank() }?.let { "شهر $it" },
+                                districtName?.takeIf { it.isNotBlank() }?.let { "منطقه $it" },
+                            ).joinToString("  ·  "),
+                            style = AppTypography.bodyDescription,
+                            fontWeight = FontWeight.Medium,
+                            color = DfThemeColors.textPrimary(),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
@@ -237,7 +240,7 @@ fun ExtractLocationCard(
                         .clickable(enabled = enabled) { showManualPicker = !showManualPicker }
                         .padding(vertical = 4.dp, horizontal = 2.dp),
                 )
-                ExtractMapIllustration(modifier = Modifier.padding(start = AppSpacing.xs))
+
             }
 
             AnimatedVisibility(
