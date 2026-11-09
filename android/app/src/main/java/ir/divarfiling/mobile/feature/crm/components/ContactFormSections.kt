@@ -797,8 +797,12 @@ private fun ContactPropertyTypeOption(
         } else {
             DfThemeColors.surface().copy(alpha = 0.72f)
         },
-        shadowElevation = if (selected) 1.dp else 0.dp,
-        border = if (selected) BorderStroke(0.7.dp, DfThemeColors.primary().copy(alpha = 0.20f)) else null,
+        shadowElevation = 0.dp,
+        border = BorderStroke(
+            0.7.dp,
+            if (selected) DfThemeColors.primary().copy(alpha = 0.16f)
+            else DfThemeColors.outlineSubtle().copy(alpha = 0.35f),
+        ),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
@@ -835,7 +839,7 @@ private fun ContactPropertyTypeOption(
             Surface(
                 shape = CircleShape,
                 color = if (selected) DfThemeColors.primary() else androidx.compose.ui.graphics.Color.Transparent,
-                border = if (selected) null else FilingChrome.border(),
+                border = if (selected) null else BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.6f)),
                 modifier = Modifier.size(18.dp),
                 shadowElevation = 0.dp,
             ) {
