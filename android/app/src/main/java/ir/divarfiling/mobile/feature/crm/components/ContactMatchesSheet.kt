@@ -176,6 +176,9 @@ fun ContactMatchesSheet(
             scrollable = true,
             // Use the scaffold's measured scrolling viewport for all result states.
             footer = {
+                // Keep a footer slot in every state so DfSheetScaffold uses a
+                // bounded, weighted scroll viewport instead of an unbounded
+                // wrap-content body (which can render as a blank sheet).
                 if (!isLoading && matches?.eligible != false && allMatches.isNotEmpty()) {
                     MatchSuggestFooter(
                         selectedCount = selectedCount,
