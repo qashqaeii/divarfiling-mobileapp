@@ -62,7 +62,7 @@ fun ExtractResultSummaryCard(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
-                        text = "استخراج با موفقیت انجام شد",
+                        text = if (stats != null) "نتیجه استخراج" else "گزارش عملیات",
                         style = AppTypography.cardTitle,
                         fontWeight = FontWeight.Bold,
                         color = DfThemeColors.textPrimary(),
@@ -76,6 +76,11 @@ fun ExtractResultSummaryCard(
             }
 
             stats?.let { data ->
+                Text(
+                    text = "آمار ثبت و پردازش · تعداد آگهی‌های مشاهده‌شده ممکن است متفاوت باشد",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textMuted(),
+                )
                 stats.datasetName?.takeIf { it.isNotBlank() }?.let { name ->
                     Text(
                         text = name,
@@ -89,17 +94,17 @@ fun ExtractResultSummaryCard(
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
                     ResultMetricTile(
-                        label = "ثبت‌شده",
+                        label = "پردازش‌شده",
                         value = DateUtils.toPersianDigits(data.ingestedCount.toString()),
                         modifier = Modifier.weight(1f),
                     )
                     ResultMetricTile(
-                        label = "جدید",
+                        label = "افزوده‌شده",
                         value = DateUtils.toPersianDigits(data.createdCount.toString()),
                         modifier = Modifier.weight(1f),
                     )
                     ResultMetricTile(
-                        label = "در فایل",
+                        label = "موجود در فایل",
                         value = DateUtils.toPersianDigits(data.totalInDataset.toString()),
                         modifier = Modifier.weight(1f),
                     )
@@ -111,7 +116,7 @@ fun ExtractResultSummaryCard(
                     ) {
                         if (data.genuinePersonalCount > 0) {
                             ResultMetricTile(
-                                label = "مالک واقعی",
+                                label = "مالک شناسایی‌شده",
                                 value = DateUtils.toPersianDigits(data.genuinePersonalCount.toString()),
                                 accent = DfThemeColors.success(),
                                 modifier = Modifier.weight(1f),
@@ -119,7 +124,7 @@ fun ExtractResultSummaryCard(
                         }
                         if (data.disguisedConsultantCount > 0) {
                             ResultMetricTile(
-                                label = "مشاور پنهان",
+                                label = "مشاور شناسایی‌شده",
                                 value = DateUtils.toPersianDigits(data.disguisedConsultantCount.toString()),
                                 accent = DfThemeColors.warning(),
                                 modifier = Modifier.weight(1f),
@@ -157,7 +162,7 @@ private fun ResultMetricTile(
         modifier = modifier,
         shape = AppShapes.CardSmall,
         color = accent.copy(alpha = if (DfThemeColors.isDark()) 0.14f else 0.1f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.22f)),
+        border = BorderStroke(0.7.dp, accent.copy(alpha = 0.22f)),
     ) {
         Column(
             modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
