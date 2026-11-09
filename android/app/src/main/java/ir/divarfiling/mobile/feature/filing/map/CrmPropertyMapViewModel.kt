@@ -37,8 +37,37 @@ class CrmPropertyMapViewModel @Inject constructor(
     private var loadJob: Job? = null
     private var loadGeneration = 0
     private var lastFetchedViewport: MapViewportState? = null
+    private var initialBoundsLoaded = false
+
+    init {
+        // Discover the user's actual property coordinates before requesting a viewport.
+        // The native map defaults to (0, 0), in the Atlantic Ocean.
+        loadInitialProperties()
+    }
+
+    private fun loadInitialProperties() {
+        loadJob?.cancel()
+        val requestId = ++loadGeneration
+        loadJob = viewModelScope.launch {
+            _uiState.update { it.copy(isInitialLoading = true, error = null) }
+            when (val result = repository.getCrmPropertyMap(emptyMap())) {
+                is ApiResult.Success -> {
+                    if (requestId != loadGeneration) return@launch
+                    initialBoundsLoaded = true
+                    _uiState.update {
+                        it.copy(mapData = result.data, isInitialLoading = false, error = null)
+                    }
+                }
+                is ApiResult.Error -> {
+                    if (requestId != loadGeneration) return@launch
+                    _uiState.update { it.copy(isInitialLoading = false, error = result.message) }
+                }
+            }
+        }
+    }
 
     fun onViewportChanged(viewport: MapViewportState) {
+        if (!initialBoundsLoaded) return
         _uiState.update { it.copy(mapViewport = viewport) }
         if (!ViewportLoadGate.shouldFetch(lastFetchedViewport, viewport)) return
         debounceJob?.cancel()
@@ -53,7 +82,7 @@ class CrmPropertyMapViewModel @Inject constructor(
     fun refresh() {
         val viewport = _uiState.value.mapViewport
         if (viewport == null) {
-            _uiState.update { it.copy(isRefreshing = true) }
+            loadInitialProperties()
             return
         }
         fetchForViewport(viewport, refreshing = true)
@@ -61,8 +90,8 @@ class CrmPropertyMapViewModel @Inject constructor(
 
     fun retryAfterError() {
         _uiState.update { it.copy(snackbarMessage = null) }
-        val viewport = _uiState.value.mapViewport ?: return
-        fetchForViewport(viewport, refreshing = false)
+        val viewport = _uiState.value.mapViewport
+        if (viewport == null) loadInitialProperties() else fetchForViewport(viewport, refreshing = false)
     }
 
     fun selectProperty(propertyId: Long?) {
