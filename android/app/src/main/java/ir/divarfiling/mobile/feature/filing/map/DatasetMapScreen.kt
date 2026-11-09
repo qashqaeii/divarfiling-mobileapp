@@ -1128,6 +1128,7 @@ internal fun FilingOsmdroidMap(
     onViewportChanged: ((MapViewportState) -> Unit)? = null,
     tileSource: ITileSource = TileSourceFactory.MAPNIK,
     restrictToMarkerRegion: Boolean = false,
+    visibleMarkerTokens: Set<String>? = null,
 ) {
     var mapView by remember { mutableStateOf<MapView?>(null) }
     var fittedKey by remember { mutableStateOf("") }
@@ -1203,6 +1204,7 @@ internal fun FilingOsmdroidMap(
                 GeoPoint(lat, lng)
             }
             markers.forEach { item ->
+                if (visibleMarkerTokens != null && item.token !in visibleMarkerTokens) return@forEach
                 val lat = item.lat ?: return@forEach
                 val lng = item.lng ?: return@forEach
                 val token = item.token ?: return@forEach
