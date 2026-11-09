@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.extract.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +17,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +51,7 @@ fun ExtractFiltersCard(
     advancedFilters: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showAdvanced by remember { mutableStateOf(false) }
     val advertiserLabel = ExtractCategories.advertiserOptions
         .firstOrNull { it.first == state.advertiserFilter }?.second ?: "همه آگهی‌ها"
 
@@ -54,28 +61,6 @@ fun ExtractFiltersCard(
                 title = "فیلترهای استخراج",
                 icon = DfIcons.SlidersHorizontal,
             )
-
-            FilterBlock(title = "جستجو", subtitle = "خالی = همه آگهی‌های دسته") {
-                OutlinedTextField(
-                    value = state.searchQuery,
-                    onValueChange = onSearchQueryChange,
-                    label = { Text("عبارت جستجو (اختیاری)") },
-                    placeholder = { Text("معاوضه، پارکینگ، نوساز…") },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = enabled,
-                    singleLine = true,
-                    shape = AppShapes.Field,
-                    colors = filterFieldColors(),
-                    leadingIcon = {
-                        Icon(
-                            imageVector = DfIcons.Search,
-                            contentDescription = null,
-                            tint = DfThemeColors.primary(),
-                            modifier = Modifier.size(18.dp),
-                        )
-                    },
-                )
-            }
 
             FilterBlock(title = "دسته و ترتیب") {
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
@@ -130,6 +115,28 @@ fun ExtractFiltersCard(
                 }
             }
 
+            FilterBlock(title = "جستجو", subtitle = "خالی = همه آگهی‌های دسته") {
+                OutlinedTextField(
+                    value = state.searchQuery,
+                    onValueChange = onSearchQueryChange,
+                    label = { Text("عبارت جستجو (اختیاری)") },
+                    placeholder = { Text("معاوضه، پارکینگ، نوساز…") },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = enabled,
+                    singleLine = true,
+                    shape = AppShapes.Field,
+                    colors = filterFieldColors(),
+                    leadingIcon = {
+                        Icon(
+                            imageVector = DfIcons.Search,
+                            contentDescription = null,
+                            tint = DfThemeColors.primary(),
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                )
+            }
+
             FilterBlock(title = "حجم استخراج") {
                 DfCountSlider(
                     value = state.maxItems,
@@ -139,8 +146,27 @@ fun ExtractFiltersCard(
                 )
             }
 
-            FilterBlock(title = "قیمت و مشخصات", subtitle = "اختیاری") {
-                advancedFilters()
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { showAdvanced = !showAdvanced }.padding(vertical = AppSpacing.sm),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = if (showAdvanced) "بستن فیلترهای قیمت و مشخصات" else "فیلترهای پیشرفته · قیمت و مشخصات",
+                    style = AppTypography.bodyDescription,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.primary(),
+                )
+                Icon(
+                    imageVector = if (showAdvanced) DfIcons.ChevronUp else DfIcons.ChevronDown,
+                    contentDescription = null,
+                    tint = DfThemeColors.primary(),
+                )
+            }
+            AnimatedVisibility(visible = showAdvanced) {
+                FilterBlock(title = "قیمت و مشخصات", subtitle = "اختیاری") {
+                    advancedFilters()
+                }
             }
         }
     }
