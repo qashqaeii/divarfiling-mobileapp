@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.extract.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,6 +15,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -65,10 +71,32 @@ fun ExtractScheduleCard(
     canCreateSchedule: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    var expanded by remember { mutableStateOf(false) }
     ExtractSectionCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-            ExtractSectionTitle(title = "زمان‌بندی استخراج", icon = DfIcons.Clock)
-
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ExtractSectionTitle(
+                    title = "زمان‌بندی استخراج",
+                    icon = DfIcons.Clock,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    imageVector = if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
+                    contentDescription = if (expanded) "بستن" else "باز کردن",
+                    tint = DfThemeColors.textSecondary(),
+                )
+            }
+            Text(
+                text = "اختیاری · اجرای دوره‌ای و مدیریت زمان‌بندی‌ها",
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textSecondary(),
+            )
+            AnimatedVisibility(visible = expanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -107,6 +135,8 @@ fun ExtractScheduleCard(
                     enabled = canCreateSchedule,
                     modifier = Modifier.weight(1f),
                 )
+            }
+                }
             }
         }
     }
