@@ -154,7 +154,7 @@ fun ContactQuickLeadSheet(
             DfTextField(
                 value = phone,
                 onValueChange = { onPhoneChange(PhoneNormalizer.normalize(it)) },
-                label = "شماره موبایل",
+                label = "شماره موبایل اصلی",
                 enabled = !isSubmitting,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
