@@ -481,8 +481,8 @@ fun ContactDetailNextStepCard(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -508,19 +508,12 @@ fun ContactDetailNextStepCard(
                                     )
                                 }
                             }
-                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text(
-                                    text = "قدم بعدی",
-                                    style = AppTypography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.accent,
-                                )
-                                Text(
-                                    text = "اقدام پیشنهادی همین الان",
-                                    style = AppTypography.meta,
-                                    color = DfThemeColors.textMuted(),
-                                )
-                            }
+                            Text(
+                                text = "قدم بعدی",
+                                style = AppTypography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.accent,
+                            )
                         }
                         Surface(
                             shape = CircleShape,
@@ -698,19 +691,25 @@ fun ContactDetailInsightStrip(
         border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
         shadowElevation = 0.dp,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            financialTiles.take(4).forEach { tile ->
-                ContactInsightTile(
-                    label = tile.label,
-                    value = tile.value,
-                    accent = tile.accent,
-                    modifier = Modifier.weight(1f),
-                )
+            financialTiles.chunked(2).forEach { rowTiles ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    rowTiles.forEach { tile ->
+                        ContactInsightTile(
+                            label = tile.label,
+                            value = tile.value,
+                            accent = tile.accent,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (rowTiles.size == 1) Box(modifier = Modifier.weight(1f))
+                }
             }
         }
     }
