@@ -58,7 +58,7 @@ fun ContactTypeSelectorSection(
     val type = selectedType.ifBlank { "سرنخ" }
     val selectedVisual = ContactTypeVisuals.visualFor(type)
 
-    DfSheetSection(title = "نوع مخاطب · $type") {
+    DfSheetSection(title = "نوع مخاطب", subtitle = "نقش مخاطب را برای نمایش اطلاعات مرتبط انتخاب کنید") {
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -76,9 +76,9 @@ fun ContactTypeSelectorSection(
                     } else {
                         DfThemeColors.surfaceVariant().copy(alpha = 0.48f)
                     },
-                    shadowElevation = if (selected) 1.dp else 0.dp,
+                    shadowElevation = 0.dp,
                     border = if (selected) {
-                        BorderStroke(1.dp, visual.accent.copy(alpha = 0.28f))
+                        BorderStroke(0.7.dp, visual.accent.copy(alpha = 0.20f))
                     } else {
                         null
                     },
