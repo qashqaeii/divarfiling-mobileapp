@@ -906,22 +906,21 @@ private fun PropertyNotesPanel(
                 maxLines = 7,
                 placeholder = { Text("یادداشت‌های معرفی و پیگیری…") },
             )
-            Button(
+            DfPrimaryButton(
+                text = if (isSubmitting) "در حال ذخیره…" else "ذخیره یادداشت",
                 onClick = onSave,
                 enabled = !isSubmitting,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(if (isSubmitting) "در حال ذخیره…" else "ذخیره یادداشت")
-            }
+            )
         } else if (notes.isBlank()) {
             DfEmptyState(title = "یادداشتی ثبت نشده", subtitle = "از ویرایش فایل می‌توانید یادداشت اضافه کنید")
         } else {
-            Text(notes, style = AppTypography.bodyDescription, color = DfColors.TextSecondary)
+            Text(notes, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
         }
         amenities?.takeIf { it.isNotBlank() }?.let {
             DfPremiumCard {
                 Column(modifier = Modifier.padding(AppSpacing.sm)) {
-                    Text("امکانات متنی", style = AppTypography.labelSmall, color = DfColors.TextMuted)
+                    Text("امکانات متنی", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                     Text(it, style = AppTypography.bodyDescription)
                 }
             }
