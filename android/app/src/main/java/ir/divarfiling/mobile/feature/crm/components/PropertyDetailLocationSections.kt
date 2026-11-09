@@ -19,6 +19,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -240,46 +244,71 @@ fun PropertyNearbyPoisSection(
     val hasStored = nearbyPoisCtx?.hasStored == true || payload != null
     val categoryCount = nearbyPoisCtx?.categoryCount ?: 22
 
+    var expanded by rememberSaveable(property.id.toString()) { mutableStateOf(false) }
+    DfPremiumCard(modifier = modifier.fillMaxWidth()) {
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.padding(AppSpacing.md),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
     ) {
-        Row(
+        Surface(
+            onClick = { expanded = !expanded },
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            color = androidx.compose.ui.graphics.Color.Transparent,
+            shape = AppShapes.CardSmall,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(DfIcons.MapPin, null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
-                    Text("امکانات و دسترسی‌ها", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-                }
-                Text(
-                    "دسترسی محلی · $categoryCount مورد · شعاع ۳ کیلومتر",
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
-                )
-            }
-            if (canEdit && hasCoords) {
-                androidx.compose.material3.TextButton(
-                    onClick = { onFetch(hasStored) },
-                    enabled = !isLoading,
-                ) {
-                    Text(
-                        when {
-                            isLoading -> "در حال محاسبه…"
-                            hasStored -> "بروزرسانی"
-                            else -> "محاسبه"
-                        },
-                        color = DfThemeColors.primary(),
-                        fontWeight = FontWeight.SemiBold,
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(shape = AppShapes.CardSmall, color = DfThemeColors.primaryContainer()) {
+                    Icon(
+                        DfIcons.MapPin, null,
+                        tint = DfThemeColors.primary(),
+                        modifier = Modifier.padding(9.dp).size(20.dp),
                     )
                 }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "امکانات و دسترسی‌ها",
+                        style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                    )
+                    Text(
+                        if (hasStored) "اطلاعات امکانات اطراف ثبت شده" else "$categoryCount دسته‌بندی امکانات اطراف",
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textMuted(),
+                    )
+                }
+                Icon(
+                    if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
+                    contentDescription = if (expanded) "بستن امکانات و دسترسی‌ها" else "باز کردن امکانات و دسترسی‌ها",
+                    tint = DfThemeColors.primary(),
+                    modifier = Modifier.size(20.dp),
+                )
             }
         }
+        if (expanded) {
+            HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.6f))
+            if (canEdit && hasCoords) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    androidx.compose.material3.TextButton(
+                        onClick = { onFetch(hasStored) },
+                        enabled = !isLoading,
+                    ) {
+                        Text(
+                            when {
+                                isLoading -> "در حال محاسبه…"
+                                hasStored -> "به‌روزرسانی اطلاعات"
+                                else -> "محاسبه امکانات اطراف"
+                            },
+                            color = DfThemeColors.primary(),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
 
         if (!hasCoords) {
             Surface(
@@ -294,8 +323,7 @@ fun PropertyNearbyPoisSection(
                     color = DfColors.Amber,
                 )
             }
-            return
-        }
+        } else {
 
         if (isLoading) {
             Row(
@@ -350,8 +378,10 @@ fun PropertyNearbyPoisSection(
                 style = AppTypography.labelSmall,
                 color = DfThemeColors.textMuted(),
             )
+            }
         }
     }
+
 }
 
 @Composable
