@@ -316,7 +316,7 @@ fun ContactLocationCatalogPicker(
                             Text(
                                 text = "افزودن",
                                 modifier = Modifier.padding(start = 4.dp),
-                                style = AppTypography.labelMedium,
+                                style = MaterialTheme.typography.labelMedium,
                             )
                         }
                     }
@@ -373,7 +373,7 @@ fun ContactLocationCatalogPicker(
                                             )
                                             Text(
                                                 text = item,
-                                                style = AppTypography.bodyMedium,
+                                                style = MaterialTheme.typography.bodyMedium,
                                                 fontWeight = if (picked) FontWeight.SemiBold else FontWeight.Normal,
                                                 color = if (picked) DfColors.Purple else DfThemeColors.textPrimary(),
                                                 maxLines = 1,
