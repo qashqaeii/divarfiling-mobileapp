@@ -515,15 +515,6 @@ fun ContactsScreen(
                     }
                 }
                 item {
-                    ContactsToolsPanel(
-                        onDownloadTemplate = { viewModel.openContactImportTemplateBridge() },
-                        onBulkImport = { viewModel.openContactImportBridge() },
-                        onExportClick = viewModel::openExportSheet,
-                        exportPreviewCount = filteredContacts.size,
-                        hasActiveFilters = hasActiveListFilters,
-                    )
-                }
-                item {
                     ContactsSearchFilterPanel(
                         query = state.query,
                         onQueryChange = viewModel::onQueryChange,
@@ -590,6 +581,15 @@ fun ContactsScreen(
                             }
                         }
                     }
+                }
+                item {
+                    ContactsToolsPanel(
+                        onDownloadTemplate = { viewModel.openContactImportTemplateBridge() },
+                        onBulkImport = { viewModel.openContactImportBridge() },
+                        onExportClick = viewModel::openExportSheet,
+                        exportPreviewCount = filteredContacts.size,
+                        hasActiveFilters = hasActiveListFilters,
+                    )
                 }
                 if (state.savedFilters.isNotEmpty()) {
                     item {
