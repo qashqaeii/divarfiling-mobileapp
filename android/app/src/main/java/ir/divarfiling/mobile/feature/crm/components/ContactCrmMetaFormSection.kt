@@ -232,11 +232,12 @@ private fun ContactSourceOptionChip(
         } else {
             DfThemeColors.surface().copy(alpha = 0.72f)
         },
-        border = if (selected) BorderStroke(0.7.dp, DfThemeColors.primary().copy(alpha = 0.20f)) else BorderStroke(
-            1.dp,
-            DfThemeColors.outlineSubtle(),
+        border = BorderStroke(
+            0.7.dp,
+            if (selected) DfThemeColors.primary().copy(alpha = 0.16f)
+            else DfThemeColors.outlineSubtle().copy(alpha = 0.35f),
         ),
-        shadowElevation = if (selected) 1.dp else 0.dp,
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
@@ -273,7 +274,7 @@ private fun ContactSourceOptionChip(
             Surface(
                 shape = CircleShape,
                 color = if (selected) DfThemeColors.primary() else Color.Transparent,
-                border = if (selected) null else FilingChrome.border(),
+                border = if (selected) null else BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.6f)),
                 modifier = Modifier.size(18.dp),
                 shadowElevation = 0.dp,
             ) {
