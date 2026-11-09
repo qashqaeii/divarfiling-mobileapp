@@ -192,8 +192,8 @@ private fun ContactMetaChoiceChip(
         shape = AppShapes.Chip,
         color = if (selected) container else DfThemeColors.surface().copy(alpha = 0.72f),
         border = BorderStroke(
-            width = if (selected) 1.2.dp else 1.dp,
-            color = if (selected) accent.copy(alpha = 0.45f) else DfThemeColors.outlineSubtle(),
+            width = if (selected) 0.7.dp else 0.7.dp,
+            color = if (selected) accent.copy(alpha = 0.20f) else DfThemeColors.outlineSubtle().copy(alpha = 0.55f),
         ),
         shadowElevation = if (selected) 1.dp else 0.dp,
     ) {
@@ -232,7 +232,7 @@ private fun ContactSourceOptionChip(
         } else {
             DfThemeColors.surface().copy(alpha = 0.72f)
         },
-        border = if (selected) FilingChrome.border(emphasized = true) else BorderStroke(
+        border = if (selected) BorderStroke(0.7.dp, DfThemeColors.primary().copy(alpha = 0.20f)) else BorderStroke(
             1.dp,
             DfThemeColors.outlineSubtle(),
         ),
