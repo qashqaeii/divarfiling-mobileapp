@@ -218,7 +218,7 @@ object Routes {
     }
     fun teamThread(threadId: Long) = "team/messages/$threadId"
 
-    val mainTabs = setOf(HOME, FILING, MORE, CRM_TODAY, CRM_CONTACTS)
+    val mainTabs = setOf(HOME, FILING, MORE, CRM_PROPERTIES, CRM_CONTACTS)
 }
 
 @Composable
@@ -284,7 +284,7 @@ fun DivarFilingNavHost(
                 DfNavItem(Routes.FILING, "فایلینگ", iconRes = DfDecorIcons.Folder),
                 DfNavItem(Routes.CRM_CONTACTS, "مخاطبین", iconRes = DfDecorIcons.Users),
                 DfNavItem(Routes.HOME, "میزکار", iconRes = DfDecorIcons.House, isCenter = true),
-                DfNavItem(Routes.CRM_TODAY, "امروز", iconRes = DfDecorIcons.Handshake),
+                DfNavItem(Routes.CRM_PROPERTIES, "فایل‌های شخصی", iconRes = DfDecorIcons.Building),
                 DfNavItem(Routes.MORE, "بیشتر", iconRes = DfDecorIcons.Layers),
             )
             val navBackStack by navController.currentBackStackEntryAsState()
