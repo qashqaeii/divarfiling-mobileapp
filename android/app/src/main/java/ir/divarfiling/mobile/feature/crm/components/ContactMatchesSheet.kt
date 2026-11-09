@@ -173,10 +173,8 @@ fun ContactMatchesSheet(
             iconTint = DfThemeColors.primary(),
             onClose = onDismiss,
             bodyHeightFraction = 0.82f,
-            scrollable = false,
-            // Keep the sheet body measured at a stable height even while loading.
-            // A null footer switches DfSheetScaffold to wrap-content sizing, which can
-            // collapse its weighted scroll body to zero height on some devices.
+            scrollable = true,
+            // Use the scaffold's measured scrolling viewport for all result states.
             footer = {
                 if (!isLoading && matches?.eligible != false && allMatches.isNotEmpty()) {
                     MatchSuggestFooter(
@@ -197,16 +195,8 @@ fun ContactMatchesSheet(
                 }
             },
         ) {
-            // Own the scroll viewport here instead of nesting a weighted scrolling
-            // scaffold body inside the Material3 bottom-sheet measurement pass.
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
-            ) {
-                when {
+            // Avoid nested fillMaxHeight scrolling columns inside the sheet.
+            when {
                     isLoading -> MatchLoadingState()
                 matches?.eligible == false -> {
                     DfEmptyState(
@@ -346,7 +336,6 @@ fun ContactMatchesSheet(
                         onApplyTemplate = onApplyTemplate,
                     )
                 }
-            }
             }
         }
     }
