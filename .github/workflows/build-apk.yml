@@ -1,20 +1,7 @@
 name: Build Release APK
 
+# Builds run only when manually started from GitHub Actions.
 on:
-  push:
-    branches:
-      - main
-      - master
-    paths:
-      - 'android/**'
-      - '.github/workflows/build-apk.yml'
-  pull_request:
-    branches:
-      - main
-      - master
-    paths:
-      - 'android/**'
-      - '.github/workflows/build-apk.yml'
   workflow_dispatch:
 
 defaults:
