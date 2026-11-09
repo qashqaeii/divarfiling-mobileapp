@@ -74,16 +74,16 @@ fun PropertyListCard(
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(
-            1.dp,
-            if (selected) DfThemeColors.primary().copy(alpha = 0.45f) else DfThemeColors.outlineSubtle(),
+            0.7.dp,
+            if (selected) DfThemeColors.primary().copy(alpha = 0.55f) else DfThemeColors.outlineSubtle().copy(alpha = 0.55f),
         ),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(3.dp)
+                    .height(2.dp)
                     .background(
                         Brush.horizontalGradient(
                             listOf(dealAccent, statusColor.copy(alpha = 0.55f)),
@@ -93,8 +93,8 @@ fun PropertyListCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(AppSpacing.sm),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    .padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.Top,
             ) {
                 if (selectionMode) {
@@ -105,10 +105,10 @@ fun PropertyListCard(
                 }
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         property.dealMode?.let {
@@ -118,13 +118,6 @@ fun PropertyListCard(
                         if (archived) {
                             PropertyBadge(
                                 text = "بایگانی",
-                                color = DfThemeColors.textSecondary(),
-                                bg = DfThemeColors.surfaceVariant(),
-                            )
-                        }
-                        property.propertyType?.let {
-                            PropertyBadge(
-                                text = it,
                                 color = DfThemeColors.textSecondary(),
                                 bg = DfThemeColors.surfaceVariant(),
                             )
@@ -212,7 +205,7 @@ fun PropertyListCard(
                         }
                     }
 
-                    HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                    HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.55f))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -250,7 +243,7 @@ fun PropertyListCard(
 
                 Box(
                     modifier = Modifier
-                        .size(width = 112.dp, height = 112.dp)
+                        .size(width = 100.dp, height = 100.dp)
                         .clip(AppShapes.CardSmall),
                 ) {
                     DfListingImage(
@@ -282,7 +275,7 @@ fun PropertyListCard(
                                 .background(PropertyFilters.publishDotColor(pub)),
                         )
                     }
-                    if (property.images.size > 1) {
+                    if (property.images.size > 1 && cover != null) {
                         Text(
                             text = "${property.images.size} عکس",
                             modifier = Modifier
