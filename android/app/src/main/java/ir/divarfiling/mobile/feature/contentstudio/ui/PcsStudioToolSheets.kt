@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -25,6 +27,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.AppTypography
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -94,8 +100,29 @@ fun PcsStudioToolSheets(
 ) {
     if (activeTool == null || activeTool == PcsStudioToolTab.Templates) return
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        when (activeTool) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = DfThemeColors.surface(),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
+        val toolTitle = when (activeTool) {
+            PcsStudioToolTab.Images -> "تصاویر و برش"
+            PcsStudioToolTab.Text -> "تایپوگرافی و متن"
+            PcsStudioToolTab.Layers -> "مدیریت لایه‌ها"
+            PcsStudioToolTab.Brand -> "هویت بصری برند"
+            PcsStudioToolTab.Ai -> "دستیار هوشمند محتوا"
+            else -> "ابزارهای استودیو"
+        }
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = toolTitle,
+                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.sm),
+                style = AppTypography.sectionTitle,
+                color = DfThemeColors.textPrimary(),
+            )
+            HorizontalDivider(color = DfThemeColors.outlineSubtle())
+            when (activeTool) {
             PcsStudioToolTab.Images -> ImageSheet(
                 property = property,
                 selectedLayer = selectedLayer,
@@ -144,6 +171,7 @@ fun PcsStudioToolSheets(
             )
             PcsStudioToolTab.Ai -> AiSheet(aiLoading, aiSuggestions, canEdit, onRunAi, onRunAiAction, onApplyAi)
             else -> Unit
+            }
         }
     }
 }
@@ -211,7 +239,7 @@ private fun TextSheet(
             )
             Text("فونت: ${PcsFontResolver.resolvedFontLabel(style?.fontKey)}")
             var weight by remember(layer.id) { mutableFloatStateOf((style?.fontWeight ?: 400).toFloat()) }
-            Text("Weight: ${weight.toInt()}")
+            Text("ضخامت فونت: ${weight.toInt()}")
             Slider(
                 value = weight,
                 onValueChange = {
