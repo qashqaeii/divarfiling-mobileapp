@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
-import ir.divarfiling.mobile.core.design.DfColors
+import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.components.DfPremiumCard
 import ir.divarfiling.mobile.core.network.PropertyDto
@@ -43,25 +43,25 @@ fun PropertyFolderPicker(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(AppSpacing.md),
+                .padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ZonkanBrandIcon(size = 34.dp)
+                ZonkanBrandIcon(size = 26.dp)
                 Column {
                     Text(
                         text = "زونکن‌ها",
-                        style = AppTypography.sectionTitle,
+                        style = AppTypography.cardTitle,
                         fontWeight = FontWeight.SemiBold,
-                        color = DfColors.TextPrimary,
+                        color = DfThemeColors.textPrimary(),
                     )
                     Text(
                         text = "این فایل در کدام مجموعه‌ها قرار دارد؟",
                         style = AppTypography.labelSmall,
-                        color = DfColors.TextMuted,
+                        color = DfThemeColors.textMuted(),
                     )
                 }
             }
@@ -79,10 +79,10 @@ fun PropertyFolderPicker(
                             if (!isSubmitting) onToggle(folder.id, !selected)
                         },
                         shape = AppShapes.Chip,
-                        color = if (selected) color.copy(alpha = 0.14f) else DfColors.SurfaceVariant,
+                        color = if (selected) color.copy(alpha = 0.14f) else DfThemeColors.surfaceVariant(),
                         border = BorderStroke(
                             1.dp,
-                            if (selected) color.copy(alpha = 0.55f) else DfColors.OutlineSubtle,
+                            if (selected) color.copy(alpha = 0.55f) else DfThemeColors.outlineSubtle(),
                         ),
                     ) {
                         Row(
@@ -100,7 +100,7 @@ fun PropertyFolderPicker(
                                 text = folder.name,
                                 style = AppTypography.labelSmall,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                color = DfColors.TextPrimary,
+                                color = DfThemeColors.textPrimary(),
                             )
                             if (selected) {
                                 Icon(
