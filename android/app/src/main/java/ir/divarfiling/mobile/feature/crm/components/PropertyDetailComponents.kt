@@ -272,7 +272,7 @@ fun PropertyDetailMediaHeader(
             PropertyDetailPriceBoard(property = property, accent = dealAccent)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
             ) {
                 property.area?.let {
                     PropertyDetailMediaKpi(
@@ -292,7 +292,7 @@ fun PropertyDetailMediaHeader(
             }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
                 property.dealMode?.let { PropertyDetailStatusChip(it, dealAccent) }
                 PropertyDetailStatusChip(txStatus, statusColor)
@@ -316,18 +316,31 @@ private fun PropertyDetailMediaKpi(
     Surface(
         modifier = modifier,
         shape = AppShapes.CardSmall,
-        color = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
+        color = DfThemeColors.surface().copy(alpha = 0.88f),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.75f)),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 5.dp, vertical = 11.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
-            Icon(icon, null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(12.dp))
+            Surface(
+                shape = CircleShape,
+                color = DfThemeColors.primaryContainer().copy(alpha = 0.65f),
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = DfThemeColors.primary(),
+                    modifier = Modifier.padding(7.dp).size(17.dp),
+                )
+            }
             Text(
                 text = label,
                 style = AppTypography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
                 color = DfThemeColors.textPrimary(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -338,10 +351,14 @@ private fun PropertyDetailMediaKpi(
 
 @Composable
 private fun PropertyDetailStatusChip(text: String, accent: Color) {
-    Surface(shape = AppShapes.Chip, color = accent.copy(alpha = 0.1f)) {
+    Surface(
+        shape = AppShapes.Chip,
+        color = accent.copy(alpha = 0.09f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.18f)),
+    ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
             style = AppTypography.labelSmall,
             color = accent,
             fontWeight = FontWeight.SemiBold,
