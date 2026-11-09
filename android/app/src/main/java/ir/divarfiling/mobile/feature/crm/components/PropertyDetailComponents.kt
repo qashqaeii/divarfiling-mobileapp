@@ -266,7 +266,7 @@ fun PropertyDetailMediaHeader(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(DfIcons.MapPin, null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(14.dp))
-                    Text(location, style = AppTypography.labelLarge, color = DfThemeColors.textSecondary())
+                    Text(location, style = AppTypography.labelLarge, color = DfThemeColors.textSecondary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
             PropertyDetailPriceBoard(property = property, accent = dealAccent)
@@ -319,8 +319,9 @@ private fun PropertyDetailMediaKpi(
         color = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(icon, null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(12.dp))
@@ -863,7 +864,7 @@ private fun PropertyQuickAction(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minHeight = DfComponentSpec.MinTouchTargetDp.dp),
+        modifier = modifier.defaultMinSize(minHeight = 68.dp),
         shape = AppShapes.Card,
         color = bg.copy(alpha = 0.72f),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
@@ -885,7 +886,14 @@ private fun PropertyQuickAction(
                     contentScale = ContentScale.Fit,
                 )
             }
-            Text(label, style = AppTypography.labelSmall, fontWeight = FontWeight.SemiBold, color = tint)
+            Text(
+                text = label,
+                style = AppTypography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = tint,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
