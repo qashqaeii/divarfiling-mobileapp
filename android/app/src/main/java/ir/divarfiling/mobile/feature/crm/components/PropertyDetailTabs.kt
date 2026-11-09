@@ -36,6 +36,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -692,41 +696,72 @@ private fun PropertyDossierGroup(
     iconRes: Int? = null,
 ) {
     if (rows.isEmpty()) return
+    var expanded by rememberSaveable(title) { mutableStateOf(title == "معامله و قیمت") }
     DfPremiumCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Surface(
+                onClick = { expanded = !expanded },
+                color = Color.Transparent,
+                modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp),
             ) {
-                when {
-                    iconRes != null -> DfDecorImage(resId = iconRes, size = 16.dp)
-                    icon != null -> Icon(icon, null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
-                }
-                Text(title, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-            }
-            rows.forEachIndexed { index, (label, value) ->
-                if (index > 0) {
-                    HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.55f))
-                }
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 3.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted(), modifier = Modifier.weight(0.32f))
+                    when {
+                        iconRes != null -> DfDecorImage(resId = iconRes, size = 18.dp)
+                        icon != null -> Icon(icon, null, tint = DfThemeColors.primary(), modifier = Modifier.size(18.dp))
+                    }
                     Text(
-                        value,
-                        style = AppTypography.labelLarge,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.weight(0.68f),
-                        maxLines = 6,
-                        overflow = TextOverflow.Ellipsis,
+                        title,
+                        style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                        modifier = Modifier.weight(1f),
                     )
+                    if (!expanded) {
+                        Text(
+                            "${rows.size} مورد",
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textMuted(),
+                        )
+                    }
+                    Icon(
+                        if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
+                        contentDescription = if (expanded) "بستن $title" else "باز کردن $title",
+                        tint = DfThemeColors.primary(),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            if (expanded) {
+                rows.forEachIndexed { index, (label, value) ->
+                    if (index > 0) {
+                        HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.55f))
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            label,
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textMuted(),
+                            modifier = Modifier.weight(0.32f),
+                        )
+                        Text(
+                            value,
+                            style = AppTypography.labelLarge,
+                            fontWeight = FontWeight.Medium,
+                            color = DfThemeColors.textPrimary(),
+                            modifier = Modifier.weight(0.68f),
+                        )
+                    }
                 }
             }
         }
