@@ -26,26 +26,43 @@ object PropertyFilters {
         return if (totalFloors != null) "طبقه $floor/$totalFloors" else "طبقه $floor"
     }
 
+    private fun validAmount(value: Long?): Long? = value?.takeIf { it > 0L }
+
+    private fun isRentalDeal(property: PropertyDto): Boolean {
+        val mode = property.dealMode.orEmpty().lowercase()
+        return mode.contains("رهن") || mode.contains("اجاره") ||
+            mode.contains("rent") || mode.contains("lease")
+    }
+
     fun priceSummary(property: PropertyDto): String {
-        property.salePrice?.let { return FormatUtils.formatPriceShort(it) + " تومان" }
-        if (property.deposit != null || property.rent != null) {
-            val dep = property.deposit?.let { FormatUtils.formatPriceShort(it) }
-            val rent = property.rent?.let { FormatUtils.formatPriceShort(it) }
-            return when {
-                dep != null && rent != null -> "رهن $dep + اجاره $rent"
-                dep != null -> "رهن $dep"
-                rent != null -> "اجاره $rent"
-                else -> "قیمت ثبت نشده"
-            }
+        val sale = validAmount(property.salePrice)
+        val deposit = validAmount(property.deposit)
+        val rent = validAmount(property.rent)
+        if (isRentalDeal(property)) {
+            val parts = listOfNotNull(
+                deposit?.let { "رهن ${FormatUtils.formatPriceShort(it)} تومان" },
+                rent?.let { "اجاره ${FormatUtils.formatPriceShort(it)} تومان" },
+            )
+            return parts.joinToString(" + ").ifBlank { "مبلغ رهن و اجاره ثبت نشده" }
         }
-        return "قیمت ثبت نشده"
+        if (isSaleDeal(property)) {
+            return sale?.let { "${FormatUtils.formatPriceShort(it)} تومان" } ?: "قیمت فروش ثبت نشده"
+        }
+        return when {
+            sale != null -> "${FormatUtils.formatPriceShort(sale)} تومان"
+            deposit != null || rent != null -> listOfNotNull(
+                deposit?.let { "رهن ${FormatUtils.formatPriceShort(it)} تومان" },
+                rent?.let { "اجاره ${FormatUtils.formatPriceShort(it)} تومان" },
+            ).joinToString(" + ")
+            else -> "قیمت ثبت نشده"
+        }
     }
 
     fun priceLabel(property: PropertyDto): String = when {
-        property.salePrice != null -> "فروش"
-        property.deposit != null && property.rent != null -> "رهن و اجاره"
-        property.deposit != null -> "رهن"
-        property.rent != null -> "اجاره"
+        isRentalDeal(property) -> "رهن و اجاره"
+        isSaleDeal(property) -> "فروش"
+        validAmount(property.salePrice) != null -> "فروش"
+        validAmount(property.deposit) != null || validAmount(property.rent) != null -> "رهن و اجاره"
         else -> ""
     }
 
