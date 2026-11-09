@@ -10,6 +10,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -171,7 +172,8 @@ fun ContactMatchesSheet(
             iconContainerColor = DfThemeColors.primaryContainer(),
             iconTint = DfThemeColors.primary(),
             onClose = onDismiss,
-            bodyHeightFraction = 0.92f,
+            bodyHeightFraction = 0.82f,
+            scrollable = false,
             // Keep the sheet body measured at a stable height even while loading.
             // A null footer switches DfSheetScaffold to wrap-content sizing, which can
             // collapse its weighted scroll body to zero height on some devices.
@@ -195,8 +197,17 @@ fun ContactMatchesSheet(
                 }
             },
         ) {
-            when {
-                isLoading -> MatchLoadingState()
+            // Own the scroll viewport here instead of nesting a weighted scrolling
+            // scaffold body inside the Material3 bottom-sheet measurement pass.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+            ) {
+                when {
+                    isLoading -> MatchLoadingState()
                 matches?.eligible == false -> {
                     DfEmptyState(
                         title = "تطبیق فعال نیست",
@@ -335,6 +346,7 @@ fun ContactMatchesSheet(
                         onApplyTemplate = onApplyTemplate,
                     )
                 }
+            }
             }
         }
     }
