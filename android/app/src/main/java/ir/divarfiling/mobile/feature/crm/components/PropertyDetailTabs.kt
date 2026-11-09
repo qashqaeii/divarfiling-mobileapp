@@ -333,7 +333,8 @@ fun PropertyDetailTabbedContent(
                     onOpenAssistant = onGenerateSummary,
                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                 )
-            }            item {
+            }
+            item {
                 PropertyFileAccessPanel(
                     detail = detail,
                     onTeamShare = onTeamShare,
