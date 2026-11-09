@@ -174,7 +174,7 @@ private fun ContactsKpiHeroCard(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .heightIn(min = 118.dp)
+            .heightIn(min = 100.dp)
             .dfReveal(entrance),
         shape = FilingChrome.shape,
         shadowElevation = 0.dp,
@@ -208,7 +208,7 @@ private fun ContactsKpiHeroCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -244,7 +244,7 @@ private fun ContactsKpiHeroCard(
                     }
                     Text(
                         text = DateUtils.toPersianDigits(display.toString()),
-                        style = AppTypography.statNumber.copy(fontSize = 34.sp, lineHeight = 38.sp),
+                        style = AppTypography.statNumber.copy(fontSize = 30.sp, lineHeight = 34.sp),
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
                         maxLines = 1,
@@ -265,14 +265,14 @@ private fun ContactsKpiHeroCard(
                     shape = RoundedCornerShape(16.dp),
                     color = Color.White.copy(alpha = 0.14f),
                     border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
-                    modifier = Modifier.size(52.dp),
+                    modifier = Modifier.size(42.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = DfIcons.Users,
                             contentDescription = null,
                             tint = Color.White.copy(alpha = 0.92f),
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(21.dp),
                         )
                     }
                 }
@@ -298,7 +298,7 @@ private fun ContactsStatMiniCard(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .defaultMinSize(minHeight = 88.dp)
+            .defaultMinSize(minHeight = 76.dp)
             .dfReveal(entrance),
         shape = FilingChrome.shapeSmall,
         color = if (selected) {
@@ -312,7 +312,7 @@ private fun ContactsStatMiniCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 10.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
@@ -346,7 +346,7 @@ private fun ContactsStatMiniCard(
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = DateUtils.toPersianDigits(display.toString()),
-                style = AppTypography.statNumber.copy(fontSize = 22.sp, lineHeight = 28.sp),
+                style = AppTypography.statNumber.copy(fontSize = 21.sp, lineHeight = 25.sp),
                 fontWeight = FontWeight.Bold,
                 color = if (selected) iconTint else DfThemeColors.textPrimary(),
                 maxLines = 1,
