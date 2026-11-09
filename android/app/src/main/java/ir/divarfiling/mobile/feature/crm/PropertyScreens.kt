@@ -370,24 +370,6 @@ fun PropertiesScreen(
                     )
                 }
                 item {
-                    DfPrimaryButton(
-                        text = "افزودن فایل جدید",
-                        onClick = { viewModel.toggleCreate(true) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = AppSpacing.screenHorizontal),
-                    )
-                }
-                item {
-                    SmartCommandHost(
-                        profile = SmartCommandProfileKey.PROPERTIES,
-                        onNavigateContact = onContactClick,
-                        onNavigateProperty = onPropertyClick,
-                        onNavigateTodayContext = onSmartCommandNavigateToday,
-                        onNavigateContactsContext = onSmartCommandNavigateContacts,
-                    )
-                }
-                item {
                     DfFilterChipRow(
                         options = PropertyArchiveScope.entries.map { DfFilterOption(it, it.label) },
                         selected = state.archiveScope,
@@ -396,24 +378,6 @@ fun PropertiesScreen(
                             .fillMaxWidth()
                             .padding(horizontal = AppSpacing.screenHorizontal),
                     )
-                }
-                if (state.properties.isNotEmpty() && state.archiveScope == PropertyArchiveScope.ACTIVE) {
-                    item {
-                        PropertiesStatsRow(
-                            totalCount = PropertyFilters.totalCount(state.properties),
-                            saleCount = PropertyFilters.saleCount(state.properties),
-                            rentCount = PropertyFilters.rentCount(state.properties),
-                            activeCount = PropertyFilters.activeCount(state.properties),
-                        )
-                    }
-                    item {
-                        DfExportLinkButton(
-                            onClick = viewModel::openExportSheet,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = AppSpacing.screenHorizontal),
-                        )
-                    }
                 }
                 item {
                     PropertiesSearchFilterPanel(
@@ -430,6 +394,33 @@ fun PropertiesScreen(
                         onPropertyTypeChange = viewModel::onPropertyTypeChange,
                         onResetFilters = viewModel::clearFilters,
                     )
+                }
+                item {
+                    DfPrimaryButton(
+                        text = "افزودن فایل جدید",
+                        onClick = { viewModel.toggleCreate(true) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = AppSpacing.screenHorizontal),
+                    )
+                }
+                if (state.properties.isNotEmpty() && state.archiveScope == PropertyArchiveScope.ACTIVE) {
+                    item {
+                        PropertiesStatsRow(
+                            totalCount = state.propertiesTotal.takeIf { it > 0 } ?: PropertyFilters.totalCount(state.properties),
+                            saleCount = PropertyFilters.saleCount(state.properties),
+                            rentCount = PropertyFilters.rentCount(state.properties),
+                            activeCount = PropertyFilters.activeCount(state.properties),
+                        )
+                    }
+                    item {
+                        DfExportLinkButton(
+                            onClick = viewModel::openExportSheet,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = AppSpacing.screenHorizontal),
+                        )
+                    }
                 }
                 item {
                     Row(
@@ -498,6 +489,15 @@ fun PropertiesScreen(
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                         )
                     }
+                }
+                item {
+                    SmartCommandHost(
+                        profile = SmartCommandProfileKey.PROPERTIES,
+                        onNavigateContact = onContactClick,
+                        onNavigateProperty = onPropertyClick,
+                        onNavigateTodayContext = onSmartCommandNavigateToday,
+                        onNavigateContactsContext = onSmartCommandNavigateContacts,
+                    )
                 }
                 state.error?.let {
                     item {
