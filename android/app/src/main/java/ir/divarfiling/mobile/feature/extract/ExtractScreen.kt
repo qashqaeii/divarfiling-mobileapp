@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
@@ -92,7 +93,7 @@ fun ExtractScreen(
         Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = AppSpacing.bottomNavHeight + 120.dp),
+            contentPadding = PaddingValues(bottom = AppSpacing.bottomNavHeight + 160.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
         ) {
             item {
@@ -270,21 +271,40 @@ fun ExtractScreen(
                 }
             }
         }
-        if (!state.isRunning && !keyboardVisible) {
+        if (!keyboardVisible) {
             Surface(
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding(),
                 color = DfThemeColors.surface().copy(alpha = 0.98f),
                 shadowElevation = 0.dp,
             ) {
+                val completedDatasetId = state.lastDatasetId
+                val hasCompletedResult = !state.isRunning && !completedDatasetId.isNullOrBlank() &&
+                    state.lastUploadStats != null && state.error == null
                 ExtractStartButton(
-                    enabled = canExtract && state.canExtractNow && state.maxItems > 0 &&
-                        (state.batchPreset == ExtractBatchPreset.SINGLE || state.selectedBatchJobs.isNotEmpty()),
-                    onClick = viewModel::startExtraction,
-                    title = if (state.isBatchMode) "شروع استخراج گروهی" else "شروع استخراج",
-                    subtitle = if (state.isBatchMode) {
-                        "${state.selectedBatchJobs.size} زیردسته · تا ${state.maxItems} آگهی در هر دسته"
-                    } else {
-                        "تا ${state.maxItems} آگهی · تنظیمات انتخاب‌شده"
+                    enabled = when {
+                        state.isRunning -> true
+                        hasCompletedResult -> true
+                        else -> canExtract && state.canExtractNow && state.maxItems > 0 &&
+                            (state.batchPreset == ExtractBatchPreset.SINGLE || state.selectedBatchJobs.isNotEmpty())
+                    },
+                    onClick = {
+                        when {
+                            state.isRunning -> viewModel.cancel()
+                            hasCompletedResult -> onViewDataset(completedDatasetId!!)
+                            else -> viewModel.startExtraction()
+                        }
+                    },
+                    title = when {
+                        state.isRunning -> "لغو استخراج"
+                        hasCompletedResult -> "مشاهده در فایلینگ"
+                        state.isBatchMode -> "شروع استخراج گروهی"
+                        else -> "شروع استخراج"
+                    },
+                    subtitle = when {
+                        state.isRunning -> "عملیات استخراج در حال انجام است"
+                        hasCompletedResult -> "مشاهده فایل‌های ذخیره‌شده"
+                        state.isBatchMode -> "${state.selectedBatchJobs.size} زیردسته · تا ${state.maxItems} آگهی در هر دسته"
+                        else -> "تا ${state.maxItems} آگهی · تنظیمات انتخاب‌شده"
                     },
                     modifier = Modifier.padding(
                         horizontal = AppSpacing.screenHorizontal,
