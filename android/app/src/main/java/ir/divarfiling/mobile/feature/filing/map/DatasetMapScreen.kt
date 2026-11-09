@@ -1131,6 +1131,7 @@ internal fun FilingOsmdroidMap(
     var mapView by remember { mutableStateOf<MapView?>(null) }
     var fittedKey by remember { mutableStateOf("") }
     var viewportRestored by remember { mutableStateOf(false) }
+    var cameraReady by remember { mutableStateOf(false) }
     val viewportCallback by rememberUpdatedState(onViewportChanged)
     val tileSourceState by rememberUpdatedState(tileSource)
     AndroidView(
@@ -1147,12 +1148,12 @@ internal fun FilingOsmdroidMap(
                 if (viewportCallback != null) {
                     addMapListener(object : MapListener {
                         override fun onScroll(event: ScrollEvent?): Boolean {
-                            viewportCallback?.invoke(readMapViewport(this@apply))
+                            if (cameraReady) viewportCallback?.invoke(readMapViewport(this@apply))
                             return false
                         }
 
                         override fun onZoom(event: ZoomEvent?): Boolean {
-                            viewportCallback?.invoke(readMapViewport(this@apply))
+                            if (cameraReady) viewportCallback?.invoke(readMapViewport(this@apply))
                             return false
                         }
                     })
@@ -1161,6 +1162,7 @@ internal fun FilingOsmdroidMap(
                 // Do not report the osmdroid default (0, 0) before the first
                 // marker-fit / restored camera is applied. It is not a user viewport.
                 if (!autoFitMarkers && restoreViewport == null) {
+                    cameraReady = true
                     post { viewportCallback?.invoke(readMapViewport(this)) }
                 }
             }
@@ -1174,6 +1176,7 @@ internal fun FilingOsmdroidMap(
                     viewportRestored = true
                     view.controller.setCenter(GeoPoint(viewport.centerLat, viewport.centerLon))
                     view.controller.setZoom(viewport.zoom)
+                    cameraReady = true
                 }
             }
             view.overlays.removeAll { it is Marker }
@@ -1211,7 +1214,10 @@ internal fun FilingOsmdroidMap(
                     view.zoomToBoundingBox(bounds, true, 120)
                     // Camera fitting is asynchronous; publish the real viewport
                     // only after the fit, never the initial ocean coordinates.
-                    view.post { viewportCallback?.invoke(readMapViewport(view)) }
+                    view.post {
+                        cameraReady = true
+                        viewportCallback?.invoke(readMapViewport(view))
+                    }
                 }
             }
             view.invalidate()
