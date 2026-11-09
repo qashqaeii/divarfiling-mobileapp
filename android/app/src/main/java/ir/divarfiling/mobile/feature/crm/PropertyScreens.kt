@@ -119,6 +119,7 @@ fun PropertiesScreen(
     val snackbar = remember { SnackbarHostState() }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     var showFilingOrganizer by remember { mutableStateOf(false) }
+    val organizerVisible = showFilingOrganizer || state.selectedCabinetId != null || state.selectedFolderId != null
     val hasSavableCriteria = state.query.isNotBlank() ||
         state.transactionStatus != null ||
         state.dealMode != null ||
@@ -439,8 +440,8 @@ fun PropertiesScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         DfSecondaryButton(
-                            text = if (showFilingOrganizer) "بستن کمد و زونکن" else "کمد و زونکن",
-                            onClick = { showFilingOrganizer = !showFilingOrganizer },
+                            text = if (organizerVisible) "مدیریت کمد و زونکن" else "کمد و زونکن",
+                            onClick = { showFilingOrganizer = !organizerVisible },
                             modifier = Modifier.weight(1f),
                         )
                         DfSecondaryButton(
@@ -450,9 +451,9 @@ fun PropertiesScreen(
                         )
                     }
                 }
-                if (showFilingOrganizer) {
-                item {
-                    PropertyFilingNav(
+                if (organizerVisible) {
+                    item {
+                        PropertyFilingNav(
                         cabinets = state.propertyCabinets,
                         folders = state.propertyFolders,
                         selectedCabinetId = state.selectedCabinetId,
@@ -473,8 +474,8 @@ fun PropertiesScreen(
                         onSelectFolder = viewModel::selectPropertyFolder,
                         onCreateFolder = viewModel::openCreateFolderDialog,
                         onManageFolders = viewModel::openManageFoldersSheet,
-                    )
-                }
+                        )
+                    }
                 }
                 if (hasSavableCriteria) {
                     item {
