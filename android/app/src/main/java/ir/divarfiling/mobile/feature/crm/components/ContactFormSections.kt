@@ -624,13 +624,50 @@ fun ContactAmenityToggleRow(
     enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    Row(
+    Surface(
+        onClick = { onCheckedChange(!checked) },
+        enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        shape = AppShapes.Card,
+        color = if (checked) DfThemeColors.primary().copy(alpha = 0.08f)
+            else DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
+        border = BorderStroke(
+            0.7.dp,
+            if (checked) DfThemeColors.primary().copy(alpha = 0.18f)
+            else DfThemeColors.outlineSubtle().copy(alpha = 0.45f),
+        ),
+        shadowElevation = 0.dp,
     ) {
-        Text(label)
-        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = label,
+                style = AppTypography.labelLarge,
+                fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Medium,
+                color = if (checked) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+            )
+            Surface(
+                shape = CircleShape,
+                color = if (checked) DfThemeColors.primary() else DfThemeColors.surface(),
+                border = if (checked) null else BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                modifier = Modifier.size(24.dp),
+                shadowElevation = 0.dp,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (checked) {
+                        Icon(
+                            imageVector = DfIcons.Check,
+                            contentDescription = null,
+                            tint = androidx.compose.ui.graphics.Color.White,
+                            modifier = Modifier.size(15.dp),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
