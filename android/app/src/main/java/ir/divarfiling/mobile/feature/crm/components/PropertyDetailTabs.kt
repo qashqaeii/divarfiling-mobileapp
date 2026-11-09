@@ -727,7 +727,7 @@ private fun PropertyDossierGroup(
                         style = AppTypography.labelLarge,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.weight(0.58f),
-                        maxLines = 2,
+                        maxLines = 4,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -859,7 +859,7 @@ private fun PropertySpecRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = AppTypography.labelSmall, color = DfColors.TextMuted, modifier = Modifier.weight(0.42f))
+        Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted(), modifier = Modifier.weight(0.42f))
         Text(
             value,
             style = AppTypography.labelLarge,
@@ -902,7 +902,8 @@ private fun PropertyNotesPanel(
                 value = notes,
                 onValueChange = onNotesChange,
                 modifier = Modifier.fillMaxWidth(),
-                minLines = 5,
+                minLines = 3,
+                maxLines = 7,
                 placeholder = { Text("یادداشت‌های معرفی و پیگیری…") },
             )
             Button(
