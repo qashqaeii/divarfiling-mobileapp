@@ -407,7 +407,7 @@ fun PropertiesScreen(
                 if (state.properties.isNotEmpty() && state.archiveScope == PropertyArchiveScope.ACTIVE) {
                     item {
                         PropertiesStatsRow(
-                            totalCount = state.propertiesTotal.takeIf { it > 0 } ?: PropertyFilters.totalCount(state.properties),
+                            totalCount = PropertyFilters.totalCount(state.properties),
                             saleCount = PropertyFilters.saleCount(state.properties),
                             rentCount = PropertyFilters.rentCount(state.properties),
                             activeCount = PropertyFilters.activeCount(state.properties),
@@ -489,15 +489,6 @@ fun PropertiesScreen(
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                         )
                     }
-                }
-                item {
-                    SmartCommandHost(
-                        profile = SmartCommandProfileKey.PROPERTIES,
-                        onNavigateContact = onContactClick,
-                        onNavigateProperty = onPropertyClick,
-                        onNavigateTodayContext = onSmartCommandNavigateToday,
-                        onNavigateContactsContext = onSmartCommandNavigateContacts,
-                    )
                 }
                 state.error?.let {
                     item {
@@ -598,6 +589,15 @@ fun PropertiesScreen(
                             )
                         }
                     }
+                }
+                item {
+                    SmartCommandHost(
+                        profile = SmartCommandProfileKey.PROPERTIES,
+                        onNavigateContact = onContactClick,
+                        onNavigateProperty = onPropertyClick,
+                        onNavigateTodayContext = onSmartCommandNavigateToday,
+                        onNavigateContactsContext = onSmartCommandNavigateContacts,
+                    )
                 }
             }
         }
