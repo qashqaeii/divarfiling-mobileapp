@@ -60,17 +60,30 @@ fun ContentStudioScreen(
     val snackbar = remember { SnackbarHostState() }
     var showExitDialog by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = state.saveStatus == PcsSaveStatus.Unsaved) {
-        showExitDialog = true
+    val hasPendingChanges = state.saveStatus == PcsSaveStatus.Unsaved ||
+        state.saveStatus == PcsSaveStatus.Error ||
+        state.saveStatus == PcsSaveStatus.Saving
+    val requestExit = {
+        if (hasPendingChanges) showExitDialog = true else onBack()
+    }
+    BackHandler(enabled = hasPendingChanges) {
+        requestExit()
     }
 
     if (showExitDialog) {
         AlertDialog(
             onDismissRequest = { showExitDialog = false },
             title = { Text("تغییرات ذخیره نشده") },
-            text = { Text("قبل از خروج تغییرات را ذخیره کنید یا بدون ذخیره خارج شوید.") },
+            text = { Text(
+                if (state.saveStatus == PcsSaveStatus.Saving)
+                    "ذخیره‌سازی در حال انجام است. تا پایان آن صبر کنید یا بدون ذخیره خارج شوید."
+                else "تغییرات هنوز با موفقیت ذخیره نشده‌اند. دوباره ذخیره کنید یا بدون ذخیره خارج شوید."
+            ) },
             confirmButton = {
-                TextButton(onClick = { showExitDialog = false; viewModel.saveNow() }) {
+                TextButton(
+                    onClick = { showExitDialog = false; viewModel.saveNow() },
+                    enabled = state.saveStatus != PcsSaveStatus.Saving,
+                ) {
                     Text("ذخیره")
                 }
             },
@@ -178,7 +191,7 @@ fun ContentStudioScreen(
                 canRedo = state.canRedo,
                 exporting = state.exporting,
                 canExport = state.editableScene != null && !state.assetsLoading,
-                onBack = onBack,
+                onBack = requestExit,
                 onSave = viewModel::saveNow,
                 onUndo = viewModel::undo,
                 onRedo = viewModel::redo,
