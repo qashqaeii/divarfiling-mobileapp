@@ -49,7 +49,7 @@ fun ContactActivityTimeline(
     activities: List<ActivityDto>,
     modifier: Modifier = Modifier,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(true) }
     var showAll by remember { mutableStateOf(false) }
     val visibleActivities = if (showAll) activities else activities.take(5)
     Surface(
@@ -255,11 +255,7 @@ private fun ContactTimelineItem(
                 if (jalaliDate != "—") {
                     ContactTimelineDateChip(
                         primary = relative ?: jalaliDate,
-                        secondary = when {
-                            relative != null -> jalaliDate
-                            jalaliTime.isNotBlank() -> jalaliTime
-                            else -> null
-                        },
+                        secondary = jalaliTime.takeIf { it.isNotBlank() },
                     )
                 }
             }
@@ -278,7 +274,7 @@ private fun ContactTimelineItem(
                     )
                 }
             }
-            activity.customerName?.takeIf { it.isNotBlank() }?.let { name ->
+            activity.customerName?.takeIf { it.isNotBlank() && !activity.content.orEmpty().contains(it) }?.let { name ->
                 Text(
                     text = "مخاطب: $name",
                     style = AppTypography.labelSmall,
