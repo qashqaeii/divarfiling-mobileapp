@@ -143,6 +143,7 @@ fun PropertyDetailTabbedContent(
                 statusBg = statusBg,
                 txStatus = txStatus,
                 onBack = onBack,
+                onEdit = if (detail.canEdit) onEdit else null,
             )
         }
 
