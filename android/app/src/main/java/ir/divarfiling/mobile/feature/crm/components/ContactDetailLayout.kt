@@ -109,7 +109,7 @@ fun ContactDetailHero(
         modifier = modifier.contactDetailGutter(),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        shadowElevation = FilingChrome.elevationRaised,
+        shadowElevation = 0.dp,
         border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.65f)),
     ) {
         Row(
@@ -134,7 +134,7 @@ fun ContactDetailHero(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(132.dp)
+                        .height(100.dp)
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
@@ -149,7 +149,7 @@ fun ContactDetailHero(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(top = 18.dp, start = 18.dp)
-                        .size(110.dp)
+                        .size(84.dp)
                         .clip(CircleShape)
                         .background(typeVisual.accent.copy(alpha = 0.07f)),
                 )
@@ -157,7 +157,7 @@ fun ContactDetailHero(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(top = 8.dp, end = 8.dp)
-                        .size(96.dp)
+                        .size(72.dp)
                         .clip(CircleShape)
                         .background(typeVisual.accent.copy(alpha = 0.06f)),
                 )
@@ -336,7 +336,7 @@ fun ContactDetailHero(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = FilingChrome.shapeSmall,
                                     color = DfThemeColors.surface().copy(alpha = 0.72f),
-                                    border = FilingChrome.border(),
+                                    border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
                                     shadowElevation = 0.dp,
                                 ) {
                                     Row(
@@ -372,7 +372,7 @@ fun ContactDetailHero(
                             color = DfThemeColors.surface().copy(
                                 alpha = if (DfThemeColors.isDark()) 0.55f else 0.84f,
                             ),
-                            border = FilingChrome.border(),
+                            border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
                             shadowElevation = 0.dp,
                         ) {
                             Row(
@@ -435,8 +435,8 @@ fun ContactDetailNextStepCard(
         modifier = modifier.contactDetailGutter(),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        border = FilingChrome.border(emphasized = true),
-        shadowElevation = FilingChrome.elevationRaised,
+        border = BorderStroke(0.7.dp, DfThemeColors.primary().copy(alpha = 0.25f)),
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
@@ -695,8 +695,8 @@ fun ContactDetailInsightStrip(
         modifier = modifier.contactDetailGutter(),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        border = FilingChrome.border(),
-        shadowElevation = FilingChrome.elevation,
+        border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
@@ -794,8 +794,8 @@ fun ContactDetailQuickActionsPanel(
             modifier = Modifier.fillMaxWidth(),
             shape = FilingChrome.shape,
             color = FilingChrome.surface(),
-            border = FilingChrome.border(),
-            shadowElevation = FilingChrome.elevation,
+            border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
+            shadowElevation = 0.dp,
         ) {
             Surface(
                 modifier = Modifier
@@ -924,8 +924,8 @@ fun ContactDetailStatusBar(
             modifier = Modifier.fillMaxWidth(),
             shape = FilingChrome.shape,
             color = FilingChrome.surface(),
-            border = FilingChrome.border(),
-            shadowElevation = FilingChrome.elevation,
+            border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
+            shadowElevation = 0.dp,
         ) {
             Row(
                 modifier = Modifier
@@ -1010,8 +1010,8 @@ fun ContactDetailEmptyActionCard(
         modifier = modifier.contactDetailGutter(),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        border = FilingChrome.border(),
-        shadowElevation = FilingChrome.elevation,
+        border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
@@ -1128,8 +1128,8 @@ private fun ContactDetailChromeCard(
             modifier = modifier.contactDetailGutter(),
             shape = FilingChrome.shape,
             color = FilingChrome.surface(),
-            border = FilingChrome.border(),
-            shadowElevation = FilingChrome.elevation,
+            border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
+            shadowElevation = 0.dp,
             content = { Box(modifier = Modifier.padding(14.dp)) { content() } },
         )
     } else {
@@ -1137,8 +1137,8 @@ private fun ContactDetailChromeCard(
             modifier = modifier.contactDetailGutter(),
             shape = FilingChrome.shape,
             color = FilingChrome.surface(),
-            border = FilingChrome.border(),
-            shadowElevation = FilingChrome.elevation,
+            border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
+            shadowElevation = 0.dp,
             content = { Box(modifier = Modifier.padding(14.dp)) { content() } },
         )
     }
