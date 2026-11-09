@@ -179,8 +179,7 @@ fun PropertyFileAccessPanel(
                     Text("مدیریت اشتراک با تیم", color = DfThemeColors.primary(), fontWeight = FontWeight.SemiBold)
                 }
             }
-        }
-                }
+            }
         }
     }
 }
