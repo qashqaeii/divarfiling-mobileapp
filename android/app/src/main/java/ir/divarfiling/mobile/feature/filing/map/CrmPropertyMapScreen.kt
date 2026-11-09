@@ -128,6 +128,7 @@ fun CrmPropertyMapScreen(
                             modifier = Modifier.fillMaxSize(),
                             autoFitMarkers = state.mapViewport == null && markers.isNotEmpty(),
                             restrictToMarkerRegion = true,
+                            visibleMarkerTokens = shownMarkers.mapNotNull { it.token }.toSet(),
                             tileSource = when (mapLayer) {
                                 1 -> TileSourceFactory.OpenTopo
                                 2 -> TileSourceFactory.USGS_SAT
