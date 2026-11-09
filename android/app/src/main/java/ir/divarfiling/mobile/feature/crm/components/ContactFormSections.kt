@@ -951,13 +951,9 @@ private fun ContactGenderSegment(
         enabled = enabled,
         modifier = modifier,
         shape = AppShapes.Chip,
-        color = if (selected) DfThemeColors.surface() else DfThemeColors.surface().copy(alpha = 0f),
-        shadowElevation = if (selected) 2.dp else 0.dp,
-        border = if (selected) {
-            BorderStroke(1.dp, accent.copy(alpha = 0.28f))
-        } else {
-            null
-        },
+        color = if (selected) accent.copy(alpha = 0.10f) else DfThemeColors.surface().copy(alpha = 0f),
+        shadowElevation = 0.dp,
+        border = if (selected) BorderStroke(0.7.dp, accent.copy(alpha = 0.18f)) else null,
     ) {
         Text(
             text = label,
