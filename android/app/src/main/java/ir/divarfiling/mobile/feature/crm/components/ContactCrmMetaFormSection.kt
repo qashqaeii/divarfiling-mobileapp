@@ -192,10 +192,10 @@ private fun ContactMetaChoiceChip(
         shape = AppShapes.Chip,
         color = if (selected) container else DfThemeColors.surface().copy(alpha = 0.72f),
         border = BorderStroke(
-            width = if (selected) 0.7.dp else 0.7.dp,
+            width = 0.7.dp,
             color = if (selected) accent.copy(alpha = 0.20f) else DfThemeColors.outlineSubtle().copy(alpha = 0.55f),
         ),
-        shadowElevation = if (selected) 1.dp else 0.dp,
+        shadowElevation = 0.dp,
     ) {
         Box(
             modifier = Modifier
