@@ -9,10 +9,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +43,7 @@ fun PropertyFolderPicker(
     if (availableFolders.isEmpty()) return
 
     val assignedIds = property.folders.map { it.id }.toSet()
+    var expanded by rememberSaveable(property.id.toString()) { mutableStateOf(false) }
 
     DfPremiumCard(modifier = modifier.fillMaxWidth()) {
         Column(
@@ -46,25 +52,39 @@ fun PropertyFolderPicker(
                 .padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
+            Surface(
+                onClick = { expanded = !expanded },
+                modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp),
+                color = androidx.compose.ui.graphics.Color.Transparent,
             ) {
-                ZonkanBrandIcon(size = 26.dp)
-                Column {
-                    Text(
-                        text = "زونکن‌ها",
-                        style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.SemiBold,
-                        color = DfThemeColors.textPrimary(),
-                    )
-                    Text(
-                        text = "این فایل در کدام مجموعه‌ها قرار دارد؟",
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ZonkanBrandIcon(size = 26.dp)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "زونکن‌ها",
+                            style = AppTypography.cardTitle,
+                            fontWeight = FontWeight.SemiBold,
+                            color = DfThemeColors.textPrimary(),
+                        )
+                        Text(
+                            text = "${assignedIds.size} زونکن انتخاب‌شده",
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textMuted(),
+                        )
+                    }
+                    Icon(
+                        imageVector = if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
+                        contentDescription = if (expanded) "بستن زونکن‌ها" else "باز کردن زونکن‌ها",
+                        tint = DfThemeColors.primary(),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
+            if (expanded) {
 
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -113,6 +133,7 @@ fun PropertyFolderPicker(
                         }
                     }
                 }
+            }
             }
         }
     }
