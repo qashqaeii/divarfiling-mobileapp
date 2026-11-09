@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -17,7 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
-import ir.divarfiling.mobile.core.design.DfColors
+import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfFilterDropdown
 import ir.divarfiling.mobile.core.design.components.DfFilterDropdownRow
 import ir.divarfiling.mobile.core.design.components.DfSearchFilterPanel
@@ -66,9 +67,9 @@ fun PropertiesSearchFilterPanel(
             ) {
                 TextButton(onClick = { expandedFilters = !expandedFilters }) {
                     Text(
-                        text = if (expandedFilters) "بستن فیلتر شهر" else "فیلتر شهر",
+                        text = if (expandedFilters) "بستن فیلترهای پیشرفته" else "فیلترهای پیشرفته",
                         style = AppTypography.labelSmall,
-                        color = DfColors.Purple,
+                        color = DfThemeColors.primary(),
                     )
                 }
                 if (expandedFilters || cityQuery.isNotBlank()) {
@@ -81,7 +82,7 @@ fun PropertiesSearchFilterPanel(
                         singleLine = true,
                     )
                 }
-                DfFilterDropdownRow {
+                if (expandedFilters || hasActiveFilters) DfFilterDropdownRow {
                     DfFilterDropdown(
                         label = txLabel,
                         options = listOf(ALL_TX) + PropertyConstants.TX_STATUSES,
