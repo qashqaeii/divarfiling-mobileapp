@@ -194,22 +194,23 @@ private fun PropertyAccessRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top,
+            .defaultMinSize(minHeight = 44.dp)
+            .padding(vertical = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             label,
             style = AppTypography.labelSmall,
             color = DfThemeColors.textMuted(),
-            modifier = Modifier.weight(0.38f),
+            modifier = Modifier.weight(0.36f),
         )
         Text(
             value,
             style = AppTypography.labelLarge,
             fontWeight = FontWeight.Medium,
             color = accent,
-            modifier = Modifier.weight(0.62f),
+            modifier = Modifier.weight(0.64f),
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
         )
@@ -939,7 +940,7 @@ private fun PropertyQuickAction(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minHeight = 88.dp),
+        modifier = modifier.defaultMinSize(minHeight = 92.dp),
         shape = AppShapes.Card,
         color = DfThemeColors.surface().copy(alpha = 0.94f),
         border = BorderStroke(1.dp, tint.copy(alpha = 0.20f)),
@@ -948,7 +949,7 @@ private fun PropertyQuickAction(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 11.dp),
+                .padding(horizontal = 4.dp, vertical = 13.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(9.dp),
         ) {
