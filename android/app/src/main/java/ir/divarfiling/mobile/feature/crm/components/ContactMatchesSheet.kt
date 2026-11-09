@@ -503,72 +503,133 @@ private fun MatchSuggestFooter(
     onSuggest: () -> Unit,
     onSuggestViaChannel: (String) -> Unit,
 ) {
+    val primary = DfThemeColors.primary()
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = AppShapes.CardSmall,
+            color = if (selectedCount > 0) primary.copy(alpha = 0.07f) else DfThemeColors.surfaceVariant().copy(alpha = 0.4f),
+            border = BorderStroke(0.5.dp, if (selectedCount > 0) primary.copy(alpha = 0.2f) else DfThemeColors.outline().copy(alpha = 0.18f)),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(
+                    modifier = Modifier.size(38.dp).clip(AppShapes.CardSmall)
+                        .background(if (selectedCount > 0) primary.copy(alpha = 0.13f) else DfThemeColors.surfaceVariant()),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (selectedCount > 0) {
+                        Text(
+                            DateUtils.toPersianDigits(selectedCount.toString()),
+                            style = AppTypography.cardTitle,
+                            fontWeight = FontWeight.Bold,
+                            color = primary,
+                        )
+                    } else {
+                        Icon(DfIcons.Check, contentDescription = null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(19.dp))
+                    }
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        if (selectedCount > 0) "فایل‌های انتخاب‌شده" else "هنوز فایلی انتخاب نشده",
+                        style = AppTypography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                    )
+                    Text(
+                        when {
+                            selectedCount > 0 -> "${DateUtils.toPersianDigits(selectedCount.toString())} از ${DateUtils.toPersianDigits(totalCount.toString())} فایل آماده ثبت پیشنهاد"
+                            filteredCount < totalCount -> "${DateUtils.toPersianDigits(filteredCount.toString())} نتیجه در فیلتر فعلی"
+                            else -> "برای ثبت پیشنهاد، فایل‌های مناسب را انتخاب کنید",
+                        },
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textSecondary(),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = when {
-                    selectedCount > 0 ->
-                        "${DateUtils.toPersianDigits(selectedCount.toString())} از ${DateUtils.toPersianDigits(totalCount.toString())} انتخاب"
-                    filteredCount < totalCount ->
-                        "${DateUtils.toPersianDigits(filteredCount.toString())} در فیلتر · ${DateUtils.toPersianDigits(totalCount.toString())} کل"
-                    else -> "فایل مناسب را انتخاب کنید"
-                },
-                style = AppTypography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = if (selectedCount > 0) DfThemeColors.primary() else DfThemeColors.textSecondary(),
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                DfGlassTextButton(text = "۳ برتر", onClick = onSelectTop, compact = true)
-                DfGlassTextButton(
-                    text = if (allSelected) "لغو" else "همه",
-                    onClick = onToggleSelectAll,
-                    compact = true,
+            Surface(
+                onClick = onSelectTop,
+                enabled = !isSubmitting && totalCount > 0,
+                shape = AppShapes.Chip,
+                color = DfThemeColors.surfaceVariant().copy(alpha = 0.5f),
+                border = BorderStroke(0.5.dp, DfThemeColors.outline().copy(alpha = 0.25f)),
+            ) {
+                Text(
+                    "انتخاب ۳ برتر",
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                    style = AppTypography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textPrimary(),
+                )
+            }
+            Surface(
+                onClick = onToggleSelectAll,
+                enabled = !isSubmitting && filteredCount > 0,
+                shape = AppShapes.Chip,
+                color = if (allSelected) primary.copy(alpha = 0.09f) else DfThemeColors.surfaceVariant().copy(alpha = 0.5f),
+                border = BorderStroke(0.5.dp, if (allSelected) primary.copy(alpha = 0.3f) else DfThemeColors.outline().copy(alpha = 0.25f)),
+            ) {
+                Text(
+                    if (allSelected) "لغو انتخاب همه" else "انتخاب همه",
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                    style = AppTypography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (allSelected) primary else DfThemeColors.textPrimary(),
                 )
             }
         }
-
         DfPrimaryButton(
             text = if (selectedCount > 0) {
-                "ثبت پیشنهاد (${DateUtils.toPersianDigits(selectedCount.toString())})"
+                "ثبت ${DateUtils.toPersianDigits(selectedCount.toString())} پیشنهاد"
             } else {
-                "ثبت پیشنهاد"
+                "ثبت پیشنهاد",
             },
             onClick = onSuggest,
             enabled = canSubmit,
             loading = isSubmitting,
             modifier = Modifier.fillMaxWidth(),
         )
-
         if (shareChannels.isNotEmpty()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = canSubmit, onClick = onToggleShareExpanded)
-                    .padding(vertical = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            Surface(
+                onClick = onToggleShareExpanded,
+                enabled = canSubmit,
+                modifier = Modifier.fillMaxWidth(),
+                shape = AppShapes.CardSmall,
+                color = DfThemeColors.surfaceVariant().copy(alpha = 0.32f),
+                border = BorderStroke(0.5.dp, DfThemeColors.outline().copy(alpha = 0.18f)),
             ) {
-                Text(
-                    "ثبت و ارسال در پیام‌رسان",
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
-                )
-                Icon(
-                    if (shareExpanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
-                    contentDescription = null,
-                    tint = DfThemeColors.textMuted(),
-                    modifier = Modifier.size(16.dp),
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "ثبت و ارسال در پیام‌رسان",
+                        style = AppTypography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (canSubmit) DfThemeColors.textPrimary() else DfThemeColors.textMuted(),
+                    )
+                    Icon(
+                        if (shareExpanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
+                        contentDescription = null,
+                        tint = DfThemeColors.textMuted(),
+                        modifier = Modifier.size(17.dp),
+                    )
+                }
             }
             AnimatedVisibility(
                 visible = shareExpanded,
@@ -576,11 +637,8 @@ private fun MatchSuggestFooter(
                 exit = shrinkVertically() + fadeOut(),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     shareChannels.forEach { channel ->
