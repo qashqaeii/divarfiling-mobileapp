@@ -242,18 +242,18 @@ private fun FeatureGroupPanel(
     initiallyExpanded: Boolean = true,
 ) {
     if (items.isEmpty()) return
-    var expanded by remember { mutableStateOf(initiallyExpanded) }
+    var expanded by remember(title) { mutableStateOf(initiallyExpanded) }
     val resolvedAccent = if (accent == Color.Unspecified) DfThemeColors.primary() else accent
 
     FeatureQuietCard(modifier = modifier) {
         Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { expanded = !expanded }
-                    .padding(vertical = AppSpacing.xs),
+                    .padding(vertical = 7.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -273,11 +273,15 @@ private fun FeatureGroupPanel(
                     color = DfThemeColors.textPrimary(),
                     modifier = Modifier.weight(1f),
                 )
-                Text(
-                    "${items.size}",
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
-                )
+                if (!expanded) {
+                    Text(
+                        items.take(2).joinToString(" · ") { it.value }.take(32),
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textMuted(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Icon(
                     imageVector = if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
                     contentDescription = if (expanded) "بستن" else "باز کردن",
@@ -340,12 +344,12 @@ private fun FeatureQuietCard(
             alpha = if (DfThemeColors.isDark()) 0.92f else 0.96f,
         ),
         border = BorderStroke(
-            width = 1.dp,
+            width = 0.7.dp,
             color = DfThemeColors.outlineSubtle().copy(
                 alpha = if (DfThemeColors.isDark()) 0.55f else 0.72f,
             ),
         ),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
         content = content,
     )
 }
