@@ -414,10 +414,10 @@ fun ContactChannelsFormSection(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = AppShapes.Card,
-                    color = if (active) network.accent.copy(alpha = 0.08f) else DfThemeColors.surfaceVariant(),
+                    color = if (active) network.accent.copy(alpha = 0.08f) else DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
                     border = BorderStroke(
-                        1.dp,
-                        if (active) network.accent.copy(alpha = 0.35f) else DfThemeColors.outlineSubtle(),
+                        0.7.dp,
+                        if (active) network.accent.copy(alpha = 0.18f) else DfThemeColors.outlineSubtle().copy(alpha = 0.45f),
                     ),
                 ) {
                     Column(
@@ -514,10 +514,10 @@ private fun ContactChannelToggleRow(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = AppShapes.Card,
-        color = if (checked) accent.copy(alpha = 0.08f) else DfThemeColors.surfaceVariant(),
+        color = if (checked) accent.copy(alpha = 0.08f) else DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
         border = BorderStroke(
-            1.dp,
-            if (checked) accent.copy(alpha = 0.35f) else DfThemeColors.outlineSubtle(),
+            0.7.dp,
+            if (checked) accent.copy(alpha = 0.18f) else DfThemeColors.outlineSubtle().copy(alpha = 0.45f),
         ),
     ) {
         Row(
