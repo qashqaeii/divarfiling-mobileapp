@@ -5,6 +5,10 @@ import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,10 +28,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.Modifier
@@ -48,6 +55,7 @@ import ir.divarfiling.mobile.core.design.components.DfHeaderSections
 import ir.divarfiling.mobile.core.design.components.DfPullRefresh
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.core.network.DatasetMapMarkerDto
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,7 +68,18 @@ fun CrmPropertyMapScreen(
     val snackbar = remember { SnackbarHostState() }
     val markers = state.mapData?.markers.orEmpty()
         .filter { it.propertyId != null && it.lat != null && it.lng != null }
-    val selected = markers.firstOrNull { it.propertyId == state.selectedPropertyId }
+    var mapLayer by remember { mutableStateOf(0) }
+    var filterMode by remember { mutableStateOf(0) }
+    val shownMarkers = markers.filter { marker ->
+        when (filterMode) {
+            1 -> marker.transactionStatus?.contains("sale", ignoreCase = true) == true ||
+                marker.transactionStatus?.contains("فروش") == true
+            2 -> marker.transactionStatus?.contains("rent", ignoreCase = true) == true ||
+                marker.transactionStatus?.contains("اجاره") == true
+            else -> true
+        }
+    }
+    val selected = shownMarkers.firstOrNull { it.propertyId == state.selectedPropertyId }
 
     LaunchedEffect(state.snackbarMessage) {
         val message = state.snackbarMessage ?: return@LaunchedEffect
@@ -96,7 +115,7 @@ fun CrmPropertyMapScreen(
                 else -> {
                     Box(modifier = Modifier.fillMaxSize()) {
                         FilingOsmdroidMap(
-                            markers = markers,
+                            markers = shownMarkers,
                             selectedToken = selected?.token,
                             onMarkerClick = { token ->
                                 val id = markers.firstOrNull { it.token == token }?.propertyId
@@ -104,6 +123,11 @@ fun CrmPropertyMapScreen(
                             },
                             modifier = Modifier.fillMaxSize(),
                             autoFitMarkers = state.mapViewport == null && markers.isNotEmpty(),
+                            tileSource = when (mapLayer) {
+                                1 -> TileSourceFactory.OpenTopo
+                                2 -> TileSourceFactory.USGS_SAT
+                                else -> TileSourceFactory.MAPNIK
+                            },
                             restoreViewport = state.mapViewport,
                             onViewportChanged = viewModel::onViewportChanged,
                         )
@@ -115,11 +139,64 @@ fun CrmPropertyMapScreen(
                             CrmMapTopHeader(
                                 subtitle = when {
                                     state.isMapLoading -> "در حال به‌روزرسانی…"
-                                    markers.isEmpty() -> "در این محدوده فایلی نیست"
+                                    markers.isEmpty() -> "فایل مکان‌دار در محدوده فعلی نیست"
                                     else -> "${DateUtils.toPersianDigits(markers.size.toString())} فایل در محدوده"
                                 },
                                 onBack = onBack,
                             )
+                            Surface(
+                                modifier = Modifier.fillMaxWidth()
+                                    .padding(horizontal = AppSpacing.screenHorizontal, vertical = 5.dp),
+                                color = DfThemeColors.surface().copy(alpha = 0.96f),
+                                shape = RoundedCornerShape(18.dp),
+                                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                                shadowElevation = 3.dp,
+                            ) {
+                                Column(modifier = Modifier.padding(8.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        listOf("استاندارد", "توپوگرافی", "ماهواره").forEachIndexed { index, label ->
+                                            Surface(
+                                                onClick = { mapLayer = index },
+                                                modifier = Modifier.weight(1f),
+                                                shape = RoundedCornerShape(12.dp),
+                                                color = if (mapLayer == index) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
+                                            ) {
+                                                Text(
+                                                    text = label,
+                                                    modifier = Modifier.padding(vertical = 10.dp),
+                                                    style = AppTypography.labelSmall,
+                                                    color = if (mapLayer == index) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        listOf("همه فایل‌ها", "فروش", "رهن و اجاره").forEachIndexed { index, label ->
+                                            Surface(
+                                                onClick = { filterMode = index; viewModel.selectProperty(null) },
+                                                modifier = Modifier.weight(1f),
+                                                shape = RoundedCornerShape(12.dp),
+                                                color = if (filterMode == index) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
+                                            ) {
+                                                Text(
+                                                    text = label,
+                                                    modifier = Modifier.padding(vertical = 10.dp),
+                                                    style = AppTypography.labelSmall,
+                                                    color = if (filterMode == index) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                             if (markers.isNotEmpty() && selected == null) {
                                 Surface(
                                     modifier = Modifier
