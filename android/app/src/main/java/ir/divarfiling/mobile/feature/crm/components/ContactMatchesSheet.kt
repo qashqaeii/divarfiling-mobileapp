@@ -546,7 +546,7 @@ private fun MatchSuggestFooter(
                         when {
                             selectedCount > 0 -> "${DateUtils.toPersianDigits(selectedCount.toString())} از ${DateUtils.toPersianDigits(totalCount.toString())} فایل آماده ثبت پیشنهاد"
                             filteredCount < totalCount -> "${DateUtils.toPersianDigits(filteredCount.toString())} نتیجه در فیلتر فعلی"
-                            else -> "برای ثبت پیشنهاد، فایل‌های مناسب را انتخاب کنید",
+                            else -> "برای ثبت پیشنهاد، فایل‌های مناسب را انتخاب کنید"
                         },
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textSecondary(),
