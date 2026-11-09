@@ -110,7 +110,7 @@ fun ContactDetailHero(
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
         shadowElevation = FilingChrome.elevationRaised,
-        border = FilingChrome.border(emphasized = true),
+        border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.65f)),
     ) {
         Row(
             modifier = Modifier
@@ -225,7 +225,7 @@ fun ContactDetailHero(
                             Surface(
                                 shape = CircleShape,
                                 color = Color.Transparent,
-                                border = BorderStroke(2.dp, typeVisual.accent.copy(alpha = 0.40f)),
+                                border = BorderStroke(0.8.dp, typeVisual.accent.copy(alpha = 0.25f)),
                                 shadowElevation = 0.dp,
                             ) {
                                 Box(modifier = Modifier.padding(3.dp)) {
@@ -244,7 +244,7 @@ fun ContactDetailHero(
                             Surface(
                                 shape = CircleShape,
                                 color = typeVisual.container,
-                                border = BorderStroke(1.5.dp, FilingChrome.surface()),
+                                border = BorderStroke(0.8.dp, FilingChrome.surface()),
                                 modifier = Modifier.size(26.dp),
                                 shadowElevation = 0.dp,
                             ) {
