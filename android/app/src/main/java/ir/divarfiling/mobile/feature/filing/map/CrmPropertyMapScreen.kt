@@ -7,10 +7,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -22,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -31,6 +38,7 @@ import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfDetailPageHeader
 import ir.divarfiling.mobile.core.design.components.DfDetailSkeleton
@@ -111,14 +119,74 @@ fun CrmPropertyMapScreen(
                                 },
                                 onBack = onBack,
                             )
+                            if (markers.isNotEmpty()) {
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.xs),
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = DfThemeColors.surface().copy(alpha = 0.97f),
+                                    border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                                    shadowElevation = 3.dp,
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                        ) {
+                                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                Text(
+                                                    text = "نمای زنده فایل‌های ملکی",
+                                                    style = AppTypography.cardTitle,
+                                                    color = DfThemeColors.textPrimary(),
+                                                )
+                                                Text(
+                                                    text = "روی نشانگر ملک بزنید تا جزئیات آن باز شود",
+                                                    style = AppTypography.labelSmall,
+                                                    color = DfThemeColors.textSecondary(),
+                                                )
+                                            }
+                                            Surface(
+                                                shape = RoundedCornerShape(12.dp),
+                                                color = DfThemeColors.primaryContainer(),
+                                            ) {
+                                                Text(
+                                                    text = DateUtils.toPersianDigits(markers.size.toString()),
+                                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                                    style = AppTypography.cardTitle,
+                                                    color = DfThemeColors.primary(),
+                                                )
+                                            }
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(3.dp)
+                                                .background(
+                                                    Brush.horizontalGradient(
+                                                        listOf(
+                                                            DfThemeColors.primary(),
+                                                            DfThemeColors.primary().copy(alpha = 0.15f),
+                                                        ),
+                                                    ),
+                                                ),
+                                        )
+                                    }
+                                }
+                            }
                             if (markers.isEmpty() && !state.isMapLoading && state.mapData != null) {
                                 Surface(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.xs),
                                     color = DfThemeColors.surface().copy(alpha = 0.94f),
-                                    shape = RoundedCornerShape(12.dp),
-                                    shadowElevation = 2.dp,
+                                    shape = RoundedCornerShape(18.dp),
+                                    border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                                    shadowElevation = 3.dp,
                                 ) {
                                     Column(
                                         modifier = Modifier.padding(AppSpacing.sm),
