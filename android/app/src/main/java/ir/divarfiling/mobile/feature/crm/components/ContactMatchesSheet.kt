@@ -172,8 +172,11 @@ fun ContactMatchesSheet(
             iconTint = DfThemeColors.primary(),
             onClose = onDismiss,
             bodyHeightFraction = 0.92f,
-            footer = if (!isLoading && matches?.eligible != false && allMatches.isNotEmpty()) {
-                {
+            // Keep the sheet body measured at a stable height even while loading.
+            // A null footer switches DfSheetScaffold to wrap-content sizing, which can
+            // collapse its weighted scroll body to zero height on some devices.
+            footer = {
+                if (!isLoading && matches?.eligible != false && allMatches.isNotEmpty()) {
                     MatchSuggestFooter(
                         selectedCount = selectedCount,
                         totalCount = allMatches.size,
@@ -190,8 +193,6 @@ fun ContactMatchesSheet(
                         },
                     )
                 }
-            } else {
-                null
             },
         ) {
             when {
