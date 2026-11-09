@@ -574,9 +574,6 @@ private fun PropertyDossierPanel(
                 PropertyFilters.formatFloor(property.floor, property.totalFloors)?.let { add("طبقه" to it) }
                 property.buildYear?.let { add("سال ساخت" to it.toString()) }
                 propertyFacadeType(property)?.let { add("نمای ساختمان" to it) }
-                add("پارکینگ" to PropertyAmenityResolver.label(parking))
-                add("انباری" to PropertyAmenityResolver.label(storage))
-                add("آسانسور" to PropertyAmenityResolver.label(elevator))
             },
         )
         PropertyDossierGroup(
@@ -712,22 +709,22 @@ private fun PropertyDossierGroup(
             }
             rows.forEachIndexed { index, (label, value) ->
                 if (index > 0) {
-                    HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                    HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.55f))
                 }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                        .padding(vertical = 3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted(), modifier = Modifier.weight(0.42f))
+                    Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted(), modifier = Modifier.weight(0.32f))
                     Text(
                         value,
                         style = AppTypography.labelLarge,
                         fontWeight = FontWeight.Medium,
-                        modifier = Modifier.weight(0.58f),
-                        maxLines = 4,
+                        modifier = Modifier.weight(0.68f),
+                        maxLines = 6,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
