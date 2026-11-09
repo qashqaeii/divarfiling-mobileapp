@@ -71,6 +71,8 @@ import ir.divarfiling.mobile.core.network.ContactMatchGroupDto
 import ir.divarfiling.mobile.core.network.ContactMatchesData
 import ir.divarfiling.mobile.core.network.MessageTemplateDto
 import ir.divarfiling.mobile.core.network.PropertyMatchDto
+import androidx.compose.ui.platform.LocalConfiguration
+import ir.divarfiling.mobile.core.design.components.DfSheetHeader
 import androidx.compose.ui.res.painterResource
 import ir.divarfiling.mobile.feature.crm.ContactShareChannel
 import ir.divarfiling.mobile.feature.crm.ContactSocialShare
@@ -164,40 +166,28 @@ fun ContactMatchesSheet(
     }
 
     DfModalBottomSheet(onDismissRequest = onDismiss) {
-        DfSheetScaffold(
-            title = "فایل‌های پیشنهادی",
-            subtitle = null,
-            sectionLabel = null,
-            icon = DfIcons.Sparkles,
-            iconContainerColor = DfThemeColors.primaryContainer(),
-            iconTint = DfThemeColors.primary(),
-            onClose = onDismiss,
-            bodyHeightFraction = 0.82f,
-            scrollable = true,
-            // Use the scaffold's measured scrolling viewport for all result states.
-            footer = {
-                // Keep a footer slot in every state so DfSheetScaffold uses a
-                // bounded, weighted scroll viewport instead of an unbounded
-                // wrap-content body (which can render as a blank sheet).
-                if (!isLoading && matches?.eligible != false && allMatches.isNotEmpty()) {
-                    MatchSuggestFooter(
-                        selectedCount = selectedCount,
-                        totalCount = allMatches.size,
-                        canSubmit = canSubmit,
-                        isSubmitting = isSubmitting,
-                        shareChannels = shareChannels,
-                        shareExpanded = shareExpanded,
-                        onToggleShareExpanded = { shareExpanded = !shareExpanded },
-                        onSuggest = {
-                            onSuggest(allMatches.filter { contactMatchSelectionKey(it) in selected }, null)
-                        },
-                        onSuggestViaChannel = { channel ->
-                            onSuggest(allMatches.filter { contactMatchSelectionKey(it) in selected }, channel)
-                        },
-                    )
-                }
-            },
+        // A dedicated bounded viewport avoids the blank result area caused by
+        // the generic sheet scaffold's weighted body in this modal.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height((LocalConfiguration.current.screenHeightDp * 0.82f).dp),
         ) {
+            DfSheetHeader(
+                title = "فایل‌های پیشنهادی",
+                icon = DfIcons.Sparkles,
+                iconContainerColor = DfThemeColors.primaryContainer(),
+                iconTint = DfThemeColors.primary(),
+                onClose = onDismiss,
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+            ) {
             // Avoid nested fillMaxHeight scrolling columns inside the sheet.
             when {
                     isLoading -> MatchLoadingState()
@@ -339,6 +329,24 @@ fun ContactMatchesSheet(
                         onApplyTemplate = onApplyTemplate,
                     )
                 }
+            }
+            }
+            if (!isLoading && matches?.eligible != false && allMatches.isNotEmpty()) {
+                MatchSuggestFooter(
+                    selectedCount = selectedCount,
+                    totalCount = allMatches.size,
+                    canSubmit = canSubmit,
+                    isSubmitting = isSubmitting,
+                    shareChannels = shareChannels,
+                    shareExpanded = shareExpanded,
+                    onToggleShareExpanded = { shareExpanded = !shareExpanded },
+                    onSuggest = {
+                        onSuggest(allMatches.filter { contactMatchSelectionKey(it) in selected }, null)
+                    },
+                    onSuggestViaChannel = { channel ->
+                        onSuggest(allMatches.filter { contactMatchSelectionKey(it) in selected }, channel)
+                    },
+                )
             }
         }
     }
