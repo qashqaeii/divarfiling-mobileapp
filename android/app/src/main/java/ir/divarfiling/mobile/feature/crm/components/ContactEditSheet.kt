@@ -192,7 +192,7 @@ fun ContactEditSheet(
 
         DfSheetSection(
             title = "اطلاعات اصلی",
-            subtitle = "مشخصات ضروری و راه‌های تماس مخاطب",
+            subtitle = "نام، شماره تماس و مشخصات هویتی",
         ) {
             DfTextField(
                 value = name,
@@ -231,8 +231,8 @@ fun ContactEditSheet(
         }
 
         DfSheetSection(
-            title = "جزئیات تکمیلی",
-            subtitle = "اطلاعات اختیاری برای شناخت بهتر مخاطب",
+            title = "مشخصات تکمیلی",
+            subtitle = "شهر، شغل و اطلاعات اختیاری مخاطب",
         ) {
             DfTextField(
                 value = email,
@@ -368,7 +368,7 @@ fun ContactEditSheet(
         )
 
         DfSheetSection(
-            title = "یادداشت داخلی",
+            title = "یادداشت و پیگیری",
             subtitle = "نکات مذاکره و محدودیت‌ها فقط برای تیم",
         ) {
             VoiceTextField(
