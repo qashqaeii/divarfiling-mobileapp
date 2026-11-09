@@ -378,10 +378,10 @@ fun PropertyNearbyPoisSection(
                 style = AppTypography.labelSmall,
                 color = DfThemeColors.textMuted(),
             )
-            }
+        }
         }
     }
-
+    }
 }
 
 @Composable
