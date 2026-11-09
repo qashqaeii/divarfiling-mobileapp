@@ -182,7 +182,7 @@ fun ContactMatchesSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height((LocalConfiguration.current.screenHeightDp * 0.58f).dp)
+                    .height((LocalConfiguration.current.screenHeightDp * 0.55f).dp)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
@@ -556,7 +556,16 @@ private fun MatchSuggestFooter(
     onSuggest: () -> Unit,
     onSuggestViaChannel: (String) -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.65f)),
+        shape = AppShapes.CardSmall,
+    ) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -573,10 +582,25 @@ private fun MatchSuggestFooter(
                     style = AppTypography.labelSmall, color = DfThemeColors.textMuted(),
                 )
             }
-            DfPrimaryButton(
-                text = if (selectedCount > 0) "ثبت ${DateUtils.toPersianDigits(selectedCount.toString())} پیشنهاد" else "ثبت پیشنهاد",
-                onClick = onSuggest, enabled = canSubmit, loading = isSubmitting,
-            )
+            Surface(
+                onClick = onSuggest,
+                enabled = canSubmit,
+                shape = AppShapes.CardSmall,
+                color = if (canSubmit) DfThemeColors.primary() else DfThemeColors.surfaceVariant(),
+                border = BorderStroke(
+                    1.dp,
+                    if (canSubmit) DfThemeColors.primary() else DfThemeColors.outlineSubtle(),
+                ),
+            ) {
+                Text(
+                    text = if (isSubmitting) "در حال ثبت…" else if (selectedCount > 0)
+                        "ثبت ${DateUtils.toPersianDigits(selectedCount.toString())} پیشنهاد" else "انتخاب فایل برای ثبت",
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
+                    style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = if (canSubmit) Color.White else DfThemeColors.textSecondary(),
+                )
+            }
         }
         if (shareChannels.isNotEmpty()) {
             Surface(
@@ -616,7 +640,9 @@ private fun MatchSuggestFooter(
             }
         }
     }
+    }
 }
+
 
 @Composable
 private fun MatchSocialShareButton(
