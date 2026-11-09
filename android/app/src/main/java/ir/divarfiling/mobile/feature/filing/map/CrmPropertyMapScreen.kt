@@ -6,29 +6,26 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -69,6 +66,8 @@ fun CrmPropertyMapScreen(
     val markers = state.mapData?.markers.orEmpty()
         .filter { it.propertyId != null && it.lat != null && it.lng != null }
     var mapLayer by remember { mutableStateOf(0) }
+    var showPropertyList by remember { mutableStateOf(false) }
+    var propertySearch by remember { mutableStateOf("") }
     var filterMode by remember { mutableStateOf(0) }
     val shownMarkers = markers.filter { marker ->
         when (filterMode) {
@@ -78,6 +77,11 @@ fun CrmPropertyMapScreen(
                 marker.transactionStatus?.contains("اجاره") == true
             else -> true
         }
+    }
+    val listMarkers = shownMarkers.filter { marker ->
+        val q = propertySearch.trim()
+        q.isEmpty() || listOfNotNull(marker.title, marker.city, marker.neighborhood, marker.street)
+            .any { it.contains(q, ignoreCase = true) }
     }
     val selected = shownMarkers.firstOrNull { it.propertyId == state.selectedPropertyId }
 
@@ -123,6 +127,7 @@ fun CrmPropertyMapScreen(
                             },
                             modifier = Modifier.fillMaxSize(),
                             autoFitMarkers = state.mapViewport == null && markers.isNotEmpty(),
+                            restrictToMarkerRegion = true,
                             tileSource = when (mapLayer) {
                                 1 -> TileSourceFactory.OpenTopo
                                 2 -> TileSourceFactory.USGS_SAT
@@ -196,6 +201,23 @@ fun CrmPropertyMapScreen(
                                         }
                                     }
                                 }
+                            }
+                            Surface(
+                                onClick = { showPropertyList = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = AppSpacing.screenHorizontal, vertical = 4.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                color = DfThemeColors.primary(),
+                                shadowElevation = 2.dp,
+                            ) {
+                                Text(
+                                    text = "مشاهده فهرست ${DateUtils.toPersianDigits(shownMarkers.size.toString())} فایل روی نقشه",
+                                    modifier = Modifier.padding(vertical = 12.dp, horizontal = 16.dp),
+                                    style = AppTypography.labelLarge,
+                                    color = androidx.compose.ui.graphics.Color.White,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                )
                             }
                             if (markers.isNotEmpty() && selected == null) {
                                 Surface(
@@ -302,6 +324,81 @@ fun CrmPropertyMapScreen(
                                     .navigationBarsPadding()
                                     .padding(AppSpacing.screenHorizontal),
                             )
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (showPropertyList) {
+        ModalBottomSheet(
+            onDismissRequest = { showPropertyList = false },
+            containerColor = DfThemeColors.surface(),
+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = AppSpacing.screenHorizontal),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = "فایل‌های شخصی روی نقشه",
+                    style = AppTypography.cardTitle,
+                    color = DfThemeColors.textPrimary(),
+                )
+                OutlinedTextField(
+                    value = propertySearch,
+                    onValueChange = { propertySearch = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("جستجو در عنوان، شهر و محله") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                )
+                Text(
+                    text = "${DateUtils.toPersianDigits(listMarkers.size.toString())} فایل دارای موقعیت",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary(),
+                )
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(420.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(listMarkers, key = { it.propertyId ?: it.token.orEmpty() }) { marker ->
+                        Surface(
+                            onClick = { marker.propertyId?.let(onPropertyClick) },
+                            shape = RoundedCornerShape(18.dp),
+                            color = DfThemeColors.surfaceVariant(),
+                            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(7.dp),
+                            ) {
+                                Text(
+                                    text = marker.title.orEmpty().ifBlank { "فایل ملکی" },
+                                    style = AppTypography.cardTitle,
+                                    color = DfThemeColors.textPrimary(),
+                                    maxLines = 2,
+                                )
+                                Text(
+                                    text = listOfNotNull(marker.city, marker.neighborhood).joinToString(" · "),
+                                    style = AppTypography.labelSmall,
+                                    color = DfThemeColors.textSecondary(),
+                                )
+                                Text(
+                                    text = listOfNotNull(marker.priceLabel, marker.depositLabel, marker.rentLabel)
+                                        .distinct().joinToString(" + ").ifBlank { "قیمت ثبت نشده" },
+                                    style = AppTypography.bodyDescription,
+                                    color = DfThemeColors.primary(),
+                                    maxLines = 2,
+                                )
+                            }
                         }
                     }
                 }
