@@ -8,6 +8,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +43,7 @@ fun PropertiesSearchFilterPanel(
     onResetFilters: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var expandedFilters by remember { mutableStateOf(false) }
     val txLabel = transactionStatus ?: ALL_TX
     val dealLabel = dealMode ?: ALL_DEAL
     val typeLabel = propertyType ?: ALL_TYPE
@@ -59,14 +64,23 @@ fun PropertiesSearchFilterPanel(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
-                OutlinedTextField(
-                    value = cityQuery,
-                    onValueChange = onCityQueryChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("شهر") },
-                    placeholder = { Text("مثلاً تهران، مشهد") },
-                    singleLine = true,
-                )
+                TextButton(onClick = { expandedFilters = !expandedFilters }) {
+                    Text(
+                        text = if (expandedFilters) "بستن فیلترهای پیشرفته" else "شهر و فیلترهای پیشرفته",
+                        style = AppTypography.labelSmall,
+                        color = DfColors.Purple,
+                    )
+                }
+                if (expandedFilters || cityQuery.isNotBlank()) {
+                    OutlinedTextField(
+                        value = cityQuery,
+                        onValueChange = onCityQueryChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("شهر") },
+                        placeholder = { Text("مثلاً تهران، مشهد") },
+                        singleLine = true,
+                    )
+                }
                 DfFilterDropdownRow {
                     DfFilterDropdown(
                         label = txLabel,
