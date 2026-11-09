@@ -133,8 +133,8 @@ fun ContactQuickLeadSheet(
         )
 
         DfSheetSection(
-            title = "هویت و تماس",
-            subtitle = "اطلاعات اصلی برای شناسایی و پیگیری",
+            title = "اطلاعات اصلی",
+            subtitle = "نام، شماره تماس و مشخصات هویتی",
         ) {
             DfTextField(
                 value = name,
@@ -191,8 +191,8 @@ fun ContactQuickLeadSheet(
         )
 
         DfSheetSection(
-            title = "اطلاعات تکمیلی",
-            subtitle = "اختیاری — برای پرونده کامل‌تر",
+            title = "مشخصات تکمیلی",
+            subtitle = "شهر، شغل و اطلاعات اختیاری مخاطب",
         ) {
             DfTextField(
                 value = email,
@@ -320,7 +320,7 @@ fun ContactQuickLeadSheet(
         )
 
         DfSheetSection(
-            title = "یادداشت اولیه",
+            title = "یادداشت و پیگیری",
             subtitle = "نکته کوتاه برای پیگیری بعدی",
         ) {
             VoiceTextField(
