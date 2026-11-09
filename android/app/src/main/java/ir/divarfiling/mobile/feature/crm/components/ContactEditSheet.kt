@@ -162,10 +162,11 @@ fun ContactEditSheet(
 ) {
     val selectedType = customerType.ifBlank { "سرنخ" }
     val typeVisual = ContactTypeVisuals.visualFor(selectedType)
+    val hasRequiredContactInfo = name.isNotBlank() && phone.isNotBlank()
 
     DfSheetScaffold(
         title = "ویرایش مخاطب",
-        subtitle = "اطلاعات تماس، نیاز ملکی و پیگیری‌ها را یکجا مدیریت کنید",
+        subtitle = "اطلاعات تماس، نیاز ملکی و پیگیری‌ها در یک پرونده",
         sectionLabel = "CRM",
         icon = typeVisual.icon,
         iconContainerColor = typeVisual.container,
@@ -176,7 +177,7 @@ fun ContactEditSheet(
             DfSheetActions(
                 primaryText = if (isSubmitting) "در حال ذخیره…" else "ذخیره تغییرات",
                 onPrimary = onSave,
-                primaryEnabled = !isSubmitting && name.isNotBlank() && phone.isNotBlank(),
+                primaryEnabled = !isSubmitting && hasRequiredContactInfo,
                 isSubmitting = isSubmitting,
                 secondaryText = "انصراف",
                 onSecondary = onDismiss,
@@ -190,8 +191,8 @@ fun ContactEditSheet(
         )
 
         DfSheetSection(
-            title = "اطلاعات تماس",
-            subtitle = "نام، تلفن و هویت اولیه مخاطب",
+            title = "اطلاعات اصلی",
+            subtitle = "مشخصات ضروری و راه‌های تماس مخاطب",
         ) {
             DfTextField(
                 value = name,
@@ -229,8 +230,8 @@ fun ContactEditSheet(
         }
 
         DfSheetSection(
-            title = "اطلاعات تکمیلی",
-            subtitle = "جزئیات هویتی و موقعیتی پرونده",
+            title = "جزئیات تکمیلی",
+            subtitle = "اطلاعات اختیاری برای شناخت بهتر مخاطب",
         ) {
             DfTextField(
                 value = email,
