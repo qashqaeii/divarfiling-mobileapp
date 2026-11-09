@@ -32,9 +32,10 @@ import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
+import ir.divarfiling.mobile.core.design.DfThemeColors
 
-private val FilingNavShape = RoundedCornerShape(12.dp)
-private val CompactCardShape = RoundedCornerShape(10.dp)
+private val FilingNavShape = RoundedCornerShape(20.dp)
+private val CompactCardShape = RoundedCornerShape(14.dp)
 
 @Composable
 fun PropertyFilingNavSurface(
@@ -44,8 +45,8 @@ fun PropertyFilingNavSurface(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = FilingNavShape,
-        color = DfColors.Surface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, DfColors.OutlineSubtle),
+        color = DfThemeColors.surface(),
+        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {
@@ -72,12 +73,12 @@ fun PropertyFilingNavHeader(
             text = "سازمان‌دهی فایل‌ها",
             style = AppTypography.labelLarge,
             fontWeight = FontWeight.Bold,
-            color = DfColors.TextPrimary,
+            color = DfThemeColors.textPrimary(),
         )
         Text(
             text = "کمد برای گروه‌بندی · زونکن برای فیلتر سریع",
             style = AppTypography.labelSmall,
-            color = DfColors.TextMuted,
+            color = DfThemeColors.textMuted(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -86,7 +87,7 @@ fun PropertyFilingNavHeader(
 
 @Composable
 fun FilingNavDashedDivider(modifier: Modifier = Modifier) {
-    val color = DfColors.OutlineSubtle.copy(alpha = 0.85f)
+    val color = DfThemeColors.outlineSubtle().copy(alpha = 0.85f)
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -124,21 +125,21 @@ fun FilingTierHeader(
                 modifier = Modifier
                     .size(22.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(DfColors.Purple.copy(alpha = 0.1f)),
+                    .background(DfThemeColors.primary().copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = DfColors.Purple,
-                    modifier = Modifier.size(12.dp),
+                    tint = DfThemeColors.primary(),
+                    modifier = Modifier.size(16.dp),
                 )
             }
             Text(
                 text = label,
                 style = AppTypography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = DfColors.TextSecondary,
+                color = DfThemeColors.textSecondary(),
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -167,16 +168,16 @@ fun FilingNavIconButton(
     primary: Boolean = false,
 ) {
     val borderColor = if (primary) {
-        DfColors.Purple.copy(alpha = 0.35f)
+        DfThemeColors.primary().copy(alpha = 0.35f)
     } else {
-        DfColors.OutlineSubtle
+        DfThemeColors.outlineSubtle()
     }
     val background = if (primary) {
-        DfColors.PurpleContainer.copy(alpha = 0.55f)
+        DfThemeColors.primaryContainer().copy(alpha = 0.55f)
     } else {
-        DfColors.Surface
+        DfThemeColors.surface()
     }
-    val tint = if (primary) DfColors.Purple else DfColors.TextSecondary
+    val tint = if (primary) DfThemeColors.primary() else DfThemeColors.textSecondary()
 
     Surface(
         onClick = onClick,
@@ -187,7 +188,7 @@ fun FilingNavIconButton(
         shadowElevation = 0.dp,
     ) {
         Box(
-            modifier = Modifier.size(30.dp),
+            modifier = Modifier.size(40.dp),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -211,8 +212,8 @@ fun ZonkanCompactFolderCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val borderColor = if (selected) color.copy(alpha = 0.55f) else DfColors.OutlineSubtle
-    val background = if (selected) color.copy(alpha = 0.08f) else DfColors.Surface
+    val borderColor = if (selected) color.copy(alpha = 0.55f) else DfThemeColors.outlineSubtle()
+    val background = if (selected) color.copy(alpha = 0.08f) else DfThemeColors.surface()
 
     Box(
         modifier = modifier
@@ -247,7 +248,7 @@ fun ZonkanCompactFolderCard(
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        color = if (selected) color.copy(alpha = 0.92f) else DfColors.TextPrimary,
+                        color = if (selected) color.copy(alpha = 0.92f) else DfThemeColors.textPrimary(),
                     )
                     if (pinned) {
                         Icon(
@@ -263,7 +264,7 @@ fun ZonkanCompactFolderCard(
                     style = AppTypography.labelSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    color = if (selected) color.copy(alpha = 0.72f) else DfColors.TextMuted,
+                    color = if (selected) color.copy(alpha = 0.72f) else DfThemeColors.textMuted(),
                     fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
                 )
             }
@@ -278,7 +279,7 @@ fun ZonkanCompactCreateCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val accent = DfColors.Purple
+    val accent = DfThemeColors.primary()
     Box(
         modifier = modifier
             .widthIn(min = 100.dp, max = 118.dp)
