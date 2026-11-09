@@ -162,6 +162,7 @@ fun PropertyLocationSection(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PropertyNavigationSection(
     mapNavigation: MapNavigationDto?,
