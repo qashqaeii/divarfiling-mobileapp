@@ -102,7 +102,7 @@ fun PcsStudioTopBar(
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        text = if (exporting) "…" else "PNG",
+                        text = if (exporting) "خروجی…" else "PNG",
                         style = AppTypography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = if (canExport && !exporting) Color.White else DfThemeColors.textSecondary(),
@@ -114,9 +114,9 @@ fun PcsStudioTopBar(
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
-                    text = { Text("ذخیره") },
+                    text = { Text(if (saveStatus == PcsSaveStatus.Error) "تلاش دوباره برای ذخیره" else "ذخیره پیش‌نویس") },
                     onClick = { menuOpen = false; onSave() },
-                    enabled = canEdit && saveStatus == PcsSaveStatus.Unsaved,
+                    enabled = canEdit && (saveStatus == PcsSaveStatus.Unsaved || saveStatus == PcsSaveStatus.Error),
                 )
                 DropdownMenuItem(
                     text = { Text("بازگشت") },
