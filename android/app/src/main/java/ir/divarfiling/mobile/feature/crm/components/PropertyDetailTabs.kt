@@ -34,6 +34,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -475,27 +480,33 @@ private fun PropertyDetailTabBar(
     onTabSelect: (PropertyDetailTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
+    val listState = rememberLazyListState()
+    LaunchedEffect(selectedTab, tabs) {
+        val index = tabs.indexOf(selectedTab)
+        if (index >= 0) listState.animateScrollToItem(index)
+    }
+    LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        state = listState,
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 3.dp),
     ) {
-        tabs.forEach { tab ->
+        items(tabs.size) { index ->
+            val tab = tabs[index]
             val selected = tab == selectedTab
             Surface(
                 onClick = { onTabSelect(tab) },
                 shape = AppShapes.Chip,
-                color = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant(),
+                color = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
                 border = BorderStroke(
-                    1.dp,
-                    if (selected) DfThemeColors.primary().copy(alpha = 0.35f) else DfThemeColors.outlineSubtle(),
+                    if (selected) 1.5.dp else 1.dp,
+                    if (selected) DfThemeColors.primary().copy(alpha = 0.6f) else DfThemeColors.outlineSubtle(),
                 ),
                 modifier = Modifier.defaultMinSize(minHeight = DfComponentSpec.MinTouchTargetDp.dp),
             ) {
                 Text(
                     text = tab.label,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     style = AppTypography.labelLarge,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     color = if (selected) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary(),
@@ -530,9 +541,20 @@ private fun PropertyDossierPanel(
             rows = buildList {
                 property.dealMode?.let { add("نوع معامله" to it) }
                 property.publishStatus?.let { add("انتشار" to it) }
-                property.salePrice?.let { add("فروش" to FormatUtils.formatPriceToman(it)) }
-                property.deposit?.let { add("رهن" to FormatUtils.formatPriceToman(it)) }
-                property.rent?.let { add("اجاره" to FormatUtils.formatPriceToman(it)) }
+                val deal = property.dealMode.orEmpty().lowercase()
+                val rental = deal.contains("رهن") || deal.contains("اجاره") ||
+                    deal.contains("rent") || deal.contains("lease")
+                val sale = deal.contains("فروش") || deal.contains("sale") || deal.contains("buy")
+                if (rental) {
+                    property.deposit?.takeIf { it > 0L }?.let { add("رهن" to FormatUtils.formatPriceToman(it)) }
+                    property.rent?.takeIf { it > 0L }?.let { add("اجاره" to FormatUtils.formatPriceToman(it)) }
+                } else if (sale) {
+                    property.salePrice?.takeIf { it > 0L }?.let { add("فروش" to FormatUtils.formatPriceToman(it)) }
+                } else {
+                    property.salePrice?.takeIf { it > 0L }?.let { add("فروش" to FormatUtils.formatPriceToman(it)) }
+                    property.deposit?.takeIf { it > 0L }?.let { add("رهن" to FormatUtils.formatPriceToman(it)) }
+                    property.rent?.takeIf { it > 0L }?.let { add("اجاره" to FormatUtils.formatPriceToman(it)) }
+                }
             },
         )
         PropertyDossierGroup(
