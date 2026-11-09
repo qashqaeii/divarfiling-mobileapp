@@ -84,8 +84,12 @@ fun ContactsSearchFilterPanel(
             .dfReveal(reveal),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        shadowElevation = if (hasActive) FilingChrome.elevationRaised else FilingChrome.elevation,
-        border = if (hasActive) FilingChrome.border(emphasized = true) else null,
+        shadowElevation = FilingChrome.elevation,
+        border = androidx.compose.foundation.BorderStroke(
+            0.7.dp,
+            if (hasActive) DfThemeColors.primary().copy(alpha = 0.20f)
+            else DfThemeColors.outlineSubtle().copy(alpha = 0.35f),
+        ),
     ) {
         Column(
             modifier = Modifier
@@ -244,7 +248,7 @@ private fun ContactsSearchField(
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 50.dp)
-            .border(1.dp, borderColor, AppShapes.Field)
+            .border(0.7.dp, borderColor, AppShapes.Field)
             .background(fieldBg, AppShapes.Field)
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -337,8 +341,12 @@ private fun ContactsFilterChip(
             onClick = { expanded = true },
             shape = AppShapes.Chip,
             color = bg,
-            shadowElevation = if (selected) 1.dp else 0.dp,
-            border = if (selected) FilingChrome.border(emphasized = true) else null,
+            shadowElevation = 0.dp,
+            border = androidx.compose.foundation.BorderStroke(
+                0.7.dp,
+                if (selected) DfThemeColors.primary().copy(alpha = 0.20f)
+                else DfThemeColors.outlineSubtle().copy(alpha = 0.40f),
+            ),
             interactionSource = interaction,
             modifier = Modifier
                 .defaultMinSize(minHeight = 40.dp)
