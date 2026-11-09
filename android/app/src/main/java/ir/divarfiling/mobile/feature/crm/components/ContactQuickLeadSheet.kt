@@ -20,6 +20,7 @@ import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
 import ir.divarfiling.mobile.core.design.components.DfTextField
+import ir.divarfiling.mobile.feature.ai.voice.VoiceTextField
 import ir.divarfiling.mobile.core.util.PhoneNormalizer
 import ir.divarfiling.mobile.feature.crm.ContactTypeVisuals
 import ir.divarfiling.mobile.feature.crm.CrmConstants
@@ -322,11 +323,11 @@ fun ContactQuickLeadSheet(
             title = "یادداشت اولیه",
             subtitle = "نکته کوتاه برای پیگیری بعدی",
         ) {
-            DfTextField(
+            VoiceTextField(
                 value = notes,
                 onValueChange = onNotesChange,
-                label = "توضیح",
-                placeholder = "اختیاری",
+                label = "یادداشت",
+                placeholder = "نیاز مشتری، زمان پیگیری و نکات مکالمه…",
                 enabled = !isSubmitting,
                 singleLine = false,
                 minLines = 3,
