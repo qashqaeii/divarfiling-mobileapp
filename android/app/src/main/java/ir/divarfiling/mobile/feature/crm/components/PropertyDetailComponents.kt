@@ -200,6 +200,7 @@ fun PropertyDetailMediaHeader(
     statusBg: Color,
     txStatus: String,
     onBack: () -> Unit,
+    onEdit: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val imageUrls = propertyDetailImageUrls(property)
@@ -233,6 +234,27 @@ fun PropertyDetailMediaHeader(
                     modifier = Modifier.fillMaxWidth(),
                     heroHeight = 252.dp,
                 )
+            }
+            onEdit?.let { edit ->
+                Surface(
+                    onClick = edit,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(top = AppSpacing.sm, start = AppSpacing.screenHorizontal),
+                    shape = CircleShape,
+                    color = Color.Black.copy(alpha = 0.58f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.32f)),
+                    shadowElevation = 4.dp,
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            imageVector = DfIcons.Pencil,
+                            contentDescription = "ویرایش فایل شخصی",
+                            tint = Color.White,
+                            modifier = Modifier.size(21.dp),
+                        )
+                    }
+                }
             }
             IconButton(
                 onClick = onBack,
@@ -399,6 +421,7 @@ fun PropertyDetailContent(
                 statusBg = statusBg,
                 txStatus = txStatus,
                 onBack = onBack,
+                onEdit = onEdit,
             )
         }
 
