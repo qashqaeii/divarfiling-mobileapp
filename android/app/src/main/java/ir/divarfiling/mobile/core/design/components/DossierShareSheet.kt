@@ -64,7 +64,7 @@ fun DossierShareSheet(
     DfSheetScaffold(
         title = "اشتراک با مشتری",
         subtitle = subtitle,
-        sectionLabel = "فایلینگ",
+        sectionLabel = if (kind == DossierShareKind.PERSONAL) "فایل شخصی" else "فایلینگ",
         icon = DfIcons.Share2,
         iconContainerColor = DfThemeColors.infoContainer(),
         iconTint = DfThemeColors.info(),
@@ -210,10 +210,25 @@ fun DossierShareSheet(
                 )
                 ShareToggleRow(
                     title = "یادداشت داخلی",
-                    subtitle = "یادداشت‌های محرمانه پرونده",
+                    subtitle = "حاوی اطلاعات خصوصی پرونده؛ فقط با رضایت مالک ارسال کنید",
                     checked = includeInternalNotes,
                     onCheckedChange = onIncludeInternalNotesChange,
                 )
+                if (includeInternalNotes || includeAddress) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = AppShapes.CardSmall,
+                        color = DfThemeColors.warning().copy(alpha = 0.09f),
+                        border = BorderStroke(1.dp, DfThemeColors.warning().copy(alpha = 0.28f)),
+                    ) {
+                        Text(
+                            text = "توجه: آدرس دقیق یا یادداشت داخلی در پیام ارسالی قابل مشاهده خواهد بود. پیش‌نمایش را قبل از ارسال بررسی کنید.",
+                            modifier = Modifier.padding(12.dp),
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textPrimary(),
+                        )
+                    }
+                }
                 ShareToggleRow(
                     title = "لینک آگهی",
                     subtitle = "اگر لینک دیوار ثبت شده باشد",
