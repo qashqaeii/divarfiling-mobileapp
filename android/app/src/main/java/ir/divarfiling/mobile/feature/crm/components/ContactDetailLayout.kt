@@ -1245,12 +1245,12 @@ fun ContactLinkedListingCard(
         modifier = modifier.fillMaxWidth(),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        border = FilingChrome.border(),
-        shadowElevation = FilingChrome.elevation,
+        border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
+        shadowElevation = 0.dp,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1260,7 +1260,7 @@ fun ContactLinkedListingCard(
                 Surface(
                     shape = FilingChrome.shapeSmall,
                     color = DfThemeColors.primary().copy(alpha = 0.08f),
-                    modifier = Modifier.size(42.dp),
+                    modifier = Modifier.size(36.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -1273,7 +1273,7 @@ fun ContactLinkedListingCard(
                 }
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
                         listing.title?.takeIf { it.isNotBlank() } ?: listing.token,
@@ -1299,7 +1299,7 @@ fun ContactLinkedListingCard(
                     color = DfThemeColors.surfaceVariant().copy(alpha = 0.34f),
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
                         Text(
@@ -1330,7 +1330,7 @@ fun ContactLinkedListingCard(
                     border = BorderStroke(0.5.dp, DfColors.Green.copy(alpha = 0.18f)),
                 ) {
                     Row(
-                        modifier = Modifier.padding(vertical = 11.dp, horizontal = 8.dp),
+                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
