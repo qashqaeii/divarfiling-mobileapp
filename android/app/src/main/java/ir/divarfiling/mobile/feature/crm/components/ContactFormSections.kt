@@ -575,7 +575,7 @@ fun ContactMoneyRangeRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (money) {
             DfMoneyField(
@@ -598,6 +598,7 @@ fun ContactMoneyRangeRow(
                 onValueChange = onMinChange,
                 label = { Text(minLabel) },
                 modifier = Modifier.weight(1f),
+                shape = AppShapes.Field,
                 singleLine = true,
                 enabled = enabled,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -608,6 +609,7 @@ fun ContactMoneyRangeRow(
                 onValueChange = onMaxChange,
                 label = { Text(maxLabel) },
                 modifier = Modifier.weight(1f),
+                shape = AppShapes.Field,
                 singleLine = true,
                 enabled = enabled,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
