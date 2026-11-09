@@ -292,17 +292,6 @@ fun PropertyDetailTabbedContent(
                     )
                 }
             }
-            if (detail.canEdit) {
-                item {
-                    PropertyArchiveActionsSection(
-                        isArchived = property.isArchived,
-                        isSubmitting = isSubmitting,
-                        onArchive = onArchive,
-                        onRestore = onRestore,
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                    )
-                }
-            }
             item {
                 PropertyLocationSection(
                     property = property,
@@ -330,13 +319,6 @@ fun PropertyDetailTabbedContent(
                 )
             }
             item {
-                PropertyFileAccessPanel(
-                    detail = detail,
-                    onTeamShare = onTeamShare,
-                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                )
-            }
-            item {
                 ListingAiSummarySection(
                     title = "خلاصه هوشمند فایل",
                     summary = aiSummary,
@@ -351,7 +333,26 @@ fun PropertyDetailTabbedContent(
                     onOpenAssistant = onGenerateSummary,
                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                 )
+            }            item {
+                PropertyFileAccessPanel(
+                    detail = detail,
+                    onTeamShare = onTeamShare,
+                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                )
             }
+
+            if (detail.canEdit) {
+                item {
+                    PropertyArchiveActionsSection(
+                        isArchived = property.isArchived,
+                        isSubmitting = isSubmitting,
+                        onArchive = onArchive,
+                        onRestore = onRestore,
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                    )
+                }
+            }
+
         }
     }
 }
@@ -533,12 +534,6 @@ private fun PropertyDossierPanel(
     val elevator = PropertyAmenityResolver.effectiveElevator(property, profile)
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-        PropertyAmenitiesPanel(
-            parking = parking,
-            storage = storage,
-            elevator = elevator,
-        )
-
         PropertyDossierGroup(
             title = "معامله و قیمت",
             iconRes = DfDecorIcons.Coins,
@@ -562,11 +557,6 @@ private fun PropertyDossierPanel(
             },
         )
         PropertyDossierGroup(
-            title = "موقعیت",
-            icon = DfIcons.MapPin,
-            rows = propertyLocationDossierRows(property),
-        )
-        PropertyDossierGroup(
             title = "مشخصات فنی",
             iconRes = DfDecorIcons.Ruler,
             rows = buildList {
@@ -579,6 +569,17 @@ private fun PropertyDossierPanel(
                 property.buildYear?.let { add("سال ساخت" to it.toString()) }
                 propertyFacadeType(property)?.let { add("نمای ساختمان" to it) }
             },
+        )
+        PropertyAmenitiesPanel(
+            parking = parking,
+            storage = storage,
+            elevator = elevator,
+        )
+
+        PropertyDossierGroup(
+            title = "موقعیت",
+            icon = DfIcons.MapPin,
+            rows = propertyLocationDossierRows(property),
         )
         PropertyDossierGroup(
             title = "امکانات",
