@@ -1,10 +1,9 @@
 package ir.divarfiling.mobile.core.design.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -13,12 +12,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -45,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ir.divarfiling.mobile.core.design.AppElevations
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
@@ -356,19 +356,48 @@ fun DfSheetExpandableSection(
 fun DfSheetSection(
     title: String,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
+    val border = BorderStroke(
+        width = 1.dp,
+        color = DfThemeColors.outlineSubtle().copy(
+            alpha = if (DfThemeColors.isDark()) 0.55f else 0.72f,
+        ),
+    )
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        shape = AppShapes.Card,
+        color = DfThemeColors.surface().copy(
+            alpha = if (DfThemeColors.isDark()) 0.92f else 0.96f,
+        ),
+        border = border,
+        shadowElevation = AppElevations.subtle,
+        tonalElevation = 0.dp,
     ) {
-        Text(
-            text = title,
-            style = AppTypography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = DfThemeColors.primary(),
-        )
-        content()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style = AppTypography.cardTitle,
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.textPrimary(),
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = AppTypography.meta,
+                        color = DfThemeColors.textMuted(),
+                    )
+                }
+            }
+            content()
+        }
     }
 }
 
@@ -456,12 +485,14 @@ fun DfConfirmBottomSheet(
     cancelText: String = "انصراف",
     destructive: Boolean = false,
     isSubmitting: Boolean = false,
+    sectionLabel: String? = "فایلینگ",
     icon: ImageVector? = if (destructive) DfIcons.X else DfIcons.CircleCheck,
 ) {
     DfModalBottomSheet(onDismissRequest = onDismiss, modifier = modifier) {
         DfSheetScaffold(
             title = title,
-            subtitle = message,
+            subtitle = if (destructive) "این عملیات را با دقت تأیید کنید" else "تأیید برای ادامه",
+            sectionLabel = sectionLabel,
             icon = icon,
             iconContainerColor = if (destructive) {
                 DfThemeColors.errorContainer()
@@ -471,6 +502,7 @@ fun DfConfirmBottomSheet(
             iconTint = if (destructive) DfThemeColors.error() else DfThemeColors.primary(),
             onClose = onDismiss,
             scrollable = false,
+            bodyHeightFraction = 0.42f,
             footer = {
                 DfSheetActions(
                     primaryText = confirmText,
@@ -483,7 +515,30 @@ fun DfConfirmBottomSheet(
                 )
             },
         ) {
-            Spacer(modifier = Modifier.height(AppSpacing.xs))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = AppShapes.CardSmall,
+                color = if (destructive) {
+                    DfThemeColors.error().copy(alpha = 0.08f)
+                } else {
+                    DfThemeColors.primary().copy(alpha = 0.08f)
+                },
+                border = BorderStroke(
+                    1.dp,
+                    if (destructive) {
+                        DfThemeColors.error().copy(alpha = 0.2f)
+                    } else {
+                        DfThemeColors.primary().copy(alpha = 0.18f)
+                    },
+                ),
+            ) {
+                Text(
+                    text = message,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                    style = AppTypography.bodyDescription,
+                    color = DfThemeColors.textSecondary(),
+                )
+            }
         }
     }
 }

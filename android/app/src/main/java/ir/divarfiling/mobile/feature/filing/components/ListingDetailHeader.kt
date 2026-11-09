@@ -38,6 +38,7 @@ import ir.divarfiling.mobile.core.design.FormatUtils
 import ir.divarfiling.mobile.core.filing.ListingAdvertiserUtils
 import ir.divarfiling.mobile.core.filing.ListingLocationUtils
 import ir.divarfiling.mobile.core.filing.ListingMarketTier
+import ir.divarfiling.mobile.core.filing.ListingValuePresentation
 import ir.divarfiling.mobile.core.filing.ListingValueUtils
 import ir.divarfiling.mobile.core.network.ListingDetailDto
 
@@ -73,69 +74,76 @@ fun ListingDetailHeader(
             shape = FilingChrome.shape,
             color = FilingChrome.surface(),
             border = FilingChrome.border(),
-            shadowElevation = FilingChrome.elevation,
+            shadowElevation = FilingChrome.elevationRaised,
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Row(
+                Text(
+                    text = listing.title ?: "—",
+                    style = AppTypography.pageTitle,
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.textPrimary(),
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                if (location.isNotBlank()) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = DfIcons.MapPin,
+                            contentDescription = null,
+                            tint = DfThemeColors.error(),
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Text(
+                            text = location,
+                            style = AppTypography.bodyDescription,
+                            color = DfThemeColors.textSecondary(),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.Top,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    FlowRow(
-                        modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        if (hasAnalysis && onAdvertiserAnalysisClick != null) {
-                            AdvertiserAnalysisChip(
-                                label = ListingAdvertiserUtils.compactBadgeLabel(listing),
-                                color = advertiserBadge.color,
-                                background = advertiserBadge.background,
-                                onClick = onAdvertiserAnalysisClick,
-                            )
-                        } else {
-                            StatusChip(
-                                label = advertiserBadge.label,
-                                color = advertiserBadge.color,
-                                background = advertiserBadge.background,
-                            )
-                        }
-                        StatusChip(
-                            label = if (listing.isExpired) "منقضی" else "فعال",
-                            color = if (listing.isExpired) DfThemeColors.error() else DfThemeColors.success(),
-                            background = if (listing.isExpired) {
-                                DfThemeColors.errorContainer()
-                            } else {
-                                DfThemeColors.successContainer()
-                            },
+                    if (hasAnalysis && onAdvertiserAnalysisClick != null) {
+                        AdvertiserAnalysisChip(
+                            label = ListingAdvertiserUtils.compactBadgeLabel(listing),
+                            color = advertiserBadge.color,
+                            background = advertiserBadge.background,
+                            onClick = onAdvertiserAnalysisClick,
                         )
-                        listing.unitStatus?.takeIf { it.isNotBlank() }?.let { status ->
-                            StatusChip(
-                                label = status,
-                                color = DfThemeColors.primary(),
-                                background = DfThemeColors.primary().copy(alpha = 0.12f),
-                            )
-                        }
-                        marketPresentation?.let { pres ->
-                            val (color, background) = when (pres.tier) {
-                                ListingMarketTier.Under ->
-                                    DfThemeColors.success() to DfThemeColors.successContainer()
-                                ListingMarketTier.Over ->
-                                    DfThemeColors.error() to DfThemeColors.errorContainer()
-                                ListingMarketTier.Fair ->
-                                    DfThemeColors.warning() to DfThemeColors.warningContainer()
-                                ListingMarketTier.Unknown ->
-                                    DfThemeColors.textMuted() to DfThemeColors.surfaceVariant()
-                            }
-                            StatusChip(
-                                label = pres.detailLabel,
-                                color = color,
-                                background = background,
-                            )
-                        }
+                    } else {
+                        StatusChip(
+                            label = advertiserBadge.label,
+                            color = advertiserBadge.color,
+                            background = advertiserBadge.background,
+                        )
+                    }
+                    StatusChip(
+                        label = if (listing.isExpired) "منقضی" else "فعال",
+                        color = if (listing.isExpired) DfThemeColors.error() else DfThemeColors.success(),
+                        background = if (listing.isExpired) {
+                            DfThemeColors.errorContainer()
+                        } else {
+                            DfThemeColors.successContainer()
+                        },
+                    )
+                    listing.unitStatus?.takeIf { it.isNotBlank() }?.let { status ->
+                        StatusChip(
+                            label = status,
+                            color = DfThemeColors.primary(),
+                            background = DfThemeColors.primary().copy(alpha = 0.12f),
+                        )
                     }
                     Surface(
                         onClick = onCopyAdCode,
@@ -144,14 +152,21 @@ fun ListingDetailHeader(
                         border = FilingChrome.border(),
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = listing.token.takeLast(8),
+                                text = "شناسه",
                                 style = AppTypography.labelSmall,
                                 color = DfThemeColors.textMuted(),
+                                maxLines = 1,
+                            )
+                            Text(
+                                text = listing.token.takeLast(8),
+                                style = AppTypography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = DfThemeColors.textSecondary(),
                                 maxLines = 1,
                             )
                             Icon(
@@ -164,34 +179,8 @@ fun ListingDetailHeader(
                     }
                 }
 
-                Text(
-                    text = listing.title ?: "—",
-                    style = AppTypography.pageTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-
-                if (location.isNotBlank()) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = DfIcons.MapPin,
-                            contentDescription = null,
-                            tint = DfThemeColors.primary(),
-                            modifier = Modifier.size(15.dp),
-                        )
-                        Text(
-                            text = location,
-                            style = AppTypography.bodyDescription,
-                            color = DfThemeColors.textSecondary(),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                marketPresentation?.let { presentation ->
+                    ListingMarketValueRow(presentation = presentation)
                 }
             }
         }
@@ -235,6 +224,60 @@ fun ListingDetailHeader(
         )
 
         ListingCoreAmenityRow(listing = listing)
+    }
+}
+
+@Composable
+private fun ListingMarketValueRow(presentation: ListingValuePresentation) {
+    val accent = when (presentation.tier) {
+        ListingMarketTier.Under -> DfThemeColors.success()
+        ListingMarketTier.Over -> DfThemeColors.error()
+        ListingMarketTier.Fair -> DfThemeColors.warning()
+        ListingMarketTier.Unknown -> DfThemeColors.textMuted()
+    }
+    val icon = when (presentation.tier) {
+        ListingMarketTier.Under -> DfIcons.TrendingDown
+        ListingMarketTier.Over -> DfIcons.TrendingUp
+        else -> DfIcons.Scale
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = FilingChrome.shapeSmall,
+        color = accent.copy(alpha = 0.08f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.2f)),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(16.dp),
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = "نسبت به بازار",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textMuted(),
+                )
+                Text(
+                    text = presentation.detailLabel,
+                    style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = accent,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }
 

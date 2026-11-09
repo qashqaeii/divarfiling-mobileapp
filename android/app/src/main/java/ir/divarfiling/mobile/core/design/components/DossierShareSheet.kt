@@ -1,6 +1,6 @@
 package ir.divarfiling.mobile.core.design.components
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -80,11 +79,14 @@ fun DossierShareSheet(
             )
         },
     ) {
-        DfSheetSection(title = "پیش‌نمایش پیام") {
+        DfSheetSection(
+            title = "پیش‌نمایش پیام",
+            subtitle = "همان متنی که برای مشتری ارسال می‌شود",
+        ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = AppShapes.Card,
-                color = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
+                shape = AppShapes.CardSmall,
+                color = DfThemeColors.surfaceVariant().copy(alpha = 0.42f),
             ) {
                 Text(
                     text = previewText,
@@ -99,12 +101,16 @@ fun DossierShareSheet(
             }
         }
 
-        DfSheetSection(title = "تنظیمات پیام") {
+        DfSheetSection(
+            title = "تنظیمات پیام",
+            subtitle = "محتوا و لینک‌های قابل نمایش برای مشتری",
+        ) {
             if (!publicShareUrl.isNullOrBlank()) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = AppShapes.Card,
-                    color = DfThemeColors.infoContainer().copy(alpha = 0.35f),
+                    shape = AppShapes.CardSmall,
+                    color = DfThemeColors.info().copy(alpha = 0.08f),
+                    border = BorderStroke(1.dp, DfThemeColors.info().copy(alpha = 0.2f)),
                 ) {
                     Column(
                         modifier = Modifier.padding(12.dp),
@@ -170,12 +176,12 @@ fun DossierShareSheet(
                 }
             }
 
-            OutlinedTextField(
+            DfTextField(
                 value = note,
                 onValueChange = onNoteChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("یادداشت شخصی (اختیاری)") },
-                placeholder = { Text("مثلاً: مناسب خانواده، طبقه میانی، بازدید با هماهنگی") },
+                label = "یادداشت شخصی (اختیاری)",
+                placeholder = "مثلاً: مناسب خانواده، طبقه میانی، بازدید با هماهنگی",
+                singleLine = false,
                 minLines = 2,
             )
 
@@ -217,7 +223,10 @@ fun DossierShareSheet(
             }
         }
 
-        DfSheetSection(title = "ارسال سریع به مشتری") {
+        DfSheetSection(
+            title = "ارسال سریع",
+            subtitle = "کانال ارتباطی با مشتری را انتخاب کنید",
+        ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 DfGlassButton(
                     text = "واتساپ به مشتری",
@@ -275,18 +284,29 @@ fun ShareToggleRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(DfThemeColors.surface(), AppShapes.Field)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = AppShapes.CardSmall,
+        color = DfThemeColors.surfaceVariant().copy(alpha = 0.35f),
+        border = BorderStroke(
+            1.dp,
+            DfThemeColors.outlineSubtle().copy(
+                alpha = if (DfThemeColors.isDark()) 0.45f else 0.6f,
+            ),
+        ),
     ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.Medium)
-            Text(subtitle, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textMuted())
+            }
+            Switch(checked = checked, onCheckedChange = onCheckedChange)
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

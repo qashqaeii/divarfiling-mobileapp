@@ -1,23 +1,34 @@
 package ir.divarfiling.mobile.core.design.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import ir.divarfiling.mobile.core.design.AppElevations
-import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfIcons
@@ -33,35 +44,164 @@ fun DfExportSheet(
     isExporting: Boolean,
     onSelect: (ExportFormat) -> Unit,
     onDismiss: () -> Unit,
+    summaryTitle: String? = null,
+    summaryMeta: String? = null,
+    summaryHint: String? = null,
 ) {
+    var selected by remember(formats) {
+        mutableStateOf(formats.firstOrNull { it == ExportFormat.XLSX } ?: formats.firstOrNull())
+    }
+
     DfSheetScaffold(
         title = title,
         subtitle = subtitle,
         sectionLabel = "خروجی",
-        iconRes = DfDecorIcons.Download,
-        onClose = onDismiss,
-        bodyHeightFraction = 0.48f,
+        icon = DfIcons.Download,
+        iconContainerColor = DfThemeColors.primaryContainer(),
+        iconTint = DfThemeColors.primary(),
+        onClose = if (!isExporting) onDismiss else null,
+        bodyHeightFraction = 0.72f,
+        footer = {
+            DfSheetActions(
+                primaryText = if (isExporting) "در حال آماده‌سازی…" else "دریافت خروجی",
+                onPrimary = { selected?.let(onSelect) },
+                primaryEnabled = selected != null && !isExporting,
+                isSubmitting = isExporting,
+                secondaryText = "انصراف",
+                onSecondary = onDismiss,
+            )
+        },
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        ExportTargetSummaryCard(
+            title = summaryTitle?.takeIf { it.isNotBlank() } ?: subtitle,
+            meta = summaryMeta,
+            hint = summaryHint ?: "فرمت مناسب را انتخاب کنید؛ فایل برای اشتراک یا ذخیره آماده می‌شود.",
+        )
+
+        if (isExporting) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = DfThemeColors.primary().copy(alpha = 0.08f),
+                border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.18f)),
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = DfThemeColors.primary(),
+                        trackColor = DfThemeColors.primaryContainer(),
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = DfThemeColors.primary(),
+                        )
+                        Text(
+                            text = "در حال ساخت فایل خروجی…",
+                            style = AppTypography.meta,
+                            fontWeight = FontWeight.SemiBold,
+                            color = DfThemeColors.primary(),
+                        )
+                    }
+                }
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "فرمت خروجی را انتخاب کنید",
-                style = AppTypography.labelSmall,
+                text = "فرمت خروجی",
+                style = AppTypography.cardTitle,
+                fontWeight = FontWeight.Bold,
+                color = DfThemeColors.textPrimary(),
+            )
+            Text(
+                text = "هر فرمت برای کاربرد متفاوتی مناسب است",
+                style = AppTypography.meta,
                 color = DfThemeColors.textMuted(),
             )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             formats.forEach { format ->
-                ExportFormatOption(
+                ExportFormatCard(
                     format = format,
+                    selected = selected == format,
                     enabled = !isExporting,
-                    onClick = { onSelect(format) },
+                    onClick = { selected = format },
                 )
             }
-            if (isExporting) {
+        }
+    }
+}
+
+@Composable
+private fun ExportTargetSummaryCard(
+    title: String,
+    meta: String?,
+    hint: String,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = DfThemeColors.primaryContainer().copy(alpha = if (DfThemeColors.isDark()) 0.32f else 0.55f),
+        border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.18f)),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(CircleShape)
+                    .background(DfThemeColors.primary().copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = DfIcons.Folder,
+                    contentDescription = null,
+                    tint = DfThemeColors.primary(),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
                 Text(
-                    text = "در حال آماده‌سازی فایل…",
-                    style = AppTypography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = DfThemeColors.primary(),
-                    modifier = Modifier.padding(top = AppSpacing.xs),
+                    text = title,
+                    style = AppTypography.cardTitle,
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.textPrimary(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!meta.isNullOrBlank()) {
+                    Text(
+                        text = meta,
+                        style = AppTypography.meta,
+                        fontWeight = FontWeight.SemiBold,
+                        color = DfThemeColors.textSecondary(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    text = hint,
+                    style = AppTypography.meta,
+                    color = DfThemeColors.textMuted(),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -70,64 +210,142 @@ fun DfExportSheet(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ExportFormatOption(
+private fun ExportFormatCard(
     format: ExportFormat,
+    selected: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val decorIcon = when (format) {
-        ExportFormat.XLSX -> DfDecorIcons.FileText
-        ExportFormat.JSON -> DfDecorIcons.Layers
-        ExportFormat.CSV -> DfDecorIcons.ClipboardList
+    val accent = when (format) {
+        ExportFormat.XLSX -> DfThemeColors.success()
+        ExportFormat.CSV -> DfThemeColors.info()
+        ExportFormat.JSON -> DfThemeColors.primary()
     }
+    val icon = when (format) {
+        ExportFormat.XLSX -> DfIcons.File
+        ExportFormat.CSV -> DfIcons.ClipboardList
+        ExportFormat.JSON -> DfIcons.Layers
+    }
+    val title = when (format) {
+        ExportFormat.XLSX -> "اکسل"
+        ExportFormat.CSV -> "CSV"
+        ExportFormat.JSON -> "JSON"
+    }
+    val description = when (format) {
+        ExportFormat.XLSX -> "بهترین گزینه برای Excel، Google Sheets و گزارش تیمی"
+        ExportFormat.CSV -> "سازگار با ابزارهای تحلیل، CRM و واردکننده‌های ساده"
+        ExportFormat.JSON -> "ساختار کامل داده برای پشتیبان‌گیری و یکپارچه‌سازی"
+    }
+    val recommended = format == ExportFormat.XLSX
+
     Surface(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
-        color = DfThemeColors.surface().copy(
-            alpha = if (DfThemeColors.isDark()) 0.92f else 0.96f,
-        ),
+        shape = RoundedCornerShape(18.dp),
+        color = when {
+            selected -> accent.copy(alpha = 0.10f)
+            else -> DfThemeColors.surface().copy(alpha = if (DfThemeColors.isDark()) 0.92f else 0.96f)
+        },
         border = BorderStroke(
-            1.dp,
-            DfThemeColors.outlineSubtle().copy(
-                alpha = if (DfThemeColors.isDark()) 0.55f else 0.72f,
-            ),
+            width = 1.dp,
+            color = when {
+                selected -> accent.copy(alpha = 0.34f)
+                else -> DfThemeColors.outlineSubtle().copy(alpha = if (DfThemeColors.isDark()) 0.55f else 0.72f)
+            },
         ),
-        shadowElevation = AppElevations.subtle,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DfDecorIconBox(
-                resId = decorIcon,
-                containerSize = 40.dp,
-                imageSize = 22.dp,
-                background = DfThemeColors.primaryContainer(),
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = format.label,
-                    style = AppTypography.cardTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
-                )
-                Text(
-                    text = ".${format.extension}",
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(accent.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(20.dp),
                 )
             }
-            Icon(
-                imageVector = DfIcons.ChevronLeft,
-                contentDescription = null,
-                tint = DfThemeColors.textMuted(),
-                modifier = Modifier.size(16.dp),
-            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = title,
+                        style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
+                    ) {
+                        Text(
+                            text = ".${format.extension}",
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                            style = AppTypography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = DfThemeColors.textMuted(),
+                        )
+                    }
+                    if (recommended) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = DfThemeColors.success().copy(alpha = 0.12f),
+                        ) {
+                            Text(
+                                text = "پیشنهادی",
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                style = AppTypography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = DfThemeColors.success(),
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = description,
+                    style = AppTypography.meta,
+                    color = DfThemeColors.textMuted(),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (selected) accent else DfThemeColors.outlineSubtle().copy(alpha = 0.35f),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (selected) {
+                    Icon(
+                        imageVector = DfIcons.Check,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(13.dp),
+                    )
+                }
+            }
         }
     }
 }

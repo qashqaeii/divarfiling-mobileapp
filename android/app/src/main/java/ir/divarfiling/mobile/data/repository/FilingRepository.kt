@@ -9,6 +9,13 @@ import ir.divarfiling.mobile.core.network.DatasetInsightsData
 import ir.divarfiling.mobile.core.network.DatasetMapData
 import ir.divarfiling.mobile.core.network.AdvertiserFeedbackRequest
 import ir.divarfiling.mobile.core.network.AdvertiserFeedbackResponseDto
+import ir.divarfiling.mobile.core.network.DivarContactStatusDto
+import ir.divarfiling.mobile.core.network.DivarDisconnectResult
+import ir.divarfiling.mobile.core.network.DivarFetchPhoneResult
+import ir.divarfiling.mobile.core.network.DivarOtpSendRequest
+import ir.divarfiling.mobile.core.network.DivarOtpSendResult
+import ir.divarfiling.mobile.core.network.DivarOtpVerifyRequest
+import ir.divarfiling.mobile.core.network.DivarOtpVerifyResult
 import ir.divarfiling.mobile.core.network.ListingDetailDto
 import ir.divarfiling.mobile.core.network.ListingDto
 import ir.divarfiling.mobile.core.network.ListingPublicShareDto
@@ -307,6 +314,56 @@ class FilingRepository @Inject constructor(
         return try {
             val response = api.getListingBenchmark(token)
             if (!response.ok) return ApiResult.Error(response.error ?: "خطا در ارزیابی")
+            ApiResult.Success(response.requireData(json))
+        } catch (e: Exception) {
+            ApiResult.Error(e.message ?: "خطای شبکه")
+        }
+    }
+
+    suspend fun getDivarContactStatus(token: String): ApiResult<DivarContactStatusDto> {
+        return try {
+            val response = api.getDivarContactListingStatus(token)
+            if (!response.ok) return ApiResult.Error(response.error ?: "خطا در وضعیت دیوار", response.code)
+            ApiResult.Success(response.requireData(json))
+        } catch (e: Exception) {
+            ApiResult.Error(e.message ?: "خطای شبکه")
+        }
+    }
+
+    suspend fun sendDivarContactOtp(phone: String): ApiResult<DivarOtpSendResult> {
+        return try {
+            val response = api.sendDivarContactOtp(DivarOtpSendRequest(phone = phone))
+            if (!response.ok) return ApiResult.Error(response.error ?: "ارسال کد ناموفق بود", response.code)
+            ApiResult.Success(response.requireData(json))
+        } catch (e: Exception) {
+            ApiResult.Error(e.message ?: "خطای شبکه")
+        }
+    }
+
+    suspend fun verifyDivarContactOtp(phone: String, otp: String): ApiResult<DivarOtpVerifyResult> {
+        return try {
+            val response = api.verifyDivarContactOtp(DivarOtpVerifyRequest(phone = phone, otp = otp))
+            if (!response.ok) return ApiResult.Error(response.error ?: "تأیید کد ناموفق بود", response.code)
+            ApiResult.Success(response.requireData(json))
+        } catch (e: Exception) {
+            ApiResult.Error(e.message ?: "خطای شبکه")
+        }
+    }
+
+    suspend fun disconnectDivarContact(): ApiResult<DivarDisconnectResult> {
+        return try {
+            val response = api.disconnectDivarContact()
+            if (!response.ok) return ApiResult.Error(response.error ?: "قطع اتصال ناموفق بود", response.code)
+            ApiResult.Success(response.requireData(json))
+        } catch (e: Exception) {
+            ApiResult.Error(e.message ?: "خطای شبکه")
+        }
+    }
+
+    suspend fun fetchDivarContactPhone(token: String): ApiResult<DivarFetchPhoneResult> {
+        return try {
+            val response = api.fetchDivarContactPhone(token)
+            if (!response.ok) return ApiResult.Error(response.error ?: "دریافت شماره ناموفق بود", response.code)
             ApiResult.Success(response.requireData(json))
         } catch (e: Exception) {
             ApiResult.Error(e.message ?: "خطای شبکه")

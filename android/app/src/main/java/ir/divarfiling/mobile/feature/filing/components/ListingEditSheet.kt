@@ -464,12 +464,7 @@ private fun EditPremiumSection(
                 .padding(horizontal = 14.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            Text(
-                text = title,
-                style = AppTypography.cardTitle,
-                fontWeight = FontWeight.Bold,
-                color = DfThemeColors.textPrimary(),
-            )
+            FilingSectionTitle(title = title)
             content()
         }
     }

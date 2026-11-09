@@ -2,7 +2,6 @@ package ir.divarfiling.mobile.feature.filing
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,11 +14,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,7 +31,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -47,13 +43,11 @@ import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
 import ir.divarfiling.mobile.core.design.FormatUtils
-import ir.divarfiling.mobile.core.design.components.DfDecorImage
 import ir.divarfiling.mobile.core.design.components.DfListingImage
 import ir.divarfiling.mobile.core.design.components.dfReveal
 import ir.divarfiling.mobile.core.design.components.rememberDfPressScale
 import ir.divarfiling.mobile.core.design.components.rememberDfReveal
 import ir.divarfiling.mobile.core.filing.ListingAdvertiserUtils
-import ir.divarfiling.mobile.core.filing.ListingAmenity
 import ir.divarfiling.mobile.core.filing.ListingMarketTier
 import ir.divarfiling.mobile.core.filing.ListingPriceUtils
 import ir.divarfiling.mobile.core.filing.ListingRetentionUtils
@@ -82,17 +76,31 @@ fun FilingListingCard(
     val primaryPrice = ListingPriceUtils.primaryPriceLine(listing)
     val secondaryPrices = ListingPriceUtils.secondaryPriceLines(listing)
     val valuePresentation = ListingValueUtils.presentationFor(listing)
-    val amenityChips = remember(listing) { premiumAmenityChips(listing) }
+    val amenityLabels = remember(listing) { premiumAmenityLabels(listing) }
     val interaction = remember { MutableInteractionSource() }
     val pressScale = rememberDfPressScale(interaction)
     val reveal = rememberDfReveal(index = entranceIndex.coerceIn(0, 5))
 
-    val areaLabel = listing.area?.takeIf { it > 0 }?.let { FormatUtils.formatArea(it) } ?: "—"
-    val roomsLabel = listing.rooms?.takeIf { it > 0 }?.let { FormatUtils.formatRooms(it) } ?: "—"
+    val areaLabel = listing.area?.takeIf { it > 0 }?.let { FormatUtils.formatArea(it) }
+    val roomsLabel = listing.rooms?.takeIf { it > 0 }?.let { FormatUtils.formatRooms(it) }
     val floorLabel = listing.floor?.trim()?.takeIf { it.isNotBlank() }
-        ?.let { DateUtils.toPersianDigits(it) } ?: "—"
+        ?.let { DateUtils.toPersianDigits(it) }
     val yearLabel = listing.yearBuilt?.trim()?.takeIf { it.isNotBlank() }
-        ?.let { DateUtils.toPersianDigits(it) } ?: "—"
+        ?.let { DateUtils.toPersianDigits(it) }
+    val specs = listOfNotNull(
+        areaLabel?.let { "متراژ $it" },
+        roomsLabel,
+        floorLabel?.let { "طبقه $it" },
+        yearLabel?.let { "سال $it" },
+    )
+    val secondaryTag = when {
+        ListingRetentionUtils.isWarning(listing.retention) ->
+            ListingRetentionUtils.badgeText(listing.retention?.daysRemaining) to DfThemeColors.warning()
+        listing.isAddedToPersonal -> "فایل شخصی" to DfThemeColors.success()
+        valuePresentation != null ->
+            valuePresentation.shortLabel to valueTierAccent(valuePresentation.tier)
+        else -> advertiserBadge.label to advertiserBadge.color
+    }
 
     Surface(
         onClick = onClick,
@@ -114,7 +122,7 @@ fun FilingListingCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(176.dp)
+                    .height(168.dp)
                     .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
             ) {
                 DfListingImage(
@@ -128,10 +136,9 @@ fun FilingListingCard(
                         .background(
                             Brush.verticalGradient(
                                 colorStops = arrayOf(
-                                    0.0f to Color.Black.copy(alpha = 0.18f),
-                                    0.42f to Color.Transparent,
-                                    0.72f to Color.Black.copy(alpha = 0.28f),
-                                    1.0f to Color.Black.copy(alpha = 0.72f),
+                                    0.0f to Color.Black.copy(alpha = 0.12f),
+                                    0.45f to Color.Transparent,
+                                    1.0f to Color.Black.copy(alpha = 0.62f),
                                 ),
                             ),
                         ),
@@ -139,68 +146,45 @@ fun FilingListingCard(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 12.dp)
-                        .width(4.dp)
-                        .height(36.dp)
-                        .clip(RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp))
+                        .padding(top = 14.dp)
+                        .width(3.dp)
+                        .height(28.dp)
+                        .clip(RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp))
                         .background(txAccent),
                 )
 
                 Row(
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(12.dp)
-                        .horizontalScroll(rememberScrollState()),
+                        .padding(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     ListingGlassTag(text = txLabel, accent = txAccent)
-                    ListingGlassTag(text = advertiserBadge.label, accent = advertiserBadge.color)
-                    listing.unitStatus?.takeIf { it.isNotBlank() }?.let { status ->
-                        ListingGlassTag(text = status, accent = DfThemeColors.primary())
-                    }
-                    valuePresentation?.let {
-                        ListingGlassTag(text = it.shortLabel, accent = valueTierAccent(it.tier))
-                    }
-                    if (ListingRetentionUtils.isWarning(listing.retention)) {
-                        ListingGlassTag(
-                            text = ListingRetentionUtils.badgeText(listing.retention?.daysRemaining),
-                            accent = DfThemeColors.warning(),
-                        )
-                    }
-                    if (listing.isAddedToPersonal) {
-                        ListingGlassTag(text = "فایل شخصی", accent = DfThemeColors.success())
-                    }
+                    ListingGlassTag(text = secondaryTag.first, accent = secondaryTag.second)
                 }
 
                 if (primaryPrice != null) {
-                    Surface(
+                    Column(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(12.dp),
-                        shape = AppShapes.Chip,
-                        color = Color.Black.copy(alpha = 0.42f),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            Text(
-                                text = primaryPrice.label,
-                                style = AppTypography.labelSmall,
-                                color = Color.White.copy(alpha = 0.78f),
-                                fontWeight = FontWeight.Medium,
-                            )
-                            Text(
-                                text = primaryPrice.value,
-                                style = AppTypography.cardTitle.copy(fontSize = 18.sp, lineHeight = 22.sp),
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                        Text(
+                            text = primaryPrice.label,
+                            style = AppTypography.labelSmall,
+                            color = Color.White.copy(alpha = 0.78f),
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Text(
+                            text = primaryPrice.value,
+                            style = AppTypography.cardTitle.copy(fontSize = 18.sp, lineHeight = 22.sp),
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
@@ -208,10 +192,10 @@ fun FilingListingCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(
                         text = listing.title?.takeIf { it.isNotBlank() } ?: "بدون عنوان",
                         style = AppTypography.cardTitle,
@@ -228,12 +212,12 @@ fun FilingListingCard(
                             Icon(
                                 imageVector = DfIcons.MapPin,
                                 contentDescription = null,
-                                tint = txAccent,
-                                modifier = Modifier.size(14.dp),
+                                tint = DfThemeColors.primary(),
+                                modifier = Modifier.size(13.dp),
                             )
                             Text(
                                 text = location,
-                                style = AppTypography.bodyDescription,
+                                style = AppTypography.meta,
                                 color = DfThemeColors.textSecondary(),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -243,83 +227,51 @@ fun FilingListingCard(
                     }
                 }
 
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = FilingChrome.shapeSmall,
-                    color = DfThemeColors.surfaceVariant().copy(alpha = 0.42f),
-                    border = FilingChrome.border(),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 10.dp, horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        ListingSpecCell(label = "متراژ", value = areaLabel, modifier = Modifier.weight(1f))
-                        ListingSpecDivider()
-                        ListingSpecCell(label = "اتاق", value = roomsLabel, modifier = Modifier.weight(1f))
-                        ListingSpecDivider()
-                        ListingSpecCell(label = "طبقه", value = floorLabel, modifier = Modifier.weight(1f))
-                        ListingSpecDivider()
-                        ListingSpecCell(label = "سال", value = yearLabel, modifier = Modifier.weight(1f))
-                    }
-                }
-
-                if (amenityChips.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        amenityChips.forEach { amenity ->
-                            ListingAmenityChip(amenity = amenity)
-                        }
-                    }
+                if (specs.isNotEmpty()) {
+                    Text(
+                        text = specs.joinToString("  ·  "),
+                        style = AppTypography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = DfThemeColors.textPrimary(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
 
                 if (secondaryPrices.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        secondaryPrices.take(2).forEach { line ->
-                            Surface(
-                                modifier = Modifier.weight(1f),
-                                shape = FilingChrome.shapeSmall,
-                                color = FilingChrome.surface(),
-                                border = FilingChrome.border(),
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                                ) {
-                                    Text(
-                                        text = line.label,
-                                        style = AppTypography.labelSmall,
-                                        color = DfThemeColors.textMuted(),
-                                    )
-                                    Text(
-                                        text = line.value,
-                                        style = AppTypography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = DfThemeColors.textPrimary(),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    Text(
+                        text = secondaryPrices.take(2).joinToString("  ·  ") { "${it.label} ${it.value}" },
+                        style = AppTypography.meta,
+                        color = DfThemeColors.textMuted(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                if (amenityLabels.isNotEmpty()) {
+                    Text(
+                        text = amenityLabels.joinToString("  ·  "),
+                        style = AppTypography.meta,
+                        color = DfThemeColors.textMuted(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
 
                 valuePresentation?.let { value ->
-                    ListingValueInsightStrip(presentation = value)
+                    ListingValueInline(presentation = value)
                 }
 
-                datasetLabel?.takeIf { it.isNotBlank() }?.let { label ->
+                val metaLine = buildList {
+                    datasetLabel?.takeIf { it.isNotBlank() }?.let(::add)
+                    if (secondaryTag.first != advertiserBadge.label) {
+                        add(advertiserBadge.label)
+                    }
+                    listing.unitStatus?.takeIf { it.isNotBlank() }?.let(::add)
+                }.distinct().joinToString(" · ")
+                if (metaLine.isNotBlank()) {
                     Text(
-                        text = label,
+                        text = metaLine,
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textMuted(),
                         maxLines = 1,
@@ -327,39 +279,29 @@ fun FilingListingCard(
                     )
                 }
 
-                HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.4f))
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Surface(
-                        onClick = onClick,
-                        shape = AppShapes.Chip,
-                        color = DfThemeColors.primary().copy(alpha = 0.1f),
-                        border = FilingChrome.border(emphasized = true),
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "مشاهده جزئیات",
-                                style = AppTypography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = DfThemeColors.primary(),
-                            )
-                            Icon(
-                                imageVector = DfIcons.ChevronLeft,
-                                contentDescription = null,
-                                tint = DfThemeColors.primary(),
-                                modifier = Modifier.size(14.dp),
-                            )
-                        }
+                        Text(
+                            text = "جزئیات",
+                            style = AppTypography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = DfThemeColors.primary(),
+                        )
+                        Icon(
+                            imageVector = DfIcons.ChevronLeft,
+                            contentDescription = null,
+                            tint = DfThemeColors.primary(),
+                            modifier = Modifier.size(14.dp),
+                        )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (onOpenDivar != null) {
                             ListingIconAction(
                                 icon = DfIcons.ExternalLink,
@@ -381,11 +323,11 @@ fun FilingListingCard(
     }
 }
 
-private fun premiumAmenityChips(listing: ListingDto): List<ListingAmenity> {
+private fun premiumAmenityLabels(listing: ListingDto): List<String> {
     return buildList {
-        if (listing.hasParking == true) add(ListingAmenity("پارکینگ", icon = DfIcons.Car))
-        if (listing.hasStorage == true) add(ListingAmenity("انباری", icon = DfIcons.Inbox))
-        if (listing.hasElevator == true) add(ListingAmenity("آسانسور", icon = DfIcons.Layers))
+        if (listing.hasParking == true) add("پارکینگ")
+        if (listing.hasStorage == true) add("انباری")
+        if (listing.hasElevator == true) add("آسانسور")
         listing.featureHighlights
             .asSequence()
             .map { it.trim() }
@@ -399,132 +341,36 @@ private fun premiumAmenityChips(listing: ListingDto): List<ListingAmenity> {
                     highlight.contains("طبقه") ||
                     highlight.contains("سال")
             }
-            .take(3)
-            .forEach { add(ListingAmenity(it, icon = DfIcons.Check)) }
-    }.distinctBy { it.label }.take(5)
+            .take(2)
+            .forEach(::add)
+    }.distinct().take(4)
 }
 
 @Composable
-private fun ListingSpecCell(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier.padding(horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+private fun ListingValueInline(presentation: ListingValuePresentation) {
+    val accent = valueTierAccent(presentation.tier)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = label,
-            style = AppTypography.labelSmall,
-            color = DfThemeColors.textMuted(),
-            maxLines = 1,
+        Icon(
+            imageVector = when (presentation.tier) {
+                ListingMarketTier.Under -> DfIcons.TrendingDown
+                ListingMarketTier.Over -> DfIcons.TrendingUp
+                else -> DfIcons.Scale
+            },
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(14.dp),
         )
         Text(
-            text = value,
+            text = presentation.detailLabel,
             style = AppTypography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = DfThemeColors.textPrimary(),
+            fontWeight = FontWeight.SemiBold,
+            color = accent,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
         )
-    }
-}
-
-@Composable
-private fun ListingSpecDivider() {
-    Box(
-        modifier = Modifier
-            .padding(horizontal = 2.dp)
-            .width(1.dp)
-            .height(26.dp)
-            .background(DfThemeColors.outlineSubtle().copy(alpha = 0.55f)),
-    )
-}
-
-@Composable
-private fun ListingAmenityChip(amenity: ListingAmenity) {
-    Surface(
-        shape = AppShapes.Chip,
-        color = DfThemeColors.success().copy(alpha = 0.1f),
-        border = BorderStroke(1.dp, DfThemeColors.success().copy(alpha = 0.2f)),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            when {
-                amenity.iconRes != null -> DfDecorImage(resId = amenity.iconRes, size = 12.dp)
-                amenity.icon != null -> Icon(
-                    imageVector = amenity.icon,
-                    contentDescription = null,
-                    tint = DfThemeColors.success(),
-                    modifier = Modifier.size(12.dp),
-                )
-            }
-            Text(
-                text = amenity.label,
-                style = AppTypography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.success(),
-                maxLines = 1,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ListingValueInsightStrip(presentation: ListingValuePresentation) {
-    val accent = valueTierAccent(presentation.tier)
-    val container = valueTierContainer(presentation.tier)
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = FilingChrome.shapeSmall,
-        color = container.copy(alpha = if (DfThemeColors.isDark()) 0.35f else 0.72f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.22f)),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f),
-            ) {
-                Icon(
-                    imageVector = when (presentation.tier) {
-                        ListingMarketTier.Under -> DfIcons.TrendingDown
-                        ListingMarketTier.Over -> DfIcons.TrendingUp
-                        else -> DfIcons.Scale
-                    },
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(16.dp),
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text(
-                        text = "ارزش بازار",
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
-                    )
-                    Text(
-                        text = presentation.detailLabel,
-                        style = AppTypography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = accent,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -538,18 +384,18 @@ private fun ListingIconAction(
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
+        color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
         border = FilingChrome.border(),
         modifier = Modifier
-            .size(40.dp)
-            .defaultMinSize(minWidth = 40.dp, minHeight = 40.dp),
+            .size(36.dp)
+            .defaultMinSize(minWidth = 36.dp, minHeight = 36.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = DfThemeColors.textSecondary(),
-                modifier = Modifier.size(17.dp),
+                modifier = Modifier.size(15.dp),
             )
         }
     }
@@ -564,27 +410,19 @@ private fun valueTierAccent(tier: ListingMarketTier): Color = when (tier) {
 }
 
 @Composable
-private fun valueTierContainer(tier: ListingMarketTier): Color = when (tier) {
-    ListingMarketTier.Under -> DfThemeColors.successContainer()
-    ListingMarketTier.Over -> DfThemeColors.errorContainer()
-    ListingMarketTier.Fair -> DfThemeColors.warningContainer()
-    ListingMarketTier.Unknown -> DfThemeColors.surfaceVariant()
-}
-
-@Composable
 private fun ListingGlassTag(
     text: String,
     accent: Color,
 ) {
     Surface(
         shape = AppShapes.Chip,
-        color = Color.Black.copy(alpha = 0.46f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.5f)),
+        color = Color.Black.copy(alpha = 0.42f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.42f)),
         shadowElevation = 0.dp,
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             style = AppTypography.labelSmall,
             color = Color.White,
             fontWeight = FontWeight.Bold,

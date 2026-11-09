@@ -744,6 +744,21 @@ interface MobileApi {
         @Body body: AdvertiserFeedbackRequest,
     ): ApiEnvelope
 
+    @GET("filing/listings/{token}/divar-contact/status")
+    suspend fun getDivarContactListingStatus(@Path("token") token: String): ApiEnvelope
+
+    @POST("filing/divar-contact/otp/send")
+    suspend fun sendDivarContactOtp(@Body body: DivarOtpSendRequest): ApiEnvelope
+
+    @POST("filing/divar-contact/otp/verify")
+    suspend fun verifyDivarContactOtp(@Body body: DivarOtpVerifyRequest): ApiEnvelope
+
+    @POST("filing/divar-contact/disconnect")
+    suspend fun disconnectDivarContact(): ApiEnvelope
+
+    @POST("filing/listings/{token}/divar-contact/fetch")
+    suspend fun fetchDivarContactPhone(@Path("token") token: String): ApiEnvelope
+
     @DELETE("filing/listings/{token}/contacts/{linkId}")
     suspend fun unlinkListingContact(
         @Path("token") token: String,

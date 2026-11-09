@@ -275,14 +275,24 @@ fun DatasetsScreen(
     }
 
     if (state.showExportSheet) {
+        val exportTarget = state.exportTarget
         DfModalBottomSheet(onDismissRequest = viewModel::dismissExportSheet) {
             DfExportSheet(
                 title = "خروجی فایل",
-                subtitle = state.exportTarget?.name ?: "انتخاب فرمت خروجی",
+                subtitle = "انتخاب فرمت و دریافت فایل",
                 formats = listOf(ExportFormat.XLSX, ExportFormat.JSON, ExportFormat.CSV),
                 isExporting = state.isExporting,
                 onSelect = { format -> viewModel.exportDataset(context, format) },
                 onDismiss = viewModel::dismissExportSheet,
+                summaryTitle = exportTarget?.name ?: "فایل فایلینگ",
+                summaryMeta = listOfNotNull(
+                    exportTarget?.itemCount?.takeIf { it > 0 }?.let {
+                        "${DateUtils.toPersianDigits(it.toString())} آگهی"
+                    },
+                    exportTarget?.city?.takeIf { it.isNotBlank() },
+                    exportTarget?.district?.takeIf { it.isNotBlank() },
+                ).joinToString(" · ").ifBlank { null },
+                summaryHint = "خروجی شامل آگهی‌های همین فایل است و پس از آماده‌سازی قابل اشتراک‌گذاری خواهد بود.",
             )
         }
     }
@@ -647,14 +657,23 @@ fun ListingsScreen(
     }
 
     if (state.showExportSheet) {
+        val dataset = state.dataset
+        val count = state.filteredTotal ?: dataset?.itemCount ?: state.listings.size
         DfModalBottomSheet(onDismissRequest = viewModel::dismissExportSheet) {
             DfExportSheet(
                 title = "خروجی فایل",
-                subtitle = state.datasetName ?: "انتخاب فرمت خروجی",
+                subtitle = "انتخاب فرمت و دریافت فایل",
                 formats = listOf(ExportFormat.XLSX, ExportFormat.JSON, ExportFormat.CSV),
                 isExporting = state.isExporting,
                 onSelect = { format -> viewModel.exportDataset(context, format) },
                 onDismiss = viewModel::dismissExportSheet,
+                summaryTitle = state.datasetName ?: dataset?.name ?: "فایل فایلینگ",
+                summaryMeta = listOfNotNull(
+                    count.takeIf { it > 0 }?.let { "${DateUtils.toPersianDigits(it.toString())} آگهی" },
+                    dataset?.city?.takeIf { it.isNotBlank() },
+                    dataset?.district?.takeIf { it.isNotBlank() },
+                ).joinToString(" · ").ifBlank { null },
+                summaryHint = "خروجی از آگهی‌های همین فایل ساخته می‌شود و پس از آماده‌سازی قابل اشتراک است.",
             )
         }
     }

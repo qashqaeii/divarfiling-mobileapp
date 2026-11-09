@@ -1,13 +1,10 @@
 package ir.divarfiling.mobile.feature.crm.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -20,6 +17,7 @@ import ir.divarfiling.mobile.core.design.components.DfGlassTextButton
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfSoftChip
 import ir.divarfiling.mobile.feature.ai.voice.VoiceTextField
 
 val ReminderRecurrenceOptions = listOf(
@@ -50,13 +48,13 @@ fun ContactReminderSheet(
 ) {
     DfSheetScaffold(
         title = sheetTitle,
-        subtitle = "زمان پیگیری را تنظیم کنید",
+        subtitle = "زمان پیگیری را دقیق و حرفه‌ای تنظیم کنید",
         sectionLabel = "فایلینگ",
         icon = DfIcons.AlarmClock,
         iconContainerColor = DfThemeColors.warningContainer(),
         iconTint = DfThemeColors.warning(),
         onClose = onDismiss,
-        bodyHeightFraction = 0.62f,
+        bodyHeightFraction = 0.64f,
         footer = {
             DfSheetActions(
                 primaryText = if (isSubmitting) "در حال ثبت…" else primaryText,
@@ -67,7 +65,10 @@ fun ContactReminderSheet(
             )
         },
     ) {
-        DfSheetSection(title = "جزئیات یادآور") {
+        DfSheetSection(
+            title = "جزئیات یادآور",
+            subtitle = "عنوان، زمان و یادداشت پیگیری",
+        ) {
             VoiceTextField(
                 value = title,
                 onValueChange = onTitleChange,
@@ -88,29 +89,27 @@ fun ContactReminderSheet(
                 enabled = !isSubmitting,
             )
         }
-        DfSheetSection(title = "تکرار") {
+        DfSheetSection(
+            title = "تکرار",
+            subtitle = "در صورت نیاز، یادآور را دوره‌ای کنید",
+        ) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 ReminderRecurrenceOptions.forEach { (value, label) ->
-                    FilterChip(
+                    DfSoftChip(
+                        text = label,
                         selected = recurrence == value,
-                        onClick = { onRecurrenceChange(value) },
-                        enabled = !isSubmitting,
-                        label = {
-                            Text(label, style = AppTypography.labelSmall)
-                        },
-                        shape = RoundedCornerShape(999.dp),
+                        onClick = { if (!isSubmitting) onRecurrenceChange(value) },
                     )
                 }
             }
             Text(
                 text = "پس از انجام یادآور تکرارشونده، نوبت بعدی خودکار ساخته می‌شود.",
-                style = AppTypography.labelSmall,
+                style = AppTypography.meta,
                 color = DfThemeColors.textMuted(),
-                modifier = Modifier.padding(top = 4.dp),
             )
             onDelete?.let {
                 DfGlassTextButton(

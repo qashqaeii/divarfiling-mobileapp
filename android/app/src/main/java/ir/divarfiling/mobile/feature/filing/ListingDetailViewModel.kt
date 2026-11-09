@@ -8,6 +8,7 @@ import ir.divarfiling.mobile.core.design.DossierShareFormatter
 import ir.divarfiling.mobile.core.design.DossierShareOptions
 import ir.divarfiling.mobile.core.network.AdvertiserAnalysisFeedbackDto
 import ir.divarfiling.mobile.core.network.AdvertiserFeedbackRequest
+import ir.divarfiling.mobile.core.network.DivarSessionStatusDto
 import ir.divarfiling.mobile.core.network.ListingDetailDto
 import ir.divarfiling.mobile.core.network.ListingPublicShareUpdateRequest
 import ir.divarfiling.mobile.core.network.ReminderCreateRequest
@@ -91,6 +92,21 @@ data class ListingDetailUiState(
     val showSendDialog: Boolean = false,
     val showEditSheet: Boolean = false,
     val showOwnerPhoneSheet: Boolean = false,
+    val divarContactEnabled: Boolean = false,
+    val divarButtonState: String = "connect",
+    val divarShowConnectedBadge: Boolean = false,
+    val divarPhoneMasked: String = "",
+    val divarCaptchaPostUrl: String = "",
+    val divarCaptchaFallbackUrl: String = "",
+    val divarDefaultPhone: String = "",
+    val divarConnectStep: String = "idle",
+    val divarConnectPhoneDraft: String = "",
+    val divarOtpDraft: String = "",
+    val divarPendingPhone: String = "",
+    val divarOtpTtlSeconds: Int = 120,
+    val divarBusy: Boolean = false,
+    val divarStatusLoading: Boolean = false,
+    val divarError: String? = null,
     val showReminderSheet: Boolean = false,
     val editForm: ListingEditForm = ListingEditForm(),
     val sendNote: String = "",
@@ -223,11 +239,249 @@ class ListingDetailViewModel @Inject constructor(
                 showOwnerPhoneSheet = true,
                 ownerNameDraft = listing?.ownerName.orEmpty(),
                 ownerPhoneDraft = listing?.ownerPhone.orEmpty(),
+                divarConnectStep = "idle",
+                divarOtpDraft = "",
+                divarPendingPhone = "",
+                divarError = null,
             )
+        }
+        loadDivarContactStatus()
+    }
+
+    fun dismissOwnerPhoneSheet() = _uiState.update {
+        it.copy(
+            showOwnerPhoneSheet = false,
+            divarConnectStep = "idle",
+            divarBusy = false,
+            divarError = null,
+        )
+    }
+
+    fun onDivarConnectPhoneChange(phone: String) = _uiState.update {
+        it.copy(divarConnectPhoneDraft = PhoneNormalizer.normalize(phone), divarError = null)
+    }
+
+    fun onDivarOtpChange(otp: String) = _uiState.update {
+        it.copy(divarOtpDraft = otp.filter { ch -> ch.isDigit() }.take(8), divarError = null)
+    }
+
+    fun onDivarActionClick() {
+        val state = _uiState.value
+        when (state.divarButtonState) {
+            "connect", "reconnect" -> {
+                _uiState.update {
+                    it.copy(
+                        divarConnectStep = "phone",
+                        divarConnectPhoneDraft = it.divarDefaultPhone.ifBlank { it.divarConnectPhoneDraft },
+                        divarOtpDraft = "",
+                        divarError = null,
+                    )
+                }
+            }
+            "captcha" -> {
+                // باز کردن URL توسط UI؛ اینجا فقط برچسب را برای بررسی مجدد نگه می‌داریم
+                _uiState.update { it.copy(divarError = null) }
+            }
+            "fetch" -> fetchOwnerPhoneFromDivar()
+            else -> Unit
         }
     }
 
-    fun dismissOwnerPhoneSheet() = _uiState.update { it.copy(showOwnerPhoneSheet = false) }
+    fun markDivarCaptchaOpened() {
+        _uiState.update {
+            it.copy(divarButtonState = "captcha", divarError = null)
+        }
+    }
+
+    fun retryDivarAfterCaptcha() = fetchOwnerPhoneFromDivar()
+
+    fun cancelDivarConnect() = _uiState.update {
+        it.copy(divarConnectStep = "idle", divarOtpDraft = "", divarPendingPhone = "", divarError = null)
+    }
+
+    fun backToDivarPhoneStep() = _uiState.update {
+        it.copy(divarConnectStep = "phone", divarOtpDraft = "", divarError = null)
+    }
+
+    fun sendDivarOtp() {
+        val phone = PhoneNormalizer.normalize(_uiState.value.divarConnectPhoneDraft)
+        if (!PhoneNormalizer.isValidIranMobile(phone)) {
+            _uiState.update { it.copy(divarError = "شماره موبایل دیوار معتبر نیست") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(divarBusy = true, divarError = null) }
+            when (val result = filingRepository.sendDivarContactOtp(phone)) {
+                is ApiResult.Success -> _uiState.update {
+                    it.copy(
+                        divarBusy = false,
+                        divarConnectStep = "otp",
+                        divarPendingPhone = result.data.phone.ifBlank { phone },
+                        divarOtpTtlSeconds = result.data.otpTtlSeconds.coerceAtLeast(30),
+                        divarOtpDraft = "",
+                    )
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(divarBusy = false, divarError = result.message)
+                }
+            }
+        }
+    }
+
+    fun verifyDivarOtp() {
+        val state = _uiState.value
+        val phone = state.divarPendingPhone.ifBlank { PhoneNormalizer.normalize(state.divarConnectPhoneDraft) }
+        val otp = state.divarOtpDraft.trim()
+        if (otp.isBlank()) {
+            _uiState.update { it.copy(divarError = "کد تأیید را وارد کنید") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(divarBusy = true, divarError = null) }
+            when (val result = filingRepository.verifyDivarContactOtp(phone, otp)) {
+                is ApiResult.Success -> {
+                    applyDivarSession(result.data.status)
+                    _uiState.update {
+                        it.copy(
+                            divarBusy = false,
+                            divarConnectStep = "idle",
+                            divarOtpDraft = "",
+                            divarPendingPhone = "",
+                        )
+                    }
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(divarBusy = false, divarError = result.message)
+                }
+            }
+        }
+    }
+
+    fun disconnectDivarContact() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(divarBusy = true, divarError = null) }
+            when (val result = filingRepository.disconnectDivarContact()) {
+                is ApiResult.Success -> {
+                    applyDivarSession(result.data.status)
+                    _uiState.update { it.copy(divarBusy = false, divarConnectStep = "idle") }
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(divarBusy = false, divarError = result.message)
+                }
+            }
+        }
+    }
+
+    private fun loadDivarContactStatus() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(divarStatusLoading = true, divarError = null) }
+            when (val result = filingRepository.getDivarContactStatus(token)) {
+                is ApiResult.Success -> {
+                    val data = result.data
+                    applyDivarSession(data.status, captchaFallback = data.captchaFallbackUrl)
+                    _uiState.update {
+                        it.copy(
+                            divarContactEnabled = data.enabled,
+                            divarDefaultPhone = data.defaultPhone,
+                            divarConnectPhoneDraft = data.defaultPhone.ifBlank { it.divarConnectPhoneDraft },
+                            divarStatusLoading = false,
+                        )
+                    }
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(
+                        divarStatusLoading = false,
+                        divarContactEnabled = false,
+                        divarError = null,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun fetchOwnerPhoneFromDivar() {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    divarBusy = true,
+                    divarButtonState = "loading",
+                    divarError = null,
+                )
+            }
+            when (val result = filingRepository.fetchDivarContactPhone(token)) {
+                is ApiResult.Success -> {
+                    val data = result.data
+                    data.status?.let { applyDivarSession(it, captchaUrl = data.postUrl) }
+                    if (data.code == "captcha_required") {
+                        _uiState.update {
+                            it.copy(
+                                divarBusy = false,
+                                divarButtonState = "captcha",
+                                divarCaptchaPostUrl = data.postUrl
+                                    ?: it.divarCaptchaPostUrl.ifBlank { it.divarCaptchaFallbackUrl },
+                                divarError = "برای ادامه، کپچای دیوار را حل کنید",
+                            )
+                        }
+                        return@launch
+                    }
+                    if (!data.ok) {
+                        _uiState.update {
+                            it.copy(
+                                divarBusy = false,
+                                divarButtonState = data.status?.buttonState ?: "reconnect",
+                                divarError = data.error ?: "دریافت شماره ناموفق بود",
+                            )
+                        }
+                        return@launch
+                    }
+                    val fetchedPhone = data.phone.orEmpty()
+                    val nameHint = data.ownerNameHint.orEmpty()
+                    _uiState.update {
+                        it.copy(
+                            divarBusy = false,
+                            divarButtonState = data.status?.buttonState ?: "fetch",
+                            ownerPhoneDraft = if (fetchedPhone.isNotBlank()) {
+                                PhoneNormalizer.normalize(fetchedPhone)
+                            } else {
+                                it.ownerPhoneDraft
+                            },
+                            ownerNameDraft = when {
+                                nameHint.isNotBlank() && it.ownerNameDraft.isBlank() -> nameHint
+                                else -> it.ownerNameDraft
+                            },
+                            divarError = null,
+                        )
+                    }
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(
+                        divarBusy = false,
+                        divarButtonState = "fetch",
+                        divarError = result.message,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun applyDivarSession(
+        status: DivarSessionStatusDto,
+        captchaUrl: String? = null,
+        captchaFallback: String? = null,
+    ) {
+        _uiState.update {
+            it.copy(
+                divarButtonState = status.buttonState.ifBlank { "connect" },
+                divarShowConnectedBadge = status.showConnectedBadge,
+                divarPhoneMasked = status.divarPhoneMasked.orEmpty(),
+                divarCaptchaPostUrl = listOfNotNull(captchaUrl, status.captchaPostUrl)
+                    .firstOrNull { it.isNotBlank() }
+                    ?: it.divarCaptchaPostUrl,
+                divarCaptchaFallbackUrl = captchaFallback?.takeIf { it.isNotBlank() }
+                    ?: it.divarCaptchaFallbackUrl,
+            )
+        }
+    }
 
     fun openReminderSheet() {
         val listing = _uiState.value.listing ?: return
@@ -1093,7 +1347,6 @@ class ListingDetailViewModel @Inject constructor(
                 is ApiResult.Error -> _uiState.update {
                     it.copy(
                         isDeleting = false,
-                        showDeleteDialog = false,
                         error = result.message,
                     )
                 }

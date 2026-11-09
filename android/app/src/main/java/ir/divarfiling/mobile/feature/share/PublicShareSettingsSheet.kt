@@ -1,18 +1,19 @@
 package ir.divarfiling.mobile.feature.share
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.components.DfDropdown
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
-import ir.divarfiling.mobile.feature.ai.voice.VoiceTextField
+import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.design.components.ShareToggleRow
+import ir.divarfiling.mobile.feature.ai.voice.VoiceTextField
 
 private val LOCATION_RADIUS_OPTIONS = listOf("300", "500", "750", "1000", "1500")
 
@@ -50,8 +51,10 @@ fun PublicShareSettingsSheet(
     DfSheetScaffold(
         title = "تنظیمات صفحه عمومی",
         subtitle = "اطلاعات مشاور، حریم نمایش و پیام پیش‌فرض برای مشتری",
+        sectionLabel = "فایلینگ",
         icon = DfIcons.Settings,
         onClose = onDismiss,
+        bodyHeightFraction = 0.78f,
         footer = {
             DfSheetActions(
                 primaryText = if (isSubmitting) "در حال ذخیره…" else "ذخیره تنظیمات",
@@ -62,22 +65,24 @@ fun PublicShareSettingsSheet(
             )
         },
     ) {
-        DfSheetSection(title = "اطلاعات مشاور") {
-            OutlinedTextField(
+        DfSheetSection(
+            title = "اطلاعات مشاور",
+            subtitle = "هویت شما در صفحه اختصاصی مشتری",
+        ) {
+            DfTextField(
                 value = consultantName,
                 onValueChange = onConsultantNameChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("نام مشاور") },
+                label = "نام مشاور",
                 singleLine = true,
                 enabled = !isSubmitting,
             )
-            OutlinedTextField(
+            DfTextField(
                 value = consultantPhone,
                 onValueChange = onConsultantPhoneChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("شماره تماس مشاور") },
+                label = "شماره تماس مشاور",
                 singleLine = true,
                 enabled = !isSubmitting,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             )
             VoiceTextField(
                 value = welcomeMessage,
@@ -98,7 +103,10 @@ fun PublicShareSettingsSheet(
                 minLines = 3,
             )
         }
-        DfSheetSection(title = "تنظیمات نمایش") {
+        DfSheetSection(
+            title = "تنظیمات نمایش",
+            subtitle = "کنترل حریم و جزئیات قابل مشاهده برای مشتری",
+        ) {
             ShareToggleRow(
                 title = "صفحه عمومی فعال باشد",
                 subtitle = "در صورت خاموش‌بودن، لینک مشتری غیرفعال می‌شود",

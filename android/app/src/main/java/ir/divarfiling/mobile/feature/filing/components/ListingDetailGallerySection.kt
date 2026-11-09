@@ -1,5 +1,9 @@
 package ir.divarfiling.mobile.feature.filing.components
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,24 +13,36 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ir.divarfiling.mobile.core.design.AppElevations
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfComponentSpec
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
+
+private val FavoriteRose = Color(0xFFE11D48)
+private val FavoriteRoseSoft = Color(0xFFFFF1F2)
+private val PhotoGlassDark = Color(0xCC1C1917)
+private val PhotoGlassLight = Color(0xE6FFFFFF)
 
 @Composable
 fun ListingDetailGallerySection(
@@ -44,25 +60,81 @@ fun ListingDetailGallerySection(
             height = 248.dp,
             modifier = Modifier.fillMaxWidth(),
         )
-        Row(
+        ListingDetailOverlayButton(
+            onClick = onBack,
+            contentDescription = "بازگشت",
+            icon = DfIcons.ChevronLeft,
+            tint = if (DfThemeColors.isDark()) {
+                Color.White.copy(alpha = 0.92f)
+            } else {
+                Color(0xFF44403C)
+            },
             modifier = Modifier
-                .fillMaxWidth()
+                .align(Alignment.TopStart)
                 .statusBarsPadding()
-                .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.sm)
-                .align(Alignment.TopCenter),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ListingDetailOverlayButton(
-                onClick = onBack,
-                contentDescription = "بازگشت",
-                icon = DfIcons.ChevronLeft,
-            )
-            ListingDetailOverlayButton(
-                onClick = onFavoriteToggle,
+                .padding(start = AppSpacing.screenHorizontal, top = AppSpacing.sm),
+        )
+        ListingFavoriteOverlayButton(
+            isFavorite = isFavorite,
+            onClick = onFavoriteToggle,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = AppSpacing.screenHorizontal, bottom = AppSpacing.md),
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ListingFavoriteOverlayButton(
+    isFavorite: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scale by animateFloatAsState(
+        targetValue = if (isFavorite) 1.06f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "favoriteScale",
+    )
+    val surfaceColor = if (isFavorite) {
+        FavoriteRoseSoft.copy(alpha = if (DfThemeColors.isDark()) 0.92f else 0.96f)
+    } else if (DfThemeColors.isDark()) {
+        PhotoGlassDark
+    } else {
+        PhotoGlassLight
+    }
+    val borderColor = if (isFavorite) {
+        FavoriteRose.copy(alpha = 0.28f)
+    } else {
+        Color.White.copy(alpha = if (DfThemeColors.isDark()) 0.18f else 0.55f)
+    }
+    val iconTint = if (isFavorite) FavoriteRose else {
+        if (DfThemeColors.isDark()) Color.White.copy(alpha = 0.92f) else Color(0xFF44403C)
+    }
+
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = surfaceColor,
+        border = BorderStroke(1.dp, borderColor),
+        shadowElevation = AppElevations.raised,
+        tonalElevation = 0.dp,
+        modifier = modifier
+            .size(44.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                 contentDescription = if (isFavorite) "حذف از علاقه‌مندی" else "افزودن به علاقه‌مندی",
-                icon = DfIcons.Heart,
-                tint = if (isFavorite) DfThemeColors.error() else DfThemeColors.textSecondary(),
+                tint = iconTint,
+                modifier = Modifier.size(20.dp),
             )
         }
     }
@@ -74,15 +146,20 @@ private fun ListingDetailOverlayButton(
     onClick: () -> Unit,
     contentDescription: String,
     icon: ImageVector,
+    modifier: Modifier = Modifier,
     tint: Color = DfThemeColors.textSecondary(),
 ) {
     Surface(
         onClick = onClick,
-        shape = AppShapes.IconContainer,
-        color = FilingChrome.surface(),
-        border = FilingChrome.border(),
-        shadowElevation = FilingChrome.elevation,
-        modifier = Modifier.size(DfComponentSpec.MinTouchTargetDp.dp),
+        shape = CircleShape,
+        color = if (DfThemeColors.isDark()) PhotoGlassDark else PhotoGlassLight,
+        border = BorderStroke(
+            width = 1.dp,
+            color = Color.White.copy(alpha = if (DfThemeColors.isDark()) 0.18f else 0.55f),
+        ),
+        shadowElevation = AppElevations.subtle,
+        tonalElevation = 0.dp,
+        modifier = modifier.size(DfComponentSpec.MinTouchTargetDp.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(

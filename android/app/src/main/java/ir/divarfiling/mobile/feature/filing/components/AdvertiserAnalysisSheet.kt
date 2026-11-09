@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -94,19 +93,27 @@ fun AdvertiserAnalysisSheet(
                 }
             }
 
-            FeedbackSection(
-                submitted = submitted,
-                showCorrection = showCorrection,
-                correctionDraft = correctionDraft,
-                isSubmitting = isSubmitting,
-                onCorrect = {
-                    showCorrection = false
-                    onSubmitFeedback("correct", "")
-                },
-                onIncorrect = { showCorrection = true },
-                onCorrectionSelect = { correctionDraft = it },
-                onSubmitCorrection = { onSubmitFeedback("incorrect", correctionDraft) },
-            )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = FilingChrome.shape,
+                color = FilingChrome.surface(),
+                border = FilingChrome.border(),
+                shadowElevation = FilingChrome.elevation,
+            ) {
+                FeedbackSection(
+                    submitted = submitted,
+                    showCorrection = showCorrection,
+                    correctionDraft = correctionDraft,
+                    isSubmitting = isSubmitting,
+                    onCorrect = {
+                        showCorrection = false
+                        onSubmitFeedback("correct", "")
+                    },
+                    onIncorrect = { showCorrection = true },
+                    onCorrectionSelect = { correctionDraft = it },
+                    onSubmitCorrection = { onSubmitFeedback("incorrect", correctionDraft) },
+                )
+            }
         }
     }
 }
@@ -125,30 +132,25 @@ private fun FeedbackSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = AppSpacing.sm),
+            .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
     ) {
-        HorizontalDivider(color = DfThemeColors.outlineSubtle())
-        Text(
-            text = "درست بود؟",
-            style = AppTypography.labelSmall,
-            color = DfThemeColors.textMuted(),
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center,
+        FilingSectionTitle(
+            title = "بازخورد شما",
+            subtitle = "کمک می‌کند تشخیص دقیق‌تر شود",
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             FeedbackActionButton(
-                text = "بله",
+                text = "درست بود",
                 selected = submitted == "correct",
                 onClick = onCorrect,
                 modifier = Modifier.weight(1f),
             )
             FeedbackActionButton(
-                text = "خیر",
+                text = "نادرست بود",
                 selected = submitted == "incorrect" || showCorrection,
                 onClick = onIncorrect,
                 modifier = Modifier.weight(1f),
@@ -156,6 +158,12 @@ private fun FeedbackSection(
         }
 
         if (showCorrection || submitted == "incorrect") {
+            Text(
+                text = "اصلاح تشخیص",
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textMuted(),
+                fontWeight = FontWeight.SemiBold,
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -183,7 +191,7 @@ private fun FeedbackSection(
                 )
             }
             DfPrimaryButton(
-                text = "ثبت",
+                text = "ثبت اصلاح",
                 onClick = onSubmitCorrection,
                 enabled = correctionDraft.isNotBlank(),
                 loading = isSubmitting,

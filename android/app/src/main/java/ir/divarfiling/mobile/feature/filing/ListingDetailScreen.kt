@@ -7,7 +7,6 @@ import ir.divarfiling.mobile.core.design.components.DossierShareSheet
 import ir.divarfiling.mobile.core.share.DossierShareActions
 import ir.divarfiling.mobile.core.design.components.DfDetailSkeleton
 import ir.divarfiling.mobile.core.design.components.DfErrorBanner
-import ir.divarfiling.mobile.core.design.components.DfConfirmBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfPullRefresh
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 
@@ -72,6 +71,8 @@ import ir.divarfiling.mobile.feature.filing.components.ListingContactsSection
 import ir.divarfiling.mobile.feature.filing.components.ListingNotesSection
 import ir.divarfiling.mobile.feature.filing.components.ListingNotesSheet
 import ir.divarfiling.mobile.feature.filing.components.ListingMarketBenchmarkCard
+import ir.divarfiling.mobile.feature.filing.components.ListingDeleteConfirmSheet
+import ir.divarfiling.mobile.feature.filing.components.ListingDeleteDangerZone
 import ir.divarfiling.mobile.feature.filing.components.ListingOwnerPhoneSheet
 import ir.divarfiling.mobile.feature.filing.components.ListingQuickActionsRow
 import ir.divarfiling.mobile.feature.filing.components.ListingSpecsCard
@@ -321,6 +322,9 @@ fun ListingDetailScreen(
 
     if (state.showOwnerPhoneSheet) {
         DfModalBottomSheet(onDismissRequest = viewModel::dismissOwnerPhoneSheet) {
+            val captchaUrl = state.divarCaptchaPostUrl
+                .ifBlank { state.divarCaptchaFallbackUrl }
+                .ifBlank { listing?.shareLink.orEmpty() }
             ListingOwnerPhoneSheet(
                 name = state.ownerNameDraft,
                 phone = state.ownerPhoneDraft,
@@ -333,6 +337,31 @@ fun ListingDetailScreen(
                 onWhatsApp = { phone -> DossierShareActions.openWhatsApp(context, "سلام", phone) },
                 onBale = { phone -> DossierShareActions.openBale(context, "سلام", phone) },
                 onDismiss = viewModel::dismissOwnerPhoneSheet,
+                divarEnabled = state.divarContactEnabled,
+                divarStatusLoading = state.divarStatusLoading,
+                divarButtonState = state.divarButtonState,
+                divarShowConnectedBadge = state.divarShowConnectedBadge,
+                divarPhoneMasked = state.divarPhoneMasked,
+                divarConnectStep = state.divarConnectStep,
+                divarConnectPhone = state.divarConnectPhoneDraft,
+                divarOtp = state.divarOtpDraft,
+                divarBusy = state.divarBusy,
+                divarError = state.divarError,
+                onDivarConnectPhoneChange = viewModel::onDivarConnectPhoneChange,
+                onDivarOtpChange = viewModel::onDivarOtpChange,
+                onDivarAction = viewModel::onDivarActionClick,
+                onDivarSendOtp = viewModel::sendDivarOtp,
+                onDivarVerifyOtp = viewModel::verifyDivarOtp,
+                onDivarCancelConnect = viewModel::cancelDivarConnect,
+                onDivarBackToPhone = viewModel::backToDivarPhoneStep,
+                onDivarDisconnect = viewModel::disconnectDivarContact,
+                onDivarOpenCaptcha = captchaUrl.takeIf { it.isNotBlank() }?.let { url ->
+                    {
+                        viewModel.markDivarCaptchaOpened()
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    }
+                },
+                onDivarRetryAfterCaptcha = viewModel::retryDivarAfterCaptcha,
                 divarUrl = listing?.shareLink,
                 onOpenDivar = listing?.shareLink?.takeIf { it.contains("divar.ir", ignoreCase = true) }?.let { url ->
                     { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
@@ -479,15 +508,11 @@ fun ListingDetailScreen(
         )
     }
 
-    if (state.showDeleteDialog) {
-        DfConfirmBottomSheet(
-            title = "حذف آگهی",
-            message = "این آگهی از فایلینگ شما حذف می‌شود و در استخراج‌های بعدی نیز دوباره نمایش داده نخواهد شد. فایل شخصی/CRM مرتبط حذف نمی‌شود.",
-            confirmText = "حذف آگهی",
-            cancelText = "انصراف",
-            destructive = true,
-            isSubmitting = state.isDeleting,
-            icon = DfIcons.Trash,
+    if (state.showDeleteDialog && listing != null) {
+        ListingDeleteConfirmSheet(
+            listing = listing,
+            isDeleting = state.isDeleting,
+            errorMessage = state.error,
             onConfirm = { viewModel.deleteListing(onBack) },
             onDismiss = viewModel::dismissDeleteDialog,
         )
@@ -673,6 +698,15 @@ private fun ListingDetailContent(
                     onOpenAssistant = onOpenAi,
                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                 )
+            }
+
+            if (onDelete != null) {
+                item {
+                    ListingDeleteDangerZone(
+                        onDelete = onDelete,
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                    )
+                }
             }
     }
 }

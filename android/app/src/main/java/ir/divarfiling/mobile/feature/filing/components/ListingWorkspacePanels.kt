@@ -2,15 +2,22 @@ package ir.divarfiling.mobile.feature.filing.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -20,6 +27,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -29,12 +38,6 @@ import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.HorizontalDivider
 import ir.divarfiling.mobile.core.design.components.DfBadge
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
@@ -134,11 +137,9 @@ fun ListingNotesSheet(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
-                Text(
-                    text = "برچسب",
-                    style = AppTypography.cardTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
+                FilingSectionTitle(
+                    title = "برچسب",
+                    subtitle = "دسته‌بندی سریع یادداشت",
                 )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -181,11 +182,9 @@ fun ListingNotesSheet(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
-                Text(
-                    text = "یادداشت",
-                    style = AppTypography.cardTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
+                FilingSectionTitle(
+                    title = "یادداشت",
+                    subtitle = "نکات داخلی فقط برای شما",
                 )
                 DfTextField(
                     value = note,
@@ -466,89 +465,231 @@ fun ListingAiSummarySection(
     negotiationTip: String = "",
     emptyHint: String = "نکات کلیدی این آگهی را برای تماس و پیشنهاد به مشتری خلاصه کنید.",
 ) {
-    FilingSectionCard(modifier = modifier) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val badgeLabel = modelLabel?.takeIf { it.isNotBlank() }
+        ?: if (isFallback && summary.isNotBlank()) "مدل داخلی" else null
+    val aiGradient = Brush.linearGradient(
+        colors = listOf(
+            Color(0xFF6B5CE7),
+            Color(0xFF4F3FC4),
+            Color(0xFF2A1868),
+        ),
+    )
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = FilingChrome.shape,
+        color = Color.Transparent,
+        shadowElevation = FilingChrome.elevationRaised,
+        border = FilingChrome.border(),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        brush = aiGradient,
+                        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+                    ),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 2.dp)
+                        .size(96.dp)
+                        .background(
+                            brush = Brush.radialGradient(
+                                colors = listOf(Color(0x55C4B5FD), Color.Transparent),
+                            ),
+                            shape = CircleShape,
+                        ),
+                )
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    FilingSectionTitle(
-                        title = title,
-                        subtitle = "خلاصه حرفه‌ای برای تماس، پیشنهاد و مذاکره",
-                        icon = DfIcons.Sparkles,
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.18f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
+                        modifier = Modifier.size(42.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = DfIcons.Sparkles,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                    Column(
                         modifier = Modifier.weight(1f),
-                    )
-                    val badgeLabel = modelLabel?.takeIf { it.isNotBlank() }
-                        ?: if (isFallback && summary.isNotBlank()) "مدل داخلی" else null
-                    badgeLabel?.let {
-                        DfBadge(text = it, color = DfThemeColors.surfaceVariant(), textColor = DfThemeColors.textMuted())
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Text(
+                            text = title,
+                            style = AppTypography.sectionTitle,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "برای تماس، پیشنهاد و مذاکره با مشتری",
+                            style = AppTypography.meta,
+                            color = Color.White.copy(alpha = 0.82f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    badgeLabel?.let { label ->
+                        Surface(
+                            shape = AppShapes.Chip,
+                            color = Color.White.copy(alpha = 0.16f),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
+                        ) {
+                            Text(
+                                text = label,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                style = AppTypography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
 
-            when {
-                isLoading -> {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                    ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(FilingChrome.surface())
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                when {
+                    isLoading -> AiSummaryLoadingState()
+                    summary.isBlank() -> AiSummaryEmptyState(
+                        hint = emptyHint,
+                        onGenerate = onGenerate,
+                    )
+                    else -> {
+                        AiSummaryStructuredBody(
+                            summary = summary,
+                            highlights = highlights,
+                            negotiationTip = negotiationTip,
+                            isFallback = isFallback,
+                        )
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                color = DfThemeColors.primary(),
-                                strokeWidth = 2.dp,
+                            FilingSectionActionChip(
+                                text = "کپی",
+                                onClick = onCopy,
+                                emphasized = false,
                             )
-                            Text(
-                                text = "در حال تولید خلاصه…",
-                                style = AppTypography.labelLarge,
-                                fontWeight = FontWeight.Medium,
-                                color = DfThemeColors.textSecondary(),
+                            FilingSectionActionChip(
+                                text = "تولید مجدد",
+                                onClick = onGenerate,
+                            )
+                            FilingSectionActionChip(
+                                text = "دستیار",
+                                onClick = onOpenAssistant,
                             )
                         }
-                        Text(
-                            text = "چند لحظه — نتیجه بر اساس مشخصات واقعی فایل تهیه می‌شود",
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
-                        )
-                    }
-                }
-                summary.isBlank() -> {
-                    Text(
-                        text = emptyHint,
-                        style = AppTypography.bodyDescription,
-                        color = DfThemeColors.textSecondary(),
-                    )
-                    DfPrimaryButton(
-                        text = "تولید خلاصه هوشمند",
-                        onClick = onGenerate,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                else -> {
-                    AiSummaryStructuredBody(
-                        summary = summary,
-                        highlights = highlights,
-                        negotiationTip = negotiationTip,
-                        isFallback = isFallback,
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                    ) {
-                        FilingSectionActionChip(text = "کپی", onClick = onCopy, emphasized = false)
-                        FilingSectionActionChip(text = "تولید مجدد", onClick = onGenerate)
-                        FilingSectionActionChip(text = "دستیار", onClick = onOpenAssistant)
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AiSummaryLoadingState() {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(28.dp),
+            color = DfThemeColors.primary(),
+            strokeWidth = 2.5.dp,
+        )
+        Text(
+            text = "در حال تولید خلاصه هوشمند…",
+            style = AppTypography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = DfThemeColors.textPrimary(),
+        )
+        Text(
+            text = "بر اساس مشخصات واقعی این فایل تهیه می‌شود",
+            style = AppTypography.meta,
+            color = DfThemeColors.textMuted(),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(3) { index ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(if (index == 2) 0.72f else 1f)
+                        .height(10.dp)
+                        .background(
+                            color = DfThemeColors.surfaceVariant().copy(alpha = 0.7f),
+                            shape = AppShapes.Chip,
+                        ),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiSummaryEmptyState(
+    hint: String,
+    onGenerate: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = DfThemeColors.primary().copy(alpha = 0.1f),
+            border = FilingChrome.border(emphasized = true),
+            modifier = Modifier.size(56.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = DfIcons.WandSparkles,
+                    contentDescription = null,
+                    tint = DfThemeColors.primary(),
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        }
+        Text(
+            text = "هنوز خلاصه‌ای ساخته نشده",
+            style = AppTypography.cardTitle,
+            fontWeight = FontWeight.Bold,
+            color = DfThemeColors.textPrimary(),
+        )
+        Text(
+            text = hint,
+            style = AppTypography.bodyDescription,
+            color = DfThemeColors.textSecondary(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        DfPrimaryButton(
+            text = "تولید خلاصه هوشمند",
+            onClick = onGenerate,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -559,69 +700,95 @@ private fun AiSummaryStructuredBody(
     negotiationTip: String,
     isFallback: Boolean,
 ) {
+    val lines = summary.lines().map { it.trim() }.filter { it.isNotBlank() }
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        summary.lines().filter { it.isNotBlank() }.forEachIndexed { index, line ->
-            if (index > 0) Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = line.trim(),
-                style = if (index == 0) AppTypography.labelLarge else AppTypography.bodyDescription,
-                fontWeight = if (index == 0) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (index == 0) DfThemeColors.textPrimary() else DfThemeColors.textSecondary(),
-            )
-        }
-
-        if (highlights.isNotEmpty()) {
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 4.dp),
-                color = DfThemeColors.outlineSubtle(),
-            )
-            Text(
-                "نکات کلیدی",
-                style = AppTypography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.textMuted(),
-            )
-            highlights.forEach { item ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text("•", style = AppTypography.bodyDescription, color = DfThemeColors.primary())
+        if (lines.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                lines.forEachIndexed { index, line ->
                     Text(
-                        item,
-                        style = AppTypography.bodyDescription,
-                        color = DfThemeColors.textSecondary(),
-                        modifier = Modifier.weight(1f),
+                        text = line,
+                        style = if (index == 0) AppTypography.labelLarge else AppTypography.bodyDescription,
+                        fontWeight = if (index == 0) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (index == 0) DfThemeColors.textPrimary() else DfThemeColors.textSecondary(),
                     )
                 }
             }
         }
 
+        if (highlights.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "نکات کلیدی",
+                    style = AppTypography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.textMuted(),
+                )
+                highlights.forEachIndexed { index, item ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = DfThemeColors.primary().copy(alpha = 0.12f),
+                            modifier = Modifier.size(22.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = DateUtils.toPersianDigits((index + 1).toString()),
+                                    style = AppTypography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = DfThemeColors.primary(),
+                                )
+                            }
+                        }
+                        Text(
+                            text = item,
+                            style = AppTypography.bodyDescription,
+                            color = DfThemeColors.textPrimary(),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
+
         negotiationTip.takeIf { it.isNotBlank() }?.let { tip ->
+            val accent = if (isFallback) DfThemeColors.warning() else DfThemeColors.primary()
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = AppShapes.CardSmall,
-                color = if (isFallback) DfThemeColors.warningContainer().copy(alpha = 0.65f) else DfThemeColors.primaryContainer().copy(alpha = 0.55f),
-                border = BorderStroke(0.5.dp, if (isFallback) DfThemeColors.warning().copy(alpha = 0.25f) else DfThemeColors.primary().copy(alpha = 0.18f)),
+                shape = FilingChrome.shapeSmall,
+                color = accent.copy(alpha = 0.08f),
+                border = BorderStroke(1.dp, accent.copy(alpha = 0.22f)),
             ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Top,
                 ) {
-                    Text(
-                        "نکته مذاکره",
-                        style = AppTypography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isFallback) DfThemeColors.warning() else DfThemeColors.primary(),
+                    Icon(
+                        imageVector = DfIcons.Lightbulb,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(18.dp),
                     )
-                    Text(
-                        tip,
-                        style = AppTypography.bodyDescription,
-                        color = DfThemeColors.textSecondary(),
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "نکته مذاکره",
+                            style = AppTypography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = accent,
+                        )
+                        Text(
+                            text = tip,
+                            style = AppTypography.bodyDescription,
+                            color = DfThemeColors.textSecondary(),
+                        )
+                    }
                 }
             }
         }

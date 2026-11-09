@@ -4043,3 +4043,64 @@ data class NlCommandResolveResult(
     @SerialName("ambiguous_fields") val ambiguousFields: List<String> = emptyList(),
     @SerialName("can_confirm") val canConfirm: Boolean = false,
 )
+
+@Serializable
+data class DivarSessionStatusDto(
+    @SerialName("has_session") val hasSession: Boolean = false,
+    @SerialName("show_connected_badge") val showConnectedBadge: Boolean = false,
+    @SerialName("button_state") val buttonState: String = "connect",
+    @SerialName("divar_phone_masked") val divarPhoneMasked: String? = null,
+    @SerialName("hip_status") val hipStatus: String? = null,
+    @SerialName("captcha_post_url") val captchaPostUrl: String? = null,
+)
+
+@Serializable
+data class DivarContactStatusDto(
+    val enabled: Boolean = false,
+    @SerialName("default_phone") val defaultPhone: String = "",
+    val status: DivarSessionStatusDto = DivarSessionStatusDto(),
+    @SerialName("captcha_fallback_url") val captchaFallbackUrl: String = "",
+)
+
+@Serializable
+data class DivarOtpSendRequest(
+    val phone: String,
+)
+
+@Serializable
+data class DivarOtpSendResult(
+    val ok: Boolean = true,
+    val phone: String = "",
+    @SerialName("otp_ttl_seconds") val otpTtlSeconds: Int = 120,
+)
+
+@Serializable
+data class DivarOtpVerifyRequest(
+    val phone: String,
+    val otp: String,
+)
+
+@Serializable
+data class DivarOtpVerifyResult(
+    val ok: Boolean = true,
+    val phone: String = "",
+    val status: DivarSessionStatusDto = DivarSessionStatusDto(),
+)
+
+@Serializable
+data class DivarDisconnectResult(
+    val ok: Boolean = true,
+    val disconnected: Int = 0,
+    val status: DivarSessionStatusDto = DivarSessionStatusDto(),
+)
+
+@Serializable
+data class DivarFetchPhoneResult(
+    val ok: Boolean = false,
+    val phone: String? = null,
+    @SerialName("owner_name_hint") val ownerNameHint: String? = null,
+    val code: String? = null,
+    @SerialName("post_url") val postUrl: String? = null,
+    val status: DivarSessionStatusDto? = null,
+    val error: String? = null,
+)

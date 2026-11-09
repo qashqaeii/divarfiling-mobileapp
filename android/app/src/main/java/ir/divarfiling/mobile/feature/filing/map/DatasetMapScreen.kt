@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -78,7 +79,6 @@ import ir.divarfiling.mobile.core.design.components.DfSoftChip
 import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.network.DatasetMapMarkerDto
 import ir.divarfiling.mobile.feature.filing.components.FilingChrome
-import ir.divarfiling.mobile.feature.filing.components.FilingSectionActionChip
 import org.osmdroid.events.MapListener
 import org.osmdroid.events.ScrollEvent
 import org.osmdroid.events.ZoomEvent
@@ -124,6 +124,7 @@ fun DatasetMapScreen(
     var mapStyle by remember { mutableStateOf(MapStyle.STANDARD) }
     var advanced by remember { mutableStateOf(MapAdvancedFilters()) }
     var showAdvancedFilters by remember { mutableStateOf(false) }
+    var showLayersSheet by remember { mutableStateOf(false) }
     var selectedToken by remember { mutableStateOf<String?>(null) }
     val visibleMarkers = remember(allMarkers, sellerFilter, advanced) {
         allMarkers
@@ -163,6 +164,17 @@ fun DatasetMapScreen(
                 selectedToken = null
                 showAdvancedFilters = false
             },
+        )
+    }
+
+    if (showLayersSheet) {
+        MapLayersSheet(
+            selected = mapStyle,
+            onSelect = {
+                mapStyle = it
+                showLayersSheet = false
+            },
+            onDismiss = { showLayersSheet = false },
         )
     }
 
@@ -232,20 +244,22 @@ fun DatasetMapScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .align(Alignment.TopCenter)
-                                .padding(horizontal = AppSpacing.screenHorizontal)
-                                .padding(top = AppSpacing.xs),
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                                .padding(horizontal = 12.dp)
+                                .padding(top = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            MapPremiumHeader(
+                            MapFloatingTopBar(
                                 title = mapData?.dataset?.name ?: "نقشه فایل",
                                 city = mapData?.config?.datasetCity ?: mapData?.dataset?.city,
                                 shown = visibleMarkers.size,
                                 total = mapData?.geoCount ?: allMarkers.size,
+                                mapStyleLabel = mapStyle.label,
+                                advancedCount = advancedCount,
                                 onBack = onBack,
+                                onOpenLayers = { showLayersSheet = true },
+                                onOpenAdvanced = { showAdvancedFilters = true },
                             )
-                            MapControlsCard(
-                                mapStyle = mapStyle,
-                                onMapStyleChange = { mapStyle = it },
+                            MapSellerFilterRail(
                                 sellerFilter = sellerFilter,
                                 personalCount = personalCount,
                                 consultantCount = consultantCount,
@@ -254,20 +268,26 @@ fun DatasetMapScreen(
                                     sellerFilter = it
                                     selectedToken = null
                                 },
-                                advancedCount = advancedCount,
-                                onOpenAdvanced = { showAdvancedFilters = true },
                             )
                         }
 
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .navigationBarsPadding()
-                                .padding(AppSpacing.sm),
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                        ) {
-                            selected?.let { marker ->
+                        if (selected == null) {
+                            MapLegendCapsule(
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .navigationBarsPadding()
+                                    .padding(start = 12.dp, bottom = 12.dp),
+                            )
+                        }
+
+                        selected?.let { marker ->
+                            Column(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .navigationBarsPadding()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                            ) {
                                 MapListingPreviewCard(
                                     marker = marker,
                                     onOpen = { marker.token?.let(onListingClick) },
@@ -290,56 +310,43 @@ fun DatasetMapScreen(
 }
 
 @Composable
-private fun MapPremiumHeader(
+private fun MapFloatingTopBar(
     title: String,
     city: String?,
     shown: Int,
     total: Int,
+    mapStyleLabel: String,
+    advancedCount: Int,
     onBack: () -> Unit,
+    onOpenLayers: () -> Unit,
+    onOpenAdvanced: () -> Unit,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = FilingChrome.shape,
-        color = FilingChrome.surface(),
+        shape = RoundedCornerShape(22.dp),
+        color = FilingChrome.surface().copy(alpha = if (DfThemeColors.isDark()) 0.88f else 0.94f),
         border = FilingChrome.border(),
         shadowElevation = FilingChrome.elevationRaised,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 4.dp, end = 12.dp, top = 10.dp, bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
+            MapGlassIconButton(
                 onClick = onBack,
-                shape = AppShapes.IconContainer,
-                color = FilingChrome.surface(),
-                border = FilingChrome.border(),
-                modifier = Modifier.size(44.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "بازگشت",
-                        tint = DfThemeColors.textSecondary(),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
+                contentDescription = "بازگشت",
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
+            )
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+                verticalArrangement = Arrangement.spacedBy(1.dp),
             ) {
                 Text(
-                    text = "نقشه فایلینگ",
-                    style = AppTypography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = DfThemeColors.primary(),
-                )
-                Text(
                     text = title,
-                    style = AppTypography.sectionTitle,
+                    style = AppTypography.cardTitle,
                     fontWeight = FontWeight.Bold,
                     color = DfThemeColors.textPrimary(),
                     maxLines = 1,
@@ -348,7 +355,8 @@ private fun MapPremiumHeader(
                 Text(
                     text = listOfNotNull(
                         city?.takeIf { it.isNotBlank() },
-                        "${DateUtils.toPersianDigits(shown.toString())} از ${DateUtils.toPersianDigits(total.toString())} موقعیت",
+                        "${DateUtils.toPersianDigits(shown.toString())}/${DateUtils.toPersianDigits(total.toString())}",
+                        mapStyleLabel,
                     ).joinToString(" · "),
                     style = AppTypography.meta,
                     color = DfThemeColors.textMuted(),
@@ -356,105 +364,156 @@ private fun MapPremiumHeader(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            MapGlassIconButton(
+                onClick = onOpenLayers,
+                contentDescription = "نوع نقشه",
+                icon = DfIcons.Layers,
+                emphasized = true,
+            )
+            Box {
+                MapGlassIconButton(
+                    onClick = onOpenAdvanced,
+                    contentDescription = "فیلتر پیشرفته",
+                    icon = DfIcons.SlidersHorizontal,
+                    emphasized = advancedCount > 0,
+                )
+                if (advancedCount > 0) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 2.dp, end = 2.dp)
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(DfThemeColors.primary()),
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun MapControlsCard(
-    mapStyle: MapStyle,
-    onMapStyleChange: (MapStyle) -> Unit,
+private fun MapGlassIconButton(
+    onClick: () -> Unit,
+    contentDescription: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    emphasized: Boolean = false,
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = if (emphasized) {
+            DfThemeColors.primary().copy(alpha = 0.12f)
+        } else {
+            DfThemeColors.surfaceVariant().copy(alpha = 0.45f)
+        },
+        border = if (emphasized) {
+            BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.22f))
+        } else {
+            FilingChrome.border()
+        },
+        modifier = Modifier.size(40.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = if (emphasized) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MapSellerFilterRail(
     sellerFilter: MapSellerFilter,
     personalCount: Int,
     consultantCount: Int,
     disguisedCount: Int,
     onSellerFilterChange: (MapSellerFilter) -> Unit,
-    advancedCount: Int,
-    onOpenAdvanced: () -> Unit,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = FilingChrome.shape,
-        color = FilingChrome.surface(),
+        shape = RoundedCornerShape(20.dp),
+        color = FilingChrome.surface().copy(alpha = if (DfThemeColors.isDark()) 0.84f else 0.92f),
         border = FilingChrome.border(),
         shadowElevation = FilingChrome.elevation,
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 8.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "نوع نقشه",
-                    style = AppTypography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = DfThemeColors.textMuted(),
-                )
-                FilingSectionActionChip(
-                    text = if (advancedCount > 0) {
-                        "فیلتر پیشرفته · ${DateUtils.toPersianDigits(advancedCount.toString())}"
-                    } else {
-                        "فیلتر پیشرفته"
+            listOf(
+                Triple(MapSellerFilter.ALL, "همه", personalCount + consultantCount + disguisedCount),
+                Triple(MapSellerFilter.PERSONAL, "مالک", personalCount),
+                Triple(MapSellerFilter.CONSULTANT, "مشاور", consultantCount),
+                Triple(MapSellerFilter.DISGUISED, "پنهان", disguisedCount),
+            ).forEach { (value, label, count) ->
+                MapMiniFilterChip(
+                    text = "$label ${DateUtils.toPersianDigits(count.toString())}",
+                    selected = sellerFilter == value,
+                    accent = when (value) {
+                        MapSellerFilter.PERSONAL -> DfThemeColors.success()
+                        MapSellerFilter.CONSULTANT -> DfThemeColors.info()
+                        MapSellerFilter.DISGUISED -> DfThemeColors.warning()
+                        MapSellerFilter.ALL -> DfThemeColors.primary()
                     },
-                    onClick = onOpenAdvanced,
-                    emphasized = advancedCount > 0,
+                    onClick = { onSellerFilterChange(value) },
                 )
             }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                MapStyle.entries.forEach { style ->
-                    DfSoftChip(
-                        text = style.label,
-                        selected = mapStyle == style,
-                        onClick = { onMapStyleChange(style) },
-                    )
-                }
-            }
+        }
+    }
+}
 
-            Text(
-                text = "آگهی‌دهنده",
-                style = AppTypography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.textMuted(),
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                listOf(
-                    Triple(MapSellerFilter.ALL, "همه", personalCount + consultantCount + disguisedCount),
-                    Triple(MapSellerFilter.PERSONAL, "مالک", personalCount),
-                    Triple(MapSellerFilter.CONSULTANT, "مشاور", consultantCount),
-                    Triple(MapSellerFilter.DISGUISED, "پنهان", disguisedCount),
-                ).forEach { (value, label, count) ->
-                    DfSoftChip(
-                        text = "$label ${DateUtils.toPersianDigits(count.toString())}",
-                        selected = sellerFilter == value,
-                        onClick = { onSellerFilterChange(value) },
-                    )
-                }
-            }
+@Composable
+private fun MapMiniFilterChip(
+    text: String,
+    selected: Boolean,
+    accent: Color,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) accent.copy(alpha = 0.14f) else Color.Transparent,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (selected) accent.copy(alpha = 0.32f) else Color.Transparent,
+        ),
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+            style = AppTypography.labelSmall,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+            color = if (selected) accent else DfThemeColors.textSecondary(),
+            maxLines = 1,
+        )
+    }
+}
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.md),
-            ) {
-                LegendDot(color = DfThemeColors.success(), label = "مالک واقعی")
-                LegendDot(color = DfThemeColors.info(), label = "مشاور")
-                LegendDot(color = DfThemeColors.warning(), label = "مشاور پنهان")
-            }
+@Composable
+private fun MapLegendCapsule(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = FilingChrome.surface().copy(alpha = if (DfThemeColors.isDark()) 0.86f else 0.94f),
+        border = FilingChrome.border(),
+        shadowElevation = FilingChrome.elevation,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LegendDot(color = DfThemeColors.success(), label = "مالک")
+            LegendDot(color = DfThemeColors.info(), label = "مشاور")
+            LegendDot(color = DfThemeColors.warning(), label = "پنهان")
         }
     }
 }
@@ -462,16 +521,104 @@ private fun MapControlsCard(
 @Composable
 private fun LegendDot(color: Color, label: String) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(8.dp)
+                .size(7.dp)
                 .clip(CircleShape)
                 .background(color),
         )
-        Text(text = label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+        Text(
+            text = label,
+            style = AppTypography.labelSmall,
+            color = DfThemeColors.textSecondary(),
+            fontWeight = FontWeight.Medium,
+        )
+    }
+}
+
+@Composable
+private fun MapLayersSheet(
+    selected: MapStyle,
+    onSelect: (MapStyle) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    DfModalBottomSheet(onDismissRequest = onDismiss) {
+        DfSheetScaffold(
+            title = "نوع نقشه",
+            subtitle = "ظاهر لایهٔ نقشه را انتخاب کنید",
+            sectionLabel = "فایلینگ",
+            icon = DfIcons.Layers,
+            onClose = onDismiss,
+            bodyHeightFraction = 0.42f,
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = FilingChrome.shape,
+                color = FilingChrome.surface(),
+                border = FilingChrome.border(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    MapStyle.entries.forEach { style ->
+                        val active = selected == style
+                        Surface(
+                            onClick = { onSelect(style) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = FilingChrome.shapeSmall,
+                            color = if (active) {
+                                DfThemeColors.primary().copy(alpha = 0.10f)
+                            } else {
+                                Color.Transparent
+                            },
+                            border = if (active) {
+                                BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.24f))
+                            } else {
+                                FilingChrome.border()
+                            },
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = when (style) {
+                                        MapStyle.STANDARD -> DfIcons.Map
+                                        MapStyle.TOPO -> DfIcons.Compass
+                                        MapStyle.SATELLITE -> DfIcons.Sparkles
+                                    },
+                                    contentDescription = null,
+                                    tint = if (active) DfThemeColors.primary() else DfThemeColors.textMuted(),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Text(
+                                    text = style.label,
+                                    style = AppTypography.cardTitle,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (active) DfThemeColors.primary() else DfThemeColors.textPrimary(),
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (active) {
+                                    Icon(
+                                        imageVector = DfIcons.Check,
+                                        contentDescription = null,
+                                        tint = DfThemeColors.primary(),
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -589,80 +736,152 @@ internal fun MapListingPreviewCard(
     val priceText = marker.priceLabel
         ?: listOfNotNull(marker.depositLabel, marker.rentLabel).joinToString(" / ").ifBlank { null }
         ?: "قیمت نامشخص"
-    val specs = listOfNotNull(
+    val priceHint = when {
+        !marker.priceLabel.isNullOrBlank() -> "قیمت کل"
+        !marker.depositLabel.isNullOrBlank() || !marker.rentLabel.isNullOrBlank() -> "ودیعه / اجاره"
+        else -> "قیمت"
+    }
+    val locationText = marker.locationLabel?.takeIf { it.isNotBlank() }
+        ?: listOfNotNull(marker.neighborhood, marker.city)
+            .filter { !it.isNullOrBlank() }
+            .joinToString("، ")
+    val specItems = listOfNotNull(
         marker.areaLabel?.takeIf { it.isNotBlank() },
         marker.rooms?.takeIf { it.isNotBlank() }?.let { rooms ->
             if ("خواب" in rooms || "اتاق" in rooms) rooms else "$rooms خواب"
         },
-        marker.neighborhood?.takeIf { it.isNotBlank() },
-    ).joinToString(" · ")
+        marker.ppsLabel?.takeIf { it.isNotBlank() }?.let { "هر متر $it" },
+    )
 
     Surface(
-        shape = FilingChrome.shape,
-        color = FilingChrome.surface(),
+        shape = RoundedCornerShape(24.dp),
+        color = FilingChrome.surface().copy(alpha = if (DfThemeColors.isDark()) 0.96f else 0.98f),
         border = FilingChrome.border(),
         shadowElevation = FilingChrome.elevationRaised,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(132.dp)
-                    .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
+                    .align(Alignment.CenterHorizontally)
+                    .width(36.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(DfThemeColors.outlineSubtle().copy(alpha = 0.7f)),
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top,
             ) {
-                DfListingImage(
-                    thumbnailUrl = marker.thumb,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                    contentDescription = marker.title,
-                )
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.28f)),
-                )
-                Surface(
-                    onClick = onDismiss,
-                    shape = CircleShape,
-                    color = Color.Black.copy(alpha = 0.45f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(10.dp)
-                        .size(36.dp),
+                        .size(92.dp)
+                        .clip(RoundedCornerShape(18.dp)),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            DfIcons.X,
-                            contentDescription = "بستن",
-                            tint = Color.White,
-                            modifier = Modifier.size(16.dp),
+                    DfListingImage(
+                        thumbnailUrl = marker.thumb,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                        contentDescription = marker.title,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.08f)),
+                    )
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(6.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        color = sellerColor.copy(alpha = 0.92f),
+                    ) {
+                        Text(
+                            text = sellerLabel,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                            style = AppTypography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            maxLines = 1,
                         )
                     }
                 }
-                Surface(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(10.dp),
-                    shape = AppShapes.Chip,
-                    color = Color.Black.copy(alpha = 0.48f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top,
                     ) {
                         Text(
-                            text = "قیمت",
+                            text = marker.title?.ifBlank { "آگهی بدون عنوان" } ?: "آگهی بدون عنوان",
+                            style = AppTypography.cardTitle,
+                            fontWeight = FontWeight.Bold,
+                            color = DfThemeColors.textPrimary(),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Surface(
+                            onClick = onDismiss,
+                            shape = CircleShape,
+                            color = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
+                            border = FilingChrome.border(),
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = DfIcons.X,
+                                    contentDescription = "بستن",
+                                    tint = DfThemeColors.textSecondary(),
+                                    modifier = Modifier.size(14.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    if (locationText.isNotBlank()) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = DfIcons.MapPin,
+                                contentDescription = null,
+                                tint = DfThemeColors.primary(),
+                                modifier = Modifier.size(13.dp),
+                            )
+                            Text(
+                                text = locationText,
+                                style = AppTypography.meta,
+                                color = DfThemeColors.textSecondary(),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(
+                            text = priceHint,
                             style = AppTypography.labelSmall,
-                            color = Color.White.copy(alpha = 0.78f),
+                            color = DfThemeColors.textMuted(),
                         )
                         Text(
                             text = priceText,
-                            style = AppTypography.cardTitle.copy(fontSize = 16.sp, lineHeight = 20.sp),
+                            style = AppTypography.sectionTitle.copy(fontSize = 18.sp, lineHeight = 22.sp),
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            color = DfThemeColors.textPrimary(),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -670,116 +889,95 @@ internal fun MapListingPreviewCard(
                 }
             }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(
-                    text = marker.title?.ifBlank { "آگهی بدون عنوان" } ?: "آگهی بدون عنوان",
-                    style = AppTypography.cardTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (specs.isNotBlank() || !marker.locationLabel.isNullOrBlank()) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = DfIcons.MapPin,
-                            contentDescription = null,
-                            tint = DfThemeColors.primary(),
-                            modifier = Modifier.size(13.dp),
-                        )
-                        Text(
-                            text = marker.locationLabel?.takeIf { it.isNotBlank() } ?: specs,
-                            style = AppTypography.bodyDescription,
-                            color = DfThemeColors.textSecondary(),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                if (specs.isNotBlank() && !marker.locationLabel.isNullOrBlank()) {
-                    Text(
-                        text = specs,
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Surface(
-                        shape = AppShapes.Chip,
-                        color = sellerColor.copy(alpha = 0.12f),
-                        border = BorderStroke(1.dp, sellerColor.copy(alpha = 0.28f)),
-                    ) {
-                        Text(
-                            text = sellerLabel,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                            style = AppTypography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = sellerColor,
-                        )
+            if (specItems.isNotEmpty() || !marker.verdict.isNullOrBlank()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    specItems.forEach { item ->
+                        MapPreviewMetaChip(text = item)
                     }
                     marker.verdict?.takeIf { it.isNotBlank() }?.let { verdict ->
-                        Surface(
-                            shape = AppShapes.Chip,
-                            color = DfThemeColors.primary().copy(alpha = 0.1f),
-                            border = FilingChrome.border(emphasized = true),
-                        ) {
-                            Text(
-                                text = verdict,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                style = AppTypography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = DfThemeColors.primary(),
-                            )
-                        }
-                    }
-                    marker.ppsLabel?.takeIf { it.isNotBlank() }?.let { pps ->
-                        Surface(
-                            shape = AppShapes.Chip,
-                            color = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
-                            border = FilingChrome.border(),
-                        ) {
-                            Text(
-                                text = "هر متر $pps",
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                style = AppTypography.labelSmall,
-                                color = DfThemeColors.textSecondary(),
-                            )
-                        }
+                        MapPreviewMetaChip(
+                            text = verdict,
+                            accent = DfThemeColors.primary(),
+                            emphasized = true,
+                        )
                     }
                 }
-                marker.datasetName?.takeIf { it.isNotBlank() }?.let { source ->
-                    Text(
-                        text = source,
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                    DfPrimaryButton(
-                        text = "مشاهده جزئیات",
-                        onClick = onOpen,
-                        modifier = Modifier.weight(1.15f),
-                    )
-                    DfSecondaryButton(
-                        text = "مسیریابی",
-                        onClick = onNavigate,
-                        modifier = Modifier.weight(1f),
-                    )
+            }
+
+            marker.datasetName?.takeIf { it.isNotBlank() }?.let { source ->
+                Text(
+                    text = source,
+                    style = AppTypography.meta,
+                    color = DfThemeColors.textMuted(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DfPrimaryButton(
+                    text = "مشاهده آگهی",
+                    onClick = onOpen,
+                    modifier = Modifier.weight(1f),
+                    compact = true,
+                )
+                Surface(
+                    onClick = onNavigate,
+                    shape = CircleShape,
+                    color = DfThemeColors.primary().copy(alpha = 0.10f),
+                    border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.22f)),
+                    modifier = Modifier.size(46.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = DfIcons.Compass,
+                            contentDescription = "مسیریابی",
+                            tint = DfThemeColors.primary(),
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MapPreviewMetaChip(
+    text: String,
+    accent: Color = DfThemeColors.textSecondary(),
+    emphasized: Boolean = false,
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = if (emphasized) {
+            accent.copy(alpha = 0.10f)
+        } else {
+            DfThemeColors.surfaceVariant().copy(alpha = 0.45f)
+        },
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (emphasized) accent.copy(alpha = 0.22f) else DfThemeColors.outlineSubtle().copy(alpha = 0.45f),
+        ),
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            style = AppTypography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = if (emphasized) accent else DfThemeColors.textSecondary(),
+            maxLines = 1,
+        )
     }
 }
 

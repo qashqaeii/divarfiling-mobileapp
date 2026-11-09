@@ -701,11 +701,14 @@ fun PropertiesScreen(
         DfModalBottomSheet(onDismissRequest = viewModel::dismissExportSheet) {
             DfExportSheet(
                 title = "خروجی فایل‌های شخصی",
-                subtitle = "فایل CRM با فیلترهای فعلی",
+                subtitle = "انتخاب فرمت و دریافت فایل",
                 formats = listOf(ExportFormat.XLSX, ExportFormat.JSON, ExportFormat.CSV),
                 isExporting = state.isExporting,
                 onSelect = { format -> viewModel.exportProperties(context, format) },
                 onDismiss = viewModel::dismissExportSheet,
+                summaryTitle = "فایل‌های شخصی",
+                summaryMeta = "بر اساس فیلترهای فعلی لیست",
+                summaryHint = "خروجی از فایل‌های شخصی CRM ساخته می‌شود و پس از آماده‌سازی قابل اشتراک است.",
             )
         }
     }

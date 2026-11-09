@@ -89,9 +89,11 @@ fun ContactPickerSheet(
         DfSheetScaffold(
             title = "انتخاب مخاطب",
             subtitle = "مخاطب CRM را برای ادامه عملیات انتخاب کنید",
+            sectionLabel = "فایلینگ",
             icon = DfIcons.Users,
             onClose = onDismiss,
             scrollable = false,
+            bodyHeightFraction = 0.72f,
         ) {
             DfSearchField(
                 value = state.query,
