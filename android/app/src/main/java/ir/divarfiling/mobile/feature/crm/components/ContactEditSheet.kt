@@ -165,7 +165,7 @@ fun ContactEditSheet(
 
     DfSheetScaffold(
         title = "ویرایش مخاطب",
-        subtitle = "ویرایش کامل پروفایل — نقش، مالی، ترجیحات و کانال پیام",
+        subtitle = "اطلاعات تماس، نیاز ملکی و پیگیری‌ها را یکجا مدیریت کنید",
         sectionLabel = "CRM",
         icon = typeVisual.icon,
         iconContainerColor = typeVisual.container,
