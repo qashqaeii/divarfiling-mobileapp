@@ -596,7 +596,7 @@ private fun MatchSuggestFooter(
             text = if (selectedCount > 0) {
                 "ثبت ${DateUtils.toPersianDigits(selectedCount.toString())} پیشنهاد"
             } else {
-                "ثبت پیشنهاد",
+                "ثبت پیشنهاد"
             },
             onClick = onSuggest,
             enabled = canSubmit,
