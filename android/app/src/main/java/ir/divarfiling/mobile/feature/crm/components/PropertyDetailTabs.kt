@@ -494,8 +494,8 @@ private fun PropertyDetailTabBar(
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         state = listState,
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 6.dp),
     ) {
         items(tabs.size) { index ->
             val tab = tabs[index]
@@ -503,16 +503,16 @@ private fun PropertyDetailTabBar(
             Surface(
                 onClick = { onTabSelect(tab) },
                 shape = AppShapes.Chip,
-                color = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
+                color = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant(),
                 border = BorderStroke(
-                    if (selected) 1.5.dp else 1.dp,
-                    if (selected) DfThemeColors.primary().copy(alpha = 0.6f) else DfThemeColors.outlineSubtle(),
+                    1.dp,
+                    if (selected) DfThemeColors.primary().copy(alpha = 0.32f) else DfThemeColors.outlineSubtle().copy(alpha = 0.6f),
                 ),
                 modifier = Modifier.defaultMinSize(minHeight = DfComponentSpec.MinTouchTargetDp.dp),
             ) {
                 Text(
                     text = tab.label,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 15.dp, vertical = 11.dp),
                     style = AppTypography.labelLarge,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     color = if (selected) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary(),
