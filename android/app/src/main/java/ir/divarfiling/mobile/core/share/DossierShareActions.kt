@@ -67,6 +67,11 @@ object DossierShareActions {
         }
     }
 
+    fun greetingForContact(fullName: String?): String {
+        val name = fullName?.trim().orEmpty()
+        return if (name.isBlank()) "سلام" else "سلام $name"
+    }
+
     fun openSms(context: Context, message: String, phone: String? = null) {
         val normalized = PhoneNormalizer.normalize(phone)
         val uri = if (normalized.isNotBlank()) {

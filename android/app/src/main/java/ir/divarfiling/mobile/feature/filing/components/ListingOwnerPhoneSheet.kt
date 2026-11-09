@@ -597,7 +597,7 @@ private fun OwnerQuickActionsCard(
                 title = "ارتباط سریع",
                 subtitle = "تماس، پیامک یا پیام‌رسان",
             )
-            ListingOwnerContactActions(
+                ListingOwnerContactActions(
                 onCall = onCall,
                 onSms = onSms,
                 onWhatsApp = onWhatsApp,

@@ -35,6 +35,8 @@ import java.time.format.DateTimeFormatter
 import ir.divarfiling.mobile.feature.crm.components.ContactEditBuilderState
 import ir.divarfiling.mobile.feature.crm.components.ContactEditMoneyState
 import ir.divarfiling.mobile.feature.crm.components.ContactEditPrefsState
+import ir.divarfiling.mobile.feature.crm.components.resolveContactPropertyTypes
+import ir.divarfiling.mobile.feature.crm.components.withPropertyTypes
 import javax.inject.Inject
 
 data class ContactDetailUiState(
@@ -68,6 +70,7 @@ data class ContactDetailUiState(
     val editStatus: String = "",
     val editCustomerType: String = "",
     val editPriority: String = "",
+    val editTags: String = "",
     val editMoney: ContactEditMoneyState = ContactEditMoneyState(),
     val editPrefs: ContactEditPrefsState = ContactEditPrefsState(),
     val editBuilder: ContactEditBuilderState = ContactEditBuilderState(),
@@ -75,6 +78,7 @@ data class ContactDetailUiState(
     val editActiveChannels: Set<String> = emptySet(),
     val editSocialLinks: Map<String, String> = emptyMap(),
     val editDatasetNeighborhoods: List<String> = emptyList(),
+    val editDatasetStreets: List<String> = emptyList(),
     val showDiscardEditDialog: Boolean = false,
     val activityContent: String = "",
     val selectedActivityType: String = "پیگیری",
@@ -171,6 +175,7 @@ class ContactDetailViewModel @Inject constructor(
                             editStatus = editFields.editStatus,
                             editCustomerType = editFields.editCustomerType,
                             editPriority = editFields.editPriority,
+                            editTags = editFields.editTags,
                             editMoney = editFields.editMoney,
                             editPrefs = editFields.editPrefs,
                             editBuilder = editFields.editBuilder,
@@ -394,13 +399,16 @@ class ContactDetailViewModel @Inject constructor(
                     depositMax = parseMoneyInput(money.depositMax),
                     rentMin = parseMoneyInput(money.rentMin),
                     rentMax = parseMoneyInput(money.rentMax),
-                    propertyType = prefs.propertyType.ifBlank {
-                        if (state.editCustomerType == "سازنده") "آپارتمان" else ""
-                    },
+                    propertyType = prefs.propertyTypes.singleOrNull()
+                        ?: prefs.propertyType.ifBlank {
+                            if (state.editCustomerType == "سازنده") "آپارتمان" else ""
+                        },
+                    propertyTypes = prefs.propertyTypes,
                     rooms = prefs.rooms.ifBlank { "" },
                     minArea = parseMoneyInput(prefs.minArea)?.toInt(),
                     maxArea = parseMoneyInput(prefs.maxArea)?.toInt(),
                     areas = prefs.areas.ifBlank { "" },
+                    streets = prefs.streets.ifBlank { "" },
                     builderBuyBudgetMin = parseMoneyInput(builder.buyBudgetMin),
                     builderBuyBudgetMax = parseMoneyInput(builder.buyBudgetMax),
                     builderBuyMinArea = parseMoneyInput(builder.buyMinArea)?.toInt(),
@@ -418,6 +426,7 @@ class ContactDetailViewModel @Inject constructor(
                     leaseDeadline = state.editLeaseDeadline.trim(),
                     phoneAlt = state.editPhoneAlt.trim().ifBlank { "" },
                     source = state.editSource.ifBlank { "" },
+                    tags = state.editTags.ifBlank { "" },
                     matchingTolerancePercent = state.editMatchingTolerance,
                     city = prefs.city.ifBlank { "" },
                     yearMin = parseMoneyInput(prefs.yearMin)?.toInt(),
@@ -1049,11 +1058,21 @@ class ContactDetailViewModel @Inject constructor(
         }
     }
 
+    private var editLocationCatalogLoaded = false
+
     private fun loadEditNeighborhoods() {
-        if (_uiState.value.editDatasetNeighborhoods.isNotEmpty()) return
+        if (editLocationCatalogLoaded) return
         viewModelScope.launch {
-            when (val result = crmRepository.getNeighborhoods()) {
-                is ApiResult.Success -> _uiState.update { it.copy(editDatasetNeighborhoods = result.data) }
+            when (val result = crmRepository.getLocationCatalog()) {
+                is ApiResult.Success -> {
+                    editLocationCatalogLoaded = true
+                    _uiState.update {
+                        it.copy(
+                            editDatasetNeighborhoods = result.data.neighborhoods,
+                            editDatasetStreets = result.data.streets,
+                        )
+                    }
+                }
                 is ApiResult.Error -> Unit
             }
         }
@@ -1096,6 +1115,7 @@ class ContactDetailViewModel @Inject constructor(
                     editStatus = editFields.editStatus,
                     editCustomerType = editFields.editCustomerType,
                     editPriority = editFields.editPriority,
+                    editTags = editFields.editTags,
                     editMoney = editFields.editMoney,
                     editPrefs = editFields.editPrefs,
                     editBuilder = editFields.editBuilder,
@@ -1127,6 +1147,7 @@ class ContactDetailViewModel @Inject constructor(
             state.editStatus != contact.status.orEmpty() ||
             state.editCustomerType != contact.customerType.orEmpty() ||
             state.editPriority != contact.priority.orEmpty() ||
+            state.editTags != contact.tags.orEmpty() ||
             state.editNotes != contact.notes.orEmpty() ||
             money.budgetMin != contact.budgetMin?.toString().orEmpty() ||
             money.budgetMax != contact.budgetMax?.toString().orEmpty() ||
@@ -1141,15 +1162,14 @@ class ContactDetailViewModel @Inject constructor(
             builder.buyAreas != contact.builderBuyAreas.orEmpty() ||
             builder.buyPropertyTypes != contact.builderBuyPropertyTypes.orEmpty()
                 .ifBlank { "ویلا, کلنگی, زمین" } ||
-            prefs.propertyType != contact.propertyType.orEmpty().ifBlank {
-                if (contact.customerType == "سازنده") "آپارتمان" else ""
-            } ||
+            prefs.propertyTypes != resolveContactPropertyTypes(contact.propertyTypes, contact.propertyType) ||
             prefs.rooms != contact.rooms.orEmpty() ||
             prefs.roomsMin != contact.roomsMin?.toString().orEmpty() ||
             prefs.roomsMax != contact.roomsMax?.toString().orEmpty() ||
             prefs.minArea != contact.minArea?.toString().orEmpty() ||
             prefs.maxArea != contact.maxArea?.toString().orEmpty() ||
             prefs.areas != contact.areas.orEmpty() ||
+            prefs.streets != contact.streets.orEmpty() ||
             prefs.city != contact.city.orEmpty() ||
             prefs.district != contact.district.orEmpty() ||
             prefs.yearMin != contact.yearMin?.toString().orEmpty() ||
@@ -1210,19 +1230,27 @@ class ContactDetailViewModel @Inject constructor(
     fun onEditStatusChange(v: String) = _uiState.update { it.copy(editStatus = v) }
     fun onEditCustomerTypeChange(v: String) = _uiState.update { it.copy(editCustomerType = v) }
     fun onEditPriorityChange(v: String) = _uiState.update { it.copy(editPriority = v) }
+    fun onEditTagsChange(v: String) = _uiState.update { it.copy(editTags = v) }
     fun onEditBudgetMinChange(v: String) = _uiState.update { it.copy(editMoney = it.editMoney.copy(budgetMin = v)) }
     fun onEditBudgetMaxChange(v: String) = _uiState.update { it.copy(editMoney = it.editMoney.copy(budgetMax = v)) }
     fun onEditDepositMinChange(v: String) = _uiState.update { it.copy(editMoney = it.editMoney.copy(depositMin = v)) }
     fun onEditDepositMaxChange(v: String) = _uiState.update { it.copy(editMoney = it.editMoney.copy(depositMax = v)) }
     fun onEditRentMinChange(v: String) = _uiState.update { it.copy(editMoney = it.editMoney.copy(rentMin = v)) }
     fun onEditRentMaxChange(v: String) = _uiState.update { it.copy(editMoney = it.editMoney.copy(rentMax = v)) }
-    fun onEditPropertyTypeChange(v: String) = _uiState.update { it.copy(editPrefs = it.editPrefs.copy(propertyType = v)) }
+    fun onEditPropertyTypeChange(v: String) = _uiState.update {
+        it.copy(editPrefs = it.editPrefs.withPropertyTypes(listOfNotNull(v.takeIf { type -> type.isNotBlank() })))
+    }
+
+    fun onEditPropertyTypesChange(types: List<String>) = _uiState.update {
+        it.copy(editPrefs = it.editPrefs.withPropertyTypes(types))
+    }
     fun onEditRoomsChange(v: String) = _uiState.update { it.copy(editPrefs = it.editPrefs.copy(rooms = v)) }
     fun onEditRoomsMinChange(v: String) = _uiState.update { it.copy(editPrefs = it.editPrefs.copy(roomsMin = v)) }
     fun onEditRoomsMaxChange(v: String) = _uiState.update { it.copy(editPrefs = it.editPrefs.copy(roomsMax = v)) }
     fun onEditMinAreaChange(v: String) = _uiState.update { it.copy(editPrefs = it.editPrefs.copy(minArea = v)) }
     fun onEditMaxAreaChange(v: String) = _uiState.update { it.copy(editPrefs = it.editPrefs.copy(maxArea = v)) }
     fun onEditAreasChange(v: String) = _uiState.update { it.copy(editPrefs = it.editPrefs.copy(areas = v)) }
+    fun onEditStreetsChange(v: String) = _uiState.update { it.copy(editPrefs = it.editPrefs.copy(streets = v)) }
     fun onEditCityChange(v: String) = _uiState.update { it.copy(editPrefs = it.editPrefs.copy(city = v)) }
     fun onEditDistrictChange(v: String) = _uiState.update { it.copy(editPrefs = it.editPrefs.copy(district = v)) }
     fun onEditYearMinChange(v: String) = _uiState.update { it.copy(editPrefs = it.editPrefs.copy(yearMin = v)) }
@@ -1437,6 +1465,7 @@ private data class ContactEditFieldsSnapshot(
     val editStatus: String,
     val editCustomerType: String,
     val editPriority: String,
+    val editTags: String,
     val editMoney: ContactEditMoneyState,
     val editPrefs: ContactEditPrefsState,
     val editBuilder: ContactEditBuilderState,
@@ -1460,6 +1489,7 @@ private fun editFieldsFromContact(contact: ContactDto): ContactEditFieldsSnapsho
     editStatus = contact.status.orEmpty(),
     editCustomerType = contact.customerType.orEmpty(),
     editPriority = contact.priority.orEmpty(),
+    editTags = contact.tags.orEmpty(),
     editMoney = ContactEditMoneyState(
         budgetMin = contact.budgetMin?.toString().orEmpty(),
         budgetMax = contact.budgetMax?.toString().orEmpty(),
@@ -1472,12 +1502,14 @@ private fun editFieldsFromContact(contact: ContactDto): ContactEditFieldsSnapsho
         propertyType = contact.propertyType.orEmpty().ifBlank {
             if (contact.customerType == "سازنده") "آپارتمان" else ""
         },
+        propertyTypes = resolveContactPropertyTypes(contact.propertyTypes, contact.propertyType),
         rooms = contact.rooms.orEmpty(),
         roomsMin = contact.roomsMin?.toString().orEmpty(),
         roomsMax = contact.roomsMax?.toString().orEmpty(),
         minArea = contact.minArea?.toString().orEmpty(),
         maxArea = contact.maxArea?.toString().orEmpty(),
         areas = contact.areas.orEmpty(),
+        streets = contact.streets.orEmpty(),
         city = contact.city.orEmpty(),
         district = contact.district.orEmpty(),
         yearMin = contact.yearMin?.toString().orEmpty(),
@@ -1487,7 +1519,13 @@ private fun editFieldsFromContact(contact: ContactDto): ContactEditFieldsSnapsho
         wantParking = contact.wantParking,
         wantStorage = contact.wantStorage,
         wantElevator = contact.wantElevator,
-    ),
+    ).let { prefs ->
+        if (prefs.propertyTypes.isEmpty() && prefs.propertyType.isNotBlank() && prefs.propertyType != "سایر") {
+            prefs.withPropertyTypes(listOf(prefs.propertyType))
+        } else {
+            prefs
+        }
+    },
     editBuilder = ContactEditBuilderState(
         buyBudgetMin = contact.builderBuyBudgetMin?.toString().orEmpty(),
         buyBudgetMax = contact.builderBuyBudgetMax?.toString().orEmpty(),

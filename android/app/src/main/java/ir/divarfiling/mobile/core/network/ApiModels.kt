@@ -336,6 +336,7 @@ data class ContactDto(
     val status: String? = null,
     val source: String? = null,
     val priority: String? = null,
+    val tags: String? = null,
     val budget: Long? = null,
     @SerialName("budget_min") val budgetMin: Long? = null,
     @SerialName("budget_max") val budgetMax: Long? = null,
@@ -344,10 +345,12 @@ data class ContactDto(
     @SerialName("rent_min") val rentMin: Long? = null,
     @SerialName("rent_max") val rentMax: Long? = null,
     @SerialName("property_type") val propertyType: String? = null,
+    @SerialName("property_types") val propertyTypes: List<String> = emptyList(),
     @SerialName("min_area") val minArea: Int? = null,
     @SerialName("max_area") val maxArea: Int? = null,
     val rooms: String? = null,
     val areas: String? = null,
+    val streets: String? = null,
     val notes: String? = null,
     @SerialName("next_follow_up_at") val nextFollowUpAt: String? = null,
     @SerialName("updated_at") val updatedAt: String? = null,
@@ -523,6 +526,7 @@ data class PostCallResolveData(
 @Serializable
 data class CrmNeighborhoodsData(
     val neighborhoods: List<String> = emptyList(),
+    val streets: List<String> = emptyList(),
 )
 
 @Serializable
@@ -2046,6 +2050,7 @@ data class ListingUpdateRequest(
     val neighborhood: String? = null,
     val city: String? = null,
     val district: String? = null,
+    val street: String? = null,
     val address: String? = null,
     val latitude: Double? = null,
     val longitude: Double? = null,
@@ -2154,10 +2159,12 @@ data class ContactUpdateRequest(
     @SerialName("rent_min") val rentMin: Long? = null,
     @SerialName("rent_max") val rentMax: Long? = null,
     @SerialName("property_type") val propertyType: String? = null,
+    @SerialName("property_types") val propertyTypes: List<String>? = null,
     @SerialName("min_area") val minArea: Int? = null,
     @SerialName("max_area") val maxArea: Int? = null,
     val rooms: String? = null,
     val areas: String? = null,
+    val streets: String? = null,
     @SerialName("builder_buy_property_types") val builderBuyPropertyTypes: String? = null,
     @SerialName("builder_buy_budget_min") val builderBuyBudgetMin: Long? = null,
     @SerialName("builder_buy_budget_max") val builderBuyBudgetMax: Long? = null,
@@ -2174,6 +2181,7 @@ data class ContactUpdateRequest(
     @SerialName("lease_deadline") val leaseDeadline: String? = null,
     @SerialName("phone_alt") val phoneAlt: String? = null,
     val source: String? = null,
+    val tags: String? = null,
     @SerialName("matching_tolerance_percent") val matchingTolerancePercent: Int? = null,
     @SerialName("rooms_min") val roomsMin: Int? = null,
     @SerialName("rooms_max") val roomsMax: Int? = null,

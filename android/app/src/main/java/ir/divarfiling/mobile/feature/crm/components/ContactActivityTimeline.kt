@@ -32,18 +32,26 @@ import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import ir.divarfiling.mobile.core.design.components.DfCard
+import androidx.compose.foundation.shape.RoundedCornerShape
 import ir.divarfiling.mobile.core.design.components.DfEmptyState
 import ir.divarfiling.mobile.core.design.components.DfEmptyVariant
 import ir.divarfiling.mobile.core.network.ActivityDto
+import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 
 @Composable
 fun ContactActivityTimeline(
     activities: List<ActivityDto>,
     modifier: Modifier = Modifier,
 ) {
-    DfCard(modifier = modifier, containerColor = DfThemeColors.surface()) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = FilingChrome.shape,
+        color = FilingChrome.surface(),
+        border = FilingChrome.border(),
+        shadowElevation = FilingChrome.elevation,
+    ) {
         Column(
+            modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
@@ -55,7 +63,14 @@ fun ContactActivityTimeline(
                     modifier = Modifier
                         .size(width = 3.dp, height = 16.dp)
                         .clip(AppShapes.Chip)
-                        .background(DfThemeColors.primary()),
+                        .background(
+                            brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                                listOf(
+                                    DfThemeColors.primary(),
+                                    DfThemeColors.primary().copy(alpha = 0.45f),
+                                ),
+                            ),
+                        ),
                 )
                 Text(
                     text = "تاریخچه فعالیت",
@@ -65,10 +80,14 @@ fun ContactActivityTimeline(
                     modifier = Modifier.weight(1f),
                 )
                 if (activities.isNotEmpty()) {
-                    Surface(shape = AppShapes.Chip, color = DfThemeColors.primaryContainer()) {
+                    Surface(
+                        shape = RoundedCornerShape(100.dp),
+                        color = DfThemeColors.primary().copy(alpha = 0.10f),
+                        shadowElevation = 0.dp,
+                    ) {
                         Text(
                             text = DateUtils.toPersianDigits(activities.size.toString()),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             style = AppTypography.labelSmall,
                             color = DfThemeColors.primary(),
                             fontWeight = FontWeight.Bold,

@@ -213,79 +213,165 @@ fun DfSheetHeader(
 ) {
     val resolvedIconContainer = iconContainerColor ?: DfThemeColors.primaryContainer()
     val resolvedIconTint = iconTint ?: DfThemeColors.primary()
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppSpacing.lg)
-            .padding(bottom = AppSpacing.md),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        verticalAlignment = Alignment.Top,
-    ) {
-        when {
-            iconRes != null -> DfDecorIconBox(
-                resId = iconRes,
-                containerSize = 44.dp,
-                imageSize = 28.dp,
-                background = resolvedIconContainer,
-            )
-            icon != null -> Box(
+    Column(modifier = modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .clip(AppShapes.IconContainer)
-                    .background(resolvedIconContainer),
-                contentAlignment = Alignment.Center,
+                    .fillMaxWidth()
+                    .height(76.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                resolvedIconTint.copy(
+                                    alpha = if (DfThemeColors.isDark()) 0.14f else 0.07f,
+                                ),
+                                Color.Transparent,
+                            ),
+                        ),
+                    ),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = AppSpacing.lg)
+                    .padding(bottom = AppSpacing.md),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                verticalAlignment = Alignment.Top,
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = resolvedIconTint,
-                    modifier = Modifier.size(22.dp),
-                )
+                when {
+                    iconRes != null -> DfDecorIconBox(
+                        resId = iconRes,
+                        containerSize = 46.dp,
+                        imageSize = 28.dp,
+                        background = resolvedIconContainer,
+                    )
+                    icon != null -> Surface(
+                        shape = AppShapes.IconContainer,
+                        color = resolvedIconContainer,
+                        border = BorderStroke(1.dp, resolvedIconTint.copy(alpha = 0.18f)),
+                        shadowElevation = 0.dp,
+                        modifier = Modifier.size(46.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = resolvedIconTint,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    sectionLabel?.takeIf { it.isNotBlank() }?.let { label ->
+                        Text(
+                            text = label,
+                            style = AppTypography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = resolvedIconTint,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text(
+                        text = title,
+                        style = AppTypography.sectionTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                    )
+                    subtitle?.takeIf { it.isNotBlank() }?.let {
+                        Text(
+                            text = it,
+                            style = AppTypography.bodyDescription,
+                            color = DfThemeColors.textMuted(),
+                        )
+                    }
+                }
+                if (onClose != null) {
+                    IconButton(
+                        onClick = onClose,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(
+                                DfThemeColors.surface().copy(
+                                    alpha = if (DfThemeColors.isDark()) 0.55f else 0.82f,
+                                ),
+                            ),
+                    ) {
+                        Icon(
+                            imageVector = DfIcons.X,
+                            contentDescription = "بستن",
+                            tint = DfThemeColors.textMuted(),
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
             }
         }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = AppSpacing.lg)
+                .padding(bottom = AppSpacing.sm)
+                .height(1.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            resolvedIconTint.copy(alpha = 0.28f),
+                            DfThemeColors.outline().copy(alpha = 0.12f),
+                            Color.Transparent,
+                        ),
+                    ),
+                ),
+        )
+    }
+}
+
+@Composable
+fun DfSheetNotice(
+    text: String,
+    modifier: Modifier = Modifier,
+    tone: DfStatusTone = DfStatusTone.Info,
+    icon: ImageVector? = null,
+) {
+    val colors = tone.colors()
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = AppShapes.CardSmall,
+        color = colors.accent.copy(alpha = if (DfThemeColors.isDark()) 0.12f else 0.08f),
+        border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.20f)),
+        shadowElevation = 0.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.Top,
         ) {
-            sectionLabel?.takeIf { it.isNotBlank() }?.let { label ->
-                Text(
-                    text = label,
-                    style = AppTypography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = DfThemeColors.primary(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            Surface(
+                shape = CircleShape,
+                color = colors.accent.copy(alpha = 0.14f),
+                modifier = Modifier.size(28.dp),
+                shadowElevation = 0.dp,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon ?: tone.defaultIcon(),
+                        contentDescription = null,
+                        tint = colors.accent,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
             }
             Text(
-                text = title,
-                style = AppTypography.sectionTitle,
-                fontWeight = FontWeight.Bold,
-                color = DfThemeColors.textPrimary(),
+                text = text,
+                style = AppTypography.bodyDescription,
+                color = DfThemeColors.textSecondary(),
+                modifier = Modifier.weight(1f),
             )
-            subtitle?.takeIf { it.isNotBlank() }?.let {
-                Text(
-                    text = it,
-                    style = AppTypography.bodyDescription,
-                    color = DfThemeColors.textMuted(),
-                )
-            }
-        }
-        if (onClose != null) {
-            IconButton(
-                onClick = onClose,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(DfThemeColors.surfaceVariant()),
-            ) {
-                Icon(
-                    imageVector = DfIcons.X,
-                    contentDescription = "بستن",
-                    tint = DfThemeColors.textMuted(),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
         }
     }
 }
@@ -381,19 +467,42 @@ fun DfSheetSection(
                 .padding(horizontal = 14.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = title,
-                    style = AppTypography.cardTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .padding(top = 3.dp)
+                        .width(3.dp)
+                        .height(if (subtitle.isNullOrBlank()) 14.dp else 28.dp)
+                        .clip(AppShapes.Chip)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    DfThemeColors.primary(),
+                                    DfThemeColors.primary().copy(alpha = 0.35f),
+                                ),
+                            ),
+                        ),
                 )
-                if (!subtitle.isNullOrBlank()) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
                     Text(
-                        text = subtitle,
-                        style = AppTypography.meta,
-                        color = DfThemeColors.textMuted(),
+                        text = title,
+                        style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
                     )
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = AppTypography.meta,
+                            color = DfThemeColors.textMuted(),
+                        )
+                    }
                 }
             }
             content()
@@ -515,30 +624,10 @@ fun DfConfirmBottomSheet(
                 )
             },
         ) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = AppShapes.CardSmall,
-                color = if (destructive) {
-                    DfThemeColors.error().copy(alpha = 0.08f)
-                } else {
-                    DfThemeColors.primary().copy(alpha = 0.08f)
-                },
-                border = BorderStroke(
-                    1.dp,
-                    if (destructive) {
-                        DfThemeColors.error().copy(alpha = 0.2f)
-                    } else {
-                        DfThemeColors.primary().copy(alpha = 0.18f)
-                    },
-                ),
-            ) {
-                Text(
-                    text = message,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-                    style = AppTypography.bodyDescription,
-                    color = DfThemeColors.textSecondary(),
-                )
-            }
+            DfSheetNotice(
+                text = message,
+                tone = if (destructive) DfStatusTone.Error else DfStatusTone.Info,
+            )
         }
     }
 }

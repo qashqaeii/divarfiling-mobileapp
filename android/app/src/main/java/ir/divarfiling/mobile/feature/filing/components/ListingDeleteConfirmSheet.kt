@@ -1,6 +1,7 @@
 package ir.divarfiling.mobile.feature.filing.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -370,8 +372,18 @@ private fun DeleteAcknowledgeRow(
                 modifier = Modifier
                     .size(24.dp)
                     .clip(CircleShape)
-                    .background(
-                        if (checked) DfThemeColors.error() else DfThemeColors.outlineSubtle().copy(alpha = 0.35f),
+                    .then(
+                        if (checked) {
+                            Modifier.background(DfThemeColors.error())
+                        } else {
+                            Modifier
+                                .background(Color.Transparent)
+                                .border(
+                                    width = 2.dp,
+                                    color = DfThemeColors.error(),
+                                    shape = CircleShape,
+                                )
+                        },
                     ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -379,7 +391,7 @@ private fun DeleteAcknowledgeRow(
                     Icon(
                         imageVector = DfIcons.Check,
                         contentDescription = null,
-                        tint = androidx.compose.ui.graphics.Color.White,
+                        tint = Color.White,
                         modifier = Modifier.size(14.dp),
                     )
                 }

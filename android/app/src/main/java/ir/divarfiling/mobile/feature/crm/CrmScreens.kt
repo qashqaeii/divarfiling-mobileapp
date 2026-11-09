@@ -54,6 +54,8 @@ import ir.divarfiling.mobile.core.design.components.DfMoreActionsSheet
 import ir.divarfiling.mobile.feature.crm.components.ContactsHeader
 import ir.divarfiling.mobile.feature.crm.components.ContactsSearchFilterPanel
 import ir.divarfiling.mobile.feature.crm.components.ContactsFilters
+import ir.divarfiling.mobile.feature.crm.components.ContactsArchiveScopeBar
+import ir.divarfiling.mobile.feature.crm.components.ContactsListSectionHeader
 import ir.divarfiling.mobile.feature.crm.components.ContactsStatsRow
 import ir.divarfiling.mobile.feature.crm.components.ContactsToolsPanel
 import ir.divarfiling.mobile.feature.crm.components.ContactsExportSheet
@@ -117,7 +119,6 @@ import ir.divarfiling.mobile.core.design.components.DfEmptyVariant
 import ir.divarfiling.mobile.core.design.components.DfErrorBanner
 import ir.divarfiling.mobile.core.design.components.DfPullRefresh
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
-import ir.divarfiling.mobile.core.design.components.DfSectionHeader
 import ir.divarfiling.mobile.core.design.components.DfStatChip
 import ir.divarfiling.mobile.core.design.components.DfTopBar
 import ir.divarfiling.mobile.core.network.ContactDto
@@ -496,33 +497,10 @@ fun ContactsScreen(
                     }
                 }
                 item {
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = AppSpacing.screenHorizontal),
-                        shape = FilingChrome.shape,
-                        color = FilingChrome.surface(),
-                        border = FilingChrome.border(),
-                        shadowElevation = FilingChrome.elevation,
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                text = "حوزه فهرست",
-                                style = AppTypography.meta,
-                                fontWeight = FontWeight.SemiBold,
-                                color = DfThemeColors.textMuted(),
-                            )
-                            DfFilterChipRow(
-                                options = ContactArchiveScope.entries.map { DfFilterOption(it, it.label) },
-                                selected = state.archiveScope,
-                                onSelect = viewModel::onArchiveScopeChange,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
+                    ContactsArchiveScopeBar(
+                        selected = state.archiveScope,
+                        onSelect = viewModel::onArchiveScopeChange,
+                    )
                 }
                 if (state.archiveScope == ContactArchiveScope.ACTIVE) {
                     item {
@@ -706,49 +684,11 @@ fun ContactsScreen(
                     }
                 } else if (filteredContacts.isNotEmpty()) {
                     item {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = AppSpacing.screenHorizontal),
-                            shape = FilingChrome.shape,
-                            color = FilingChrome.surface(),
-                            border = FilingChrome.border(),
-                            shadowElevation = FilingChrome.elevation,
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                DfSectionHeader(
-                                    title = "لیست مخاطبین",
-                                    count = state.contactsTotal.takeIf { it > 0 } ?: filteredContacts.size,
-                                )
-                                Surface(
-                                    onClick = viewModel::toggleSelectMode,
-                                    shape = FilingChrome.shapeSmall,
-                                    color = if (state.selectMode) {
-                                        DfThemeColors.error().copy(alpha = 0.10f)
-                                    } else {
-                                        DfThemeColors.primary().copy(alpha = 0.08f)
-                                    },
-                                ) {
-                                    Text(
-                                        text = if (state.selectMode) "لغو انتخاب" else "انتخاب چندتایی",
-                                        style = AppTypography.meta,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (state.selectMode) {
-                                            DfThemeColors.error()
-                                        } else {
-                                            DfThemeColors.primary()
-                                        },
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                                    )
-                                }
-                            }
-                        }
+                        ContactsListSectionHeader(
+                            count = state.contactsTotal.takeIf { it > 0 } ?: filteredContacts.size,
+                            selectMode = state.selectMode,
+                            onToggleSelectMode = viewModel::toggleSelectMode,
+                        )
                     }
                     items(
                         items = filteredContacts,
@@ -779,12 +719,20 @@ fun ContactsScreen(
                             },
                             onSmsClick = {
                                 contact.phone?.let { phone ->
-                                    DossierShareActions.openSms(context, "سلام", phone)
+                                    DossierShareActions.openSms(
+                                        context,
+                                        DossierShareActions.greetingForContact(contact.fullName),
+                                        phone,
+                                    )
                                 }
                             },
                             onWhatsAppClick = {
                                 contact.phone?.let { phone ->
-                                    DossierShareActions.openWhatsApp(context, "سلام", phone)
+                                    DossierShareActions.openWhatsApp(
+                                        context,
+                                        DossierShareActions.greetingForContact(contact.fullName),
+                                        phone,
+                                    )
                                 }
                             },
                             selectionMode = state.selectMode,
@@ -894,7 +842,11 @@ fun ContactsScreen(
                 name = state.leadName,
                 phone = state.leadPhone,
                 customerType = state.leadCustomerType,
+                gender = state.leadGender.ifBlank { "male" },
                 source = state.leadSource,
+                status = state.leadStatus,
+                priority = state.leadPriority,
+                tags = state.leadTags,
                 notes = state.leadNotes,
                 email = state.leadEmail,
                 city = state.leadCity,
@@ -910,11 +862,16 @@ fun ContactsScreen(
                 activeChannels = state.leadActiveChannels,
                 socialLinks = state.leadSocialLinks,
                 catalogNeighborhoods = state.leadDatasetNeighborhoods,
+                catalogStreets = state.leadDatasetStreets,
                 isSubmitting = state.isSubmitting,
                 onNameChange = viewModel::onLeadNameChange,
                 onPhoneChange = viewModel::onLeadPhoneChange,
                 onCustomerTypeChange = viewModel::onLeadCustomerTypeChange,
+                onGenderChange = viewModel::onLeadGenderChange,
                 onSourceChange = viewModel::onLeadSourceChange,
+                onStatusChange = viewModel::onLeadStatusChange,
+                onPriorityChange = viewModel::onLeadPriorityChange,
+                onTagsChange = viewModel::onLeadTagsChange,
                 onNotesChange = viewModel::onLeadNotesChange,
                 onEmailChange = viewModel::onLeadEmailChange,
                 onCityChange = viewModel::onLeadCityChange,
@@ -930,12 +887,14 @@ fun ContactsScreen(
                 onRentMinChange = viewModel::onLeadRentMinChange,
                 onRentMaxChange = viewModel::onLeadRentMaxChange,
                 onPropertyTypeChange = viewModel::onLeadPropertyTypeChange,
+                onPropertyTypesChange = viewModel::onLeadPropertyTypesChange,
                 onRoomsChange = viewModel::onLeadRoomsChange,
                 onRoomsMinChange = viewModel::onLeadRoomsMinChange,
                 onRoomsMaxChange = viewModel::onLeadRoomsMaxChange,
                 onMinAreaChange = viewModel::onLeadMinAreaChange,
                 onMaxAreaChange = viewModel::onLeadMaxAreaChange,
                 onAreasChange = viewModel::onLeadAreasChange,
+                onStreetsChange = viewModel::onLeadStreetsChange,
                 onYearMinChange = viewModel::onLeadYearMinChange,
                 onYearMaxChange = viewModel::onLeadYearMaxChange,
                 onFloorMinChange = viewModel::onLeadFloorMinChange,

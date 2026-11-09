@@ -4,16 +4,20 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import ir.divarfiling.mobile.core.design.components.DfNbaAction
-import ir.divarfiling.mobile.core.design.components.DfNbaCard
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,53 +27,41 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.R
-import ir.divarfiling.mobile.core.share.DossierShareActions
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfHapticPerformer
 import ir.divarfiling.mobile.core.design.DfHaptics
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.ListingMessageFormatter
+import ir.divarfiling.mobile.core.design.components.DfConfirmBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfDetailPageHeader
-import ir.divarfiling.mobile.core.design.components.DfHeaderSections
 import ir.divarfiling.mobile.core.design.components.DfDetailSkeleton
 import ir.divarfiling.mobile.core.design.components.DfErrorBanner
-import ir.divarfiling.mobile.core.design.components.DfConfirmBottomSheet
+import ir.divarfiling.mobile.core.design.components.DfHeaderSections
 import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.ui.text.font.FontWeight
-import ir.divarfiling.mobile.core.design.DateUtils
-import ir.divarfiling.mobile.core.design.components.DfDropdown
-import ir.divarfiling.mobile.core.design.components.DfFilterChipRow
-import ir.divarfiling.mobile.core.design.components.DfFilterOption
-import ir.divarfiling.mobile.core.design.components.DfJalaliDateField
-import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
-import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfPullRefresh
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
-import ir.divarfiling.mobile.core.design.components.DfSheetActions
-import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
-import ir.divarfiling.mobile.core.design.components.DfSheetSection
 import ir.divarfiling.mobile.core.design.components.DfSnackbarHost
-import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.design.components.rememberDfSnackbarHostState
 import ir.divarfiling.mobile.core.design.components.showDfMessage
+import ir.divarfiling.mobile.core.share.DossierShareActions
+import ir.divarfiling.mobile.feature.ai.message.ContactSmartMessageSheet
 import ir.divarfiling.mobile.feature.crm.components.ActivityLogSheet
 import ir.divarfiling.mobile.feature.crm.components.ContactActivityTimeline
+import ir.divarfiling.mobile.feature.crm.components.ContactArchiveSheet
 import ir.divarfiling.mobile.feature.crm.components.ContactDealCard
+import ir.divarfiling.mobile.feature.crm.components.ContactDetailEmptyActionCard
 import ir.divarfiling.mobile.feature.crm.components.ContactDetailHero
 import ir.divarfiling.mobile.feature.crm.components.ContactDetailInsightStrip
-import ir.divarfiling.mobile.feature.crm.components.ContactDetailQuickActionsPanel
+import ir.divarfiling.mobile.feature.crm.components.ContactDetailNextStepCard
 import ir.divarfiling.mobile.feature.crm.components.ContactDetailSectionHeader
 import ir.divarfiling.mobile.feature.crm.components.ContactDetailStatusBar
 import ir.divarfiling.mobile.feature.crm.components.ContactDocumentCard
@@ -77,16 +69,16 @@ import ir.divarfiling.mobile.feature.crm.components.ContactEditSheet
 import ir.divarfiling.mobile.feature.crm.components.ContactLinkedListingCard
 import ir.divarfiling.mobile.feature.crm.components.ContactMatchesSheet
 import ir.divarfiling.mobile.feature.crm.components.ContactNoteSheet
-import ir.divarfiling.mobile.feature.crm.components.ContactQuickActionItem
 import ir.divarfiling.mobile.feature.crm.components.ContactProfileDossier
+import ir.divarfiling.mobile.feature.crm.components.ContactQuickActionItem
 import ir.divarfiling.mobile.feature.crm.components.ContactReminderCard
 import ir.divarfiling.mobile.feature.crm.components.ContactReminderSheet
+import ir.divarfiling.mobile.feature.crm.components.ContactRestoreSheet
+import ir.divarfiling.mobile.feature.crm.components.ContactTeamAssignSheet
 import ir.divarfiling.mobile.feature.crm.components.PropertyListCard
 import ir.divarfiling.mobile.feature.crm.components.SendFilingSheet
-import ir.divarfiling.mobile.feature.team.AgencySpacePublishSheet
-import ir.divarfiling.mobile.feature.team.TeamMemberSelectList
 import ir.divarfiling.mobile.feature.team.AgencySpaceProvenanceBadge
-import ir.divarfiling.mobile.feature.ai.message.ContactSmartMessageSheet
+import ir.divarfiling.mobile.feature.team.AgencySpacePublishSheet
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -177,8 +169,11 @@ fun ContactDetailScreen(
 
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = AppSpacing.xxxl),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                        contentPadding = PaddingValues(
+                            top = AppSpacing.sm,
+                            bottom = AppSpacing.xxxl,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         item {
                             ContactDetailHero(
@@ -186,6 +181,8 @@ fun ContactDetailScreen(
                                 onBack = onBack,
                                 onEdit = { viewModel.toggleEditSheet(true) },
                                 showEdit = detail.canEdit,
+                                visibleActions = visibleActions,
+                                moreActions = moreActions,
                             )
                         }
                         if (contactInfo.isArchived) {
@@ -202,32 +199,22 @@ fun ContactDetailScreen(
                                 )
                             }
                         }
-                        item { ContactDetailInsightStrip(contact = contactInfo) }
                         item {
-                            DfNbaCard(
-                                action = DfNbaAction(
-                                    title = nbaAction.title,
-                                    subtitle = nbaAction.subtitle,
-                                    cta = nbaAction.cta,
-                                    tone = nbaAction.tone,
-                                    onClick = {
-                                        haptics.confirm()
-                                        performContactNba(
-                                            nba = nbaAction,
-                                            contact = contactInfo,
-                                            context = context,
-                                            viewModel = viewModel,
-                                            onDealClick = onDealClick,
-                                        )
-                                    },
-                                ),
-                                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                            )
-                        }
-                        item {
-                            ContactDetailQuickActionsPanel(
-                                visibleActions = visibleActions,
-                                moreActions = moreActions,
+                            ContactDetailNextStepCard(
+                                title = nbaAction.title,
+                                subtitle = nbaAction.subtitle,
+                                cta = nbaAction.cta,
+                                tone = nbaAction.tone,
+                                onClick = {
+                                    haptics.confirm()
+                                    performContactNba(
+                                        nba = nbaAction,
+                                        contact = contactInfo,
+                                        context = context,
+                                        viewModel = viewModel,
+                                        onDealClick = onDealClick,
+                                    )
+                                },
                             )
                         }
                         item {
@@ -237,7 +224,9 @@ fun ContactDetailScreen(
                                 enabled = !contactInfo.isArchived && detail.canEdit,
                             )
                         }
+                        item { ContactDetailInsightStrip(contact = contactInfo) }
 
+                        item { ContactDetailSectionHeader("پرونده مخاطب") }
                         item {
                             ContactProfileDossier(contact = contactInfo)
                         }
@@ -261,10 +250,12 @@ fun ContactDetailScreen(
                         item { ContactDetailSectionHeader("معاملات", deals.size) }
                         if (deals.isEmpty()) {
                             item {
-                                ir.divarfiling.mobile.core.design.components.DfPrimaryButton(
-                                    text = "ایجاد معامله جدید",
+                                ContactDetailEmptyActionCard(
+                                    title = "هنوز معامله‌ای ثبت نشده",
+                                    subtitle = "اولین معامله این مخاطب را بسازید و مسیر فروش را دنبال کنید",
+                                    cta = "ایجاد",
                                     onClick = { onCreateDeal(contactInfo.id) },
-                                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                                    icon = DfIcons.Handshake,
                                 )
                             }
                         } else {
@@ -386,6 +377,7 @@ fun ContactDetailScreen(
                 status = state.editStatus,
                 customerType = state.editCustomerType,
                 priority = state.editPriority,
+                tags = state.editTags,
                 matchingTolerancePercent = state.editMatchingTolerance,
                 money = state.editMoney,
                 prefs = state.editPrefs,
@@ -394,6 +386,7 @@ fun ContactDetailScreen(
                 activeChannels = state.editActiveChannels,
                 socialLinks = state.editSocialLinks,
                 catalogNeighborhoods = state.editDatasetNeighborhoods,
+                catalogStreets = state.editDatasetStreets,
                 isSubmitting = state.isSubmitting,
                 statusEditable = state.data?.contact?.isArchived != true,
                 onNameChange = viewModel::onEditNameChange,
@@ -409,6 +402,7 @@ fun ContactDetailScreen(
                 onStatusChange = viewModel::onEditStatusChange,
                 onCustomerTypeChange = viewModel::onEditCustomerTypeChange,
                 onPriorityChange = viewModel::onEditPriorityChange,
+                onTagsChange = viewModel::onEditTagsChange,
                 onMatchingToleranceChange = viewModel::onEditMatchingToleranceChange,
                 onBudgetMinChange = viewModel::onEditBudgetMinChange,
                 onBudgetMaxChange = viewModel::onEditBudgetMaxChange,
@@ -417,12 +411,14 @@ fun ContactDetailScreen(
                 onRentMinChange = viewModel::onEditRentMinChange,
                 onRentMaxChange = viewModel::onEditRentMaxChange,
                 onPropertyTypeChange = viewModel::onEditPropertyTypeChange,
+                onPropertyTypesChange = viewModel::onEditPropertyTypesChange,
                 onRoomsChange = viewModel::onEditRoomsChange,
                 onRoomsMinChange = viewModel::onEditRoomsMinChange,
                 onRoomsMaxChange = viewModel::onEditRoomsMaxChange,
                 onMinAreaChange = viewModel::onEditMinAreaChange,
                 onMaxAreaChange = viewModel::onEditMaxAreaChange,
                 onAreasChange = viewModel::onEditAreasChange,
+                onStreetsChange = viewModel::onEditStreetsChange,
                 onCityChange = viewModel::onEditCityChange,
                 onDistrictChange = viewModel::onEditDistrictChange,
                 onYearMinChange = viewModel::onEditYearMinChange,
@@ -457,6 +453,7 @@ fun ContactDetailScreen(
             confirmText = "صرف‌نظر",
             cancelText = "ادامه ویرایش",
             destructive = true,
+            sectionLabel = "CRM",
             onConfirm = viewModel::confirmDiscardEdit,
             onDismiss = viewModel::cancelDiscardEdit,
         )
@@ -514,61 +511,18 @@ fun ContactDetailScreen(
 
     if (state.showTeamAssignSheet) {
         DfModalBottomSheet(onDismissRequest = viewModel::dismissTeamAssign) {
-            DfSheetScaffold(
-                title = if (state.teamAssignMode == "transfer") "انتقال پرونده" else "تخصیص به تیم",
-                subtitle = if (state.teamAssignMode == "transfer") {
-                    "مالکیت مخاطب به عضو دیگر منتقل می‌شود"
-                } else {
-                    "مخاطب با مشاور هم‌رسانی و تخصیص می‌شود"
-                },
-                icon = DfIcons.Users,
-                onClose = viewModel::dismissTeamAssign,
-                footer = {
-                    DfSheetActions(
-                        primaryText = if (state.isSubmitting) {
-                            "در حال ثبت…"
-                        } else if (state.teamAssignMode == "transfer") {
-                            "انتقال"
-                        } else {
-                            "تخصیص"
-                        },
-                        onPrimary = viewModel::submitTeamAssign,
-                        primaryEnabled = !state.isSubmitting &&
-                            !state.teamMembersLoading &&
-                            state.selectedTeamMemberId != null,
-                        isSubmitting = state.isSubmitting,
-                        onSecondary = viewModel::dismissTeamAssign,
-                    )
-                },
-            ) {
-                DfSheetSection(title = "عضو تیم") {
-                    if (state.teamMembersLoading) {
-                        Text(
-                            "در حال بارگذاری اعضا…",
-                            style = AppTypography.bodyDescription,
-                            color = DfThemeColors.textSecondary(),
-                        )
-                    } else {
-                        TeamMemberSelectList(
-                            members = state.teamMembers,
-                            selectedId = state.selectedTeamMemberId,
-                            onSelect = viewModel::onTeamMemberSelect,
-                            emptyLabel = "عضوی برای تخصیص یافت نشد",
-                        )
-                    }
-                }
-                if (state.teamAssignMode == "transfer") {
-                    DfSheetSection(title = "یادداشت انتقال") {
-                        DfTextField(
-                            value = state.teamTransferNote,
-                            onValueChange = viewModel::onTeamTransferNoteChange,
-                            label = "توضیح اختیاری",
-                            singleLine = false,
-                            minLines = 2,
-                        )
-                    }
-                }
-            }
+            ContactTeamAssignSheet(
+                mode = state.teamAssignMode,
+                members = state.teamMembers,
+                selectedMemberId = state.selectedTeamMemberId,
+                transferNote = state.teamTransferNote,
+                membersLoading = state.teamMembersLoading,
+                isSubmitting = state.isSubmitting,
+                onMemberSelect = viewModel::onTeamMemberSelect,
+                onTransferNoteChange = viewModel::onTeamTransferNoteChange,
+                onSubmit = viewModel::submitTeamAssign,
+                onDismiss = viewModel::dismissTeamAssign,
+            )
         }
     }
 
@@ -626,93 +580,30 @@ fun ContactDetailScreen(
 
     if (state.showArchiveSheet) {
         DfModalBottomSheet(onDismissRequest = { if (!state.isSubmitting) viewModel.toggleArchiveSheet(false) }) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = AppSpacing.screenHorizontal)
-                    .padding(bottom = AppSpacing.lg)
-                    .navigationBarsPadding(),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-            ) {
-                Text("بایگانی مخاطب", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-                Text(
-                    "مخاطب از فهرست جاری خارج می‌شود، اما سوابق، معاملات، یادداشت‌ها و اطلاعاتش حفظ خواهد شد.",
-                    style = AppTypography.bodyDescription,
-                    color = DfThemeColors.textSecondary(),
-                )
-                DfFilterChipRow(
-                    options = CrmConstants.ARCHIVE_REASONS.map { DfFilterOption(it, it) },
-                    selected = state.archiveReason,
-                    onSelect = viewModel::onArchiveReasonChange,
-                )
-                OutlinedTextField(
-                    value = state.archiveNote,
-                    onValueChange = viewModel::onArchiveNoteChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("یادداشت (اختیاری)") },
-                    enabled = !state.isSubmitting,
-                )
-                DfJalaliDateField(
-                    value = state.reactivationDueJalali,
-                    onValueChange = viewModel::onReactivationDueChange,
-                    label = "پیگیری مجدد (اختیاری)",
-                    enabled = !state.isSubmitting,
-                )
-                DfPrimaryButton(
-                    text = if (state.isSubmitting) "در حال ثبت…" else "انتقال به بایگانی",
-                    onClick = viewModel::archiveContact,
-                    enabled = !state.isSubmitting,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                DfSecondaryButton(
-                    text = "انصراف",
-                    onClick = { viewModel.toggleArchiveSheet(false) },
-                    enabled = !state.isSubmitting,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+            ContactArchiveSheet(
+                archiveReason = state.archiveReason,
+                archiveNote = state.archiveNote,
+                reactivationDueJalali = state.reactivationDueJalali,
+                isSubmitting = state.isSubmitting,
+                onReasonChange = viewModel::onArchiveReasonChange,
+                onNoteChange = viewModel::onArchiveNoteChange,
+                onReactivationDueChange = viewModel::onReactivationDueChange,
+                onSubmit = viewModel::archiveContact,
+                onDismiss = { viewModel.toggleArchiveSheet(false) },
+            )
         }
     }
 
     if (state.showRestoreSheet && contact != null) {
-        val needsLegacy = CrmConstants.needsLegacyRestoreStatus(contact)
         DfModalBottomSheet(onDismissRequest = { if (!state.isSubmitting) viewModel.toggleRestoreSheet(false) }) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = AppSpacing.screenHorizontal)
-                    .padding(bottom = AppSpacing.lg)
-                    .navigationBarsPadding(),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-            ) {
-                Text("بازیابی مخاطب", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-                Text(
-                    "مخاطب دوباره در فهرست جاری نمایش داده می‌شود.",
-                    style = AppTypography.bodyDescription,
-                    color = DfThemeColors.textSecondary(),
-                )
-                if (needsLegacy) {
-                    DfDropdown(
-                        label = "مرحله ارتباط جدید",
-                        value = state.restoreStatus,
-                        options = CrmConstants.COMMUNICATION_STATUSES,
-                        enabled = !state.isSubmitting,
-                        onSelect = viewModel::onRestoreStatusChange,
-                    )
-                }
-                DfPrimaryButton(
-                    text = if (state.isSubmitting) "در حال ثبت…" else "بازیابی مخاطب",
-                    onClick = viewModel::restoreContact,
-                    enabled = !state.isSubmitting,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                DfSecondaryButton(
-                    text = "انصراف",
-                    onClick = { viewModel.toggleRestoreSheet(false) },
-                    enabled = !state.isSubmitting,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+            ContactRestoreSheet(
+                needsLegacyStatus = CrmConstants.needsLegacyRestoreStatus(contact),
+                restoreStatus = state.restoreStatus,
+                isSubmitting = state.isSubmitting,
+                onStatusChange = viewModel::onRestoreStatusChange,
+                onSubmit = viewModel::restoreContact,
+                onDismiss = { viewModel.toggleRestoreSheet(false) },
+            )
         }
     }
 }
@@ -734,24 +625,42 @@ private fun ContactArchivedSummary(contact: ir.divarfiling.mobile.core.network.C
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = AppSpacing.screenHorizontal),
-        shape = ir.divarfiling.mobile.core.design.AppShapes.CardSmall,
-        color = DfThemeColors.surfaceVariant(),
-        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        shape = ir.divarfiling.mobile.feature.filing.components.FilingChrome.shape,
+        color = ir.divarfiling.mobile.feature.filing.components.FilingChrome.surface(),
+        border = ir.divarfiling.mobile.feature.filing.components.FilingChrome.border(),
+        shadowElevation = ir.divarfiling.mobile.feature.filing.components.FilingChrome.elevationRaised,
     ) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                contact.displayStatus ?: "بایگانی‌شده",
-                style = AppTypography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .background(DfThemeColors.warning().copy(alpha = 0.55f)),
             )
-            if (reason.isNotBlank()) {
-                Text("دلیل: $reason", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-            }
-            if (!archivedLabel.isNullOrBlank()) {
-                Text("تاریخ بایگانی: $archivedLabel", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    contact.displayStatus ?: "بایگانی‌شده",
+                    style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.textPrimary(),
+                )
+                if (reason.isNotBlank()) {
+                    Text(
+                        "دلیل: $reason",
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textSecondary(),
+                    )
+                }
+                if (!archivedLabel.isNullOrBlank()) {
+                    Text(
+                        "تاریخ بایگانی: $archivedLabel",
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textMuted(),
+                    )
+                }
             }
         }
     }
@@ -803,7 +712,11 @@ private fun buildVisibleContactActions(
         ContactQuickActionItem("واتساپ", success, iconRes = R.drawable.ic_whatsapp) {
             contact.phone?.let { phone ->
                 haptics.tick()
-                DossierShareActions.openWhatsApp(context, "سلام", phone)
+                DossierShareActions.openWhatsApp(
+                    context,
+                    DossierShareActions.greetingForContact(contact.fullName),
+                    phone,
+                )
                 viewModel.logActivity("واتساپ", "پیام واتساپ")
             }
         },
@@ -873,7 +786,11 @@ private fun buildMoreContactActions(
     })
     add(ContactQuickActionItem("پیامک", warning, icon = DfIcons.MessageCircle) {
         contact.phone?.let { phone ->
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("smsto:$phone")))
+            DossierShareActions.openSms(
+                context,
+                DossierShareActions.greetingForContact(contact.fullName),
+                phone,
+            )
             viewModel.logActivity("پیامک", "ارسال پیامک")
         }
     })

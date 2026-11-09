@@ -187,6 +187,7 @@ fun DossierGroupPanel(
     @DrawableRes iconRes: Int? = null,
     icon: ImageVector? = null,
     accent: Color = Color.Unspecified,
+    initiallyExpanded: Boolean = true,
 ) {
     if (rows.isEmpty()) return
     val resolvedAccent = if (accent == Color.Unspecified) DfThemeColors.primary() else accent
@@ -198,6 +199,7 @@ fun DossierGroupPanel(
         accent = resolvedAccent,
         items = rows.map { (label, value) -> FeatureRowItem(label = label, value = value) },
         modifier = modifier,
+        initiallyExpanded = initiallyExpanded,
     )
 }
 

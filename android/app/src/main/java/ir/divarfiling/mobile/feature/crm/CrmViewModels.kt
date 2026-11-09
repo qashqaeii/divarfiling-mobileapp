@@ -26,6 +26,7 @@ import java.time.Instant
 import ir.divarfiling.mobile.feature.crm.components.ContactEditBuilderState
 import ir.divarfiling.mobile.feature.crm.components.ContactEditMoneyState
 import ir.divarfiling.mobile.feature.crm.components.ContactEditPrefsState
+import ir.divarfiling.mobile.feature.crm.components.withPropertyTypes
 import ir.divarfiling.mobile.core.WorkspaceBridgePaths
 import javax.inject.Inject
 
@@ -59,7 +60,11 @@ data class ContactsUiState(
     val leadName: String = "",
     val leadPhone: String = "",
     val leadCustomerType: String = "سرنخ",
+    val leadGender: String = "male",
     val leadSource: String = "موبایل",
+    val leadStatus: String = "جدید",
+    val leadPriority: String = "متوسط",
+    val leadTags: String = "",
     val leadNotes: String = "",
     val leadEmail: String = "",
     val leadCity: String = "",
@@ -75,6 +80,7 @@ data class ContactsUiState(
     val leadActiveChannels: Set<String> = emptySet(),
     val leadSocialLinks: Map<String, String> = emptyMap(),
     val leadDatasetNeighborhoods: List<String> = emptyList(),
+    val leadDatasetStreets: List<String> = emptyList(),
     val isExporting: Boolean = false,
     val showExportSheet: Boolean = false,
     val showExportSecuritySheet: Boolean = false,
@@ -350,7 +356,16 @@ class ContactsViewModel @Inject constructor(
             leadName = if (show) it.leadName else "",
             leadPhone = if (show) it.leadPhone else "",
             leadCustomerType = resolvedType,
+            leadGender = when {
+                !show -> "male"
+                resolvedType == "اشخاص حقوقی" -> ""
+                it.leadGender.isNotBlank() -> it.leadGender
+                else -> "male"
+            },
             leadSource = resolvedSource,
+            leadStatus = if (show) it.leadStatus.ifBlank { "جدید" } else "جدید",
+            leadPriority = if (show) it.leadPriority.ifBlank { "متوسط" } else "متوسط",
+            leadTags = if (show) it.leadTags else "",
             leadNotes = if (show) it.leadNotes else "",
             leadEmail = if (show) it.leadEmail else "",
             leadCity = if (show) it.leadCity else "",
@@ -374,11 +389,21 @@ class ContactsViewModel @Inject constructor(
         ).also { if (show) loadLeadNeighborhoods() }
     }
 
+    private var leadLocationCatalogLoaded = false
+
     private fun loadLeadNeighborhoods() {
-        if (_uiState.value.leadDatasetNeighborhoods.isNotEmpty()) return
+        if (leadLocationCatalogLoaded) return
         viewModelScope.launch {
-            when (val result = crmRepository.getNeighborhoods()) {
-                is ApiResult.Success -> _uiState.update { it.copy(leadDatasetNeighborhoods = result.data) }
+            when (val result = crmRepository.getLocationCatalog()) {
+                is ApiResult.Success -> {
+                    leadLocationCatalogLoaded = true
+                    _uiState.update {
+                        it.copy(
+                            leadDatasetNeighborhoods = result.data.neighborhoods,
+                            leadDatasetStreets = result.data.streets,
+                        )
+                    }
+                }
                 is ApiResult.Error -> Unit
             }
         }
@@ -394,13 +419,28 @@ class ContactsViewModel @Inject constructor(
             ),
         )
     }
-    fun onLeadCustomerTypeChange(v: String) = _uiState.update { it.copy(leadCustomerType = v) }
+    fun onLeadCustomerTypeChange(v: String) = _uiState.update { state ->
+        state.copy(
+            leadCustomerType = v,
+            leadGender = when {
+                v == "اشخاص حقوقی" -> ""
+                state.leadGender.isBlank() -> "male"
+                else -> state.leadGender
+            },
+        )
+    }
+    fun onLeadGenderChange(v: String?) = _uiState.update {
+        it.copy(leadGender = v?.takeIf { gender -> gender.isNotBlank() }.orEmpty())
+    }
     fun onLeadSourceChange(v: String) = _uiState.update {
         it.copy(
             leadSource = v,
             leadActiveChannels = CrmContactChannels.defaultActiveChannelsForSource(v),
         )
     }
+    fun onLeadStatusChange(v: String) = _uiState.update { it.copy(leadStatus = v) }
+    fun onLeadPriorityChange(v: String) = _uiState.update { it.copy(leadPriority = v) }
+    fun onLeadTagsChange(v: String) = _uiState.update { it.copy(leadTags = v) }
     fun onLeadNotesChange(v: String) = _uiState.update { it.copy(leadNotes = v) }
     fun onLeadEmailChange(v: String) = _uiState.update { it.copy(leadEmail = v) }
     fun onLeadCityChange(v: String) = _uiState.update { it.copy(leadCity = v) }
@@ -417,13 +457,20 @@ class ContactsViewModel @Inject constructor(
     fun onLeadRentMinChange(v: String) = _uiState.update { it.copy(leadMoney = it.leadMoney.copy(rentMin = v)) }
     fun onLeadRentMaxChange(v: String) = _uiState.update { it.copy(leadMoney = it.leadMoney.copy(rentMax = v)) }
 
-    fun onLeadPropertyTypeChange(v: String) = _uiState.update { it.copy(leadPrefs = it.leadPrefs.copy(propertyType = v)) }
+    fun onLeadPropertyTypeChange(v: String) = _uiState.update {
+        it.copy(leadPrefs = it.leadPrefs.withPropertyTypes(listOfNotNull(v.takeIf { type -> type.isNotBlank() })))
+    }
+
+    fun onLeadPropertyTypesChange(types: List<String>) = _uiState.update {
+        it.copy(leadPrefs = it.leadPrefs.withPropertyTypes(types))
+    }
     fun onLeadRoomsChange(v: String) = _uiState.update { it.copy(leadPrefs = it.leadPrefs.copy(rooms = v)) }
     fun onLeadRoomsMinChange(v: String) = _uiState.update { it.copy(leadPrefs = it.leadPrefs.copy(roomsMin = v)) }
     fun onLeadRoomsMaxChange(v: String) = _uiState.update { it.copy(leadPrefs = it.leadPrefs.copy(roomsMax = v)) }
     fun onLeadMinAreaChange(v: String) = _uiState.update { it.copy(leadPrefs = it.leadPrefs.copy(minArea = v)) }
     fun onLeadMaxAreaChange(v: String) = _uiState.update { it.copy(leadPrefs = it.leadPrefs.copy(maxArea = v)) }
     fun onLeadAreasChange(v: String) = _uiState.update { it.copy(leadPrefs = it.leadPrefs.copy(areas = v)) }
+    fun onLeadStreetsChange(v: String) = _uiState.update { it.copy(leadPrefs = it.leadPrefs.copy(streets = v)) }
     fun onLeadYearMinChange(v: String) = _uiState.update { it.copy(leadPrefs = it.leadPrefs.copy(yearMin = v)) }
     fun onLeadYearMaxChange(v: String) = _uiState.update { it.copy(leadPrefs = it.leadPrefs.copy(yearMax = v)) }
     fun onLeadFloorMinChange(v: String) = _uiState.update { it.copy(leadPrefs = it.leadPrefs.copy(floorMin = v)) }
@@ -475,7 +522,15 @@ class ContactsViewModel @Inject constructor(
         val socialLinks = state.leadSocialLinks.filterValues { it.isNotBlank() }
         return ContactUpdateRequest(
             customerType = type,
+            gender = when {
+                type == "اشخاص حقوقی" -> null
+                state.leadGender.isBlank() -> "male"
+                else -> state.leadGender
+            },
             source = state.leadSource.ifBlank { "موبایل" },
+            status = state.leadStatus.ifBlank { "جدید" },
+            priority = state.leadPriority.ifBlank { "متوسط" },
+            tags = state.leadTags.trim(),
             notes = state.leadNotes.trim().ifBlank { null },
             email = state.leadEmail.trim(),
             city = state.leadCity.trim().ifBlank { prefs.city.trim() },
@@ -490,11 +545,14 @@ class ContactsViewModel @Inject constructor(
             depositMax = parseMoneyInput(money.depositMax),
             rentMin = parseMoneyInput(money.rentMin),
             rentMax = parseMoneyInput(money.rentMax),
-            propertyType = prefs.propertyType.ifBlank { if (type == "سازنده") "آپارتمان" else "" },
+            propertyType = prefs.propertyTypes.singleOrNull()
+                ?: prefs.propertyType.ifBlank { if (type == "سازنده") "آپارتمان" else "" },
+            propertyTypes = prefs.propertyTypes,
             rooms = prefs.rooms,
             minArea = parseMoneyInput(prefs.minArea)?.toInt(),
             maxArea = parseMoneyInput(prefs.maxArea)?.toInt(),
             areas = prefs.areas,
+            streets = prefs.streets,
             builderBuyBudgetMin = parseMoneyInput(builder.buyBudgetMin),
             builderBuyBudgetMax = parseMoneyInput(builder.buyBudgetMax),
             builderBuyMinArea = parseMoneyInput(builder.buyMinArea)?.toInt(),
@@ -523,7 +581,11 @@ class ContactsViewModel @Inject constructor(
             leadName = "",
             leadPhone = "",
             leadCustomerType = defaultType,
+            leadGender = "male",
             leadSource = "موبایل",
+            leadStatus = "جدید",
+            leadPriority = "متوسط",
+            leadTags = "",
             leadNotes = "",
             leadEmail = "",
             leadCity = "",
@@ -539,6 +601,7 @@ class ContactsViewModel @Inject constructor(
             leadActiveChannels = emptySet(),
             leadSocialLinks = emptyMap(),
             leadDatasetNeighborhoods = it.leadDatasetNeighborhoods,
+            leadDatasetStreets = it.leadDatasetStreets,
             isSubmitting = false,
         )
     }

@@ -1,15 +1,21 @@
 package ir.divarfiling.mobile.feature.crm.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
@@ -159,20 +166,24 @@ private fun ContactsKpiHeroCard(
     val display = rememberContactsCount(totalCount, entrance.started)
     val gradient = Brush.linearGradient(
         colors = listOf(
-            Color(0xFF0F766E),
-            Color(0xFF0D9488),
-            Color(0xFF115E59),
+            Color(0xFF6B5CE7),
+            Color(0xFF4F3FC4),
+            Color(0xFF2A1868),
         ),
     )
     Surface(
         onClick = onClick,
         modifier = modifier
-            .heightIn(min = 112.dp)
+            .heightIn(min = 118.dp)
             .dfReveal(entrance),
         shape = FilingChrome.shape,
         shadowElevation = FilingChrome.elevationRaised,
         color = Color.Transparent,
-        border = if (selected) FilingChrome.border(emphasized = true) else null,
+        border = if (selected) {
+            BorderStroke(1.dp, Color.White.copy(alpha = 0.28f))
+        } else {
+            null
+        },
     ) {
         Box(
             modifier = Modifier
@@ -183,42 +194,88 @@ private fun ContactsKpiHeroCard(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(end = 8.dp, bottom = 4.dp)
-                    .size(92.dp)
+                    .size(96.dp)
                     .background(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                Color.White.copy(alpha = 0.16f),
+                                Color(0x55C4B5FD),
                                 Color.Transparent,
                             ),
                         ),
-                        shape = FilingChrome.shape,
+                        shape = CircleShape,
                     ),
             )
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(
-                    text = "کل مخاطبین",
-                    style = AppTypography.meta,
-                    color = Color.White.copy(alpha = 0.78f),
-                    fontWeight = FontWeight.Medium,
-                )
-                Text(
-                    text = DateUtils.toPersianDigits(display.toString()),
-                    style = AppTypography.sectionTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                )
-                Text(
-                    text = if (selected) "نمای کامل فهرست" else "برای فیلتر سریع، کارت‌های پایین را لمس کنید",
-                    style = AppTypography.meta,
-                    color = Color.White.copy(alpha = 0.72f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(100.dp),
+                            color = Color.White.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
+                        ) {
+                            Text(
+                                text = "دفترچه",
+                                style = AppTypography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            )
+                        }
+                        Text(
+                            text = "کل مخاطبین",
+                            style = AppTypography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White.copy(alpha = 0.9f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text(
+                        text = DateUtils.toPersianDigits(display.toString()),
+                        style = AppTypography.statNumber.copy(fontSize = 34.sp, lineHeight = 38.sp),
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = if (selected) {
+                            "نمای کامل فهرست جاری"
+                        } else {
+                            "برای فیلتر سریع، کارت‌های پایین را لمس کنید"
+                        },
+                        style = AppTypography.meta,
+                        color = Color.White.copy(alpha = 0.78f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color.White.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+                    modifier = Modifier.size(52.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = DfIcons.Users,
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.92f),
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                }
             }
         }
     }
@@ -240,46 +297,65 @@ private fun ContactsStatMiniCard(
     val display = rememberContactsCount(value, entrance.started)
     Surface(
         onClick = onClick,
-        modifier = modifier.dfReveal(entrance),
-        shape = FilingChrome.shape,
+        modifier = modifier
+            .defaultMinSize(minHeight = 88.dp)
+            .dfReveal(entrance),
+        shape = FilingChrome.shapeSmall,
         color = if (selected) {
             iconTint.copy(alpha = 0.10f)
         } else {
             FilingChrome.surface()
         },
         border = FilingChrome.border(emphasized = selected),
-        shadowElevation = FilingChrome.elevation,
+        shadowElevation = if (selected) FilingChrome.elevationRaised else FilingChrome.elevation,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(16.dp),
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = iconTint.copy(alpha = 0.12f),
+                    modifier = Modifier.size(28.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = iconTint,
+                            modifier = Modifier.size(15.dp),
+                        )
+                    }
+                }
+                Text(
+                    text = label,
+                    style = AppTypography.labelSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = if (selected) iconTint else DfThemeColors.textSecondary(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = DateUtils.toPersianDigits(display.toString()),
-                style = AppTypography.cardTitle,
+                style = AppTypography.statNumber.copy(fontSize = 22.sp, lineHeight = 28.sp),
                 fontWeight = FontWeight.Bold,
                 color = if (selected) iconTint else DfThemeColors.textPrimary(),
-                maxLines = 1,
-            )
-            Text(
-                text = label,
-                style = AppTypography.meta,
-                fontWeight = FontWeight.SemiBold,
-                color = if (selected) iconTint else DfThemeColors.textSecondary(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = caption,
                 style = AppTypography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
                 color = DfThemeColors.textMuted(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

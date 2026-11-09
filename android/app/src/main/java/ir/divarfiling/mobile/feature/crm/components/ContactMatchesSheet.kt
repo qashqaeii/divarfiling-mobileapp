@@ -169,6 +169,7 @@ fun ContactMatchesSheet(
                 matches?.isBuilder == true -> "پروژه و آپارتمان مناسب این مخاطب — انتخاب کنید و ارسال کنید"
                 else -> "ملک‌های هم‌خوان با بودجه، محله و متراژ مخاطب"
             },
+            sectionLabel = "CRM",
             icon = DfIcons.Sparkles,
             iconContainerColor = DfThemeColors.primaryContainer(),
             iconTint = DfThemeColors.primary(),

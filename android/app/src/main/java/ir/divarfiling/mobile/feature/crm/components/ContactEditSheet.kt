@@ -6,20 +6,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import ir.divarfiling.mobile.core.design.components.DfDropdown
-import ir.divarfiling.mobile.core.design.components.DfJalaliDateField
 import ir.divarfiling.mobile.core.design.components.DfDateTimePresets
+import ir.divarfiling.mobile.core.design.components.DfJalaliDateField
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.feature.ai.voice.VoiceTextField
 import ir.divarfiling.mobile.core.util.PhoneNormalizer
 import ir.divarfiling.mobile.feature.crm.ContactTypeVisuals
@@ -36,12 +34,14 @@ data class ContactEditMoneyState(
 
 data class ContactEditPrefsState(
     val propertyType: String = "",
+    val propertyTypes: List<String> = emptyList(),
     val rooms: String = "",
     val roomsMin: String = "",
     val roomsMax: String = "",
     val minArea: String = "",
     val maxArea: String = "",
     val areas: String = "",
+    val streets: String = "",
     val city: String = "",
     val district: String = "",
     val yearMin: String = "",
@@ -52,6 +52,25 @@ data class ContactEditPrefsState(
     val wantStorage: Boolean = false,
     val wantElevator: Boolean = false,
 )
+
+fun ContactEditPrefsState.withPropertyTypes(types: List<String>): ContactEditPrefsState {
+    val normalized = types.map { it.trim() }.filter { it.isNotBlank() }.distinct()
+    return copy(
+        propertyTypes = normalized,
+        propertyType = normalized.singleOrNull().orEmpty(),
+    )
+}
+
+fun resolveContactPropertyTypes(
+    propertyTypes: List<String>?,
+    propertyType: String?,
+): List<String> {
+    val multi = propertyTypes.orEmpty().map { it.trim() }.filter { it.isNotBlank() }.distinct()
+    if (multi.isNotEmpty()) return multi
+    val legacy = propertyType.orEmpty().trim()
+    if (legacy.isNotBlank() && legacy != "سایر") return listOf(legacy)
+    return emptyList()
+}
 
 data class ContactEditBuilderState(
     val buyBudgetMin: String = "",
@@ -78,6 +97,7 @@ fun ContactEditSheet(
     status: String,
     customerType: String,
     priority: String,
+    tags: String = "",
     matchingTolerancePercent: Int = 20,
     money: ContactEditMoneyState,
     prefs: ContactEditPrefsState,
@@ -86,6 +106,7 @@ fun ContactEditSheet(
     activeChannels: Set<String> = emptySet(),
     socialLinks: Map<String, String> = emptyMap(),
     catalogNeighborhoods: List<String> = emptyList(),
+    catalogStreets: List<String> = emptyList(),
     isSubmitting: Boolean,
     statusEditable: Boolean = true,
     onNameChange: (String) -> Unit,
@@ -101,6 +122,7 @@ fun ContactEditSheet(
     onStatusChange: (String) -> Unit,
     onCustomerTypeChange: (String) -> Unit,
     onPriorityChange: (String) -> Unit,
+    onTagsChange: (String) -> Unit = {},
     onMatchingToleranceChange: (Int) -> Unit = {},
     onBudgetMinChange: (String) -> Unit,
     onBudgetMaxChange: (String) -> Unit,
@@ -109,12 +131,14 @@ fun ContactEditSheet(
     onRentMinChange: (String) -> Unit,
     onRentMaxChange: (String) -> Unit,
     onPropertyTypeChange: (String) -> Unit,
+    onPropertyTypesChange: (List<String>) -> Unit = {},
     onRoomsChange: (String) -> Unit,
     onRoomsMinChange: (String) -> Unit = {},
     onRoomsMaxChange: (String) -> Unit = {},
     onMinAreaChange: (String) -> Unit,
     onMaxAreaChange: (String) -> Unit,
     onAreasChange: (String) -> Unit,
+    onStreetsChange: (String) -> Unit = {},
     onCityChange: (String) -> Unit = {},
     onDistrictChange: (String) -> Unit = {},
     onYearMinChange: (String) -> Unit = {},
@@ -142,6 +166,7 @@ fun ContactEditSheet(
     DfSheetScaffold(
         title = "ویرایش مخاطب",
         subtitle = "ویرایش کامل پروفایل — نقش، مالی، ترجیحات و کانال پیام",
+        sectionLabel = "CRM",
         icon = typeVisual.icon,
         iconContainerColor = typeVisual.container,
         iconTint = typeVisual.accent,
@@ -164,24 +189,23 @@ fun ContactEditSheet(
             onTypeChange = onCustomerTypeChange,
         )
 
-        DfSheetSection(title = "اطلاعات تماس") {
-            OutlinedTextField(
+        DfSheetSection(
+            title = "اطلاعات تماس",
+            subtitle = "نام، تلفن و هویت اولیه مخاطب",
+        ) {
+            DfTextField(
                 value = name,
                 onValueChange = onNameChange,
-                label = { Text("نام و نام خانوادگی") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                label = "نام و نام خانوادگی",
                 enabled = !isSubmitting,
                 leadingIcon = {
                     Icon(DfIcons.User, contentDescription = null, tint = DfThemeColors.textMuted())
                 },
             )
-            OutlinedTextField(
+            DfTextField(
                 value = phone,
                 onValueChange = { onPhoneChange(PhoneNormalizer.normalize(it)) },
-                label = { Text("شماره موبایل اصلی") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                label = "شماره موبایل اصلی",
                 enabled = !isSubmitting,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 leadingIcon = {
@@ -194,33 +218,25 @@ fun ContactEditSheet(
                 enabled = !isSubmitting,
                 onGenderChange = onGenderChange,
             )
-            OutlinedTextField(
+            DfTextField(
                 value = phoneAlt,
                 onValueChange = { onPhoneAltChange(PhoneNormalizer.normalize(it)) },
-                label = { Text("شماره تماس دوم") },
-                placeholder = { Text("اختیاری") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                label = "شماره تماس دوم",
+                placeholder = "اختیاری",
                 enabled = !isSubmitting,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             )
-            DfDropdown(
-                label = "منبع آشنایی",
-                value = source.ifBlank { "—" },
-                options = listOf("—") + CrmConstants.SOURCES,
-                enabled = !isSubmitting,
-                onSelect = { onSourceChange(if (it == "—") "" else it) },
-            )
         }
 
-        DfSheetSection(title = "اطلاعات تکمیلی") {
-            OutlinedTextField(
+        DfSheetSection(
+            title = "اطلاعات تکمیلی",
+            subtitle = "جزئیات هویتی و موقعیتی پرونده",
+        ) {
+            DfTextField(
                 value = email,
                 onValueChange = onEmailChange,
-                label = { Text("ایمیل") },
-                placeholder = { Text("اختیاری") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                label = "ایمیل",
+                placeholder = "اختیاری",
                 enabled = !isSubmitting,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             )
@@ -228,50 +244,42 @@ fun ContactEditSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
-                OutlinedTextField(
+                DfTextField(
                     value = prefs.city,
                     onValueChange = onCityChange,
-                    label = { Text("شهر") },
-                    placeholder = { Text("اختیاری") },
+                    label = "شهر",
+                    placeholder = "اختیاری",
                     modifier = Modifier.weight(1f),
-                    singleLine = true,
                     enabled = !isSubmitting,
                 )
-                OutlinedTextField(
+                DfTextField(
                     value = prefs.district,
                     onValueChange = onDistrictChange,
-                    label = { Text("منطقه") },
-                    placeholder = { Text("اختیاری") },
+                    label = "منطقه",
+                    placeholder = "اختیاری",
                     modifier = Modifier.weight(1f),
-                    singleLine = true,
                     enabled = !isSubmitting,
                 )
             }
-            OutlinedTextField(
+            DfTextField(
                 value = job,
                 onValueChange = onJobChange,
-                label = { Text("شغل") },
-                placeholder = { Text("اختیاری") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                label = "شغل",
+                placeholder = "اختیاری",
                 enabled = !isSubmitting,
             )
-            OutlinedTextField(
+            DfTextField(
                 value = companyName,
                 onValueChange = onCompanyNameChange,
-                label = { Text("نام شرکت") },
-                placeholder = { Text("اختیاری") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                label = "نام شرکت",
+                placeholder = "اختیاری",
                 enabled = !isSubmitting,
             )
-            OutlinedTextField(
+            DfTextField(
                 value = nationalId,
                 onValueChange = onNationalIdChange,
-                label = { Text("کد ملی") },
-                placeholder = { Text("اختیاری") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                label = "کد ملی",
+                placeholder = "اختیاری",
                 enabled = !isSubmitting,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
@@ -288,22 +296,19 @@ fun ContactEditSheet(
             }
         }
 
-        DfSheetSection(title = "طبقه‌بندی CRM") {
-            DfDropdown(
-                label = "وضعیت پیگیری",
-                value = status.ifBlank { CrmConstants.COMMUNICATION_STATUSES.first() },
-                options = CrmConstants.COMMUNICATION_STATUSES,
-                enabled = !isSubmitting && statusEditable,
-                onSelect = onStatusChange,
-            )
-            DfDropdown(
-                label = "اولویت",
-                value = priority.ifBlank { CrmConstants.PRIORITIES[1] },
-                options = CrmConstants.PRIORITIES,
-                enabled = !isSubmitting,
-                onSelect = onPriorityChange,
-            )
-        }
+        ContactCrmMetaFormSection(
+            status = status,
+            priority = priority,
+            source = source,
+            tags = tags,
+            enabled = !isSubmitting,
+            statusEditable = statusEditable,
+            allowEmptySource = true,
+            onStatusChange = onStatusChange,
+            onPriorityChange = onPriorityChange,
+            onSourceChange = onSourceChange,
+            onTagsChange = onTagsChange,
+        )
 
         ContactMoneyFormSection(
             customerType = selectedType,
@@ -331,12 +336,14 @@ fun ContactEditSheet(
             matchingTolerancePercent = matchingTolerancePercent,
             enabled = !isSubmitting,
             onPropertyTypeChange = onPropertyTypeChange,
+            onPropertyTypesChange = onPropertyTypesChange,
             onRoomsChange = onRoomsChange,
             onRoomsMinChange = onRoomsMinChange,
             onRoomsMaxChange = onRoomsMaxChange,
             onMinAreaChange = onMinAreaChange,
             onMaxAreaChange = onMaxAreaChange,
             onAreasChange = onAreasChange,
+            onStreetsChange = onStreetsChange,
             onYearMinChange = onYearMinChange,
             onYearMaxChange = onYearMaxChange,
             onFloorMinChange = onFloorMinChange,
@@ -346,6 +353,7 @@ fun ContactEditSheet(
             onWantElevatorChange = onWantElevatorChange,
             onMatchingToleranceChange = onMatchingToleranceChange,
             catalogNeighborhoods = catalogNeighborhoods,
+            catalogStreets = catalogStreets,
         )
 
         ContactChannelsFormSection(
@@ -357,7 +365,10 @@ fun ContactEditSheet(
             onSocialLinkChange = onSocialLinkChange,
         )
 
-        DfSheetSection(title = "یادداشت داخلی") {
+        DfSheetSection(
+            title = "یادداشت داخلی",
+            subtitle = "نکات مذاکره و محدودیت‌ها فقط برای تیم",
+        ) {
             VoiceTextField(
                 value = notes,
                 onValueChange = onNotesChange,

@@ -46,6 +46,8 @@ import ir.divarfiling.mobile.core.design.AppSpacing
 
 import ir.divarfiling.mobile.core.design.AppTypography
 
+import ir.divarfiling.mobile.core.design.DfIcons
+
 import ir.divarfiling.mobile.core.design.DfThemeColors
 
 import ir.divarfiling.mobile.core.design.components.DfBadge
@@ -320,6 +322,14 @@ fun AgencySpacePublishSheet(
         title = if (activeId != null) "مدیریت انتشار" else "انتشار در فضای آژانس",
 
         subtitle = "هم‌تیمی‌ها می‌توانند این مورد را در فضای آژانس ببینند",
+
+        sectionLabel = "تیم",
+
+        icon = DfIcons.Layers,
+
+        iconContainerColor = DfThemeColors.primaryContainer(),
+
+        iconTint = DfThemeColors.primary(),
 
         onClose = onDismiss,
 

@@ -1,15 +1,13 @@
 package ir.divarfiling.mobile.feature.filing.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -37,7 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -95,17 +92,9 @@ fun ListingPersonalFolderPickerSheet(
     onRetryFolderAssign: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var dropdownExpanded by remember { mutableStateOf(true) }
-    val filteredFolders = remember(folders, searchQuery) {
-        folders.filter { folder ->
-            if (searchQuery.isBlank()) return@filter true
-            val q = searchQuery.trim()
-            folder.name.contains(q, ignoreCase = true) ||
-                folder.cabinet?.name?.contains(q, ignoreCase = true) == true
-        }
-    }
-    val grouped = remember(filteredFolders) {
-        filteredFolders.groupBy { folder ->
+    var dropdownExpanded by remember { mutableStateOf(folders.isNotEmpty()) }
+    val grouped = remember(folders) {
+        folders.groupBy { folder ->
             folder.cabinet?.name?.takeIf { it.isNotBlank() } ?: "بدون کمد"
         }
     }
@@ -136,11 +125,13 @@ fun ListingPersonalFolderPickerSheet(
     val subtitle = when {
         isLoadingFolders -> "در حال بارگذاری زونکن‌ها…"
         folders.isEmpty() -> "می‌توانید بدون زونکن منتقل کنید"
-        searchQuery.isNotBlank() ->
-            "${DateUtils.toPersianDigits(filteredFolders.size.toString())} نتیجه از ${DateUtils.toPersianDigits(folders.size.toString())} زونکن"
-        else ->
-            "${DateUtils.toPersianDigits(folders.size.toString())} زونکن · مقصد را انتخاب کنید"
+        else -> "${DateUtils.toPersianDigits(folders.size.toString())} زونکن · مقصد را انتخاب کنید"
     }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (dropdownExpanded) 180f else 0f,
+        animationSpec = tween(220),
+        label = "folderDropdownChevron",
+    )
 
     DfSheetScaffold(
         title = "انتقال به فایل شخصی",
@@ -175,108 +166,192 @@ fun ListingPersonalFolderPickerSheet(
             shadowElevation = FilingChrome.elevation,
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 FilingSectionTitle(
                     title = "انتخاب مقصد",
-                    subtitle = "زونکن را جستجو یا از فهرست انتخاب کنید",
+                    subtitle = "زونکن را از فهرست بازشونده انتخاب کنید",
                     icon = DfIcons.Folder,
                 )
 
-                FolderDestinationTrigger(
-                    selectedLabel = selectedLabel,
-                    selectedFolder = selectedFolder,
-                    withoutFolderSelected = withoutFolderSelected,
-                    expanded = dropdownExpanded,
-                    enabled = !isSubmitting && folderSelectionEnabled && !isLoadingFolders,
-                    onClick = { dropdownExpanded = !dropdownExpanded },
-                )
-
-                AnimatedVisibility(
-                    visible = dropdownExpanded && folderSelectionEnabled,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically(),
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FolderSearchField(
-                            query = searchQuery,
-                            onQueryChange = onSearchChange,
-                            enabled = !isSubmitting && !isLoadingFolders,
-                            placeholder = "جست‌وجوی زونکن یا کمد…",
-                        )
-
-                        WithoutFolderOptionRow(
-                            selected = withoutFolderSelected,
-                            enabled = !isSubmitting,
-                            onClick = {
-                                onSelectWithoutFolder()
-                                dropdownExpanded = false
-                                onSearchChange("")
-                            },
-                        )
-
-                        when {
-                            isLoadingFolders -> {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 18.dp),
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(18.dp),
-                                        strokeWidth = 2.dp,
-                                        color = DfThemeColors.primary(),
+                // Premium expandable folder picker
+                Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                    Surface(
+                        onClick = {
+                            if (folderSelectionEnabled && !isLoadingFolders && !isSubmitting) {
+                                dropdownExpanded = !dropdownExpanded
+                            }
+                        },
+                        enabled = folderSelectionEnabled && !isLoadingFolders && !isSubmitting,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 58.dp),
+                        shape = if (dropdownExpanded) {
+                            AppShapes.Field.copy(
+                                bottomStart = androidx.compose.foundation.shape.CornerSize(0.dp),
+                                bottomEnd = androidx.compose.foundation.shape.CornerSize(0.dp),
+                            )
+                        } else {
+                            FilingChrome.shapeSmall
+                        },
+                        color = if (selectedFolder != null && !withoutFolderSelected) {
+                            DfThemeColors.primary().copy(alpha = 0.08f)
+                        } else {
+                            DfThemeColors.surfaceVariant().copy(alpha = 0.42f)
+                        },
+                        shadowElevation = 0.dp,
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            when {
+                                selectedFolder != null && !withoutFolderSelected -> {
+                                    PropertyFolderIconBadge(
+                                        faIcon = selectedFolder.icon,
+                                        color = parseFolderColorHex(selectedFolder.color),
+                                        size = 38.dp,
+                                        iconSize = 16.dp,
                                     )
+                                }
+                                else -> {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(38.dp)
+                                            .background(
+                                                DfThemeColors.primary().copy(alpha = 0.10f),
+                                                CircleShape,
+                                            ),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector = DfIcons.Folder,
+                                            contentDescription = null,
+                                            tint = DfThemeColors.primary(),
+                                            modifier = Modifier.size(17.dp),
+                                        )
+                                    }
+                                }
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = if (selectedFolder != null && !withoutFolderSelected) {
+                                        selectedFolder.name
+                                    } else {
+                                        "انتخاب زونکن"
+                                    },
+                                    style = AppTypography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = DfThemeColors.textPrimary(),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = when {
+                                        selectedFolder != null && !withoutFolderSelected -> {
+                                            buildString {
+                                                selectedFolder.cabinet?.name
+                                                    ?.takeIf { it.isNotBlank() }
+                                                    ?.let {
+                                                        append(it)
+                                                        append(" · ")
+                                                    }
+                                                append(
+                                                    "${DateUtils.toPersianDigits(selectedFolder.propertyCount.toString())} فایل",
+                                                )
+                                            }
+                                        }
+                                        folders.isEmpty() -> "زونکنی برای انتخاب نیست"
+                                        else -> "${DateUtils.toPersianDigits(folders.size.toString())} زونکن در فهرست"
+                                    },
+                                    style = AppTypography.meta,
+                                    color = DfThemeColors.textMuted(),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Icon(
+                                imageVector = DfIcons.ChevronDown,
+                                contentDescription = null,
+                                tint = DfThemeColors.primary(),
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .graphicsLayer { rotationZ = chevronRotation },
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = dropdownExpanded && folderSelectionEnabled,
+                        enter = fadeIn(tween(180)) + expandVertically(tween(220)),
+                        exit = fadeOut(tween(140)) + shrinkVertically(tween(180)),
+                    ) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = AppShapes.Field.copy(
+                                topStart = androidx.compose.foundation.shape.CornerSize(0.dp),
+                                topEnd = androidx.compose.foundation.shape.CornerSize(0.dp),
+                            ),
+                            color = DfThemeColors.surfaceVariant().copy(alpha = 0.28f),
+                            shadowElevation = 0.dp,
+                        ) {
+                            when {
+                                isLoadingFolders -> {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 22.dp),
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(18.dp),
+                                            strokeWidth = 2.dp,
+                                            color = DfThemeColors.primary(),
+                                        )
+                                        Text(
+                                            text = "در حال آماده‌سازی زونکن‌ها…",
+                                            style = AppTypography.meta,
+                                            color = DfThemeColors.textMuted(),
+                                            modifier = Modifier.padding(start = 10.dp),
+                                        )
+                                    }
+                                }
+                                foldersError != null -> {
+                                    Column(
+                                        modifier = Modifier.padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                                    ) {
+                                        DfErrorBanner(foldersError)
+                                        DfSecondaryButton(
+                                            text = "تلاش مجدد",
+                                            onClick = onRetryLoadFolders,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            compact = true,
+                                        )
+                                    }
+                                }
+                                folders.isEmpty() -> {
                                     Text(
-                                        text = "در حال آماده‌سازی زونکن‌ها…",
+                                        text = "زونکنی ثبت نشده است",
                                         style = AppTypography.meta,
                                         color = DfThemeColors.textMuted(),
-                                        modifier = Modifier.padding(start = 10.dp),
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 16.dp),
                                     )
                                 }
-                            }
-                            foldersError != null -> {
-                                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                                    DfErrorBanner(foldersError)
-                                    DfSecondaryButton(
-                                        text = "تلاش مجدد",
-                                        onClick = onRetryLoadFolders,
-                                        modifier = Modifier.fillMaxWidth(),
-                                        compact = true,
-                                    )
-                                }
-                            }
-                            filteredFolders.isEmpty() && folders.isEmpty() -> {
-                                Text(
-                                    text = "زونکنی ثبت نشده؛ می‌توانید بدون زونکن منتقل کنید.",
-                                    style = AppTypography.meta,
-                                    color = DfThemeColors.textMuted(),
-                                    modifier = Modifier.padding(vertical = 8.dp),
-                                )
-                            }
-                            filteredFolders.isEmpty() -> {
-                                Text(
-                                    text = "زونکنی با این جست‌وجو پیدا نشد",
-                                    style = AppTypography.meta,
-                                    color = DfThemeColors.textMuted(),
-                                    modifier = Modifier.padding(vertical = 10.dp),
-                                )
-                            }
-                            else -> {
-                                Surface(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(max = 280.dp),
-                                    shape = FilingChrome.shapeSmall,
-                                    color = DfThemeColors.surfaceVariant().copy(alpha = 0.28f),
-                                    shadowElevation = 0.dp,
-                                ) {
+                                else -> {
                                     LazyColumn(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(max = 260.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
                                         contentPadding = PaddingValues(8.dp),
                                     ) {
                                         items(
@@ -298,12 +373,16 @@ fun ListingPersonalFolderPickerSheet(
                                                 is FolderListItem.FolderRow -> {
                                                     PersonalFolderSelectRow(
                                                         folder = item.folder,
-                                                        selected = choiceExplicit && selectedFolderId == item.folder.id,
+                                                        selected = choiceExplicit &&
+                                                            !withoutFolderSelected &&
+                                                            selectedFolderId == item.folder.id,
                                                         enabled = !isSubmitting,
                                                         onClick = {
                                                             onSelectFolder(item.folder.id)
                                                             dropdownExpanded = false
-                                                            onSearchChange("")
+                                                            if (searchQuery.isNotBlank()) {
+                                                                onSearchChange("")
+                                                            }
                                                         },
                                                     )
                                                 }
@@ -315,160 +394,20 @@ fun ListingPersonalFolderPickerSheet(
                         }
                     }
                 }
-            }
-        }
-    }
-}
 
-@Composable
-private fun FolderDestinationTrigger(
-    selectedLabel: String?,
-    selectedFolder: PropertyFolderDto?,
-    withoutFolderSelected: Boolean,
-    expanded: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp),
-        shape = FilingChrome.shapeSmall,
-        color = if (selectedLabel != null) {
-            DfThemeColors.primary().copy(alpha = 0.08f)
-        } else {
-            DfThemeColors.surfaceVariant().copy(alpha = 0.42f)
-        },
-        shadowElevation = 0.dp,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            when {
-                selectedFolder != null -> {
-                    PropertyFolderIconBadge(
-                        faIcon = selectedFolder.icon,
-                        color = parseFolderColorHex(selectedFolder.color),
-                        size = 36.dp,
-                        iconSize = 15.dp,
-                    )
-                }
-                withoutFolderSelected -> ZonkanBrandIcon(size = 32.dp)
-                else -> {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .background(
-                                DfThemeColors.primary().copy(alpha = 0.10f),
-                                CircleShape,
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = DfIcons.Folder,
-                            contentDescription = null,
-                            tint = DfThemeColors.primary(),
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                }
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = selectedLabel ?: "انتخاب زونکن",
-                    style = AppTypography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = if (selectedLabel != null) "برای تغییر، دوباره لمس کنید" else "جستجو یا انتخاب از فهرست",
-                    style = AppTypography.meta,
-                    color = DfThemeColors.textMuted(),
-                    maxLines = 1,
+                // Always-visible without-folder action
+                WithoutFolderOptionRow(
+                    selected = withoutFolderSelected,
+                    enabled = !isSubmitting && folderSelectionEnabled,
+                    onClick = {
+                        onSelectWithoutFolder()
+                        dropdownExpanded = false
+                        if (searchQuery.isNotBlank()) {
+                            onSearchChange("")
+                        }
+                    },
                 )
             }
-            Icon(
-                imageVector = if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
-                contentDescription = null,
-                tint = DfThemeColors.primary(),
-                modifier = Modifier.size(18.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun FolderSearchField(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    enabled: Boolean,
-    placeholder: String,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val line = if (focused) {
-        DfThemeColors.primary().copy(alpha = 0.22f)
-    } else {
-        DfThemeColors.outlineSubtle().copy(alpha = 0.28f)
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 48.dp)
-            .background(
-                DfThemeColors.surfaceVariant().copy(alpha = if (focused) 0.58f else 0.40f),
-                AppShapes.Field,
-            )
-            .border(1.dp, line, AppShapes.Field)
-            .padding(horizontal = 12.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(
-            imageVector = DfIcons.Search,
-            contentDescription = null,
-            tint = if (focused || query.isNotBlank()) DfThemeColors.primary() else DfThemeColors.textMuted(),
-            modifier = Modifier.size(17.dp),
-        )
-        BasicTextField(
-            value = query,
-            onValueChange = onQueryChange,
-            modifier = Modifier.weight(1f),
-            enabled = enabled,
-            singleLine = true,
-            textStyle = AppTypography.bodyDescription.copy(color = DfThemeColors.textPrimary()),
-            cursorBrush = SolidColor(DfThemeColors.primary()),
-            interactionSource = interaction,
-            decorationBox = { inner ->
-                if (query.isEmpty()) {
-                    Text(
-                        text = placeholder,
-                        style = AppTypography.bodyDescription,
-                        color = DfThemeColors.textMuted(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                inner()
-            },
-        )
-        if (query.isNotBlank()) {
-            Icon(
-                imageVector = DfIcons.X,
-                contentDescription = "پاک کردن",
-                tint = DfThemeColors.textMuted(),
-                modifier = Modifier
-                    .size(16.dp)
-                    .clickable(enabled = enabled) { onQueryChange("") },
-            )
         }
     }
 }
@@ -599,7 +538,7 @@ private fun CabinetGroupHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 2.dp, bottom = 2.dp, start = 4.dp, end = 4.dp),
+            .padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -628,21 +567,23 @@ private fun WithoutFolderOptionRow(
         enabled = enabled,
         shape = FilingChrome.shapeSmall,
         color = if (selected) {
-            DfThemeColors.primary().copy(alpha = 0.1f)
+            DfThemeColors.primary().copy(alpha = 0.10f)
         } else {
             DfThemeColors.surfaceVariant().copy(alpha = 0.35f)
         },
         shadowElevation = 0.dp,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 56.dp),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 11.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ZonkanBrandIcon(size = 28.dp)
+            ZonkanBrandIcon(size = 32.dp)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = "بدون زونکن",
@@ -680,7 +621,7 @@ private fun PersonalFolderSelectRow(
         onClick = onClick,
         enabled = enabled,
         shape = FilingChrome.shapeSmall,
-        color = if (selected) color.copy(alpha = 0.12f) else FilingChrome.surface(),
+        color = if (selected) color.copy(alpha = 0.14f) else Color.Transparent,
         shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -694,8 +635,8 @@ private fun PersonalFolderSelectRow(
             PropertyFolderIconBadge(
                 faIcon = folder.icon,
                 color = color,
-                size = 36.dp,
-                iconSize = 15.dp,
+                size = 38.dp,
+                iconSize = 16.dp,
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -727,7 +668,7 @@ private fun PersonalFolderSelectRow(
             if (selected) {
                 Surface(
                     shape = CircleShape,
-                    color = color.copy(alpha = 0.16f),
+                    color = color.copy(alpha = 0.18f),
                     modifier = Modifier.size(26.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {

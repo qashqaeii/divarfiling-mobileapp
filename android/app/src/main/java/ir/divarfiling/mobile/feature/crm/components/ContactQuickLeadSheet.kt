@@ -14,13 +14,13 @@ import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import ir.divarfiling.mobile.core.design.components.DfDropdown
 import ir.divarfiling.mobile.core.design.components.DfJalaliDateField
 import ir.divarfiling.mobile.core.design.components.DfDateTimePresets
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
 import ir.divarfiling.mobile.core.design.components.DfTextField
+import ir.divarfiling.mobile.core.util.PhoneNormalizer
 import ir.divarfiling.mobile.feature.crm.ContactTypeVisuals
 import ir.divarfiling.mobile.feature.crm.CrmConstants
 
@@ -31,6 +31,9 @@ fun ContactQuickLeadSheet(
     phone: String,
     customerType: String,
     source: String,
+    status: String = "جدید",
+    priority: String = "متوسط",
+    tags: String = "",
     notes: String,
     email: String = "",
     city: String = "",
@@ -39,6 +42,7 @@ fun ContactQuickLeadSheet(
     companyName: String = "",
     nationalId: String = "",
     leaseDeadline: String = "",
+    gender: String = "male",
     money: ContactEditMoneyState = ContactEditMoneyState(),
     prefs: ContactEditPrefsState = ContactEditPrefsState(),
     builder: ContactEditBuilderState = ContactEditBuilderState(),
@@ -46,11 +50,15 @@ fun ContactQuickLeadSheet(
     activeChannels: Set<String> = emptySet(),
     socialLinks: Map<String, String> = emptyMap(),
     catalogNeighborhoods: List<String> = emptyList(),
+    catalogStreets: List<String> = emptyList(),
     isSubmitting: Boolean,
     onNameChange: (String) -> Unit,
     onPhoneChange: (String) -> Unit,
     onCustomerTypeChange: (String) -> Unit,
     onSourceChange: (String) -> Unit,
+    onStatusChange: (String) -> Unit = {},
+    onPriorityChange: (String) -> Unit = {},
+    onTagsChange: (String) -> Unit = {},
     onNotesChange: (String) -> Unit,
     onEmailChange: (String) -> Unit = {},
     onCityChange: (String) -> Unit = {},
@@ -59,6 +67,7 @@ fun ContactQuickLeadSheet(
     onCompanyNameChange: (String) -> Unit = {},
     onNationalIdChange: (String) -> Unit = {},
     onLeaseDeadlineChange: (String) -> Unit = {},
+    onGenderChange: (String?) -> Unit = {},
     onBudgetMinChange: (String) -> Unit = {},
     onBudgetMaxChange: (String) -> Unit = {},
     onDepositMinChange: (String) -> Unit = {},
@@ -66,12 +75,14 @@ fun ContactQuickLeadSheet(
     onRentMinChange: (String) -> Unit = {},
     onRentMaxChange: (String) -> Unit = {},
     onPropertyTypeChange: (String) -> Unit = {},
+    onPropertyTypesChange: (List<String>) -> Unit = {},
     onRoomsChange: (String) -> Unit = {},
     onRoomsMinChange: (String) -> Unit = {},
     onRoomsMaxChange: (String) -> Unit = {},
     onMinAreaChange: (String) -> Unit = {},
     onMaxAreaChange: (String) -> Unit = {},
     onAreasChange: (String) -> Unit = {},
+    onStreetsChange: (String) -> Unit = {},
     onYearMinChange: (String) -> Unit = {},
     onYearMaxChange: (String) -> Unit = {},
     onFloorMinChange: (String) -> Unit = {},
@@ -96,16 +107,16 @@ fun ContactQuickLeadSheet(
 
     DfSheetScaffold(
         title = "مخاطب جدید",
-        subtitle = "نقش، تماس، بودجه و ترجیحات را سریع ثبت کنید",
+        subtitle = "نقش، هویت و نیاز را در یک ثبت حرفه‌ای کامل کنید",
         sectionLabel = "CRM",
         icon = typeVisual.icon,
         iconContainerColor = typeVisual.container,
         iconTint = typeVisual.accent,
-        bodyHeightFraction = 0.88f,
+        bodyHeightFraction = 0.90f,
         onClose = onDismiss,
         footer = {
             DfSheetActions(
-                primaryText = if (isSubmitting) "در حال ثبت…" else "ثبت مخاطب جدید",
+                primaryText = if (isSubmitting) "در حال ثبت…" else "ثبت مخاطب",
                 onPrimary = onSubmit,
                 primaryEnabled = !isSubmitting && name.isNotBlank() && phone.isNotBlank(),
                 isSubmitting = isSubmitting,
@@ -120,7 +131,10 @@ fun ContactQuickLeadSheet(
             onTypeChange = onCustomerTypeChange,
         )
 
-        DfSheetSection(title = "اطلاعات تماس") {
+        DfSheetSection(
+            title = "هویت و تماس",
+            subtitle = "اطلاعات اصلی برای شناسایی و پیگیری",
+        ) {
             DfTextField(
                 value = name,
                 onValueChange = onNameChange,
@@ -138,7 +152,7 @@ fun ContactQuickLeadSheet(
             )
             DfTextField(
                 value = phone,
-                onValueChange = onPhoneChange,
+                onValueChange = { onPhoneChange(PhoneNormalizer.normalize(it)) },
                 label = "شماره موبایل",
                 enabled = !isSubmitting,
                 singleLine = true,
@@ -152,16 +166,33 @@ fun ContactQuickLeadSheet(
                     )
                 },
             )
-            DfDropdown(
-                label = "منبع آشنایی",
-                value = source.ifBlank { "موبایل" },
-                options = CrmConstants.SOURCES,
+            ContactGenderSelectorSection(
+                selectedGender = gender.ifBlank { "male" },
+                customerType = selectedType,
                 enabled = !isSubmitting,
-                onSelect = onSourceChange,
+                onGenderChange = onGenderChange,
+                allowUnspecified = false,
+                embedded = true,
             )
         }
 
-        DfSheetSection(title = "اطلاعات تکمیلی") {
+        ContactCrmMetaFormSection(
+            status = status,
+            priority = priority,
+            source = source.ifBlank { "موبایل" },
+            tags = tags,
+            enabled = !isSubmitting,
+            allowEmptySource = false,
+            onStatusChange = onStatusChange,
+            onPriorityChange = onPriorityChange,
+            onSourceChange = onSourceChange,
+            onTagsChange = onTagsChange,
+        )
+
+        DfSheetSection(
+            title = "اطلاعات تکمیلی",
+            subtitle = "اختیاری — برای پرونده کامل‌تر",
+        ) {
             DfTextField(
                 value = email,
                 onValueChange = onEmailChange,
@@ -258,12 +289,14 @@ fun ContactQuickLeadSheet(
             matchingTolerancePercent = matchingTolerancePercent,
             enabled = !isSubmitting,
             onPropertyTypeChange = onPropertyTypeChange,
+            onPropertyTypesChange = onPropertyTypesChange,
             onRoomsChange = onRoomsChange,
             onRoomsMinChange = onRoomsMinChange,
             onRoomsMaxChange = onRoomsMaxChange,
             onMinAreaChange = onMinAreaChange,
             onMaxAreaChange = onMaxAreaChange,
             onAreasChange = onAreasChange,
+            onStreetsChange = onStreetsChange,
             onYearMinChange = onYearMinChange,
             onYearMaxChange = onYearMaxChange,
             onFloorMinChange = onFloorMinChange,
@@ -273,6 +306,7 @@ fun ContactQuickLeadSheet(
             onWantElevatorChange = onWantElevatorChange,
             onMatchingToleranceChange = onMatchingToleranceChange,
             catalogNeighborhoods = catalogNeighborhoods,
+            catalogStreets = catalogStreets,
         )
 
         ContactChannelsFormSection(
@@ -284,11 +318,14 @@ fun ContactQuickLeadSheet(
             onSocialLinkChange = onSocialLinkChange,
         )
 
-        DfSheetSection(title = "یادداشت اولیه") {
+        DfSheetSection(
+            title = "یادداشت اولیه",
+            subtitle = "نکته کوتاه برای پیگیری بعدی",
+        ) {
             DfTextField(
                 value = notes,
                 onValueChange = onNotesChange,
-                label = "توضیح کوتاه برای پیگیری",
+                label = "توضیح",
                 placeholder = "اختیاری",
                 enabled = !isSubmitting,
                 singleLine = false,

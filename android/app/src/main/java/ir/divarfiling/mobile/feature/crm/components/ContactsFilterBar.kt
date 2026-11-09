@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,7 +33,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
@@ -42,6 +46,7 @@ import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfPremiumDropdownMenu
 import ir.divarfiling.mobile.core.design.components.DfPremiumDropdownMenuItem
+import ir.divarfiling.mobile.core.design.components.DfTextButton
 import ir.divarfiling.mobile.core.design.components.dfReveal
 import ir.divarfiling.mobile.core.design.components.rememberDfPressScale
 import ir.divarfiling.mobile.core.design.components.rememberDfReveal
@@ -64,12 +69,12 @@ fun ContactsSearchFilterPanel(
     modifier: Modifier = Modifier,
 ) {
     val reveal = rememberDfReveal(index = 4)
-    val activeCount = listOf(
+    val filterActiveCount = listOf(
         selectedType != ContactsFilters.ALL_TYPES,
         selectedStatus != ContactsFilters.ALL_STATUSES,
         selectedPriority != ContactsFilters.ALL_PRIORITIES,
-        query.isNotBlank(),
     ).count { it }
+    val activeCount = filterActiveCount + if (query.isNotBlank()) 1 else 0
     val hasActive = activeCount > 0
 
     Surface(
@@ -79,8 +84,8 @@ fun ContactsSearchFilterPanel(
             .dfReveal(reveal),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        border = FilingChrome.border(emphasized = hasActive),
         shadowElevation = if (hasActive) FilingChrome.elevationRaised else FilingChrome.elevation,
+        border = if (hasActive) FilingChrome.border(emphasized = true) else null,
     ) {
         Column(
             modifier = Modifier
@@ -88,54 +93,117 @@ fun ContactsSearchFilterPanel(
                 .padding(horizontal = 14.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "جستجو و فیلتر",
-                    style = AppTypography.cardTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
-                )
-                Text(
-                    text = if (hasActive) {
-                        "${DateUtils.toPersianDigits(activeCount.toString())} معیار فعال"
-                    } else {
-                        "نام، تلفن، نقش، وضعیت یا اولویت"
-                    },
-                    style = AppTypography.meta,
-                    color = DfThemeColors.textMuted(),
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = "جستجو و فیلتر",
+                        style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                    )
+                    Text(
+                        text = if (hasActive) {
+                            "${DateUtils.toPersianDigits(activeCount.toString())} معیار فعال"
+                        } else {
+                            "جستجوی سریع یا فیلتر حرفه‌ای"
+                        },
+                        style = AppTypography.meta,
+                        color = DfThemeColors.textMuted(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (hasActive) {
+                    Surface(
+                        shape = AppShapes.Chip,
+                        color = DfThemeColors.primary().copy(alpha = 0.12f),
+                        shadowElevation = 0.dp,
+                    ) {
+                        Text(
+                            text = DateUtils.toPersianDigits(activeCount.toString()),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            style = AppTypography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = DfThemeColors.primary(),
+                        )
+                    }
+                }
             }
+
             ContactsSearchField(
                 query = query,
                 onQueryChange = onQueryChange,
-                placeholder = "جستجو نام، تلفن، شرکت…",
+                placeholder = "نام، تلفن، شرکت…",
                 onSearch = onSearch,
             )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ContactsFilterChip(
-                    value = selectedType,
-                    selected = selectedType != ContactsFilters.ALL_TYPES,
-                    onSelect = onTypeChange,
-                    options = types,
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "فیلتر سریع",
+                    style = AppTypography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textSecondary(),
                 )
-                ContactsFilterChip(
-                    value = selectedStatus,
-                    selected = selectedStatus != ContactsFilters.ALL_STATUSES,
-                    onSelect = onStatusChange,
-                    options = statuses,
-                )
-                ContactsFilterChip(
-                    value = selectedPriority,
-                    selected = selectedPriority != ContactsFilters.ALL_PRIORITIES,
-                    onSelect = onPriorityChange,
-                    options = priorities,
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ContactsFilterChip(
+                        category = "نقش",
+                        value = selectedType,
+                        allValue = ContactsFilters.ALL_TYPES,
+                        selected = selectedType != ContactsFilters.ALL_TYPES,
+                        onSelect = onTypeChange,
+                        options = types,
+                    )
+                    ContactsFilterChip(
+                        category = "وضعیت",
+                        value = selectedStatus,
+                        allValue = ContactsFilters.ALL_STATUSES,
+                        selected = selectedStatus != ContactsFilters.ALL_STATUSES,
+                        onSelect = onStatusChange,
+                        options = statuses,
+                    )
+                    ContactsFilterChip(
+                        category = "اولویت",
+                        value = selectedPriority,
+                        allValue = ContactsFilters.ALL_PRIORITIES,
+                        selected = selectedPriority != ContactsFilters.ALL_PRIORITIES,
+                        onSelect = onPriorityChange,
+                        options = priorities,
+                    )
+                }
+                if (filterActiveCount > 0 || query.isNotBlank()) {
+                    DfTextButton(
+                        text = "پاک‌سازی فیلترها",
+                        onClick = {
+                            if (query.isNotBlank()) {
+                                onQueryChange("")
+                                onSearch()
+                            }
+                            if (selectedType != ContactsFilters.ALL_TYPES) {
+                                onTypeChange(ContactsFilters.ALL_TYPES)
+                            }
+                            if (selectedStatus != ContactsFilters.ALL_STATUSES) {
+                                onStatusChange(ContactsFilters.ALL_STATUSES)
+                            }
+                            if (selectedPriority != ContactsFilters.ALL_PRIORITIES) {
+                                onPriorityChange(ContactsFilters.ALL_PRIORITIES)
+                            }
+                        },
+                        compact = true,
+                    )
+                }
             }
         }
     }
@@ -150,12 +218,13 @@ private fun ContactsSearchField(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val focusManager = LocalFocusManager.current
     val borderColor by animateColorAsState(
         targetValue = when {
             focused -> DfThemeColors.primary().copy(alpha = 0.42f)
-            query.isNotBlank() -> DfThemeColors.primary().copy(alpha = 0.28f)
+            query.isNotBlank() -> DfThemeColors.primary().copy(alpha = 0.26f)
             else -> DfThemeColors.outlineSubtle().copy(
-                alpha = if (DfThemeColors.isDark()) 0.55f else 0.72f,
+                alpha = if (DfThemeColors.isDark()) 0.45f else 0.55f,
             )
         },
         animationSpec = tween(200, easing = FastOutSlowInEasing),
@@ -165,18 +234,19 @@ private fun ContactsSearchField(
         targetValue = if (focused) {
             DfThemeColors.surfaceVariant().copy(alpha = 0.58f)
         } else {
-            DfThemeColors.surfaceVariant().copy(alpha = 0.42f)
+            DfThemeColors.surfaceVariant().copy(alpha = 0.40f)
         },
         animationSpec = tween(200, easing = FastOutSlowInEasing),
         label = "contactsSearchBg",
     )
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 46.dp)
+            .defaultMinSize(minHeight = 50.dp)
             .border(1.dp, borderColor, AppShapes.Field)
             .background(fieldBg, AppShapes.Field)
-            .padding(horizontal = 12.dp, vertical = 11.dp),
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -198,6 +268,13 @@ private fun ContactsSearchField(
             singleLine = true,
             cursorBrush = SolidColor(DfThemeColors.primary()),
             interactionSource = interaction,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(
+                onSearch = {
+                    focusManager.clearFocus()
+                    onSearch()
+                },
+            ),
             decorationBox = { inner ->
                 if (query.isEmpty()) {
                     Text(
@@ -212,12 +289,16 @@ private fun ContactsSearchField(
             },
         )
         if (query.isNotBlank()) {
-            Text(
-                text = "جستجو",
-                style = AppTypography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.primary(),
-                modifier = Modifier.clickable(onClick = onSearch),
+            Icon(
+                imageVector = DfIcons.X,
+                contentDescription = "پاک کردن",
+                tint = DfThemeColors.textMuted(),
+                modifier = Modifier
+                    .size(16.dp)
+                    .clickable {
+                        onQueryChange("")
+                        onSearch()
+                    },
             )
         }
     }
@@ -225,7 +306,9 @@ private fun ContactsSearchField(
 
 @Composable
 private fun ContactsFilterChip(
+    category: String,
     value: String,
+    allValue: String,
     options: List<String>,
     selected: Boolean,
     onSelect: (String) -> Unit,
@@ -233,26 +316,29 @@ private fun ContactsFilterChip(
     var expanded by remember { mutableStateOf(false) }
     val interaction = remember { MutableInteractionSource() }
     val pressScale = rememberDfPressScale(interaction)
+    val label = if (selected) value else category
     val bg by animateColorAsState(
         targetValue = if (selected) {
             DfThemeColors.primary().copy(alpha = 0.12f)
         } else {
-            DfThemeColors.surfaceVariant().copy(alpha = 0.5f)
+            DfThemeColors.surfaceVariant().copy(alpha = 0.48f)
         },
         animationSpec = tween(200, easing = FastOutSlowInEasing),
         label = "contactsFilterChipBg",
     )
     val content by animateColorAsState(
-        targetValue = if (selected) DfThemeColors.primary() else DfThemeColors.textPrimary(),
+        targetValue = if (selected) DfThemeColors.primary() else DfThemeColors.textSecondary(),
         animationSpec = tween(200, easing = FastOutSlowInEasing),
         label = "contactsFilterChipContent",
     )
+
     Box {
         Surface(
             onClick = { expanded = true },
             shape = AppShapes.Chip,
             color = bg,
-            border = FilingChrome.border(emphasized = selected),
+            shadowElevation = if (selected) 1.dp else 0.dp,
+            border = if (selected) FilingChrome.border(emphasized = true) else null,
             interactionSource = interaction,
             modifier = Modifier
                 .defaultMinSize(minHeight = 40.dp)
@@ -263,15 +349,16 @@ private fun ContactsFilterChip(
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = value,
+                    text = label,
                     style = AppTypography.labelSmall,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     color = content,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Icon(
                     imageVector = DfIcons.ChevronDown,
@@ -286,8 +373,9 @@ private fun ContactsFilterChip(
             onDismissRequest = { expanded = false },
         ) {
             options.forEach { option ->
+                val optionLabel = if (option == allValue) "همه · $category" else option
                 DfPremiumDropdownMenuItem(
-                    text = option,
+                    text = optionLabel,
                     selected = option == value,
                     onClick = {
                         onSelect(option)

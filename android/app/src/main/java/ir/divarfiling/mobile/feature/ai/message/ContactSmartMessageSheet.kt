@@ -119,7 +119,13 @@ fun ContactSmartMessageSheet(
 
             subtitle = contactName.ifBlank { "پیش‌نویس برای مخاطب" },
 
-            icon = DfIcons.MessageSquare,
+            sectionLabel = "CRM",
+
+            icon = DfIcons.WandSparkles,
+
+            iconContainerColor = DfThemeColors.primaryContainer(),
+
+            iconTint = DfThemeColors.primary(),
 
             onClose = onDismiss,
 

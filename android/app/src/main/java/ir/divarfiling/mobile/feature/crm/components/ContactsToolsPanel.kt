@@ -1,22 +1,27 @@
 package ir.divarfiling.mobile.feature.crm.components
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -27,7 +32,6 @@ import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
 import ir.divarfiling.mobile.feature.filing.components.FilingChrome
-import ir.divarfiling.mobile.feature.filing.components.FilingSectionTitle
 
 @Composable
 fun ContactsToolsPanel(
@@ -38,113 +42,206 @@ fun ContactsToolsPanel(
     hasActiveFilters: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val countLabel = DateUtils.toPersianDigits(exportPreviewCount.toString())
+    val exportMeta = buildString {
+        append("$countLabel مخاطب")
+        if (hasActiveFilters) append(" · فیلتر فعال")
+    }
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = AppSpacing.screenHorizontal),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        border = FilingChrome.border(),
         shadowElevation = FilingChrome.elevation,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            FilingSectionTitle(
-                title = "ورود و خروج داده",
-                subtitle = buildString {
-                    append(DateUtils.toPersianDigits(exportPreviewCount.toString()))
-                    append(" مخاطب")
-                    if (hasActiveFilters) append(" · فیلتر فعال")
-                },
-            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                ContactsToolAction(
-                    title = "قالب",
-                    subtitle = "دانلود اکسل",
-                    icon = DfIcons.File,
-                    accent = DfThemeColors.info(),
-                    onClick = onDownloadTemplate,
+                Column(
                     modifier = Modifier.weight(1f),
-                )
-                ContactsToolAction(
-                    title = "ورود",
-                    subtitle = "بارگذاری گروهی",
-                    icon = DfIcons.Upload,
-                    accent = DfThemeColors.success(),
-                    onClick = onBulkImport,
-                    modifier = Modifier.weight(1f),
-                )
-                ContactsToolAction(
-                    title = "خروجی",
-                    subtitle = if (hasActiveFilters) "فیلترشده" else "کل فهرست",
-                    icon = DfIcons.Download,
-                    accent = DfThemeColors.primary(),
-                    onClick = onExportClick,
-                    modifier = Modifier.weight(1f),
-                    emphasized = true,
-                )
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(
+                        text = "انتقال داده",
+                        style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "قالب · ورود · خروجی",
+                        style = AppTypography.meta,
+                        color = DfThemeColors.textMuted(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(100.dp),
+                    color = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
+                    shadowElevation = 0.dp,
+                ) {
+                    Text(
+                        text = exportMeta,
+                        style = AppTypography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = DfThemeColors.textSecondary(),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = FilingChrome.shapeSmall,
+                color = DfThemeColors.surfaceVariant().copy(
+                    alpha = if (DfThemeColors.isDark()) 0.28f else 0.38f,
+                ),
+                shadowElevation = 0.dp,
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    ContactsDataTransferRow(
+                        title = "قالب اکسل",
+                        subtitle = "ساختار استاندارد برای ورود",
+                        icon = DfIcons.File,
+                        accent = DfThemeColors.info(),
+                        onClick = onDownloadTemplate,
+                    )
+                    ContactsDataTransferDivider()
+                    ContactsDataTransferRow(
+                        title = "ورود گروهی",
+                        subtitle = "بارگذاری مخاطبین از فایل",
+                        icon = DfIcons.Upload,
+                        accent = DfThemeColors.success(),
+                        onClick = onBulkImport,
+                    )
+                    ContactsDataTransferDivider()
+                    ContactsDataTransferRow(
+                        title = "خروجی فهرست",
+                        subtitle = if (hasActiveFilters) {
+                            "خروجی بر اساس فیلتر فعلی"
+                        } else {
+                            "دریافت کل فهرست جاری"
+                        },
+                        icon = DfIcons.Download,
+                        accent = DfThemeColors.primary(),
+                        onClick = onExportClick,
+                        emphasized = true,
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ContactsToolAction(
+private fun ContactsDataTransferDivider() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp),
+    ) {
+        HorizontalDivider(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp),
+            color = DfThemeColors.outlineSubtle().copy(alpha = 0.35f),
+        )
+    }
+}
+
+@Composable
+private fun ContactsDataTransferRow(
     title: String,
     subtitle: String,
     icon: ImageVector,
     accent: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
     emphasized: Boolean = false,
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier,
-        shape = FilingChrome.shapeSmall,
-        color = if (emphasized) accent.copy(alpha = 0.10f) else Color.Transparent,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (emphasized) accent.copy(alpha = 0.24f) else DfThemeColors.outlineSubtle().copy(alpha = 0.55f),
-        ),
+        color = if (emphasized) {
+            accent.copy(alpha = if (DfThemeColors.isDark()) 0.10f else 0.06f)
+        } else {
+            Color.Transparent
+        },
+        shadowElevation = 0.dp,
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = title,
-                tint = accent,
-                modifier = Modifier.size(18.dp),
-            )
-            Text(
-                text = title,
-                style = AppTypography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = DfThemeColors.textPrimary(),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = subtitle,
-                style = AppTypography.labelSmall,
-                color = DfThemeColors.textMuted(),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-            )
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(accent.copy(alpha = if (emphasized) 0.16f else 0.12f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.textPrimary(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = AppTypography.meta,
+                    color = DfThemeColors.textMuted(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (emphasized) {
+                            accent.copy(alpha = 0.12f)
+                        } else {
+                            DfThemeColors.surface().copy(alpha = 0.55f)
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = DfIcons.ChevronLeft,
+                    contentDescription = null,
+                    tint = if (emphasized) accent else DfThemeColors.textMuted(),
+                    modifier = Modifier.size(14.dp),
+                )
+            }
         }
     }
 }

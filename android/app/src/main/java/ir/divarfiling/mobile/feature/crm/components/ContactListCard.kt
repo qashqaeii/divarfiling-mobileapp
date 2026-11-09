@@ -1,6 +1,5 @@
 package ir.divarfiling.mobile.feature.crm.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,11 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -39,6 +37,7 @@ import ir.divarfiling.mobile.core.design.FormatUtils
 import ir.divarfiling.mobile.core.design.components.AppAvatarSize
 import ir.divarfiling.mobile.core.design.components.AppContactAvatar
 import ir.divarfiling.mobile.core.network.ContactDto
+import ir.divarfiling.mobile.feature.crm.ContactTypeVisuals
 import ir.divarfiling.mobile.feature.crm.CrmConstants
 import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 
@@ -59,6 +58,7 @@ fun ContactListCard(
     val archived = contact.isArchived
     val statusText = if (archived) contact.displayStatus.orEmpty() else contact.status.orEmpty()
     val statusStyle = statusColors(statusText)
+    val typeVisual = ContactTypeVisuals.visualFor(contact.customerType)
     val followUpLabel = if (archived) {
         contact.archivedAt?.let {
             DateUtils.formatJalaliDateTime(it) ?: DateUtils.formatJalaliDate(it)
@@ -72,11 +72,13 @@ fun ContactListCard(
     val canSuggest = !archived &&
         CrmConstants.isMatchEligible(contact.customerType) &&
         onSuggestClick != null
-    val metaLine = listOfNotNull(
-        contact.customerType?.takeIf { it.isNotBlank() },
-        contact.budget?.let { FormatUtils.formatPriceShort(it) },
-        contact.source?.takeIf { it.isNotBlank() },
-    ).joinToString(" · ")
+    val budgetLabel = contact.budget?.takeIf { it > 0 }?.let { FormatUtils.formatPriceShort(it) }
+    val priorityLabel = contact.priority?.takeIf {
+        it.isNotBlank() && it != "عادی" && it != "متوسط"
+    }
+    val sourceLabel = contact.source?.takeIf { it.isNotBlank() }
+    val tagsLabel = contact.tags?.takeIf { it.isNotBlank() }
+        ?.let { parseContactAreas(it).take(2).joinToString("، ").takeIf { joined -> joined.isNotBlank() } }
 
     Surface(
         onClick = {
@@ -88,25 +90,33 @@ fun ContactListCard(
         },
         modifier = modifier.fillMaxWidth(),
         shape = FilingChrome.shape,
-        color = FilingChrome.surface(),
-        border = FilingChrome.border(emphasized = selected),
+        color = if (selected) {
+            DfThemeColors.primary().copy(alpha = if (DfThemeColors.isDark()) 0.12f else 0.06f)
+        } else {
+            FilingChrome.surface()
+        },
         shadowElevation = if (selected) FilingChrome.elevationRaised else FilingChrome.elevation,
+        border = if (selected) FilingChrome.border(emphasized = true) else null,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(3.dp)
+                    .height(2.dp)
                     .background(
                         Brush.horizontalGradient(
-                            listOf(statusStyle.first, statusStyle.first.copy(alpha = 0.18f)),
+                            listOf(
+                                statusStyle.first,
+                                statusStyle.first.copy(alpha = 0.12f),
+                                Color.Transparent,
+                            ),
                         ),
                     ),
             )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                    .padding(horizontal = 14.dp, vertical = 13.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(
@@ -115,15 +125,15 @@ fun ContactListCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (selectionMode) {
-                        Checkbox(
-                            checked = selected,
-                            onCheckedChange = { onToggleSelect?.invoke() },
+                        ContactSelectMark(
+                            selected = selected,
+                            onClick = { onToggleSelect?.invoke() },
                         )
                     }
                     AppContactAvatar(contact = contact, size = AppAvatarSize.Medium)
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
                             text = contact.fullName,
@@ -136,21 +146,32 @@ fun ContactListCard(
                         contact.phone?.takeIf { it.isNotBlank() }?.let { phone ->
                             Text(
                                 text = phone,
-                                style = AppTypography.bodyDescription,
+                                style = AppTypography.meta,
                                 fontWeight = FontWeight.SemiBold,
                                 color = DfThemeColors.textSecondary(),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        if (metaLine.isNotBlank()) {
-                            Text(
-                                text = metaLine,
-                                style = AppTypography.meta,
-                                color = DfThemeColors.textMuted(),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            contact.customerType?.takeIf { it.isNotBlank() }?.let { type ->
+                                ContactMetaChip(
+                                    text = type,
+                                    color = typeVisual.accent,
+                                    background = typeVisual.container.copy(alpha = 0.55f),
+                                    icon = typeVisual.icon,
+                                )
+                            }
+                            priorityLabel?.let { priority ->
+                                ContactMetaChip(
+                                    text = priority,
+                                    color = DfThemeColors.warning(),
+                                    background = DfThemeColors.warningContainer().copy(alpha = 0.65f),
+                                )
+                            }
                         }
                     }
                     Column(
@@ -168,7 +189,7 @@ fun ContactListCard(
                             ContactSoftBadge(
                                 text = statusText,
                                 color = statusStyle.second,
-                                background = statusStyle.third,
+                                background = statusStyle.third.copy(alpha = 0.72f),
                                 showDot = true,
                                 dotColor = statusStyle.first,
                             )
@@ -176,114 +197,216 @@ fun ContactListCard(
                     }
                 }
 
-                if (!selectionMode) {
+                val detailChips = buildList {
+                    budgetLabel?.let { add("بودجه $it") }
+                    sourceLabel?.let { add(it) }
+                    tagsLabel?.let { add(it) }
+                }
+                if (detailChips.isNotEmpty()) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        ContactActionButton(
-                            label = "تماس",
-                            icon = DfIcons.Phone,
-                            tint = DfThemeColors.primary(),
-                            onClick = onCallClick,
-                            modifier = Modifier.weight(1f),
-                            emphasized = true,
-                        )
-                        if (onSmsClick != null) {
-                            ContactActionButton(
-                                label = "پیامک",
-                                icon = DfIcons.MessageSquare,
-                                tint = DfThemeColors.textSecondary(),
-                                onClick = onSmsClick,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        ContactActionButton(
-                            label = "واتساپ",
-                            icon = DfIcons.MessageCircle,
-                            tint = DfColors.Green,
-                            onClick = onWhatsAppClick,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (canSuggest && onSuggestClick != null) {
-                            ContactActionButton(
-                                label = "پیشنهاد",
-                                icon = DfIcons.WandSparkles,
-                                tint = DfThemeColors.warning(),
-                                onClick = onSuggestClick,
-                                modifier = Modifier.weight(1f),
+                        detailChips.forEach { chip ->
+                            ContactMetaChip(
+                                text = chip,
+                                color = DfThemeColors.textSecondary(),
+                                background = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
                             )
                         }
                     }
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    followUpLabel?.let { label ->
+                if (!selectionMode) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = FilingChrome.shapeSmall,
+                        color = DfThemeColors.surfaceVariant().copy(
+                            alpha = if (DfThemeColors.isDark()) 0.28f else 0.38f,
+                        ),
+                        shadowElevation = 0.dp,
+                    ) {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(
-                                imageVector = DfIcons.Clock,
-                                contentDescription = null,
-                                tint = DfThemeColors.warning(),
-                                modifier = Modifier.size(13.dp),
+                            ContactActionWell(
+                                label = "تماس",
+                                icon = DfIcons.Phone,
+                                tint = DfThemeColors.primary(),
+                                onClick = onCallClick,
+                                emphasized = true,
                             )
-                            Text(
-                                text = label,
-                                style = AppTypography.meta,
-                                fontWeight = FontWeight.SemiBold,
-                                color = DfThemeColors.warning(),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                            if (onSmsClick != null) {
+                                ContactActionWell(
+                                    label = "پیامک",
+                                    icon = DfIcons.MessageSquare,
+                                    tint = DfThemeColors.textSecondary(),
+                                    onClick = onSmsClick,
+                                )
+                            }
+                            ContactActionWell(
+                                label = "واتساپ",
+                                icon = DfIcons.MessageCircle,
+                                tint = DfColors.Green,
+                                onClick = onWhatsAppClick,
                             )
+                            if (canSuggest && onSuggestClick != null) {
+                                ContactActionWell(
+                                    label = "پیشنهاد",
+                                    icon = DfIcons.WandSparkles,
+                                    tint = DfThemeColors.warning(),
+                                    onClick = onSuggestClick,
+                                )
+                            }
                         }
                     }
-                    ContactUpdatedLabel(updatedAt = contact.updatedAt)
+                }
+
+                when {
+                    followUpLabel != null -> {
+                        Surface(
+                            shape = RoundedCornerShape(100.dp),
+                            color = DfThemeColors.warning().copy(alpha = 0.10f),
+                            shadowElevation = 0.dp,
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = DfIcons.Clock,
+                                    contentDescription = null,
+                                    tint = DfThemeColors.warning(),
+                                    modifier = Modifier.size(13.dp),
+                                )
+                                Text(
+                                    text = followUpLabel,
+                                    style = AppTypography.meta,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = DfThemeColors.warning(),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                    else -> ContactUpdatedLabel(updatedAt = contact.updatedAt)
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ContactActionButton(
+private fun ContactSelectMark(
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = if (selected) {
+            DfThemeColors.primary()
+        } else {
+            Color.Transparent
+        },
+        border = FilingChrome.border(emphasized = selected),
+        modifier = Modifier.size(24.dp),
+        shadowElevation = 0.dp,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            if (selected) {
+                Icon(
+                    imageVector = DfIcons.Check,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ContactActionWell(
     label: String,
     icon: ImageVector,
     tint: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
     emphasized: Boolean = false,
 ) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = 46.dp),
-        shape = FilingChrome.shapeSmall,
-        color = if (emphasized) tint.copy(alpha = 0.10f) else Color.Transparent,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (emphasized) tint.copy(alpha = 0.22f) else DfThemeColors.outlineSubtle().copy(alpha = 0.5f),
-        ),
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+        modifier = Modifier.padding(horizontal = 4.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+        Surface(
+            onClick = onClick,
+            shape = CircleShape,
+            color = if (emphasized) {
+                tint.copy(alpha = 0.14f)
+            } else {
+                DfThemeColors.surface().copy(alpha = 0.72f)
+            },
+            shadowElevation = 0.dp,
+            modifier = Modifier.size(40.dp),
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = tint,
-                modifier = Modifier.size(17.dp),
-            )
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = tint,
+                    modifier = Modifier.size(17.dp),
+                )
+            }
+        }
+        Text(
+            text = label,
+            style = AppTypography.labelSmall,
+            fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Medium,
+            color = if (emphasized) tint else DfThemeColors.textMuted(),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+internal fun ContactMetaChip(
+    text: String,
+    color: Color,
+    background: Color,
+    icon: ImageVector? = null,
+) {
+    Surface(
+        shape = RoundedCornerShape(100.dp),
+        color = background,
+        shadowElevation = 0.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(11.dp),
+                )
+            }
             Text(
-                text = label,
+                text = text,
                 style = AppTypography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = tint,
+                color = color,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -292,7 +415,7 @@ private fun ContactActionButton(
 }
 
 @Composable
-private fun ContactSoftBadge(
+internal fun ContactSoftBadge(
     text: String,
     color: Color,
     background: Color,
@@ -300,8 +423,9 @@ private fun ContactSoftBadge(
     dotColor: Color = color,
 ) {
     Surface(
-        shape = FilingChrome.shapeSmall,
-        color = background.copy(alpha = 0.92f),
+        shape = RoundedCornerShape(100.dp),
+        color = background,
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),

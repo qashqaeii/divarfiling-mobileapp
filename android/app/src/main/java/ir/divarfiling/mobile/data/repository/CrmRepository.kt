@@ -189,10 +189,17 @@ class CrmRepository @Inject constructor(
     }
 
     suspend fun getNeighborhoods(): ApiResult<List<String>> {
+        return when (val catalog = getLocationCatalog()) {
+            is ApiResult.Success -> ApiResult.Success(catalog.data.neighborhoods)
+            is ApiResult.Error -> ApiResult.Error(catalog.message, catalog.code)
+        }
+    }
+
+    suspend fun getLocationCatalog(): ApiResult<CrmNeighborhoodsData> {
         return try {
             val response = api.getCrmNeighborhoods()
-            if (!response.ok) return ApiResult.Error(response.error ?: "دریافت محله‌ها ناموفق")
-            ApiResult.Success(response.requireData<CrmNeighborhoodsData>(json).neighborhoods)
+            if (!response.ok) return ApiResult.Error(response.error ?: "دریافت موقعیت‌ها ناموفق")
+            ApiResult.Success(response.requireData(json))
         } catch (e: Exception) {
             ApiResult.Error(e.message ?: "خطای شبکه")
         }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfColors
@@ -27,15 +28,16 @@ fun ContactProfileDossier(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        sections.forEach { section ->
+        sections.forEachIndexed { index, section ->
             DossierGroupPanel(
                 title = section.title,
                 rows = section.rows,
                 iconRes = section.iconRes,
                 icon = section.icon,
                 accent = section.accent,
+                initiallyExpanded = index == 0,
                 modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
             )
         }
@@ -60,7 +62,8 @@ private fun buildContactDossierSections(
         contact.customerType?.takeIf { it.isNotBlank() }?.let { add("نوع مخاطب" to it) }
         contact.status?.takeIf { it.isNotBlank() }?.let { add("وضعیت" to it) }
         contact.priority?.takeIf { it.isNotBlank() }?.let { add("اولویت" to it) }
-        contact.source?.takeIf { it.isNotBlank() }?.let { add("منبع" to it) }
+        contact.source?.takeIf { it.isNotBlank() }?.let { add("منبع جذب" to it) }
+        contact.tags?.takeIf { it.isNotBlank() }?.let { add("برچسب‌ها" to it) }
         contact.phone?.takeIf { it.isNotBlank() }?.let { add("تلفن" to it) }
         contact.phoneAlt?.takeIf { it.isNotBlank() }?.let { add("تلفن دوم" to it) }
         contact.email?.takeIf { it.isNotBlank() }?.let { add("ایمیل" to it) }
@@ -125,20 +128,27 @@ private fun buildContactDossierSections(
     }
 
     val preferenceRows = buildList {
-        contact.propertyType?.takeIf { it.isNotBlank() }?.let { add("نوع ملک" to it) }
+        val types = contact.propertyTypes.filter { it.isNotBlank() }
+        when {
+            types.isNotEmpty() -> add("نوع ملک" to types.joinToString("، "))
+            !contact.propertyType.isNullOrBlank() -> add("نوع ملک" to contact.propertyType)
+        }
         formatAreaRange(contact.minArea, contact.maxArea)?.let { add("متراژ" to it) }
-        contact.rooms?.takeIf { it.isNotBlank() }?.let { add("اتاق" to it) }
-        formatIntRange(contact.roomsMin, contact.roomsMax, suffix = " اتاق")?.let { add("بازه اتاق" to it) }
+        val roomsRange = formatIntRange(contact.roomsMin, contact.roomsMax, suffix = " اتاق")
+        when {
+            roomsRange != null -> add("اتاق" to roomsRange)
+            !contact.rooms.isNullOrBlank() -> add("اتاق" to contact.rooms)
+        }
         formatIntRange(contact.yearMin, contact.yearMax)?.let { add("سال ساخت" to it) }
         formatIntRange(contact.floorMin, contact.floorMax, suffix = " طبقه")?.let { add("طبقه" to it) }
-        contact.areas?.takeIf { it.isNotBlank() }?.let { add("مناطق/محله" to it) }
-        contact.district?.takeIf { it.isNotBlank() }?.let { add("منطقه" to it) }
+        contact.areas?.takeIf { it.isNotBlank() }?.let { add("محله‌ها" to it) }
+        contact.streets?.takeIf { it.isNotBlank() }?.let { add("خیابان‌ها" to it) }
         val amenityWants = buildList {
             if (contact.wantParking) add("پارکینگ")
             if (contact.wantStorage) add("انباری")
             if (contact.wantElevator) add("آسانسور")
         }
-        if (amenityWants.isNotEmpty()) add("امکانات مورد نظر" to amenityWants.joinToString("، "))
+        if (amenityWants.isNotEmpty()) add("امکانات ضروری" to amenityWants.joinToString("، "))
     }
     if (preferenceRows.isNotEmpty()) {
         sections.add(
@@ -167,17 +177,6 @@ private fun buildContactDossierSections(
                 ),
             )
         }
-    }
-
-    contact.notes?.takeIf { it.isNotBlank() }?.let { notes ->
-        sections.add(
-            ContactDossierSection(
-                title = "یادداشت‌ها",
-                rows = listOf("توضیحات" to notes),
-                iconRes = DfDecorIcons.StickyNote,
-                accent = DfColors.TextMuted,
-            ),
-        )
     }
 
     return sections

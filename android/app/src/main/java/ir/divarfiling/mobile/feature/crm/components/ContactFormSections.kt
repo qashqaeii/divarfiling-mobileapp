@@ -5,6 +5,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -23,8 +25,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppTypography
@@ -41,6 +46,7 @@ import ir.divarfiling.mobile.feature.crm.CrmConstants
 import ir.divarfiling.mobile.feature.crm.CrmContactChannels
 import ir.divarfiling.mobile.feature.ai.voice.VoiceTextField
 import ir.divarfiling.mobile.feature.crm.CrmTypeProfiles
+import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -65,11 +71,17 @@ fun ContactTypeSelectorSection(
                     onClick = { onTypeChange(customerType) },
                     enabled = enabled,
                     shape = AppShapes.Chip,
-                    color = if (selected) visual.container else DfThemeColors.surfaceVariant(),
-                    border = BorderStroke(
-                        1.dp,
-                        if (selected) visual.accent.copy(alpha = 0.45f) else DfThemeColors.outlineSubtle(),
-                    ),
+                    color = if (selected) {
+                        visual.container.copy(alpha = 0.72f)
+                    } else {
+                        DfThemeColors.surfaceVariant().copy(alpha = 0.48f)
+                    },
+                    shadowElevation = if (selected) 1.dp else 0.dp,
+                    border = if (selected) {
+                        BorderStroke(1.dp, visual.accent.copy(alpha = 0.28f))
+                    } else {
+                        null
+                    },
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
@@ -215,13 +227,15 @@ fun ContactPropertyPrefsFormSection(
     prefs: ContactEditPrefsState,
     matchingTolerancePercent: Int,
     enabled: Boolean,
-    onPropertyTypeChange: (String) -> Unit,
+    onPropertyTypeChange: (String) -> Unit = {},
+    onPropertyTypesChange: (List<String>) -> Unit = {},
     onRoomsChange: (String) -> Unit,
     onRoomsMinChange: (String) -> Unit,
     onRoomsMaxChange: (String) -> Unit,
     onMinAreaChange: (String) -> Unit,
     onMaxAreaChange: (String) -> Unit,
     onAreasChange: (String) -> Unit,
+    onStreetsChange: (String) -> Unit = {},
     onYearMinChange: (String) -> Unit,
     onYearMaxChange: (String) -> Unit,
     onFloorMinChange: (String) -> Unit,
@@ -231,26 +245,31 @@ fun ContactPropertyPrefsFormSection(
     onWantElevatorChange: (Boolean) -> Unit,
     onMatchingToleranceChange: (Int) -> Unit,
     catalogNeighborhoods: List<String> = emptyList(),
+    catalogStreets: List<String> = emptyList(),
 ) {
     val showBuilderBuy = CrmTypeProfiles.showsBuilderBuy(
         CrmTypeProfiles.profileFor(customerType).moneyMode,
     )
     val matchEligible = CrmConstants.isMatchEligible(customerType)
-    val landLike = prefs.propertyType in setOf("زمین", "کلنگی")
+    val selectedTypes = prefs.propertyTypes.ifEmpty {
+        listOfNotNull(prefs.propertyType.takeIf { it.isNotBlank() })
+    }
+    val landLike = selectedTypes.isNotEmpty() && selectedTypes.all { it in setOf("زمین", "کلنگی") }
 
-    DfSheetSection(title = if (showBuilderBuy) "ترجیحات — واحد فروش" else "ترجیحات ملک") {
-        Text(
-            text = "نوع ملک",
-            style = AppTypography.labelSmall,
-            color = DfThemeColors.textMuted(),
-        )
-        DfFilterChipRow(
-            options = listOf(DfFilterOption("", "نامشخص")) +
-                CrmConstants.PROPERTY_TYPES.map { DfFilterOption(it, it) },
-            selected = prefs.propertyType,
-            onSelect = onPropertyTypeChange,
+    DfSheetSection(
+        title = if (showBuilderBuy) "ترجیحات — واحد فروش" else "ترجیحات ملک",
+        subtitle = "نوع ملک، متراژ و اولویت محله (پیشنهادها را محدود نمی‌کند)",
+    ) {
+        ContactPropertyTypesMultiSelect(
+            selected = selectedTypes,
+            enabled = enabled,
+            onChange = { next ->
+                onPropertyTypesChange(next)
+                onPropertyTypeChange(next.singleOrNull().orEmpty())
+            },
         )
 
+        // ترتیب دقیقاً مطابق Django: اتاق → متراژ → سال ساخت → طبقه → محله → خیابان
         if (!landLike) {
             ContactMoneyRangeRow(
                 minValue = prefs.roomsMin,
@@ -260,15 +279,6 @@ fun ContactPropertyPrefsFormSection(
                 enabled = enabled,
                 onMinChange = onRoomsMinChange,
                 onMaxChange = onRoomsMaxChange,
-            )
-            OutlinedTextField(
-                value = prefs.rooms,
-                onValueChange = onRoomsChange,
-                label = { Text("توضیح اتاق") },
-                placeholder = { Text("اختیاری — مثلاً ۲+۱") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                enabled = enabled,
             )
         }
 
@@ -280,14 +290,6 @@ fun ContactPropertyPrefsFormSection(
             enabled = enabled,
             onMinChange = onMinAreaChange,
             onMaxChange = onMaxAreaChange,
-        )
-
-        ContactAreasPickerField(
-            label = if (showBuilderBuy) "محله‌های فروش / پروژه" else "محله‌های مورد نظر",
-            value = prefs.areas,
-            catalogNeighborhoods = catalogNeighborhoods,
-            enabled = enabled,
-            onValueChange = onAreasChange,
         )
 
         if (!landLike) {
@@ -309,8 +311,33 @@ fun ContactPropertyPrefsFormSection(
                 onMinChange = onFloorMinChange,
                 onMaxChange = onFloorMaxChange,
             )
+        }
+
+        ContactAreasPickerField(
+            label = if (showBuilderBuy) "محله‌های فروش / پروژه" else "اولویت محله‌ها / مناطق",
+            value = prefs.areas,
+            catalogNeighborhoods = catalogNeighborhoods,
+            enabled = enabled,
+            onValueChange = onAreasChange,
+        )
+
+        ContactStreetsPickerField(
+            label = "اولویت خیابان‌ها",
+            value = prefs.streets,
+            catalogStreets = catalogStreets,
+            enabled = enabled,
+            onValueChange = onStreetsChange,
+        )
+
+        if (!landLike) {
             Text(
-                text = "امکانات مورد نیاز",
+                text = "امکانات ضروری",
+                style = AppTypography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.textPrimary(),
+            )
+            Text(
+                text = "فقط مواردی که حتماً باید داشته باشد را تیک بزنید",
                 style = AppTypography.labelSmall,
                 color = DfThemeColors.textMuted(),
             )
@@ -643,24 +670,264 @@ fun ContactMatchingToleranceSlider(
     }
 }
 
+private fun contactPropertyTypeDisplayLabel(value: String): String = when (value) {
+    "ویلا" -> "خانه و ویلا"
+    else -> value
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun ContactPropertyTypesMultiSelect(
+    selected: List<String>,
+    enabled: Boolean,
+    onChange: (List<String>) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val selectedSet = selected.toSet()
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "نوع ملک",
+                style = AppTypography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.textSecondary(),
+            )
+            Text(
+                text = if (selected.isEmpty()) {
+                    "چند انتخاب · خالی = همه"
+                } else {
+                    "${selected.size} مورد انتخاب‌شده"
+                },
+                style = AppTypography.meta,
+                color = DfThemeColors.textMuted(),
+            )
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = FilingChrome.shapeSmall,
+            color = DfThemeColors.surfaceVariant().copy(
+                alpha = if (DfThemeColors.isDark()) 0.28f else 0.38f,
+            ),
+            shadowElevation = 0.dp,
+        ) {
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                CrmConstants.PROPERTY_TYPES.forEach { type ->
+                    val isSelected = type in selectedSet
+                    ContactPropertyTypeOption(
+                        label = contactPropertyTypeDisplayLabel(type),
+                        icon = PropertyFilters.propertyTypeIcon(type),
+                        selected = isSelected,
+                        enabled = enabled,
+                        onClick = {
+                            val next = selected.toMutableList()
+                            if (isSelected) next.remove(type) else next.add(type)
+                            onChange(next.distinct())
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContactPropertyTypeOption(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = AppShapes.Chip,
+        color = if (selected) {
+            DfThemeColors.primary().copy(alpha = 0.12f)
+        } else {
+            DfThemeColors.surface().copy(alpha = 0.72f)
+        },
+        shadowElevation = if (selected) 1.dp else 0.dp,
+        border = if (selected) FilingChrome.border(emphasized = true) else null,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = if (selected) {
+                    DfThemeColors.primary().copy(alpha = 0.16f)
+                } else {
+                    DfThemeColors.surfaceVariant().copy(alpha = 0.55f)
+                },
+                modifier = Modifier.size(28.dp),
+                shadowElevation = 0.dp,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = if (selected) DfThemeColors.primary() else DfThemeColors.textMuted(),
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+            }
+            Text(
+                text = label,
+                style = AppTypography.labelSmall,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Surface(
+                shape = CircleShape,
+                color = if (selected) DfThemeColors.primary() else androidx.compose.ui.graphics.Color.Transparent,
+                border = if (selected) null else FilingChrome.border(),
+                modifier = Modifier.size(18.dp),
+                shadowElevation = 0.dp,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (selected) {
+                        Icon(
+                            imageVector = DfIcons.Check,
+                            contentDescription = null,
+                            tint = androidx.compose.ui.graphics.Color.White,
+                            modifier = Modifier.size(11.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun ContactGenderSelectorSection(
     selectedGender: String?,
     customerType: String,
     enabled: Boolean,
     onGenderChange: (String?) -> Unit,
+    allowUnspecified: Boolean = true,
+    embedded: Boolean = false,
 ) {
     if (customerType == "اشخاص حقوقی") return
-    val selected = selectedGender.orEmpty()
-    DfSheetSection(title = "جنسیت") {
-        DfFilterChipRow(
-            options = listOf(
-                DfFilterOption("", "مشخص نشده"),
-                DfFilterOption("female", "خانم"),
-                DfFilterOption("male", "آقا"),
-            ),
-            selected = selected,
-            onSelect = { choice -> onGenderChange(choice.ifBlank { null }) },
+    val selected = selectedGender.orEmpty().ifBlank {
+        if (allowUnspecified) "" else "male"
+    }
+    val body: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (embedded) {
+                Text(
+                    text = "جنسیت",
+                    style = AppTypography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textSecondary(),
+                )
+            }
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = AppShapes.Field,
+                color = DfThemeColors.surfaceVariant().copy(
+                    alpha = if (DfThemeColors.isDark()) 0.42f else 0.55f,
+                ),
+                shadowElevation = 0.dp,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    if (allowUnspecified) {
+                        ContactGenderSegment(
+                            label = "نامشخص",
+                            selected = selected.isBlank(),
+                            enabled = enabled,
+                            accent = DfThemeColors.textSecondary(),
+                            onClick = { onGenderChange(null) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    ContactGenderSegment(
+                        label = "آقا",
+                        selected = selected == "male",
+                        enabled = enabled,
+                        accent = DfThemeColors.primary(),
+                        onClick = { onGenderChange("male") },
+                        modifier = Modifier.weight(1f),
+                    )
+                    ContactGenderSegment(
+                        label = "خانم",
+                        selected = selected == "female",
+                        enabled = enabled,
+                        accent = DfColors.Purple,
+                        onClick = { onGenderChange("female") },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+    if (embedded) {
+        body()
+    } else {
+        DfSheetSection(
+            title = "جنسیت",
+            subtitle = if (allowUnspecified) null else "پیش‌فرض: آقا",
+        ) {
+            body()
+        }
+    }
+}
+
+@Composable
+private fun ContactGenderSegment(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    accent: androidx.compose.ui.graphics.Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+        shape = AppShapes.Chip,
+        color = if (selected) DfThemeColors.surface() else DfThemeColors.surface().copy(alpha = 0f),
+        shadowElevation = if (selected) 2.dp else 0.dp,
+        border = if (selected) {
+            BorderStroke(1.dp, accent.copy(alpha = 0.28f))
+        } else {
+            null
+        },
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 10.dp, horizontal = 4.dp),
+            style = AppTypography.labelSmall,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) accent else DfThemeColors.textSecondary(),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            maxLines = 1,
         )
     }
 }

@@ -15,9 +15,11 @@ import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfDateTimeSelector
 import ir.divarfiling.mobile.core.design.components.DfGlassTextButton
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
+import ir.divarfiling.mobile.core.design.components.DfSheetNotice
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
 import ir.divarfiling.mobile.core.design.components.DfSoftChip
+import ir.divarfiling.mobile.core.design.components.DfStatusTone
 import ir.divarfiling.mobile.feature.ai.voice.VoiceTextField
 
 val ReminderRecurrenceOptions = listOf(
@@ -49,22 +51,28 @@ fun ContactReminderSheet(
     DfSheetScaffold(
         title = sheetTitle,
         subtitle = "زمان پیگیری را دقیق و حرفه‌ای تنظیم کنید",
-        sectionLabel = "فایلینگ",
+        sectionLabel = "CRM",
         icon = DfIcons.AlarmClock,
         iconContainerColor = DfThemeColors.warningContainer(),
         iconTint = DfThemeColors.warning(),
         onClose = onDismiss,
-        bodyHeightFraction = 0.64f,
+        bodyHeightFraction = 0.68f,
         footer = {
             DfSheetActions(
                 primaryText = if (isSubmitting) "در حال ثبت…" else primaryText,
                 onPrimary = onSubmit,
                 primaryEnabled = !isSubmitting && title.isNotBlank(),
                 isSubmitting = isSubmitting,
+                secondaryText = "انصراف",
                 onSecondary = onDismiss,
             )
         },
     ) {
+        DfSheetNotice(
+            text = "یادآور در صف امروز و تقویم پیگیری نمایش داده می‌شود.",
+            tone = DfStatusTone.Warning,
+            icon = DfIcons.AlarmClock,
+        )
         DfSheetSection(
             title = "جزئیات یادآور",
             subtitle = "عنوان، زمان و یادداشت پیگیری",

@@ -19,9 +19,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,16 +43,16 @@ import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSoftChip
 import ir.divarfiling.mobile.core.network.SmartCommandExampleDto
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import ir.divarfiling.mobile.feature.ai.voice.VoiceInputPhase
 import ir.divarfiling.mobile.feature.ai.voice.VoiceMicButton
+import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 
 private val ComposerShape = RoundedCornerShape(18.dp)
-private val HeroShape = RoundedCornerShape(20.dp)
+private val HeroShape = RoundedCornerShape(18.dp)
 
 private object SmartAssistantBrushes {
     val heroGlow = Brush.linearGradient(
@@ -82,6 +84,7 @@ private object SmartAssistantBrushes {
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SmartCommandEntryHero(
     title: String,
@@ -93,92 +96,89 @@ fun SmartCommandEntryHero(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val hint = when {
+        !enabled && !disabledMessage.isNullOrBlank() -> disabledMessage
+        subtitle.isNotBlank() -> subtitle
+        else -> placeholder
+    }
+    val secondaryLine = title
+        .takeIf { it.isNotBlank() && it != "دستیار هوشمند" }
+        ?: hint
     val alpha = if (enabled) 1f else 0.72f
-    Box(
+
+    Surface(
+        onClick = onOpen,
+        enabled = enabled,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = AppSpacing.screenHorizontal)
-            .alpha(alpha)
-            .clip(HeroShape)
-            .background(SmartAssistantBrushes.heroGlow)
-            .border(1.dp, DfColors.Purple.copy(alpha = 0.12f), HeroShape)
-            .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+            .alpha(alpha),
+        shape = HeroShape,
+        color = FilingChrome.surface(),
+        shadowElevation = FilingChrome.elevation,
+        border = FilingChrome.border(),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(SmartAssistantBrushes.heroGlow, HeroShape)
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(SmartAssistantBrushes.iconOrb),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(SmartAssistantBrushes.iconOrb),
-                    contentAlignment = Alignment.Center,
+                Icon(
+                    imageVector = DfIcons.Sparkles,
+                    contentDescription = null,
+                    tint = DfColors.Purple,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        DfIcons.Sparkles,
-                        contentDescription = null,
-                        tint = DfColors.Purple,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        "دستیار هوشمند",
-                        style = AppTypography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = DfColors.Purple,
-                    )
-                    Text(
-                        title,
+                        text = "دستیار هوشمند",
                         style = AppTypography.labelLarge,
                         fontWeight = FontWeight.Bold,
-                        color = DfColors.TextPrimary,
+                        color = DfThemeColors.textPrimary(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
-                    Text(
-                        subtitle,
-                        style = AppTypography.labelSmall,
-                        color = DfColors.TextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    quotaHint?.takeIf { it.isNotBlank() }?.let { SmartCommandQuotaPill(text = it) }
                 }
-            }
-            SmartCommandInsetPanel {
                 Text(
-                    placeholder,
-                    style = AppTypography.labelSmall,
-                    color = DfColors.TextMuted,
+                    text = secondaryLine,
+                    style = AppTypography.meta,
+                    color = DfThemeColors.textMuted(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(DfColors.Purple.copy(alpha = 0.10f)),
+                contentAlignment = Alignment.Center,
             ) {
-                quotaHint?.let { SmartCommandQuotaPill(text = it) } ?: Box(Modifier.size(1.dp))
-                if (!enabled && !disabledMessage.isNullOrBlank()) {
-                    Text(
-                        disabledMessage,
-                        style = AppTypography.labelSmall,
-                        color = DfColors.TextSecondary,
-                        modifier = Modifier.weight(1f),
-                        textAlign = TextAlign.End,
-                        maxLines = 2,
-                    )
-                }
-            }
-            if (enabled) {
-                DfPrimaryButton(
-                    text = "شروع گفتگو با دستیار",
-                    onClick = onOpen,
-                    modifier = Modifier.fillMaxWidth(),
+                Icon(
+                    imageVector = DfIcons.ChevronLeft,
+                    contentDescription = null,
+                    tint = DfColors.Purple,
+                    modifier = Modifier.size(16.dp),
                 )
             }
         }

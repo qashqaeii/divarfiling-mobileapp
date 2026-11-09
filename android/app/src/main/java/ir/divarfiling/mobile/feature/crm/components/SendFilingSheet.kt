@@ -122,7 +122,7 @@ fun SendFilingSheet(
 
     DfModalBottomSheet(onDismissRequest = onDismiss) {
         DfSheetScaffold(
-            sectionLabel = "قدم ${DateUtils.toPersianDigits((step + 1).toString())} از ۲",
+            sectionLabel = "CRM · قدم ${DateUtils.toPersianDigits((step + 1).toString())} از ۲",
             title = if (step == 0) "انتخاب فایلینگ" else "انتخاب آگهی",
             subtitle = if (step == 0) {
                 "پوشه استخراج را برای ارسال به مخاطب انتخاب کنید"
@@ -130,6 +130,8 @@ fun SendFilingSheet(
                 "آگهی مناسب را انتخاب کنید — می‌توانید یادداشت هم اضافه کنید"
             },
             icon = if (step == 0) DfIcons.Folder else DfIcons.Home,
+            iconContainerColor = DfThemeColors.primaryContainer(),
+            iconTint = DfThemeColors.primary(),
             onClose = onDismiss,
             bodyHeightFraction = 0.84f,
             scrollable = false,
