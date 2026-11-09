@@ -16,6 +16,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +46,7 @@ fun ContactsToolsPanel(
     hasActiveFilters: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    var expanded by remember { mutableStateOf(false) }
     val countLabel = DateUtils.toPersianDigits(exportPreviewCount.toString())
     val exportMeta = buildString {
         append("$countLabel مخاطب")
@@ -54,7 +59,7 @@ fun ContactsToolsPanel(
             .padding(horizontal = AppSpacing.screenHorizontal),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        shadowElevation = FilingChrome.elevation,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
@@ -88,12 +93,13 @@ fun ContactsToolsPanel(
                     )
                 }
                 Surface(
+                    onClick = { expanded = !expanded },
                     shape = RoundedCornerShape(100.dp),
                     color = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
                     shadowElevation = 0.dp,
                 ) {
                     Text(
-                        text = exportMeta,
+                        text = if (expanded) "بستن · $exportMeta" else "ابزارها · $exportMeta",
                         style = AppTypography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = DfThemeColors.textSecondary(),
@@ -104,7 +110,7 @@ fun ContactsToolsPanel(
                 }
             }
 
-            Surface(
+            if (expanded) Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = FilingChrome.shapeSmall,
                 color = DfThemeColors.surfaceVariant().copy(
