@@ -149,7 +149,7 @@ fun PropertyNavigationSection(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(DfIcons.Compass, null, tint = DfColors.Blue, modifier = Modifier.size(16.dp))
+            Icon(DfIcons.Compass, null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
             Text("مسیریابی", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
         }
         Row(
@@ -164,15 +164,15 @@ fun PropertyNavigationSection(
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(app.url)))
                     },
                     shape = AppShapes.Chip,
-                    color = DfColors.BlueLight,
-                    border = BorderStroke(1.dp, DfColors.Blue.copy(alpha = 0.25f)),
+                    color = DfThemeColors.primaryContainer(),
+                    border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.22f)),
                 ) {
                     Text(
                         app.label,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                         style = AppTypography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = DfColors.Blue,
+                        color = DfThemeColors.primary(),
                     )
                 }
             }
@@ -212,7 +212,7 @@ fun PropertyNearbyPoisSection(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(DfIcons.MapPin, null, tint = DfColors.Purple, modifier = Modifier.size(16.dp))
+                    Icon(DfIcons.MapPin, null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
                     Text("امکانات و دسترسی‌ها", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                 }
                 Text(
@@ -232,7 +232,7 @@ fun PropertyNearbyPoisSection(
                             hasStored -> "بروزرسانی"
                             else -> "محاسبه"
                         },
-                        color = DfColors.Purple,
+                        color = DfThemeColors.primary(),
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -266,7 +266,7 @@ fun PropertyNearbyPoisSection(
                 CircularProgressIndicator(
                     modifier = Modifier.size(22.dp),
                     strokeWidth = 2.dp,
-                    color = DfColors.Purple,
+                    color = DfThemeColors.primary(),
                 )
                 Text(
                     "در حال دریافت امکانات اطراف…",
