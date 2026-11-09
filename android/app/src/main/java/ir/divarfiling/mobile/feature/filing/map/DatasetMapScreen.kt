@@ -1127,11 +1127,14 @@ internal fun FilingOsmdroidMap(
     restoreViewport: MapViewportState? = null,
     onViewportChanged: ((MapViewportState) -> Unit)? = null,
     tileSource: ITileSource = TileSourceFactory.MAPNIK,
+    restrictToMarkerRegion: Boolean = false,
 ) {
     var mapView by remember { mutableStateOf<MapView?>(null) }
     var fittedKey by remember { mutableStateOf("") }
     var viewportRestored by remember { mutableStateOf(false) }
     var cameraReady by remember { mutableStateOf(false) }
+    var allowedBounds by remember { mutableStateOf<org.osmdroid.util.BoundingBox?>(null) }
+    var fittedMinZoom by remember { mutableStateOf<Double?>(null) }
     val viewportCallback by rememberUpdatedState(onViewportChanged)
     val tileSourceState by rememberUpdatedState(tileSource)
     AndroidView(
@@ -1148,7 +1151,21 @@ internal fun FilingOsmdroidMap(
                 if (viewportCallback != null) {
                     addMapListener(object : MapListener {
                         override fun onScroll(event: ScrollEvent?): Boolean {
-                            if (cameraReady) viewportCallback?.invoke(readMapViewport(this@apply))
+                            if (cameraReady) {
+                                if (restrictToMarkerRegion) {
+                                    val bounds = allowedBounds
+                                    if (bounds != null) {
+                                        val center = mapCenter
+                                        val lat = center.latitude.coerceIn(bounds.latSouth, bounds.latNorth)
+                                        val lon = center.longitude.coerceIn(bounds.lonWest, bounds.lonEast)
+                                        if (lat != center.latitude || lon != center.longitude) {
+                                            controller.setCenter(GeoPoint(lat, lon))
+                                            return false
+                                        }
+                                    }
+                                }
+                                viewportCallback?.invoke(readMapViewport(this@apply))
+                            }
                             return false
                         }
 
@@ -1207,6 +1224,15 @@ internal fun FilingOsmdroidMap(
                 view.overlays.add(overlay)
             }
             val key = markers.joinToString { it.token.orEmpty() }
+            if (restrictToMarkerRegion && points.isNotEmpty()) {
+                val latMin = points.minOf { it.latitude }
+                val latMax = points.maxOf { it.latitude }
+                val lonMin = points.minOf { it.longitude }
+                val lonMax = points.maxOf { it.longitude }
+                val padLat = ((latMax - latMin) * 0.15).coerceAtLeast(0.02)
+                val padLon = ((lonMax - lonMin) * 0.15).coerceAtLeast(0.02)
+                allowedBounds = org.osmdroid.util.BoundingBox(latMax + padLat, lonMax + padLon, latMin - padLat, lonMin - padLon)
+            }
             if (autoFitMarkers && points.isNotEmpty() && key != fittedKey && restoreViewport == null) {
                 fittedKey = key
                 val bounds = org.osmdroid.util.BoundingBox.fromGeoPoints(points)
@@ -1215,6 +1241,10 @@ internal fun FilingOsmdroidMap(
                     // Camera fitting is asynchronous; publish the real viewport
                     // only after the fit, never the initial ocean coordinates.
                     view.post {
+                        if (restrictToMarkerRegion && fittedMinZoom == null) {
+                            fittedMinZoom = view.zoomLevelDouble
+                            view.minZoomLevel = view.zoomLevelDouble
+                        }
                         cameraReady = true
                         viewportCallback?.invoke(readMapViewport(view))
                     }
