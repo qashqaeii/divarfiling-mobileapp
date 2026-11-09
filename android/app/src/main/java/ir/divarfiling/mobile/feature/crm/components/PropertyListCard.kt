@@ -151,7 +151,10 @@ fun PropertyListCard(
                     )
 
                     if (property.folders.isNotEmpty()) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
                             property.folders.take(3).forEach { folder ->
                                 PropertyFolderBadge(folder)
                             }
@@ -204,8 +207,11 @@ fun PropertyListCard(
                         PropertyFilters.formatFloor(property.floor, property.totalFloors)?.let { add(it) }
                     }
                     if (metrics.isNotEmpty()) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            metrics.take(2).forEach { PropertyMetricChip(label = it) }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            metrics.take(3).forEach { PropertyMetricChip(label = it) }
                         }
                     }
 
@@ -365,12 +371,12 @@ private fun PropertyBadge(text: String, color: Color, bg: Color) {
 
 @Composable
 private fun PropertyMetricChip(label: String) {
-    Surface(shape = AppShapes.Chip, color = DfColors.SurfaceVariant.copy(alpha = 0.7f)) {
+    Surface(shape = AppShapes.Chip, color = DfThemeColors.surfaceVariant()) {
         Text(
             text = label,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             style = AppTypography.labelSmall,
-            color = DfColors.TextSecondary,
+            color = DfThemeColors.textSecondary(),
             fontWeight = FontWeight.Medium,
         )
     }
