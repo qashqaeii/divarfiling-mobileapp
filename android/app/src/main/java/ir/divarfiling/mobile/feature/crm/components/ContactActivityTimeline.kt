@@ -49,19 +49,19 @@ fun ContactActivityTimeline(
     activities: List<ActivityDto>,
     modifier: Modifier = Modifier,
 ) {
-    var expanded by remember { mutableStateOf(true) }
+    var expanded by remember { mutableStateOf(false) }
     var showAll by remember { mutableStateOf(false) }
     val visibleActivities = if (showAll) activities else activities.take(5)
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        border = FilingChrome.border(),
-        shadowElevation = FilingChrome.elevation,
+        border = androidx.compose.foundation.BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
+        shadowElevation = 0.dp,
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = 4.dp),
@@ -88,6 +88,12 @@ fun ContactActivityTimeline(
                     color = DfThemeColors.textPrimary(),
                     modifier = Modifier.weight(1f),
                 )
+                Icon(
+                    imageVector = if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
+                    contentDescription = if (expanded) "بستن تاریخچه" else "باز کردن تاریخچه",
+                    tint = DfThemeColors.textMuted(),
+                    modifier = Modifier.size(18.dp),
+                )
                 if (activities.isNotEmpty()) {
                     Surface(
                         shape = RoundedCornerShape(100.dp),
@@ -105,12 +111,7 @@ fun ContactActivityTimeline(
                 }
             }
 
-            Icon(
-                imageVector = if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
-                contentDescription = null,
-                tint = DfThemeColors.textMuted(),
-                modifier = Modifier.size(18.dp).clickable { expanded = !expanded },
-            )
+
             AnimatedVisibility(visible = expanded) {
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             if (activities.isEmpty()) {
@@ -241,7 +242,7 @@ private fun ContactTimelineItem(
                         overflow = TextOverflow.Ellipsis,
                     )
                     activity.activityTypeLabel?.takeIf {
-                        it != activity.title && activity.title != null
+                        it != activity.title && activity.title != null && it != "املاک"
                     }?.let {
                         Text(
                             text = it,
@@ -269,8 +270,10 @@ private fun ContactTimelineItem(
                 ) {
                     Text(
                         text = content,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                         style = AppTypography.bodyDescription,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                         color = DfThemeColors.textSecondary(),
                     )
                 }
