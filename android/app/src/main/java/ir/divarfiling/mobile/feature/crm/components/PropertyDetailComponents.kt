@@ -844,7 +844,7 @@ fun PropertyDetailQuickActions(
     }
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onContentStudio != null) {
@@ -869,7 +869,7 @@ fun PropertyDetailQuickActions(
             label = "واتساپ",
             iconRes = R.drawable.ic_whatsapp,
             tintIconRes = true,
-            bg = DfThemeColors.surfaceVariant(),
+            bg = DfThemeColors.success().copy(alpha = 0.11f),
             tint = DfThemeColors.success(),
             onClick = onWhatsApp,
             modifier = Modifier.weight(1f),
@@ -878,7 +878,7 @@ fun PropertyDetailQuickActions(
             label = "بیشتر",
             icon = DfIcons.MoreVertical,
             bg = DfThemeColors.surfaceVariant(),
-            tint = DfThemeColors.textSecondary(),
+            tint = DfThemeColors.primary(),
             onClick = { showMore = true },
             modifier = Modifier.weight(1f),
         )
@@ -904,33 +904,55 @@ private fun PropertyQuickAction(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minHeight = 68.dp),
+        modifier = modifier.defaultMinSize(minHeight = 88.dp),
         shape = AppShapes.Card,
-        color = bg.copy(alpha = 0.72f),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        color = DfThemeColors.surface().copy(alpha = 0.94f),
+        border = BorderStroke(1.dp, tint.copy(alpha = 0.20f)),
+        shadowElevation = AppElevations.subtle,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 10.dp),
+                .padding(horizontal = 4.dp, vertical = 11.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
         ) {
-            when {
-                icon != null -> Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
-                iconRes != null && tintIconRes -> Icon(painterResource(iconRes), null, tint = tint, modifier = Modifier.size(18.dp))
-                iconRes != null -> Image(
-                    painter = painterResource(iconRes),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    contentScale = ContentScale.Fit,
-                )
+            Surface(
+                shape = CircleShape,
+                color = bg.copy(alpha = 0.9f),
+                border = BorderStroke(1.dp, tint.copy(alpha = 0.12f)),
+            ) {
+                Box(
+                    modifier = Modifier.size(40.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    when {
+                        icon != null -> Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = tint,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        iconRes != null && tintIconRes -> Icon(
+                            painter = painterResource(iconRes),
+                            contentDescription = null,
+                            tint = tint,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        iconRes != null -> Image(
+                            painter = painterResource(iconRes),
+                            contentDescription = null,
+                            modifier = Modifier.size(22.dp),
+                            contentScale = ContentScale.Fit,
+                        )
+                    }
+                }
             }
             Text(
                 text = label,
                 style = AppTypography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = tint,
+                fontWeight = FontWeight.Bold,
+                color = DfThemeColors.textPrimary(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
