@@ -31,6 +31,7 @@ import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
+import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.network.PropertyCabinetDto
@@ -65,12 +66,12 @@ fun PropertyCabinetsManageSheet(
                     text = "مدیریت کمدها",
                     style = AppTypography.cardTitle,
                     fontWeight = FontWeight.Bold,
-                    color = DfColors.TextPrimary,
+                    color = DfThemeColors.textPrimary(),
                 )
                 Text(
                     text = "ترتیب، سنجاق، ویرایش یا حذف",
                     style = AppTypography.labelSmall,
-                    color = DfColors.TextMuted,
+                    color = DfThemeColors.textMuted(),
                 )
             }
         }
@@ -119,10 +120,10 @@ private fun ManageCabinetRow(
     val color = parseFolderColor(cabinet.color)
     Surface(
         shape = AppShapes.CardSmall,
-        color = if (cabinet.isPinned) color.copy(alpha = 0.08f) else DfColors.SurfaceVariant.copy(alpha = 0.55f),
+        color = if (cabinet.isPinned) color.copy(alpha = 0.08f) else DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
         border = BorderStroke(
             1.dp,
-            if (cabinet.isPinned) color.copy(alpha = 0.35f) else DfColors.OutlineSubtle,
+            if (cabinet.isPinned) color.copy(alpha = 0.35f) else DfThemeColors.outlineSubtle(),
         ),
     ) {
         Row(
@@ -132,12 +133,12 @@ private fun ManageCabinetRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
-            Icon(DfIcons.GripVertical, contentDescription = null, tint = DfColors.TextMuted, modifier = Modifier.size(16.dp))
+            Icon(DfIcons.GripVertical, contentDescription = null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(16.dp))
             Column {
-                IconButton(onClick = onMoveUp, enabled = canMoveUp, modifier = Modifier.size(28.dp)) {
+                IconButton(onClick = onMoveUp, enabled = canMoveUp, modifier = Modifier.size(40.dp)) {
                     Icon(DfIcons.ChevronUp, contentDescription = "بالا", modifier = Modifier.size(16.dp))
                 }
-                IconButton(onClick = onMoveDown, enabled = canMoveDown, modifier = Modifier.size(28.dp)) {
+                IconButton(onClick = onMoveDown, enabled = canMoveDown, modifier = Modifier.size(40.dp)) {
                     Icon(DfIcons.ChevronDown, contentDescription = "پایین", modifier = Modifier.size(16.dp))
                 }
             }
@@ -153,7 +154,7 @@ private fun ManageCabinetRow(
                 Text(
                     text = "${cabinet.folderCount} زونکن · ${cabinet.propertyCount} فایل",
                     style = AppTypography.labelSmall,
-                    color = DfColors.TextMuted,
+                    color = DfThemeColors.textMuted(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -162,12 +163,12 @@ private fun ManageCabinetRow(
                 Icon(
                     DfIcons.Pin,
                     contentDescription = "سنجاق",
-                    tint = if (cabinet.isPinned) color else DfColors.TextMuted,
+                    tint = if (cabinet.isPinned) color else DfThemeColors.textMuted(),
                     modifier = Modifier.size(18.dp),
                 )
             }
             IconButton(onClick = onEdit) {
-                Icon(DfIcons.Pencil, contentDescription = "ویرایش", tint = DfColors.TextSecondary, modifier = Modifier.size(18.dp))
+                Icon(DfIcons.Pencil, contentDescription = "ویرایش", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
             }
             IconButton(onClick = onDelete) {
                 Icon(DfIcons.Trash, contentDescription = "حذف", tint = DfColors.OverdueAccent, modifier = Modifier.size(18.dp))
@@ -209,7 +210,7 @@ fun PropertyCabinetFormSheet(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ZonkanBrandIcon(size = 36.dp)
-            Text(title, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfColors.TextPrimary)
+            Text(title, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
         }
         ZonkanFolderCard(
             name = name.trim().ifBlank { "نام کمد" },
@@ -246,7 +247,7 @@ fun PropertyCabinetFormSheet(
             Text("سنجاق در ابتدای لیست", style = AppTypography.labelLarge)
             Switch(checked = isPinned, onCheckedChange = onPinnedChange)
         }
-        Text("رنگ", style = AppTypography.labelLarge, color = DfColors.TextSecondary)
+        Text("رنگ", style = AppTypography.labelLarge, color = DfThemeColors.textSecondary())
         FlowRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
             PropertyCabinetConstants.COLORS.forEach { hex ->
                 val c = parseFolderColor(hex)
@@ -254,26 +255,26 @@ fun PropertyCabinetFormSheet(
                     onClick = { onColorChange(hex) },
                     shape = androidx.compose.foundation.shape.CircleShape,
                     color = c,
-                    border = BorderStroke(2.dp, if (hex == selectedColor) DfColors.TextPrimary else Color.Transparent),
+                    border = BorderStroke(2.dp, if (hex == selectedColor) DfThemeColors.textPrimary() else Color.Transparent),
                     modifier = Modifier.size(36.dp),
                 ) {}
             }
         }
-        Text("آیکن", style = AppTypography.labelLarge, color = DfColors.TextSecondary)
+        Text("آیکن", style = AppTypography.labelLarge, color = DfThemeColors.textSecondary())
         FlowRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
             PropertyCabinetConstants.ICONS.forEach { faIcon ->
                 val isSelected = faIcon == selectedIcon
                 Surface(
                     onClick = { onIconChange(faIcon) },
                     shape = AppShapes.Chip,
-                    color = if (isSelected) previewColor.copy(alpha = 0.14f) else DfColors.SurfaceVariant,
-                    border = BorderStroke(1.5.dp, if (isSelected) previewColor.copy(alpha = 0.6f) else DfColors.OutlineSubtle),
+                    color = if (isSelected) previewColor.copy(alpha = 0.14f) else DfThemeColors.surfaceVariant(),
+                    border = BorderStroke(1.5.dp, if (isSelected) previewColor.copy(alpha = 0.6f) else DfThemeColors.outlineSubtle()),
                 ) {
                     Row(modifier = Modifier.padding(10.dp)) {
                         Icon(
                             imageVector = folderIconVector(faIcon),
                             contentDescription = faIcon,
-                            tint = if (isSelected) previewColor else DfColors.TextSecondary,
+                            tint = if (isSelected) previewColor else DfThemeColors.textSecondary(),
                             modifier = Modifier.size(20.dp),
                         )
                     }
