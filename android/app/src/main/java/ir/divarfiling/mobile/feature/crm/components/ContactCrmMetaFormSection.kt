@@ -58,7 +58,7 @@ fun ContactCrmMetaFormSection(
     onTagsChange: (String) -> Unit,
 ) {
     DfSheetSection(
-        title = "سایر — طبقه‌بندی CRM",
+        title = "مدیریت و دسته‌بندی",
         subtitle = "وضعیت، اولویت، منبع جذب و برچسب‌ها",
     ) {
         if (showStatus) {
@@ -310,7 +310,8 @@ fun ContactTagsPickerField(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Card,
-        color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
+        color = DfThemeColors.surfaceVariant().copy(alpha = 0.35f),
+        border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.40f)),
         shadowElevation = 0.dp,
     ) {
         Column(
@@ -361,7 +362,7 @@ fun ContactTagsPickerField(
                         Surface(
                             shape = AppShapes.Chip,
                             color = DfColors.Purple.copy(alpha = 0.10f),
-                            border = BorderStroke(1.dp, DfColors.Purple.copy(alpha = 0.22f)),
+                            border = BorderStroke(0.7.dp, DfColors.Purple.copy(alpha = 0.16f)),
                         ) {
                             Row(
                                 modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
@@ -406,6 +407,7 @@ fun ContactTagsPickerField(
                     value = draft,
                     onValueChange = { draft = it },
                     modifier = Modifier.weight(1f),
+                    shape = AppShapes.Field,
                     singleLine = true,
                     enabled = enabled,
                     placeholder = { Text("برچسب جدید…") },
