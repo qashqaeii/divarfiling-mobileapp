@@ -20,13 +20,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
+import ir.divarfiling.mobile.feature.filing.components.FilingChrome
+import ir.divarfiling.mobile.feature.filing.components.FilingSectionTitle
 
 @Composable
 fun ContactsToolsPanel(
@@ -41,70 +42,53 @@ fun ContactsToolsPanel(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = AppSpacing.screenHorizontal),
-        shape = AppShapes.Card,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = 0.dp,
-        tonalElevation = 0.dp,
+        shape = FilingChrome.shape,
+        color = FilingChrome.surface(),
+        border = FilingChrome.border(),
+        shadowElevation = FilingChrome.elevation,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
+            FilingSectionTitle(
+                title = "ورود و خروج داده",
+                subtitle = buildString {
+                    append(DateUtils.toPersianDigits(exportPreviewCount.toString()))
+                    append(" مخاطب")
+                    if (hasActiveFilters) append(" · فیلتر فعال")
+                },
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "ورود و خروج داده",
-                    style = AppTypography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = DfThemeColors.textPrimary(),
-                )
-                Text(
-                    text = buildString {
-                        append(DateUtils.toPersianDigits(exportPreviewCount.toString()))
-                        append(" مخاطب")
-                        if (hasActiveFilters) append(" · فیلترشده")
-                    },
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 ContactsToolAction(
                     title = "قالب",
-                    subtitle = "دانلود",
+                    subtitle = "دانلود اکسل",
                     icon = DfIcons.File,
                     accent = DfThemeColors.info(),
-                    container = DfThemeColors.infoContainer(),
                     onClick = onDownloadTemplate,
                     modifier = Modifier.weight(1f),
                 )
                 ContactsToolAction(
                     title = "ورود",
-                    subtitle = "گروهی",
+                    subtitle = "بارگذاری گروهی",
                     icon = DfIcons.Upload,
                     accent = DfThemeColors.success(),
-                    container = DfThemeColors.successContainer(),
                     onClick = onBulkImport,
                     modifier = Modifier.weight(1f),
                 )
                 ContactsToolAction(
                     title = "خروجی",
-                    subtitle = if (hasActiveFilters) "فیلترشده" else "همه",
+                    subtitle = if (hasActiveFilters) "فیلترشده" else "کل فهرست",
                     icon = DfIcons.Download,
                     accent = DfThemeColors.primary(),
-                    container = DfThemeColors.primaryContainer(),
                     onClick = onExportClick,
                     modifier = Modifier.weight(1f),
-                    highlighted = true,
+                    emphasized = true,
                 )
             }
         }
@@ -117,22 +101,24 @@ private fun ContactsToolAction(
     subtitle: String,
     icon: ImageVector,
     accent: Color,
-    container: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    highlighted: Boolean = false,
+    emphasized: Boolean = false,
 ) {
     Surface(
         onClick = onClick,
         modifier = modifier,
-        shape = AppShapes.CardSmall,
-        color = if (highlighted) container else DfThemeColors.surfaceVariant().copy(alpha = 0.7f),
-        border = BorderStroke(1.dp, if (highlighted) accent.copy(alpha = 0.28f) else Color.Transparent),
+        shape = FilingChrome.shapeSmall,
+        color = if (emphasized) accent.copy(alpha = 0.10f) else Color.Transparent,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (emphasized) accent.copy(alpha = 0.24f) else DfThemeColors.outlineSubtle().copy(alpha = 0.55f),
+        ),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 10.dp),
+                .padding(horizontal = 8.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -154,7 +140,7 @@ private fun ContactsToolAction(
             Text(
                 text = subtitle,
                 style = AppTypography.labelSmall,
-                color = accent,
+                color = DfThemeColors.textMuted(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,

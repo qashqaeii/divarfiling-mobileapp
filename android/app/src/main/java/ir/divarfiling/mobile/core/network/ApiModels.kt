@@ -2322,6 +2322,8 @@ data class DatasetMapMarkerDto(
     @SerialName("pps_label") val ppsLabel: String? = null,
     val neighborhood: String? = null,
     val city: String? = null,
+    val district: String? = null,
+    val street: String? = null,
     val thumb: String? = null,
     @SerialName("is_consultant") val isConsultant: Boolean = false,
     @SerialName("is_disguised") val isDisguised: Boolean = false,

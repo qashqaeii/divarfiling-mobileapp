@@ -627,13 +627,22 @@ fun DfMoreActionsSheet(
     onDismiss: () -> Unit,
     actions: List<DfMoreAction>,
     title: String = "اقدامات بیشتر",
+    subtitle: String? = null,
+    sectionLabel: String? = null,
+    icon: ImageVector? = null,
 ) {
     if (!visible || actions.isEmpty()) return
     DfModalBottomSheet(onDismissRequest = onDismiss) {
         DfSheetScaffold(
             title = title,
+            subtitle = subtitle,
+            sectionLabel = sectionLabel,
+            icon = icon,
+            iconContainerColor = if (icon != null) DfThemeColors.primaryContainer() else null,
+            iconTint = if (icon != null) DfThemeColors.primary() else null,
             onClose = onDismiss,
-            scrollable = false,
+            scrollable = true,
+            bodyHeightFraction = 0.72f,
         ) {
             actions.forEach { action ->
                 DfSheetOptionRow(

@@ -77,6 +77,9 @@ import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSoftChip
 import ir.divarfiling.mobile.core.design.components.DfTextField
+import ir.divarfiling.mobile.core.filing.ListingMarketTier
+import ir.divarfiling.mobile.core.filing.ListingValuePresentation
+import ir.divarfiling.mobile.core.filing.ListingValueUtils
 import ir.divarfiling.mobile.core.network.DatasetMapMarkerDto
 import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 import org.osmdroid.events.MapListener
@@ -733,18 +736,25 @@ internal fun MapListingPreviewCard(
         marker.isConsultant -> DfThemeColors.info()
         else -> DfThemeColors.success()
     }
-    val priceText = marker.priceLabel
-        ?: listOfNotNull(marker.depositLabel, marker.rentLabel).joinToString(" / ").ifBlank { null }
-        ?: "قیمت نامشخص"
-    val priceHint = when {
-        !marker.priceLabel.isNullOrBlank() -> "قیمت کل"
-        !marker.depositLabel.isNullOrBlank() || !marker.rentLabel.isNullOrBlank() -> "ودیعه / اجاره"
-        else -> "قیمت"
+    val depositText = marker.depositLabel?.trim()?.takeIf { it.isNotBlank() && it != "—" }
+    val rentText = marker.rentLabel?.trim()?.takeIf { it.isNotBlank() && it != "—" }
+    val isRentDeal = depositText != null || rentText != null
+    val salePrice = marker.priceLabel?.trim()?.takeIf { it.isNotBlank() && it != "—" }
+    val placeLine = remember(marker) { mapMarkerPlaceLine(marker) }
+    val accuracyLabel = marker.locationLabel?.trim()?.takeIf { it.isNotBlank() }
+    val marketPresentation = remember(marker.valueScore, marker.marketTier, marker.verdict) {
+        ListingValueUtils.presentationFor(marker.valueScore, marker.marketTier, marker.verdict)
+            ?: marker.verdict?.takeIf { it.isNotBlank() }?.let { verdict ->
+                val tier = when {
+                    "زیر" in verdict -> ListingMarketTier.Under
+                    "بالا" in verdict || "گران" in verdict -> ListingMarketTier.Over
+                    "منصف" in verdict || "متعادل" in verdict || "متعارف" in verdict -> ListingMarketTier.Fair
+                    else -> ListingMarketTier.Unknown
+                }
+                if (tier == ListingMarketTier.Unknown) null
+                else ListingValueUtils.buildPresentation(tier, 0.0, verdict)
+            }
     }
-    val locationText = marker.locationLabel?.takeIf { it.isNotBlank() }
-        ?: listOfNotNull(marker.neighborhood, marker.city)
-            .filter { !it.isNullOrBlank() }
-            .joinToString("، ")
     val specItems = listOfNotNull(
         marker.areaLabel?.takeIf { it.isNotBlank() },
         marker.rooms?.takeIf { it.isNotBlank() }?.let { rooms ->
@@ -754,9 +764,8 @@ internal fun MapListingPreviewCard(
     )
 
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = FilingChrome.shape,
         color = FilingChrome.surface().copy(alpha = if (DfThemeColors.isDark()) 0.96f else 0.98f),
-        border = FilingChrome.border(),
         shadowElevation = FilingChrome.elevationRaised,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -772,7 +781,7 @@ internal fun MapListingPreviewCard(
                     .width(36.dp)
                     .height(4.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(DfThemeColors.outlineSubtle().copy(alpha = 0.7f)),
+                    .background(DfThemeColors.outlineSubtle().copy(alpha = 0.55f)),
             )
 
             Row(
@@ -782,8 +791,8 @@ internal fun MapListingPreviewCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(92.dp)
-                        .clip(RoundedCornerShape(18.dp)),
+                        .size(96.dp)
+                        .clip(FilingChrome.shapeSmall),
                 ) {
                     DfListingImage(
                         thumbnailUrl = marker.thumb,
@@ -800,12 +809,13 @@ internal fun MapListingPreviewCard(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .padding(6.dp),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = AppShapes.Chip,
                         color = sellerColor.copy(alpha = 0.92f),
+                        shadowElevation = 0.dp,
                     ) {
                         Text(
                             text = sellerLabel,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                             style = AppTypography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
@@ -816,7 +826,7 @@ internal fun MapListingPreviewCard(
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -836,7 +846,7 @@ internal fun MapListingPreviewCard(
                             onClick = onDismiss,
                             shape = CircleShape,
                             color = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
-                            border = FilingChrome.border(),
+                            shadowElevation = 0.dp,
                             modifier = Modifier.size(32.dp),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -850,7 +860,7 @@ internal fun MapListingPreviewCard(
                         }
                     }
 
-                    if (locationText.isNotBlank()) {
+                    if (placeLine.isNotBlank()) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -858,30 +868,25 @@ internal fun MapListingPreviewCard(
                             Icon(
                                 imageVector = DfIcons.MapPin,
                                 contentDescription = null,
-                                tint = DfThemeColors.primary(),
-                                modifier = Modifier.size(13.dp),
+                                tint = DfThemeColors.error(),
+                                modifier = Modifier.size(14.dp),
                             )
                             Text(
-                                text = locationText,
-                                style = AppTypography.meta,
+                                text = placeLine,
+                                style = AppTypography.bodyDescription,
+                                fontWeight = FontWeight.SemiBold,
                                 color = DfThemeColors.textSecondary(),
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
 
-                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    accuracyLabel?.let { label ->
                         Text(
-                            text = priceHint,
-                            style = AppTypography.labelSmall,
+                            text = label,
+                            style = AppTypography.meta,
                             color = DfThemeColors.textMuted(),
-                        )
-                        Text(
-                            text = priceText,
-                            style = AppTypography.sectionTitle.copy(fontSize = 18.sp, lineHeight = 22.sp),
-                            fontWeight = FontWeight.Bold,
-                            color = DfThemeColors.textPrimary(),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -889,7 +894,36 @@ internal fun MapListingPreviewCard(
                 }
             }
 
-            if (specItems.isNotEmpty() || !marker.verdict.isNullOrBlank()) {
+            if (isRentDeal) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    MapPreviewPriceTile(
+                        label = "ودیعه / رهن",
+                        value = depositText ?: "—",
+                        modifier = Modifier.weight(1f),
+                    )
+                    MapPreviewPriceTile(
+                        label = "اجاره ماهانه",
+                        value = rentText ?: "—",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            } else {
+                MapPreviewPriceTile(
+                    label = "قیمت فروش",
+                    value = salePrice ?: "قیمت نامشخص",
+                    modifier = Modifier.fillMaxWidth(),
+                    featured = true,
+                )
+            }
+
+            marketPresentation?.let { presentation ->
+                MapPreviewMarketBanner(presentation = presentation)
+            }
+
+            if (specItems.isNotEmpty()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -899,13 +933,6 @@ internal fun MapListingPreviewCard(
                 ) {
                     specItems.forEach { item ->
                         MapPreviewMetaChip(text = item)
-                    }
-                    marker.verdict?.takeIf { it.isNotBlank() }?.let { verdict ->
-                        MapPreviewMetaChip(
-                            text = verdict,
-                            accent = DfThemeColors.primary(),
-                            emphasized = true,
-                        )
                     }
                 }
             }
@@ -935,7 +962,7 @@ internal fun MapListingPreviewCard(
                     onClick = onNavigate,
                     shape = CircleShape,
                     color = DfThemeColors.primary().copy(alpha = 0.10f),
-                    border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.22f)),
+                    shadowElevation = 0.dp,
                     modifier = Modifier.size(46.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -952,30 +979,139 @@ internal fun MapListingPreviewCard(
     }
 }
 
+private fun mapMarkerPlaceLine(marker: DatasetMapMarkerDto): String {
+    val parts = linkedSetOf<String>()
+    marker.city?.trim()?.takeIf { it.isNotBlank() }?.let(parts::add)
+    marker.district?.trim()?.takeIf { it.isNotBlank() }?.let(parts::add)
+    marker.neighborhood?.trim()?.takeIf { it.isNotBlank() && it !in parts }?.let(parts::add)
+    marker.street?.trim()?.takeIf { it.isNotBlank() }?.let(parts::add)
+    return parts.joinToString(" · ")
+}
+
+@Composable
+private fun MapPreviewPriceTile(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    featured: Boolean = false,
+) {
+    Surface(
+        modifier = modifier,
+        shape = FilingChrome.shapeSmall,
+        color = if (featured) {
+            DfThemeColors.primary().copy(alpha = 0.08f)
+        } else {
+            DfThemeColors.surfaceVariant().copy(alpha = 0.42f)
+        },
+        shadowElevation = 0.dp,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 11.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                text = label,
+                style = AppTypography.meta,
+                color = DfThemeColors.textMuted(),
+                maxLines = 1,
+            )
+            Text(
+                text = value,
+                style = if (featured) {
+                    AppTypography.sectionTitle.copy(fontSize = 18.sp, lineHeight = 22.sp)
+                } else {
+                    AppTypography.cardTitle
+                },
+                fontWeight = FontWeight.Bold,
+                color = DfThemeColors.textPrimary(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MapPreviewMarketBanner(
+    presentation: ListingValuePresentation,
+) {
+    val accent = when (presentation.tier) {
+        ListingMarketTier.Under -> DfThemeColors.success()
+        ListingMarketTier.Over -> DfThemeColors.error()
+        ListingMarketTier.Fair -> DfThemeColors.warning()
+        ListingMarketTier.Unknown -> DfThemeColors.textMuted()
+    }
+    val icon = when (presentation.tier) {
+        ListingMarketTier.Under -> DfIcons.TrendingDown
+        ListingMarketTier.Over -> DfIcons.TrendingUp
+        else -> DfIcons.Scale
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = FilingChrome.shapeSmall,
+        color = accent.copy(alpha = 0.09f),
+        shadowElevation = 0.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 11.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = "نسبت به بازار",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textMuted(),
+                )
+                Text(
+                    text = presentation.detailLabel,
+                    style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = accent,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun MapPreviewMetaChip(
     text: String,
-    accent: Color = DfThemeColors.textSecondary(),
-    emphasized: Boolean = false,
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = if (emphasized) {
-            accent.copy(alpha = 0.10f)
-        } else {
-            DfThemeColors.surfaceVariant().copy(alpha = 0.45f)
-        },
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (emphasized) accent.copy(alpha = 0.22f) else DfThemeColors.outlineSubtle().copy(alpha = 0.45f),
-        ),
+        shape = AppShapes.Chip,
+        color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
+        shadowElevation = 0.dp,
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
             style = AppTypography.labelSmall,
             fontWeight = FontWeight.SemiBold,
-            color = if (emphasized) accent else DfThemeColors.textSecondary(),
+            color = DfThemeColors.textSecondary(),
             maxLines = 1,
         )
     }
@@ -1117,6 +1253,8 @@ private fun matchesMapQuery(marker: DatasetMapMarkerDto, query: String): Boolean
         marker.title,
         marker.neighborhood,
         marker.city,
+        marker.district,
+        marker.street,
         marker.locationLabel,
         marker.datasetName,
     ).any { it.contains(q, ignoreCase = true) }

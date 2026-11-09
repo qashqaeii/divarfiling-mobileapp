@@ -40,8 +40,12 @@ import androidx.compose.material3.TextButton
 import ir.divarfiling.mobile.core.design.components.DfDropdown
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
+import ir.divarfiling.mobile.feature.crm.components.ContactBulkArchiveSheet
+import ir.divarfiling.mobile.feature.crm.components.ContactBulkRestoreSheet
 import ir.divarfiling.mobile.feature.crm.components.ContactQuickLeadSheet
+import ir.divarfiling.mobile.feature.crm.components.ContactsSelectionBar
 import ir.divarfiling.mobile.feature.crm.components.TodayNewTaskSheet
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import ir.divarfiling.mobile.core.design.components.DfExtendedFab
@@ -54,8 +58,12 @@ import ir.divarfiling.mobile.feature.crm.components.ContactsStatsRow
 import ir.divarfiling.mobile.feature.crm.components.ContactsToolsPanel
 import ir.divarfiling.mobile.feature.crm.components.ContactsExportSheet
 import ir.divarfiling.mobile.feature.export.ExportSecurityGate
+import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 import ir.divarfiling.mobile.feature.filing.components.SavedFiltersChipRow
 import ir.divarfiling.mobile.feature.extract.components.ExtractSectionCard
+import ir.divarfiling.mobile.core.design.components.DfSheetActions
+import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
+import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.feature.crm.components.TodayFilterChip
 import ir.divarfiling.mobile.feature.crm.components.TodayFilterTab
 import ir.divarfiling.mobile.feature.crm.components.TodayFilters
@@ -177,39 +185,6 @@ fun ContactsScreen(
         quickFilter = ContactsFilters.QuickFilter.ALL
     }
 
-    if (showSaveFilterDialog) {
-        AlertDialog(
-            onDismissRequest = { showSaveFilterDialog = false },
-            title = { Text("ذخیره فیلتر مخاطبین") },
-            text = {
-                OutlinedTextField(
-                    value = saveFilterName,
-                    onValueChange = { saveFilterName = it },
-                    label = { Text("نام فیلتر") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.saveCurrentAsFilter(saveFilterName)
-                        showSaveFilterDialog = false
-                        saveFilterName = ""
-                    },
-                ) { Text("ذخیره") }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        showSaveFilterDialog = false
-                        saveFilterName = ""
-                    },
-                ) { Text("انصراف") }
-            },
-        )
-    }
-
     val statusForFilter = remember(statusFilter) {
         if (statusFilter == ContactsFilters.ALL_STATUSES) null else statusFilter
     }
@@ -258,6 +233,75 @@ fun ContactsScreen(
         }.joinToString(" · ").ifBlank { null }
     }
 
+    if (showSaveFilterDialog) {
+        DfModalBottomSheet(
+            onDismissRequest = {
+                showSaveFilterDialog = false
+                saveFilterName = ""
+            },
+        ) {
+            DfSheetScaffold(
+                title = "ذخیره فیلتر",
+                subtitle = "این ترکیب جستجو و فیلتر را برای استفاده بعدی نگه دارید",
+                sectionLabel = "CRM",
+                icon = DfIcons.Filter,
+                onClose = {
+                    showSaveFilterDialog = false
+                    saveFilterName = ""
+                },
+                bodyHeightFraction = 0.42f,
+                footer = {
+                    DfSheetActions(
+                        primaryText = "ذخیره فیلتر",
+                        onPrimary = {
+                            viewModel.saveCurrentAsFilter(saveFilterName)
+                            showSaveFilterDialog = false
+                            saveFilterName = ""
+                        },
+                        primaryEnabled = saveFilterName.trim().isNotBlank(),
+                        onSecondary = {
+                            showSaveFilterDialog = false
+                            saveFilterName = ""
+                        },
+                    )
+                },
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = FilingChrome.shape,
+                    color = FilingChrome.surface(),
+                    border = FilingChrome.border(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    ) {
+                        Text(
+                            text = "نام فیلتر",
+                            style = AppTypography.cardTitle,
+                            fontWeight = FontWeight.Bold,
+                            color = DfThemeColors.textPrimary(),
+                        )
+                        DfTextField(
+                            value = saveFilterName,
+                            onValueChange = { saveFilterName = it },
+                            label = null,
+                            placeholder = "مثلاً خریداران سعادت‌آباد",
+                            singleLine = true,
+                        )
+                        exportFilterSummary?.let { summary ->
+                            Text(
+                                text = "شامل: $summary",
+                                style = AppTypography.meta,
+                                color = DfThemeColors.textMuted(),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     LaunchedEffect(listState, state.hasMore, state.isLoadingMore, state.isLoading) {
         snapshotFlow {
             val info = listState.layoutInfo
@@ -277,104 +321,30 @@ fun ContactsScreen(
         }
         when (state.bulkConfirmAction) {
             ContactBulkConfirmAction.RESTORE -> {
-                if (legacyRestoreCount > 0) {
-                    DfModalBottomSheet(onDismissRequest = viewModel::dismissBulkConfirm) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = AppSpacing.screenHorizontal)
-                                .padding(bottom = AppSpacing.lg)
-                                .navigationBarsPadding(),
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                        ) {
-                            Text(
-                                "بازیابی ${DateUtils.toPersianDigits(eligibleCount.toString())} مخاطب",
-                                style = AppTypography.cardTitle,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                "برای ${DateUtils.toPersianDigits(legacyRestoreCount.toString())} مخاطب Legacy، مرحله ارتباط جدید لازم است.",
-                                style = AppTypography.bodyDescription,
-                                color = DfThemeColors.textSecondary(),
-                            )
-                            DfDropdown(
-                                label = "مرحله ارتباط",
-                                value = state.bulkRestoreStatus,
-                                options = CrmConstants.COMMUNICATION_STATUSES,
-                                enabled = !state.bulkSubmitting,
-                                onSelect = viewModel::onBulkRestoreStatusChange,
-                            )
-                            DfPrimaryButton(
-                                text = if (state.bulkSubmitting) "در حال ثبت…" else "بازیابی",
-                                onClick = viewModel::confirmBulkRestore,
-                                enabled = !state.bulkSubmitting,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            DfSecondaryButton(
-                                text = "انصراف",
-                                onClick = viewModel::dismissBulkConfirm,
-                                enabled = !state.bulkSubmitting,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
-                } else {
-                    DfConfirmBottomSheet(
-                        title = "بازیابی مخاطبین انتخاب‌شده",
-                        message = "${DateUtils.toPersianDigits(eligibleCount.toString())} مخاطب بایگانی‌شده به فهرست جاری بازگردانده می‌شود.",
-                        confirmText = "بازیابی",
-                        isSubmitting = state.bulkSubmitting,
-                        onConfirm = viewModel::confirmBulkRestore,
-                        onDismiss = viewModel::dismissBulkConfirm,
-                    )
-                }
+                ContactBulkRestoreSheet(
+                    eligibleCount = eligibleCount,
+                    legacyCount = legacyRestoreCount,
+                    restoreStatus = state.bulkRestoreStatus,
+                    isSubmitting = state.bulkSubmitting,
+                    onStatusChange = viewModel::onBulkRestoreStatusChange,
+                    onConfirm = viewModel::confirmBulkRestore,
+                    onDismiss = viewModel::dismissBulkConfirm,
+                )
             }
             ContactBulkConfirmAction.ARCHIVE -> {
-                DfModalBottomSheet(onDismissRequest = viewModel::dismissBulkConfirm) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = AppSpacing.screenHorizontal)
-                            .padding(bottom = AppSpacing.lg)
-                            .navigationBarsPadding(),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                    ) {
-                        Text(
-                            "بایگانی ${DateUtils.toPersianDigits(eligibleCount.toString())} مخاطب",
-                            style = AppTypography.cardTitle,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            if (state.archiveScope == ContactArchiveScope.ALL) {
-                                "فقط مخاطبین جاری (غیربایگانی) در انتخاب، بایگانی می‌شوند."
-                            } else {
-                                "مخاطبین از فهرست جاری خارج می‌شوند اما اطلاعاتشان حفظ می‌شود."
-                            },
-                            style = AppTypography.bodyDescription,
-                            color = DfThemeColors.textSecondary(),
-                        )
-                        OutlinedTextField(
-                            value = state.bulkArchiveReason,
-                            onValueChange = viewModel::onBulkArchiveReasonChange,
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("دلیل (اختیاری)") },
-                            enabled = !state.bulkSubmitting,
-                            singleLine = true,
-                        )
-                        DfPrimaryButton(
-                            text = if (state.bulkSubmitting) "در حال ثبت…" else "انتقال به بایگانی",
-                            onClick = viewModel::confirmBulkArchive,
-                            enabled = !state.bulkSubmitting,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        DfSecondaryButton(
-                            text = "انصراف",
-                            onClick = viewModel::dismissBulkConfirm,
-                            enabled = !state.bulkSubmitting,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
+                ContactBulkArchiveSheet(
+                    eligibleCount = eligibleCount,
+                    reason = state.bulkArchiveReason,
+                    scopeHint = if (state.archiveScope == ContactArchiveScope.ALL) {
+                        "فقط مخاطبین جاری (غیربایگانی) در انتخاب، بایگانی می‌شوند."
+                    } else {
+                        "مخاطبین از فهرست جاری خارج می‌شوند اما اطلاعاتشان حفظ می‌شود."
+                    },
+                    isSubmitting = state.bulkSubmitting,
+                    onReasonChange = viewModel::onBulkArchiveReasonChange,
+                    onConfirm = viewModel::confirmBulkArchive,
+                    onDismiss = viewModel::dismissBulkConfirm,
+                )
             }
             null -> Unit
         }
@@ -385,56 +355,44 @@ fun ContactsScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             if (state.selectMode && state.selectedContactIds.isNotEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(AppSpacing.md),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                ) {
-                    Text(
-                        "${DateUtils.toPersianDigits(state.selectedContactIds.size.toString())} مخاطب انتخاب شده",
-                        style = AppTypography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                        when (state.archiveScope) {
-                            ContactArchiveScope.ARCHIVED -> {
-                                DfPrimaryButton(
-                                    text = "بازیابی انتخاب‌شده‌ها",
-                                    onClick = viewModel::requestBulkRestoreConfirm,
-                                    enabled = !state.bulkSubmitting,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                            ContactArchiveScope.ALL -> {
-                                DfSecondaryButton(
-                                    text = "بایگانی جاری‌ها",
-                                    onClick = viewModel::requestBulkArchiveConfirm,
-                                    enabled = !state.bulkSubmitting,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                DfSecondaryButton(
-                                    text = "بازیابی بایگانی‌ها",
-                                    onClick = viewModel::requestBulkRestoreConfirm,
-                                    enabled = !state.bulkSubmitting,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                            else -> {
-                                DfPrimaryButton(
-                                    text = "بایگانی انتخاب‌شده‌ها",
-                                    onClick = viewModel::requestBulkArchiveConfirm,
-                                    enabled = !state.bulkSubmitting,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        }
-                        DfSecondaryButton(
-                            text = "لغو",
-                            onClick = viewModel::toggleSelectMode,
+                val selectedCount = state.selectedContactIds.size
+                when (state.archiveScope) {
+                    ContactArchiveScope.ARCHIVED -> {
+                        ContactsSelectionBar(
+                            selectedCount = selectedCount,
+                            primaryText = "بازیابی انتخاب‌شده‌ها",
+                            onPrimary = viewModel::requestBulkRestoreConfirm,
+                            onCancel = viewModel::toggleSelectMode,
                             enabled = !state.bulkSubmitting,
-                            modifier = Modifier.weight(0.6f),
+                            modifier = Modifier
+                                .navigationBarsPadding()
+                                .padding(AppSpacing.md),
+                        )
+                    }
+                    ContactArchiveScope.ALL -> {
+                        ContactsSelectionBar(
+                            selectedCount = selectedCount,
+                            primaryText = "بازیابی بایگانی‌ها",
+                            onPrimary = viewModel::requestBulkRestoreConfirm,
+                            secondaryText = "بایگانی جاری‌ها",
+                            onSecondary = viewModel::requestBulkArchiveConfirm,
+                            onCancel = viewModel::toggleSelectMode,
+                            enabled = !state.bulkSubmitting,
+                            modifier = Modifier
+                                .navigationBarsPadding()
+                                .padding(AppSpacing.md),
+                        )
+                    }
+                    else -> {
+                        ContactsSelectionBar(
+                            selectedCount = selectedCount,
+                            primaryText = "بایگانی انتخاب‌شده‌ها",
+                            onPrimary = viewModel::requestBulkArchiveConfirm,
+                            onCancel = viewModel::toggleSelectMode,
+                            enabled = !state.bulkSubmitting,
+                            modifier = Modifier
+                                .navigationBarsPadding()
+                                .padding(AppSpacing.md),
                         )
                     }
                 }
@@ -504,15 +462,14 @@ fun ContactsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = AppSpacing.screenHorizontal),
-                            shape = AppShapes.CardSmall,
-                            color = DfThemeColors.infoContainer(),
-                            border = BorderStroke(1.dp, DfThemeColors.info().copy(alpha = 0.22f)),
-                            shadowElevation = 0.dp,
-                            tonalElevation = 0.dp,
+                            shape = FilingChrome.shape,
+                            color = DfThemeColors.info().copy(alpha = 0.08f),
+                            border = BorderStroke(1.dp, DfThemeColors.info().copy(alpha = 0.20f)),
+                            shadowElevation = FilingChrome.elevation,
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
-                                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
@@ -521,16 +478,16 @@ fun ContactsScreen(
                                     tint = DfThemeColors.info(),
                                     modifier = Modifier.size(18.dp),
                                 )
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(
                                         "نمای مالکین",
-                                        style = AppTypography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold,
+                                        style = AppTypography.cardTitle,
+                                        fontWeight = FontWeight.Bold,
                                         color = DfThemeColors.textPrimary(),
                                     )
                                     Text(
-                                        "فقط مخاطب‌هایی با نقش مالک در این فهرست هستند.",
-                                        style = AppTypography.labelSmall,
+                                        "فقط مخاطب‌هایی با نقش مالک در این فهرست نمایش داده می‌شوند.",
+                                        style = AppTypography.meta,
                                         color = DfThemeColors.textMuted(),
                                     )
                                 }
@@ -539,14 +496,33 @@ fun ContactsScreen(
                     }
                 }
                 item {
-                    DfFilterChipRow(
-                        options = ContactArchiveScope.entries.map { DfFilterOption(it, it.label) },
-                        selected = state.archiveScope,
-                        onSelect = viewModel::onArchiveScopeChange,
+                    Surface(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = AppSpacing.screenHorizontal),
-                    )
+                        shape = FilingChrome.shape,
+                        color = FilingChrome.surface(),
+                        border = FilingChrome.border(),
+                        shadowElevation = FilingChrome.elevation,
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = "حوزه فهرست",
+                                style = AppTypography.meta,
+                                fontWeight = FontWeight.SemiBold,
+                                color = DfThemeColors.textMuted(),
+                            )
+                            DfFilterChipRow(
+                                options = ContactArchiveScope.entries.map { DfFilterOption(it, it.label) },
+                                selected = state.archiveScope,
+                                onSelect = viewModel::onArchiveScopeChange,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
                 }
                 if (state.archiveScope == ContactArchiveScope.ACTIVE) {
                     item {
@@ -605,11 +581,35 @@ fun ContactsScreen(
                 }
                 if (hasSavableCriteria) {
                     item {
-                        TextButton(
+                        Surface(
                             onClick = { showSaveFilterDialog = true },
-                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = AppSpacing.screenHorizontal),
+                            shape = FilingChrome.shapeSmall,
+                            color = DfThemeColors.primary().copy(alpha = 0.08f),
+                            border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.18f)),
                         ) {
-                            Text("ذخیره فیلتر فعلی")
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = DfIcons.Filter,
+                                    contentDescription = null,
+                                    tint = DfThemeColors.primary(),
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = "ذخیره فیلتر فعلی",
+                                    style = AppTypography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = DfThemeColors.primary(),
+                                )
+                            }
                         }
                     }
                 }
@@ -649,66 +649,104 @@ fun ContactsScreen(
                     }
                 } else if (!state.isLoading && filteredContacts.isEmpty() && state.error == null) {
                     item {
-                        DfEmptyState(
-                            title = if (state.contacts.isEmpty()) {
-                                when (state.archiveScope) {
-                                    ContactArchiveScope.ARCHIVED -> "هنوز مخاطبی بایگانی نشده"
-                                    ContactArchiveScope.ALL -> if (ownerMode) "مالکی ثبت نشده" else "مخاطبی ثبت نشده"
-                                    else -> if (ownerMode) "اولین مالک را ثبت کنید" else "اولین مخاطب را ثبت کنید"
-                                }
-                            } else {
-                                "نتیجه‌ای با این فیلتر نیست"
-                            },
-                            subtitle = if (state.contacts.isEmpty()) {
-                                when (state.archiveScope) {
-                                    ContactArchiveScope.ARCHIVED ->
-                                        "مخاطبین بایگانی‌شده اینجا نمایش داده می‌شوند"
-                                    ContactArchiveScope.ALL ->
-                                        "فهرست کامل مخاطبین جاری و بایگانی"
-                                    else -> if (ownerMode) {
-                                        "مالک را برای اتصال به فایل شخصی اضافه کنید"
-                                    } else {
-                                        "با دکمه پایین صفحه شروع کنید"
-                                    }
-                                }
-                            } else {
-                                "فیلترها یا جستجو را تغییر دهید"
-                            },
-                            variant = if (state.contacts.isEmpty()) DfEmptyVariant.Empty else DfEmptyVariant.NoResults,
-                            actionLabel = if (
-                                !hasActiveListFilters &&
-                                state.archiveScope == ContactArchiveScope.ACTIVE
-                            ) {
-                                if (ownerMode) "مالک جدید" else "مخاطب جدید"
-                            } else {
-                                null
-                            },
-                            onAction = if (
-                                !hasActiveListFilters &&
-                                state.archiveScope == ContactArchiveScope.ACTIVE
-                            ) {
-                                { showCreateMenu = true }
-                            } else {
-                                null
-                            },
-                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                        )
-                    }
-                } else if (filteredContacts.isNotEmpty()) {
-                    item {
-                        Row(
+                        Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = AppSpacing.screenHorizontal),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+                            shape = FilingChrome.shape,
+                            color = FilingChrome.surface(),
+                            border = FilingChrome.border(),
+                            shadowElevation = FilingChrome.elevation,
                         ) {
-                            DfSectionHeader(
-                                title = "لیست مخاطبین",
-                                count = state.contactsTotal.takeIf { it > 0 } ?: filteredContacts.size,
+                            DfEmptyState(
+                                title = if (state.contacts.isEmpty()) {
+                                    when (state.archiveScope) {
+                                        ContactArchiveScope.ARCHIVED -> "هنوز مخاطبی بایگانی نشده"
+                                        ContactArchiveScope.ALL -> if (ownerMode) "مالکی ثبت نشده" else "مخاطبی ثبت نشده"
+                                        else -> if (ownerMode) "اولین مالک را ثبت کنید" else "اولین مخاطب را ثبت کنید"
+                                    }
+                                } else {
+                                    "نتیجه‌ای با این فیلتر نیست"
+                                },
+                                subtitle = if (state.contacts.isEmpty()) {
+                                    when (state.archiveScope) {
+                                        ContactArchiveScope.ARCHIVED ->
+                                            "مخاطبین بایگانی‌شده اینجا نمایش داده می‌شوند"
+                                        ContactArchiveScope.ALL ->
+                                            "فهرست کامل مخاطبین جاری و بایگانی"
+                                        else -> if (ownerMode) {
+                                            "مالک را برای اتصال به فایل شخصی اضافه کنید"
+                                        } else {
+                                            "با دکمه پایین صفحه شروع کنید"
+                                        }
+                                    }
+                                } else {
+                                    "فیلترها یا جستجو را تغییر دهید"
+                                },
+                                variant = if (state.contacts.isEmpty()) DfEmptyVariant.Empty else DfEmptyVariant.NoResults,
+                                actionLabel = if (
+                                    !hasActiveListFilters &&
+                                    state.archiveScope == ContactArchiveScope.ACTIVE
+                                ) {
+                                    if (ownerMode) "مالک جدید" else "مخاطب جدید"
+                                } else {
+                                    null
+                                },
+                                onAction = if (
+                                    !hasActiveListFilters &&
+                                    state.archiveScope == ContactArchiveScope.ACTIVE
+                                ) {
+                                    { showCreateMenu = true }
+                                } else {
+                                    null
+                                },
+                                modifier = Modifier.padding(vertical = AppSpacing.sm),
                             )
-                            TextButton(onClick = viewModel::toggleSelectMode) {
-                                Text(if (state.selectMode) "انصراف از انتخاب" else "انتخاب")
+                        }
+                    }
+                } else if (filteredContacts.isNotEmpty()) {
+                    item {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = AppSpacing.screenHorizontal),
+                            shape = FilingChrome.shape,
+                            color = FilingChrome.surface(),
+                            border = FilingChrome.border(),
+                            shadowElevation = FilingChrome.elevation,
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                DfSectionHeader(
+                                    title = "لیست مخاطبین",
+                                    count = state.contactsTotal.takeIf { it > 0 } ?: filteredContacts.size,
+                                )
+                                Surface(
+                                    onClick = viewModel::toggleSelectMode,
+                                    shape = FilingChrome.shapeSmall,
+                                    color = if (state.selectMode) {
+                                        DfThemeColors.error().copy(alpha = 0.10f)
+                                    } else {
+                                        DfThemeColors.primary().copy(alpha = 0.08f)
+                                    },
+                                ) {
+                                    Text(
+                                        text = if (state.selectMode) "لغو انتخاب" else "انتخاب چندتایی",
+                                        style = AppTypography.meta,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (state.selectMode) {
+                                            DfThemeColors.error()
+                                        } else {
+                                            DfThemeColors.primary()
+                                        },
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -755,19 +793,51 @@ fun ContactsScreen(
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                         )
                     }
-                    if (state.isLoadingMore) {
+                    if (state.isLoadingMore || state.hasMore) {
                         item {
-                            Box(
+                            Surface(
+                                onClick = {
+                                    if (!state.isLoadingMore && state.hasMore) {
+                                        viewModel.loadMore()
+                                    }
+                                },
+                                enabled = !state.isLoadingMore && state.hasMore,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = AppSpacing.md),
-                                contentAlignment = Alignment.Center,
+                                    .padding(horizontal = AppSpacing.screenHorizontal)
+                                    .padding(top = AppSpacing.xxs),
+                                shape = FilingChrome.shapeSmall,
+                                color = FilingChrome.surface(),
+                                border = FilingChrome.border(emphasized = !state.isLoadingMore),
+                                shadowElevation = FilingChrome.elevation,
                             ) {
-                                Text(
-                                    "در حال بارگذاری…",
-                                    style = AppTypography.labelSmall,
-                                    color = DfColors.Purple,
-                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 13.dp),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    if (state.isLoadingMore) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier
+                                                .padding(end = 8.dp)
+                                                .size(16.dp),
+                                            strokeWidth = 2.dp,
+                                            color = DfThemeColors.primary(),
+                                        )
+                                    }
+                                    Text(
+                                        text = if (state.isLoadingMore) {
+                                            "در حال بارگذاری…"
+                                        } else {
+                                            "بارگذاری بیشتر"
+                                        },
+                                        style = AppTypography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = DfThemeColors.primary(),
+                                    )
+                                }
                             }
                         }
                     }
@@ -780,6 +850,9 @@ fun ContactsScreen(
         visible = showCreateMenu,
         onDismiss = { showCreateMenu = false },
         title = if (ownerMode) "مالک جدید" else "مخاطب جدید",
+        subtitle = "نقش مخاطب را انتخاب کنید یا ثبت سریع را شروع کنید",
+        sectionLabel = "CRM",
+        icon = DfIcons.UserPlus,
         actions = buildList {
             add(
                 DfMoreAction(

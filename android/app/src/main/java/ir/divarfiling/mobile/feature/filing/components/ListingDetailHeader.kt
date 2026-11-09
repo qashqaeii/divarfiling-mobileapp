@@ -110,10 +110,10 @@ fun ListingDetailHeader(
                     }
                 }
 
-                FlowRow(
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (hasAnalysis && onAdvertiserAnalysisClick != null) {
                         AdvertiserAnalysisChip(
@@ -121,6 +121,7 @@ fun ListingDetailHeader(
                             color = advertiserBadge.color,
                             background = advertiserBadge.background,
                             onClick = onAdvertiserAnalysisClick,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
                     } else {
                         StatusChip(
@@ -138,6 +139,13 @@ fun ListingDetailHeader(
                             DfThemeColors.successContainer()
                         },
                     )
+                }
+
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     listing.unitStatus?.takeIf { it.isNotBlank() }?.let { status ->
                         StatusChip(
                             label = status,
@@ -149,7 +157,7 @@ fun ListingDetailHeader(
                         onClick = onCopyAdCode,
                         shape = AppShapes.Chip,
                         color = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
-                        border = FilingChrome.border(),
+                        shadowElevation = 0.dp,
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
@@ -244,7 +252,7 @@ private fun ListingMarketValueRow(presentation: ListingValuePresentation) {
         modifier = Modifier.fillMaxWidth(),
         shape = FilingChrome.shapeSmall,
         color = accent.copy(alpha = 0.08f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.2f)),
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
@@ -288,23 +296,25 @@ private fun AdvertiserAnalysisChip(
     color: Color,
     background: Color,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Surface(
         onClick = onClick,
+        modifier = modifier,
         shape = AppShapes.Chip,
         color = background,
-        border = BorderStroke(1.dp, color.copy(alpha = 0.28f)),
+        shadowElevation = 0.dp,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = DfIcons.WandSparkles,
                 contentDescription = null,
                 tint = color,
-                modifier = Modifier.size(12.dp),
+                modifier = Modifier.size(13.dp),
             )
             Text(
                 text = label,
@@ -313,12 +323,13 @@ private fun AdvertiserAnalysisChip(
                 color = color,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
             Icon(
                 imageVector = DfIcons.ChevronDown,
                 contentDescription = "مشاهده تحلیل",
                 tint = color.copy(alpha = 0.75f),
-                modifier = Modifier.size(11.dp),
+                modifier = Modifier.size(12.dp),
             )
         }
     }
@@ -340,11 +351,11 @@ private fun StatusChip(
     Surface(
         shape = AppShapes.Chip,
         color = background,
-        border = BorderStroke(1.dp, color.copy(alpha = 0.18f)),
+        shadowElevation = 0.dp,
         modifier = chipModifier,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

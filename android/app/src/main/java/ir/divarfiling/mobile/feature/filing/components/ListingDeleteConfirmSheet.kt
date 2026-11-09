@@ -1,6 +1,5 @@
 package ir.divarfiling.mobile.feature.filing.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -101,7 +100,6 @@ fun ListingDeleteConfirmSheet(
                 modifier = Modifier.fillMaxWidth(),
                 shape = FilingChrome.shape,
                 color = FilingChrome.surface(),
-                border = FilingChrome.border(),
                 shadowElevation = FilingChrome.elevation,
             ) {
                 Column(
@@ -154,11 +152,11 @@ fun ListingDeleteDangerZone(
     modifier: Modifier = Modifier,
 ) {
     Surface(
+        onClick = onDelete,
         modifier = modifier.fillMaxWidth(),
         shape = FilingChrome.shape,
-        color = DfThemeColors.errorContainer().copy(alpha = if (DfThemeColors.isDark()) 0.28f else 0.45f),
-        border = BorderStroke(1.dp, DfThemeColors.error().copy(alpha = 0.18f)),
-        shadowElevation = FilingChrome.elevation,
+        color = DfThemeColors.error().copy(alpha = if (DfThemeColors.isDark()) 0.12f else 0.06f),
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
@@ -169,7 +167,7 @@ fun ListingDeleteDangerZone(
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(42.dp)
                     .clip(CircleShape)
                     .background(DfThemeColors.error().copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center,
@@ -183,7 +181,7 @@ fun ListingDeleteDangerZone(
             }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 Text(
                     text = "حذف آگهی",
@@ -200,17 +198,16 @@ fun ListingDeleteDangerZone(
                 )
             }
             Surface(
-                onClick = onDelete,
                 shape = FilingChrome.shapeSmall,
                 color = DfThemeColors.error().copy(alpha = 0.12f),
-                border = BorderStroke(1.dp, DfThemeColors.error().copy(alpha = 0.22f)),
+                shadowElevation = 0.dp,
             ) {
                 Text(
                     text = "حذف",
-                    style = AppTypography.meta,
+                    style = AppTypography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = DfThemeColors.error(),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                 )
             }
         }
@@ -227,9 +224,8 @@ private fun DeleteTargetCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = FilingChrome.shape,
-        color = DfThemeColors.errorContainer().copy(alpha = if (DfThemeColors.isDark()) 0.22f else 0.40f),
-        border = BorderStroke(1.dp, DfThemeColors.error().copy(alpha = 0.16f)),
-        shadowElevation = FilingChrome.elevation,
+        color = DfThemeColors.error().copy(alpha = if (DfThemeColors.isDark()) 0.14f else 0.06f),
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
@@ -361,14 +357,7 @@ private fun DeleteAcknowledgeRow(
         } else {
             FilingChrome.surface()
         },
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (checked) {
-                DfThemeColors.error().copy(alpha = 0.28f)
-            } else {
-                DfThemeColors.outlineSubtle().copy(alpha = 0.55f)
-            },
-        ),
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier

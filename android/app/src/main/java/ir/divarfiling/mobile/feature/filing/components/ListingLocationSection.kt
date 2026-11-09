@@ -49,8 +49,8 @@ fun ListingLocationSection(
             if (headline.isNotBlank()) {
                 Surface(
                     shape = FilingChrome.shapeSmall,
-                    color = DfThemeColors.primary().copy(alpha = 0.1f),
-                    border = FilingChrome.border(emphasized = true),
+                    color = DfThemeColors.primary().copy(alpha = 0.08f),
+                    shadowElevation = 0.dp,
                 ) {
                     Row(
                         modifier = Modifier
@@ -156,13 +156,13 @@ private fun LocationActionButton(
         onClick = onClick,
         modifier = modifier,
         shape = FilingChrome.shapeSmall,
-        color = FilingChrome.surface(),
-        border = FilingChrome.border(),
+        color = tint.copy(alpha = 0.08f),
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp, horizontal = 8.dp),
+                .padding(vertical = 13.dp, horizontal = 8.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {

@@ -227,9 +227,15 @@ class ListingDetailViewModel @Inject constructor(
         load()
     }
 
-    fun onOwnerNameChange(name: String) = _uiState.update { it.copy(ownerNameDraft = name) }
+    fun onOwnerNameChange(name: String) = _uiState.update {
+        it.copy(ownerNameDraft = name, divarError = null)
+    }
+
     fun onOwnerPhoneChange(phone: String) = _uiState.update {
-                it.copy(ownerPhoneDraft = PhoneNormalizer.normalize(phone))
+        it.copy(
+            ownerPhoneDraft = PhoneNormalizer.normalize(phone),
+            divarError = null,
+        )
     }
 
     fun openOwnerPhoneSheet() {
@@ -555,12 +561,20 @@ class ListingDetailViewModel @Inject constructor(
     fun saveOwnerPhone() {
         val name = _uiState.value.ownerNameDraft.trim()
         val phone = PhoneNormalizer.normalize(_uiState.value.ownerPhoneDraft)
-        if (phone.isNotBlank() && !PhoneNormalizer.isValidIranMobile(phone)) {
-            _uiState.update { it.copy(error = "شماره موبایل مالک معتبر نیست") }
+        if (name.isBlank() && phone.isBlank()) {
+            _uiState.update {
+                it.copy(divarError = "نام یا شماره مالک را وارد کنید")
+            }
+            return
+        }
+        if (phone.isNotBlank() && !PhoneNormalizer.isValidIranContactPhone(phone)) {
+            _uiState.update {
+                it.copy(divarError = "شماره تماس مالک معتبر نیست")
+            }
             return
         }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSavingPhone = true, error = null) }
+            _uiState.update { it.copy(isSavingPhone = true, divarError = null, error = null) }
             when (val result = filingRepository.updateListing(token, ListingUpdateRequest(ownerName = name, ownerPhone = phone))) {
                 is ApiResult.Success -> _uiState.update {
                     it.copy(
@@ -569,11 +583,12 @@ class ListingDetailViewModel @Inject constructor(
                         ownerPhoneDraft = result.data.ownerPhone.orEmpty(),
                         isSavingPhone = false,
                         showOwnerPhoneSheet = false,
+                        divarError = null,
                         successMessage = "اطلاعات مالک ذخیره شد",
                     )
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(isSavingPhone = false, error = result.message)
+                    it.copy(isSavingPhone = false, divarError = result.message)
                 }
             }
         }

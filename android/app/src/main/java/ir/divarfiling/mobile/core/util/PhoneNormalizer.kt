@@ -33,6 +33,14 @@ object PhoneNormalizer {
     fun isValidIranMobile(phone: String?): Boolean =
         normalize(phone).matches(Regex("^09\\d{9}$"))
 
+    /** موبایل یا تلفن ثابت ایران — برای مالک آگهی که اغلب از دیوار ثابت برمی‌گردد. */
+    fun isValidIranContactPhone(phone: String?): Boolean {
+        val normalized = normalize(phone)
+        if (normalized.isBlank()) return false
+        if (isValidIranMobile(normalized)) return true
+        return normalized.matches(Regex("^0[1-8]\\d{7,9}$"))
+    }
+
     fun digitsForMessaging(phone: String?): String {
         val normalized = normalize(phone)
         return if (normalized.startsWith("0")) "98${normalized.drop(1)}" else normalized.filter { it.isDigit() }

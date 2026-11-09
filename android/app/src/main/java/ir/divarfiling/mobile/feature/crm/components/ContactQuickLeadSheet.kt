@@ -3,14 +3,14 @@ package ir.divarfiling.mobile.feature.crm.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
@@ -20,6 +20,7 @@ import ir.divarfiling.mobile.core.design.components.DfDateTimePresets
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.feature.crm.ContactTypeVisuals
 import ir.divarfiling.mobile.feature.crm.CrmConstants
 
@@ -95,7 +96,8 @@ fun ContactQuickLeadSheet(
 
     DfSheetScaffold(
         title = "مخاطب جدید",
-        subtitle = "نقش، تماس، بودجه و ترجیحات",
+        subtitle = "نقش، تماس، بودجه و ترجیحات را سریع ثبت کنید",
+        sectionLabel = "CRM",
         icon = typeVisual.icon,
         iconContainerColor = typeVisual.container,
         iconTint = typeVisual.accent,
@@ -119,27 +121,35 @@ fun ContactQuickLeadSheet(
         )
 
         DfSheetSection(title = "اطلاعات تماس") {
-            OutlinedTextField(
+            DfTextField(
                 value = name,
                 onValueChange = onNameChange,
-                label = { Text("نام و نام خانوادگی") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                label = "نام و نام خانوادگی",
                 enabled = !isSubmitting,
+                singleLine = true,
                 leadingIcon = {
-                    Icon(DfIcons.User, contentDescription = null, tint = DfThemeColors.textMuted())
+                    Icon(
+                        imageVector = DfIcons.User,
+                        contentDescription = null,
+                        tint = DfThemeColors.textMuted(),
+                        modifier = Modifier.size(18.dp),
+                    )
                 },
             )
-            OutlinedTextField(
+            DfTextField(
                 value = phone,
                 onValueChange = onPhoneChange,
-                label = { Text("شماره موبایل") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                label = "شماره موبایل",
                 enabled = !isSubmitting,
+                singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 leadingIcon = {
-                    Icon(DfIcons.Phone, contentDescription = null, tint = DfThemeColors.textMuted())
+                    Icon(
+                        imageVector = DfIcons.Phone,
+                        contentDescription = null,
+                        tint = DfThemeColors.textMuted(),
+                        modifier = Modifier.size(18.dp),
+                    )
                 },
             )
             DfDropdown(
@@ -152,65 +162,61 @@ fun ContactQuickLeadSheet(
         }
 
         DfSheetSection(title = "اطلاعات تکمیلی") {
-            OutlinedTextField(
+            DfTextField(
                 value = email,
                 onValueChange = onEmailChange,
-                label = { Text("ایمیل") },
-                placeholder = { Text("اختیاری") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                label = "ایمیل",
+                placeholder = "اختیاری",
                 enabled = !isSubmitting,
+                singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
-                OutlinedTextField(
+                DfTextField(
                     value = city,
                     onValueChange = onCityChange,
-                    label = { Text("شهر") },
-                    placeholder = { Text("اختیاری") },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
+                    label = "شهر",
+                    placeholder = "اختیاری",
                     enabled = !isSubmitting,
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
                 )
-                OutlinedTextField(
+                DfTextField(
                     value = district,
                     onValueChange = onDistrictChange,
-                    label = { Text("منطقه") },
-                    placeholder = { Text("اختیاری") },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
+                    label = "منطقه",
+                    placeholder = "اختیاری",
                     enabled = !isSubmitting,
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
                 )
             }
-            OutlinedTextField(
+            DfTextField(
                 value = job,
                 onValueChange = onJobChange,
-                label = { Text("شغل") },
-                placeholder = { Text("اختیاری") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                label = "شغل",
+                placeholder = "اختیاری",
                 enabled = !isSubmitting,
+                singleLine = true,
             )
-            OutlinedTextField(
+            DfTextField(
                 value = companyName,
                 onValueChange = onCompanyNameChange,
-                label = { Text("نام شرکت") },
-                placeholder = { Text("اختیاری") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                label = "نام شرکت",
+                placeholder = "اختیاری",
                 enabled = !isSubmitting,
+                singleLine = true,
             )
-            OutlinedTextField(
+            DfTextField(
                 value = nationalId,
                 onValueChange = onNationalIdChange,
-                label = { Text("کد ملی") },
-                placeholder = { Text("اختیاری") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                label = "کد ملی",
+                placeholder = "اختیاری",
                 enabled = !isSubmitting,
+                singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
             if (CrmConstants.showsLeaseDeadline(selectedType)) {
@@ -279,15 +285,15 @@ fun ContactQuickLeadSheet(
         )
 
         DfSheetSection(title = "یادداشت اولیه") {
-            OutlinedTextField(
+            DfTextField(
                 value = notes,
                 onValueChange = onNotesChange,
-                label = { Text("توضیح کوتاه برای پیگیری") },
-                placeholder = { Text("اختیاری") },
-                modifier = Modifier.fillMaxWidth(),
+                label = "توضیح کوتاه برای پیگیری",
+                placeholder = "اختیاری",
+                enabled = !isSubmitting,
+                singleLine = false,
                 minLines = 3,
                 maxLines = 5,
-                enabled = !isSubmitting,
             )
         }
     }

@@ -1,18 +1,20 @@
 package ir.divarfiling.mobile.feature.filing.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -21,28 +23,35 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.runtime.remember
+import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfErrorBanner
-import ir.divarfiling.mobile.core.design.components.DfGlassTextButton
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
-import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.util.PhoneNormalizer
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -71,12 +80,12 @@ fun ListingOwnerPhoneSheet(
     divarError: String? = null,
     onDivarConnectPhoneChange: (String) -> Unit = {},
     onDivarOtpChange: (String) -> Unit = {},
-    onDivarAction: () -> Unit = {},
     onDivarSendOtp: () -> Unit = {},
     onDivarVerifyOtp: () -> Unit = {},
     onDivarCancelConnect: () -> Unit = {},
     onDivarBackToPhone: () -> Unit = {},
     onDivarDisconnect: () -> Unit = {},
+    onDivarAction: () -> Unit = {},
     onDivarOpenCaptcha: (() -> Unit)? = null,
     onDivarRetryAfterCaptcha: () -> Unit = {},
     divarUrl: String? = null,
@@ -87,6 +96,7 @@ fun ListingOwnerPhoneSheet(
     val showCaptchaFlow = divarEnabled && divarButtonState == "captcha" && onDivarOpenCaptcha != null
     val previewName = name.trim().ifBlank { "مالک ثبت‌نشده" }
     val hasPhone = phone.isNotBlank()
+    val canSave = !busy && (name.trim().isNotBlank() || phone.isNotBlank())
 
     DfSheetScaffold(
         title = "مالک آگهی",
@@ -101,15 +111,15 @@ fun ListingOwnerPhoneSheet(
         iconTint = DfThemeColors.primary(),
         onClose = onDismiss,
         bodyHeightFraction = when {
-            showConnectFlow || showCaptchaFlow -> 0.82f
-            hasPhone -> 0.72f
-            else -> 0.62f
+            showConnectFlow || showCaptchaFlow -> 0.84f
+            hasPhone -> 0.74f
+            else -> 0.66f
         },
         footer = {
             DfSheetActions(
                 primaryText = if (isSaving) "در حال ذخیره…" else "ذخیره مالک",
                 onPrimary = onSave,
-                primaryEnabled = !busy,
+                primaryEnabled = canSave,
                 isSubmitting = isSaving,
                 onSecondary = onDismiss,
             )
@@ -187,12 +197,11 @@ fun ListingOwnerPhoneSheet(
         }
 
         if (onOpenDivar != null && !divarUrl.isNullOrBlank()) {
-            DfGlassTextButton(
+            DfSecondaryButton(
                 text = "مشاهده آگهی در دیوار",
                 onClick = onOpenDivar,
                 modifier = Modifier.fillMaxWidth(),
-                accent = DfThemeColors.primary(),
-                compact = true,
+                compact = false,
             )
         }
 
@@ -222,9 +231,8 @@ private fun OwnerIdentityPreview(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = FilingChrome.shape,
-        color = DfThemeColors.primaryContainer().copy(alpha = if (DfThemeColors.isDark()) 0.35f else 0.55f),
-        border = FilingChrome.border(emphasized = true),
-        shadowElevation = FilingChrome.elevation,
+        color = DfThemeColors.primary().copy(alpha = if (DfThemeColors.isDark()) 0.12f else 0.06f),
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
@@ -237,7 +245,7 @@ private fun OwnerIdentityPreview(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(DfThemeColors.primary().copy(alpha = 0.14f)),
+                    .background(DfThemeColors.primary().copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -295,7 +303,7 @@ private fun DivarSessionBar(
         modifier = Modifier.fillMaxWidth(),
         shape = FilingChrome.shapeSmall,
         color = DfColors.Green.copy(alpha = 0.10f),
-        border = BorderStroke(1.dp, DfColors.Green.copy(alpha = 0.22f)),
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
@@ -369,7 +377,6 @@ private fun OwnerContactFormCard(
         modifier = Modifier.fillMaxWidth(),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        border = FilingChrome.border(),
         shadowElevation = FilingChrome.elevation,
     ) {
         Column(
@@ -384,19 +391,14 @@ private fun OwnerContactFormCard(
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "شماره موبایل",
-                    style = AppTypography.meta,
-                    fontWeight = FontWeight.SemiBold,
-                    color = DfThemeColors.textSecondary(),
-                )
-                DfTextField(
+                SoftOwnerField(
                     value = phone,
                     onValueChange = { onPhoneChange(PhoneNormalizer.normalize(it)) },
-                    label = null,
-                    placeholder = "۰۹۱۲۱۲۳۴۵۶۷",
+                    label = "شماره تماس",
+                    placeholder = "۰۹۱۲… یا ۰۲۱…",
                     enabled = !busy,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    keyboardType = KeyboardType.Phone,
+                    leadingIcon = DfIcons.Phone,
                 )
                 if (divarEnabled) {
                     DivarFetchButton(
@@ -408,14 +410,101 @@ private fun OwnerContactFormCard(
                 }
             }
 
-            HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.45f))
+            HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.35f))
 
-            DfTextField(
+            SoftOwnerField(
                 value = name,
                 onValueChange = onNameChange,
                 label = "نام و نام خانوادگی",
                 placeholder = "مثلاً علی رضایی",
                 enabled = !busy,
+                leadingIcon = DfIcons.User,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SoftOwnerField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    placeholder: String,
+    enabled: Boolean,
+    leadingIcon: ImageVector,
+    keyboardType: KeyboardType = KeyboardType.Text,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val bg by animateColorAsState(
+        targetValue = if (focused) {
+            DfThemeColors.surfaceVariant().copy(alpha = 0.62f)
+        } else {
+            DfThemeColors.surfaceVariant().copy(alpha = 0.42f)
+        },
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "softOwnerFieldBg",
+    )
+    val hairline by animateColorAsState(
+        targetValue = if (focused) {
+            DfThemeColors.primary().copy(alpha = 0.22f)
+        } else {
+            DfThemeColors.outlineSubtle().copy(alpha = 0.28f)
+        },
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "softOwnerFieldLine",
+    )
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = label,
+            style = AppTypography.meta,
+            fontWeight = FontWeight.SemiBold,
+            color = DfThemeColors.textSecondary(),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 52.dp)
+                .clip(AppShapes.Field)
+                .background(bg, AppShapes.Field)
+                .border(1.dp, hairline, AppShapes.Field)
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                tint = if (focused || value.isNotBlank()) {
+                    DfThemeColors.primary()
+                } else {
+                    DfThemeColors.textMuted()
+                },
+                modifier = Modifier.size(18.dp),
+            )
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier.weight(1f),
+                enabled = enabled,
+                singleLine = true,
+                textStyle = AppTypography.bodyDescription.copy(color = DfThemeColors.textPrimary()),
+                cursorBrush = SolidColor(DfThemeColors.primary()),
+                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                interactionSource = interaction,
+                decorationBox = { inner ->
+                    if (value.isEmpty()) {
+                        Text(
+                            text = placeholder,
+                            style = AppTypography.bodyDescription,
+                            color = DfThemeColors.textMuted(),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    inner()
+                },
             )
         }
     }
@@ -444,15 +533,17 @@ private fun DivarFetchButton(
     Surface(
         onClick = onClick,
         enabled = enabled && !loading && state != "loading",
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 52.dp),
         shape = FilingChrome.shapeSmall,
-        color = DfThemeColors.primary().copy(alpha = 0.08f),
-        border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.20f)),
+        color = DfThemeColors.primary().copy(alpha = 0.09f),
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -494,7 +585,6 @@ private fun OwnerQuickActionsCard(
         modifier = Modifier.fillMaxWidth(),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        border = FilingChrome.border(),
         shadowElevation = FilingChrome.elevation,
     ) {
         Column(
@@ -534,7 +624,6 @@ private fun DivarConnectPanel(
         modifier = Modifier.fillMaxWidth(),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        border = FilingChrome.border(emphasized = true),
         shadowElevation = FilingChrome.elevationRaised,
     ) {
         Column(
@@ -556,13 +645,14 @@ private fun DivarConnectPanel(
             DivarStepIndicator(activeStep = if (step == "otp") 2 else 1)
 
             if (step == "phone") {
-                DfTextField(
+                SoftOwnerField(
                     value = phone,
                     onValueChange = { onPhoneChange(PhoneNormalizer.normalize(it)) },
                     label = "شماره موبایل دیوار",
                     placeholder = "۰۹۱۲…",
                     enabled = !busy,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    keyboardType = KeyboardType.Phone,
+                    leadingIcon = DfIcons.Phone,
                 )
                 DfPrimaryButton(
                     text = if (busy) "در حال ارسال…" else "ارسال کد تأیید",
@@ -571,21 +661,21 @@ private fun DivarConnectPanel(
                     loading = busy,
                     compact = true,
                 )
-                DfGlassTextButton(
+                DfSecondaryButton(
                     text = "انصراف",
                     onClick = onCancel,
                     modifier = Modifier.fillMaxWidth(),
-                    accent = DfThemeColors.textMuted(),
                     compact = true,
                 )
             } else {
-                DfTextField(
+                SoftOwnerField(
                     value = otp,
                     onValueChange = onOtpChange,
                     label = "کد تأیید",
                     placeholder = "کد پیامک",
                     enabled = !busy,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardType = KeyboardType.Number,
+                    leadingIcon = DfIcons.Lock,
                 )
                 DfPrimaryButton(
                     text = if (busy) "در حال تأیید…" else "تأیید و اتصال",
@@ -598,18 +688,16 @@ private fun DivarConnectPanel(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 ) {
-                    DfGlassTextButton(
+                    DfSecondaryButton(
                         text = "ارسال مجدد",
                         onClick = onBackToPhone,
                         modifier = Modifier.weight(1f),
-                        accent = DfThemeColors.primary(),
                         compact = true,
                     )
-                    DfGlassTextButton(
+                    DfSecondaryButton(
                         text = "انصراف",
                         onClick = onCancel,
                         modifier = Modifier.weight(1f),
-                        accent = DfThemeColors.textMuted(),
                         compact = true,
                     )
                 }
@@ -630,7 +718,7 @@ private fun DivarStepIndicator(activeStep: Int) {
             modifier = Modifier
                 .weight(1f)
                 .height(1.dp)
-                .background(DfThemeColors.outlineSubtle().copy(alpha = 0.55f)),
+                .background(DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
         )
         DivarStepDot(index = 2, label = "کد", active = activeStep >= 2, current = activeStep == 2)
     }
@@ -681,8 +769,7 @@ private fun DivarCaptchaPanel(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = FilingChrome.shape,
-        color = DfThemeColors.warningContainer().copy(alpha = if (DfThemeColors.isDark()) 0.35f else 0.65f),
-        border = BorderStroke(1.dp, DfThemeColors.warning().copy(alpha = 0.28f)),
+        color = DfThemeColors.warningContainer().copy(alpha = if (DfThemeColors.isDark()) 0.35f else 0.55f),
         shadowElevation = FilingChrome.elevation,
     ) {
         Column(

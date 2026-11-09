@@ -5,8 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,8 +28,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import ir.divarfiling.mobile.core.design.AppElevations
-import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
@@ -41,13 +36,13 @@ import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
 import ir.divarfiling.mobile.core.design.FormatUtils
-import ir.divarfiling.mobile.core.network.ContactDto
 import ir.divarfiling.mobile.core.design.components.AppAvatarSize
 import ir.divarfiling.mobile.core.design.components.AppContactAvatar
-import ir.divarfiling.mobile.feature.crm.ContactTypeVisuals
+import ir.divarfiling.mobile.core.network.ContactDto
 import ir.divarfiling.mobile.feature.crm.CrmConstants
+import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ContactListCard(
     contact: ContactDto,
@@ -61,24 +56,27 @@ fun ContactListCard(
     selected: Boolean = false,
     onToggleSelect: (() -> Unit)? = null,
 ) {
-    val typeVisual = ContactTypeVisuals.visualFor(contact.customerType)
     val archived = contact.isArchived
-    val statusStyle = statusColors(
-        if (archived) contact.displayStatus.orEmpty() else contact.status.orEmpty(),
-    )
+    val statusText = if (archived) contact.displayStatus.orEmpty() else contact.status.orEmpty()
+    val statusStyle = statusColors(statusText)
     val followUpLabel = if (archived) {
         contact.archivedAt?.let {
             DateUtils.formatJalaliDateTime(it) ?: DateUtils.formatJalaliDate(it)
-        }?.let { "بایگانی: $it" }
+        }?.let { "بایگانی $it" }
     } else {
         contact.nextFollowUpAt?.let { next ->
             DateUtils.formatRelativeTimeUntil(next)
                 ?: DateUtils.formatJalaliDateTime(next)
-        }
+        }?.let { "پیگیری $it" }
     }
     val canSuggest = !archived &&
         CrmConstants.isMatchEligible(contact.customerType) &&
         onSuggestClick != null
+    val metaLine = listOfNotNull(
+        contact.customerType?.takeIf { it.isNotBlank() },
+        contact.budget?.let { FormatUtils.formatPriceShort(it) },
+        contact.source?.takeIf { it.isNotBlank() },
+    ).joinToString(" · ")
 
     Surface(
         onClick = {
@@ -89,13 +87,10 @@ fun ContactListCard(
             }
         },
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(
-            1.dp,
-            if (selected) DfThemeColors.primary().copy(alpha = 0.45f) else DfThemeColors.outlineSubtle(),
-        ),
-        shadowElevation = AppElevations.subtle,
+        shape = FilingChrome.shape,
+        color = FilingChrome.surface(),
+        border = FilingChrome.border(emphasized = selected),
+        shadowElevation = if (selected) FilingChrome.elevationRaised else FilingChrome.elevation,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
@@ -104,20 +99,19 @@ fun ContactListCard(
                     .height(3.dp)
                     .background(
                         Brush.horizontalGradient(
-                            listOf(statusStyle.first, statusStyle.first.copy(alpha = 0.28f)),
+                            listOf(statusStyle.first, statusStyle.first.copy(alpha = 0.18f)),
                         ),
                     ),
             )
-
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (selectionMode) {
@@ -139,68 +133,48 @@ fun ContactListCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        contact.phone?.let { phone ->
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    imageVector = DfIcons.Phone,
-                                    contentDescription = null,
-                                    tint = DfThemeColors.primary(),
-                                    modifier = Modifier.size(15.dp),
-                                )
-                                Text(
-                                    text = phone,
-                                    style = AppTypography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = DfThemeColors.textPrimary(),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
+                        contact.phone?.takeIf { it.isNotBlank() }?.let { phone ->
+                            Text(
+                                text = phone,
+                                style = AppTypography.bodyDescription,
+                                fontWeight = FontWeight.SemiBold,
+                                color = DfThemeColors.textSecondary(),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (metaLine.isNotBlank()) {
+                            Text(
+                                text = metaLine,
+                                style = AppTypography.meta,
+                                color = DfThemeColors.textMuted(),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
-                    if (archived) {
-                        ContactMetaChip(
-                            text = "بایگانی",
-                            color = DfThemeColors.textSecondary(),
-                            background = DfThemeColors.surfaceVariant(),
-                        )
-                    }
-                    ContactStatusBadge(
-                        status = if (archived) contact.displayStatus else contact.status,
-                    )
-                }
-
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    contact.customerType?.takeIf { it.isNotBlank() }?.let { type ->
-                        ContactMetaChip(
-                            text = type,
-                            color = typeVisual.accent,
-                            background = typeVisual.container,
-                        )
-                    }
-                    contact.budget?.let { budget ->
-                        ContactMetaChip(
-                            text = FormatUtils.formatPriceShort(budget),
-                            color = DfThemeColors.textSecondary(),
-                            background = DfThemeColors.surfaceVariant(),
-                        )
-                    }
-                    contact.source?.takeIf { it.isNotBlank() }?.let { source ->
-                        ContactMetaChip(
-                            text = source,
-                            color = DfThemeColors.textSecondary(),
-                            background = DfThemeColors.surfaceVariant(),
-                        )
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (archived) {
+                            ContactSoftBadge(
+                                text = "بایگانی",
+                                color = DfThemeColors.textSecondary(),
+                                background = DfThemeColors.surfaceVariant(),
+                            )
+                        }
+                        if (statusText.isNotBlank()) {
+                            ContactSoftBadge(
+                                text = statusText,
+                                color = statusStyle.second,
+                                background = statusStyle.third,
+                                showDot = true,
+                                dotColor = statusStyle.first,
+                            )
+                        }
                     }
                 }
-
-                HorizontalDivider(color = DfThemeColors.outlineSubtle())
 
                 if (!selectionMode) {
                     Row(
@@ -211,16 +185,15 @@ fun ContactListCard(
                             label = "تماس",
                             icon = DfIcons.Phone,
                             tint = DfThemeColors.primary(),
-                            container = DfThemeColors.primaryContainer(),
                             onClick = onCallClick,
                             modifier = Modifier.weight(1f),
+                            emphasized = true,
                         )
                         if (onSmsClick != null) {
                             ContactActionButton(
                                 label = "پیامک",
                                 icon = DfIcons.MessageSquare,
                                 tint = DfThemeColors.textSecondary(),
-                                container = DfThemeColors.surfaceVariant(),
                                 onClick = onSmsClick,
                                 modifier = Modifier.weight(1f),
                             )
@@ -228,8 +201,7 @@ fun ContactListCard(
                         ContactActionButton(
                             label = "واتساپ",
                             icon = DfIcons.MessageCircle,
-                            tint = DfThemeColors.textSecondary(),
-                            container = DfThemeColors.surfaceVariant(),
+                            tint = DfColors.Green,
                             onClick = onWhatsAppClick,
                             modifier = Modifier.weight(1f),
                         )
@@ -238,7 +210,6 @@ fun ContactListCard(
                                 label = "پیشنهاد",
                                 icon = DfIcons.WandSparkles,
                                 tint = DfThemeColors.warning(),
-                                container = DfThemeColors.warningContainer(),
                                 onClick = onSuggestClick,
                                 modifier = Modifier.weight(1f),
                             )
@@ -249,7 +220,7 @@ fun ContactListCard(
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     followUpLabel?.let { label ->
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(
@@ -259,9 +230,9 @@ fun ContactListCard(
                                 modifier = Modifier.size(13.dp),
                             )
                             Text(
-                                text = "پیگیری: $label",
-                                style = AppTypography.labelSmall,
-                                fontWeight = FontWeight.Medium,
+                                text = label,
+                                style = AppTypography.meta,
+                                fontWeight = FontWeight.SemiBold,
                                 color = DfThemeColors.warning(),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -275,47 +246,25 @@ fun ContactListCard(
     }
 }
 
-@Composable
-private fun ContactTypeIcon(
-    icon: ImageVector,
-    accent: Color,
-    container: Color,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .size(44.dp)
-            .clip(AppShapes.CardSmall)
-            .background(container),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = accent,
-            modifier = Modifier.size(22.dp),
-        )
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ContactActionButton(
     label: String,
     icon: ImageVector,
     tint: Color,
-    container: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    emphasized: Boolean = false,
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp),
-        shape = AppShapes.CardSmall,
-        color = container,
-        border = BorderStroke(1.dp, tint.copy(alpha = 0.16f)),
-        shadowElevation = 0.dp,
-        tonalElevation = 0.dp,
+        modifier = modifier.heightIn(min = 46.dp),
+        shape = FilingChrome.shapeSmall,
+        color = if (emphasized) tint.copy(alpha = 0.10f) else Color.Transparent,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (emphasized) tint.copy(alpha = 0.22f) else DfThemeColors.outlineSubtle().copy(alpha = 0.5f),
+        ),
     ) {
         Column(
             modifier = Modifier
@@ -328,13 +277,50 @@ private fun ContactActionButton(
                 imageVector = icon,
                 contentDescription = label,
                 tint = tint,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(17.dp),
             )
             Text(
                 text = label,
                 style = AppTypography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = tint,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ContactSoftBadge(
+    text: String,
+    color: Color,
+    background: Color,
+    showDot: Boolean = false,
+    dotColor: Color = color,
+) {
+    Surface(
+        shape = FilingChrome.shapeSmall,
+        color = background.copy(alpha = 0.92f),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (showDot) {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(dotColor),
+                )
+            }
+            Text(
+                text = text,
+                style = AppTypography.labelSmall,
+                color = color,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -353,72 +339,13 @@ private fun ContactUpdatedLabel(updatedAt: String?) {
         jalaliTime.isNotBlank() -> "$jalaliDate · $jalaliTime"
         else -> jalaliDate
     }
-
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = DfIcons.Calendar,
-            contentDescription = null,
-            tint = DfThemeColors.textMuted(),
-            modifier = Modifier.size(12.dp),
-        )
-        Text(
-            text = "آخرین فعالیت: $display",
-            style = AppTypography.labelSmall,
-            color = DfThemeColors.textMuted(),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun ContactMetaChip(
-    text: String,
-    color: Color,
-    background: Color,
-) {
-    Surface(shape = AppShapes.Chip, color = background.copy(alpha = 0.9f)) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            style = AppTypography.labelSmall,
-            color = color,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun ContactStatusBadge(status: String?) {
-    if (status.isNullOrBlank()) return
-    val (dotColor, textColor, bgColor) = statusColors(status)
-    Surface(shape = AppShapes.Chip, color = bgColor) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .clip(CircleShape)
-                    .background(dotColor),
-            )
-            Text(
-                text = status,
-                style = AppTypography.labelSmall,
-                color = textColor,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
+    Text(
+        text = "آخرین فعالیت $display",
+        style = AppTypography.meta,
+        color = DfThemeColors.textMuted(),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 private fun statusColors(status: String): Triple<Color, Color, Color> = when {
@@ -433,7 +360,10 @@ private fun statusColors(status: String): Triple<Color, Color, Color> = when {
 @Composable
 private fun ContactListCardPreview() {
     DivarFilingTheme {
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        Column(
+            modifier = Modifier.padding(AppSpacing.screenHorizontal),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
             ContactListCard(
                 contact = ContactDto(
                     id = 1,
@@ -452,23 +382,6 @@ private fun ContactListCardPreview() {
                 onWhatsAppClick = {},
                 onSmsClick = {},
                 onSuggestClick = {},
-                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-            )
-            ContactListCard(
-                contact = ContactDto(
-                    id = 2,
-                    fullName = "مریم احمدی",
-                    phone = "۰۹۳۵۱۱۱۲۲۳۳",
-                    customerType = "مالک",
-                    status = "جدید",
-                    priority = "متوسط",
-                    updatedAt = "2026-07-01T08:30:00Z",
-                ),
-                onClick = {},
-                onCallClick = {},
-                onWhatsAppClick = {},
-                onSmsClick = {},
-                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
             )
         }
     }
