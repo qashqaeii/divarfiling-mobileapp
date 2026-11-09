@@ -170,10 +170,10 @@ fun ContactDetailScreen(
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
-                            top = AppSpacing.sm,
+                            top = AppSpacing.md,
                             bottom = AppSpacing.xxxl,
                         ),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
                     ) {
                         item {
                             ContactDetailHero(
