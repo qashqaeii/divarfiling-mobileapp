@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -93,7 +94,7 @@ fun PropertyListCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(12.dp),
+                    .padding(14.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.Top,
             ) {
@@ -125,13 +126,13 @@ fun PropertyListCard(
                         if (onDuplicate != null) {
                             IconButton(
                                 onClick = onDuplicate,
-                                modifier = Modifier.size(28.dp),
+                                modifier = Modifier.size(36.dp),
                             ) {
                                 Icon(
                                     imageVector = DfIcons.ClipboardList,
                                     contentDescription = "کپی فایل",
                                     tint = DfThemeColors.textSecondary(),
-                                    modifier = Modifier.size(16.dp),
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
                         }
@@ -141,7 +142,7 @@ fun PropertyListCard(
                         text = property.title,
                         style = AppTypography.cardTitle,
                         fontWeight = FontWeight.Bold,
-                        color = DfColors.TextPrimary,
+                        color = DfThemeColors.textPrimary(),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -201,7 +202,7 @@ fun PropertyListCard(
                     }
                     if (metrics.isNotEmpty()) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            metrics.forEach { PropertyMetricChip(label = it) }
+                            metrics.take(2).forEach { PropertyMetricChip(label = it) }
                         }
                     }
 
@@ -212,13 +213,16 @@ fun PropertyListCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
                             Text(
                                 text = PropertyFilters.priceSummary(property),
                                 style = AppTypography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = dealAccent,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             val priceLabel = PropertyFilters.priceLabel(property)
@@ -233,6 +237,7 @@ fun PropertyListCard(
                         PropertyFilters.jalaliUpdated(property)?.let { updated ->
                             Text(
                                 text = updated,
+                                modifier = Modifier.padding(start = 6.dp),
                                 style = AppTypography.labelSmall,
                                 color = DfColors.TextMuted,
                                 maxLines = 1,
@@ -243,7 +248,7 @@ fun PropertyListCard(
 
                 Box(
                     modifier = Modifier
-                        .size(width = 100.dp, height = 100.dp)
+                        .size(width = 112.dp, height = 120.dp)
                         .clip(AppShapes.CardSmall),
                 ) {
                     DfListingImage(
