@@ -177,10 +177,10 @@ private fun ContactsKpiHeroCard(
             .heightIn(min = 118.dp)
             .dfReveal(entrance),
         shape = FilingChrome.shape,
-        shadowElevation = FilingChrome.elevationRaised,
+        shadowElevation = 0.dp,
         color = Color.Transparent,
         border = if (selected) {
-            BorderStroke(1.dp, Color.White.copy(alpha = 0.28f))
+            BorderStroke(0.7.dp, Color.White.copy(alpha = 0.28f))
         } else {
             null
         },
@@ -307,7 +307,7 @@ private fun ContactsStatMiniCard(
             FilingChrome.surface()
         },
         border = FilingChrome.border(emphasized = selected),
-        shadowElevation = if (selected) FilingChrome.elevationRaised else FilingChrome.elevation,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
