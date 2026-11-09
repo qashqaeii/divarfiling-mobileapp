@@ -96,7 +96,7 @@ fun ContactListCard(
             FilingChrome.surface()
         },
         shadowElevation = if (selected) FilingChrome.elevationRaised else FilingChrome.elevation,
-        border = if (selected) FilingChrome.border(emphasized = true) else null,
+        border = if (selected) androidx.compose.foundation.BorderStroke(0.7.dp, DfThemeColors.primary().copy(alpha = 0.20f)) else null,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
@@ -316,7 +316,7 @@ private fun ContactSelectMark(
         } else {
             Color.Transparent
         },
-        border = FilingChrome.border(emphasized = selected),
+        border = androidx.compose.foundation.BorderStroke(0.7.dp, if (selected) DfThemeColors.primary().copy(alpha = 0.35f) else DfThemeColors.outlineSubtle()),
         modifier = Modifier.size(24.dp),
         shadowElevation = 0.dp,
     ) {
