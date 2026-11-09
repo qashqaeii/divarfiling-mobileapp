@@ -218,6 +218,7 @@ fun ContactEditSheet(
                 customerType = selectedType,
                 enabled = !isSubmitting,
                 onGenderChange = onGenderChange,
+                embedded = true,
             )
             DfTextField(
                 value = phoneAlt,
