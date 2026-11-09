@@ -75,10 +75,10 @@ fun PropertyListCard(
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(
-            0.7.dp,
-            if (selected) DfThemeColors.primary().copy(alpha = 0.55f) else DfThemeColors.outlineSubtle().copy(alpha = 0.55f),
+            1.dp,
+            if (selected) DfThemeColors.primary().copy(alpha = 0.75f) else DfThemeColors.outlineSubtle(),
         ),
-        shadowElevation = 0.dp,
+        shadowElevation = AppElevations.subtle,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
@@ -94,8 +94,8 @@ fun PropertyListCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(14.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top,
             ) {
                 if (selectionMode) {
@@ -155,8 +155,8 @@ fun PropertyListCard(
                             if (property.folders.size > 3) {
                                 PropertyBadge(
                                     text = "+${property.folders.size - 3}",
-                                    color = DfColors.TextMuted,
-                                    bg = DfColors.SurfaceVariant,
+                                    color = DfThemeColors.textMuted(),
+                                    bg = DfThemeColors.surfaceVariant(),
                                 )
                             }
                         }
@@ -176,7 +176,7 @@ fun PropertyListCard(
                             Text(
                                 text = location,
                                 style = AppTypography.labelSmall,
-                                color = DfColors.TextSecondary,
+                                color = DfThemeColors.textSecondary(),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
