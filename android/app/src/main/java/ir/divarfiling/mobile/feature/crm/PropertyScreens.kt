@@ -343,21 +343,8 @@ fun PropertiesScreen(
                 }
             }
         },
-        floatingActionButton = {
-            Box(
-                Modifier
-                    .navigationBarsPadding()
-                    .padding(end = AppSpacing.xs, bottom = AppSpacing.xxs),
-            ) {
-                DfExtendedFab(
-                    text = "فایل جدید",
-                    icon = DfIcons.Plus,
-                    onClick = { viewModel.toggleCreate(true) },
-                )
-            }
-        },
     ) { padding ->
-        val listBottomPad = AppSpacing.listScrollBelowExtendedFab
+        val listBottomPad = AppSpacing.lg
         DfPullRefresh(
             isRefreshing = state.isRefreshing,
             onRefresh = viewModel::refresh,
@@ -379,6 +366,15 @@ fun PropertiesScreen(
                         onNotificationsClick = onNavigateNotifications,
                         onMenuClick = onNavigateSettings,
                         onBack = onBack,
+                    )
+                }
+                item {
+                    DfPrimaryButton(
+                        text = "افزودن فایل جدید",
+                        onClick = { viewModel.toggleCreate(true) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = AppSpacing.screenHorizontal),
                     )
                 }
                 item {
