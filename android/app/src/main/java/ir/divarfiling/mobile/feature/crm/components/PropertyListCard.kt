@@ -211,40 +211,61 @@ fun PropertyListCard(
 
                     HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.55f))
 
-                    Row(
+                    // Price gets the full text width; the update date lives on its own row.
+                    // Rental amounts are intentionally split to avoid ellipsis on narrow phones.
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
+                        val rental = PropertyFilters.isRentalDeal(property) ||
+                            (!PropertyFilters.isSaleDeal(property) &&
+                                (property.deposit ?: 0L) > 0L)
+                        if (rental) {
+                            val deposit = property.deposit?.takeIf { it > 0L }
+                            val rent = property.rent?.takeIf { it > 0L }
+                            val priceLines = buildList {
+                                deposit?.let { add("رهن ${ir.divarfiling.mobile.core.design.FormatUtils.formatPriceShort(it)} تومان") }
+                                rent?.let { add("اجاره ${ir.divarfiling.mobile.core.design.FormatUtils.formatPriceShort(it)} تومان") }
+                            }
+                            (priceLines.ifEmpty { listOf("مبلغ رهن و اجاره ثبت نشده") }).forEach { line ->
+                                Text(
+                                    text = line,
+                                    style = AppTypography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = dealAccent,
+                                    maxLines = 2,
+                                )
+                            }
+                        } else {
                             Text(
                                 text = PropertyFilters.priceSummary(property),
                                 style = AppTypography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = dealAccent,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
+                                maxLines = 3,
                             )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             val priceLabel = PropertyFilters.priceLabel(property)
                             if (priceLabel.isNotBlank()) {
                                 Text(
                                     text = priceLabel,
                                     style = AppTypography.labelSmall,
-                                    color = DfColors.TextMuted,
+                                    color = DfThemeColors.textMuted(),
                                 )
                             }
-                        }
-                        PropertyFilters.jalaliUpdated(property)?.let { updated ->
-                            Text(
-                                text = updated,
-                                modifier = Modifier.padding(start = 6.dp),
-                                style = AppTypography.labelSmall,
-                                color = DfColors.TextMuted,
-                                maxLines = 1,
-                            )
+                            PropertyFilters.jalaliUpdated(property)?.let { updated ->
+                                Text(
+                                    text = updated,
+                                    style = AppTypography.labelSmall,
+                                    color = DfThemeColors.textMuted(),
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
                 }
