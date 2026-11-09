@@ -1094,17 +1094,17 @@ fun PropertyLinkContactSheet(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(AppShapes.IconContainer)
-                    .background(DfColors.PurpleContainer),
+                    .background(DfThemeColors.primaryContainer()),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(DfIcons.User, contentDescription = null, tint = DfColors.Purple, modifier = Modifier.size(20.dp))
+                Icon(DfIcons.User, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
             }
             Column {
                 Text("اتصال مالک", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                 Text(
                     "مالک را از مخاطبین انتخاب کنید یا نام و شماره را دستی وارد کنید",
                     style = AppTypography.labelSmall,
-                    color = DfColors.TextMuted,
+                    color = DfThemeColors.textMuted(),
                 )
             }
         }
@@ -1132,12 +1132,12 @@ fun PropertyLinkContactSheet(
                             fontWeight = FontWeight.SemiBold,
                         )
                         if (contactPhone.isNotBlank()) {
-                            Text(contactPhone, style = AppTypography.bodyDescription, color = DfColors.TextMuted)
+                            Text(contactPhone, style = AppTypography.bodyDescription, color = DfThemeColors.textMuted())
                         }
                         Text(
                             "از مخاطبین CRM",
                             style = AppTypography.labelSmall,
-                            color = DfColors.Purple,
+                            color = DfThemeColors.primary(),
                         )
                     }
                     TextButton(onClick = onClearSelection, enabled = !isSubmitting) {
@@ -1152,9 +1152,9 @@ fun PropertyLinkContactSheet(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            HorizontalDivider(modifier = Modifier.weight(1f), color = DfColors.OutlineSubtle)
-            Text("یا ثبت دستی", style = AppTypography.labelSmall, color = DfColors.TextMuted)
-            HorizontalDivider(modifier = Modifier.weight(1f), color = DfColors.OutlineSubtle)
+            HorizontalDivider(modifier = Modifier.weight(1f), color = DfThemeColors.outlineSubtle())
+            Text(if (selectedFromCrm) "برای ثبت دستی، انتخاب مخاطب را حذف کنید" else "یا ثبت دستی", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+            HorizontalDivider(modifier = Modifier.weight(1f), color = DfThemeColors.outlineSubtle())
         }
 
         OutlinedTextField(
@@ -1164,7 +1164,7 @@ fun PropertyLinkContactSheet(
             label = { Text("نام مالک") },
             placeholder = { Text("مثلاً علی محمدی") },
             singleLine = true,
-            enabled = !isSubmitting,
+            enabled = !isSubmitting && !selectedFromCrm,
         )
         OutlinedTextField(
             value = contactPhone,
@@ -1174,13 +1174,13 @@ fun PropertyLinkContactSheet(
             placeholder = { Text("مثلاً ۰۹۱۲۱۲۳۴۵۶۷") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             singleLine = true,
-            enabled = !isSubmitting,
+            enabled = !isSubmitting && !selectedFromCrm,
         )
 
         Text(
             "در صورت نبودن در CRM، مخاطب جدید ساخته و با نقش مالک به این ملک اضافه می‌شود.",
             style = AppTypography.labelSmall,
-            color = DfColors.TextMuted,
+            color = DfThemeColors.textMuted(),
         )
 
         DfPrimaryButton(
