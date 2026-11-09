@@ -62,8 +62,8 @@ fun ContactsHeader(
             .dfReveal(reveal),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        shadowElevation = FilingChrome.elevation,
-        border = FilingChrome.border(),
+        shadowElevation = 0.dp,
+        border = androidx.compose.foundation.BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
     ) {
         Row(
             modifier = Modifier
