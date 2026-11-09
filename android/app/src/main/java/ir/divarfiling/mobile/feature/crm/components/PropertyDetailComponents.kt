@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,6 +73,8 @@ fun PropertyFileAccessPanel(
     val publicShare = detail.publicShare
     val agencyCopy = detail.agencySpaceProvenance
 
+    var expanded by rememberSaveable(property.id.toString()) { mutableStateOf(false) }
+    val publicActive = publicShare?.let { it.isActive && it.shareUrl.isNotBlank() } == true
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Card,
@@ -83,25 +86,55 @@ fun PropertyFileAccessPanel(
             modifier = Modifier.padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Surface(
+                onClick = { expanded = !expanded },
+                modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp),
+                color = Color.Transparent,
+                shape = AppShapes.CardSmall,
             ) {
-                Icon(DfIcons.Lock, null, tint = DfThemeColors.primary(), modifier = Modifier.size(18.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "دسترسی و انتشار",
-                        style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.Bold,
-                        color = DfThemeColors.textPrimary(),
-                    )
-                    Text(
-                        "مالکیت فایل، سطح اشتراک و عملیات مجاز",
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        shape = AppShapes.CardSmall,
+                        color = DfThemeColors.primaryContainer(),
+                    ) {
+                        Icon(
+                            DfIcons.Lock,
+                            contentDescription = null,
+                            tint = DfThemeColors.primary(),
+                            modifier = Modifier.padding(10.dp).size(20.dp),
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "دسترسی و انتشار",
+                            style = AppTypography.cardTitle,
+                            fontWeight = FontWeight.Bold,
+                            color = DfThemeColors.textPrimary(),
+                        )
+                        Text(
+                            if (publicActive) "لینک عمومی فعال · ${publicShare?.viewCount ?: 0} بازدید"
+                            else if (detail.canEdit) "مدیریت فایل و اشتراک‌گذاری"
+                            else "دسترسی مشاهده فایل",
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textMuted(),
+                        )
+                    }
+                    Icon(
+                        if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
+                        contentDescription = if (expanded) "بستن دسترسی و انتشار" else "باز کردن دسترسی و انتشار",
+                        tint = DfThemeColors.primary(),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
+            if (expanded) {
+                androidx.compose.material3.HorizontalDivider(
+                    color = DfThemeColors.outlineSubtle().copy(alpha = 0.65f),
+                )
             PropertyAccessRow(
                 label = "مالکیت",
                 value = if (detail.canEdit) "شما — ویرایش و مدیریت" else "فقط مشاهده",
@@ -146,6 +179,8 @@ fun PropertyFileAccessPanel(
                     Text("مدیریت اشتراک با تیم", color = DfThemeColors.primary(), fontWeight = FontWeight.SemiBold)
                 }
             }
+        }
+                }
         }
     }
 }
