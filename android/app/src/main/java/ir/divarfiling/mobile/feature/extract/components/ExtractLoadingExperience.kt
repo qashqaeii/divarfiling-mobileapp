@@ -60,18 +60,10 @@ fun ExtractLoadingExperience(
     }
 
     val itemProgress = if (progressTotal > 0) progressCurrent.toFloat() / progressTotal else 0f
-    val phaseProgress = phaseProgressValue(phase, itemProgress)
-    val barProgress = if (progressTotal > 0) {
-        itemProgress.coerceIn(0f, 1f)
-    } else {
-        (phaseProgress / 100f).coerceIn(0f, 1f)
-    }
-    val percentInt = if (progressTotal > 0) {
-        (itemProgress * 100).toInt().coerceIn(0, 100)
-    } else {
-        phaseProgress.toInt().coerceIn(0, 100)
-    }
-    val percentLabel = "${DateUtils.toPersianDigits(percentInt.toString())}٪"
+    val hasMeasuredProgress = progressTotal > 0
+    val barProgress = itemProgress.coerceIn(0f, 1f)
+    val percentInt = (itemProgress * 100).toInt().coerceIn(0, 100)
+    val percentLabel = if (hasMeasuredProgress) "${DateUtils.toPersianDigits(percentInt.toString())}٪" else "…"
     val remainingSeconds = if (progressTotal > 0 && progressCurrent > 0) estimateRemainingSeconds(phase, itemProgress, elapsedSeconds, progressTotal) else -1L
     val remainingLabel = when {
         progressTotal <= 0 || progressCurrent <= 0 -> "در حال محاسبه…"
@@ -128,10 +120,15 @@ fun ExtractLoadingExperience(
                         .size(68.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(
-                        progress = { barProgress.coerceIn(0f, 1f) },
+                    if (hasMeasuredProgress) CircularProgressIndicator(
+                        progress = { barProgress },
                         modifier = Modifier.size(68.dp),
                         strokeWidth = 5.dp,
+                        color = DfThemeColors.primary(),
+                        trackColor = DfThemeColors.surfaceVariant(),
+                    ) else CircularProgressIndicator(
+                        modifier = Modifier.size(68.dp),
+                        strokeWidth = 4.dp,
                         color = DfThemeColors.primary(),
                         trackColor = DfThemeColors.surfaceVariant(),
                     )
@@ -144,8 +141,8 @@ fun ExtractLoadingExperience(
                 }
             }
 
-            LinearProgressIndicator(
-                progress = { barProgress.coerceIn(0f, 1f) },
+            if (hasMeasuredProgress) LinearProgressIndicator(
+                progress = { barProgress },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(8.dp)
@@ -154,7 +151,7 @@ fun ExtractLoadingExperience(
                 trackColor = DfThemeColors.surfaceVariant(),
             )
 
-            if (progressTotal > 0) {
+            if (hasMeasuredProgress) {
                 Text(
                     "${DateUtils.toPersianDigits(progressCurrent.toString())} از ${DateUtils.toPersianDigits(progressTotal.toString())} آگهی",
                     style = AppTypography.labelLarge,
@@ -164,7 +161,7 @@ fun ExtractLoadingExperience(
             }
 
             Text(
-                "زمان باقی‌مانده تقریبی: $remainingLabel",
+                if (hasMeasuredProgress) "زمان باقی‌مانده تقریبی: $remainingLabel" else "زمان سپری‌شده: ${formatDuration(elapsedSeconds)}",
                 style = AppTypography.labelSmall,
                 color = DfThemeColors.textMuted(),
             )
