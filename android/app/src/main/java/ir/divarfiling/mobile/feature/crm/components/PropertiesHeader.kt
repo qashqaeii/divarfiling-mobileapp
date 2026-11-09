@@ -18,7 +18,7 @@ fun PropertiesHeader(
 ) {
     DfHubPageHeader(
         title = "فایل‌های شخصی",
-        subtitle = "مدیریت فایل‌های ملکی و وضعیت معاملات",
+        subtitle = "مدیریت و پیگیری فایل‌های ملکی",
         sectionLabel = DfHeaderSections.CRM,
         titleIconRes = DfDecorIcons.Building,
         userName = userName,
@@ -26,7 +26,7 @@ fun PropertiesHeader(
         onNotificationsClick = onNotificationsClick,
         onMenuClick = onMenuClick,
         onBack = onBack,
-        menuIcon = DfIcons.Menu,
+        menuIcon = DfIcons.MoreVertical,
         modifier = modifier,
     )
 }
