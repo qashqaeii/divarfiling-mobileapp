@@ -829,15 +829,29 @@ private fun SmartMatchCard(
         shape = AppShapes.Card,
         color = if (selected) DfThemeColors.primaryContainer().copy(alpha = 0.28f) else DfThemeColors.surface(),
         border = BorderStroke(
-            if (selected) 1.25.dp else 0.5.dp,
-            if (selected) primary.copy(alpha = 0.65f) else DfThemeColors.outline().copy(alpha = 0.28f),
+            if (selected) 1.75.dp else 1.dp,
+            if (selected) primary.copy(alpha = 0.85f) else DfThemeColors.outlineSubtle().copy(alpha = 0.95f),
         ),
-        shadowElevation = 0.dp,
+        shadowElevation = if (selected) 3.dp else 1.dp,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .clip(AppShapes.Chip)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                if (selected) primary else scoreColor.copy(alpha = 0.65f),
+                                DfThemeColors.surfaceVariant().copy(alpha = 0.3f),
+                            ),
+                        ),
+                    ),
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
