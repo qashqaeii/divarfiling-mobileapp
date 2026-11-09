@@ -171,7 +171,7 @@ fun ContactEditSheet(
         icon = typeVisual.icon,
         iconContainerColor = typeVisual.container,
         iconTint = typeVisual.accent,
-        bodyHeightFraction = 0.92f,
+        bodyHeightFraction = 0.90f,
         onClose = onDismiss,
         footer = {
             DfSheetActions(
@@ -198,6 +198,7 @@ fun ContactEditSheet(
                 value = name,
                 onValueChange = onNameChange,
                 label = "نام و نام خانوادگی",
+                singleLine = true,
                 enabled = !isSubmitting,
                 leadingIcon = {
                     Icon(DfIcons.User, contentDescription = null, tint = DfThemeColors.textMuted())
@@ -207,6 +208,7 @@ fun ContactEditSheet(
                 value = phone,
                 onValueChange = { onPhoneChange(PhoneNormalizer.normalize(it)) },
                 label = "شماره موبایل اصلی",
+                singleLine = true,
                 enabled = !isSubmitting,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 leadingIcon = {
@@ -224,6 +226,7 @@ fun ContactEditSheet(
                 value = phoneAlt,
                 onValueChange = { onPhoneAltChange(PhoneNormalizer.normalize(it)) },
                 label = "شماره تماس دوم",
+                singleLine = true,
                 placeholder = "اختیاری",
                 enabled = !isSubmitting,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -238,6 +241,7 @@ fun ContactEditSheet(
                 value = email,
                 onValueChange = onEmailChange,
                 label = "ایمیل",
+                singleLine = true,
                 placeholder = "اختیاری",
                 enabled = !isSubmitting,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
@@ -250,6 +254,7 @@ fun ContactEditSheet(
                     value = prefs.city,
                     onValueChange = onCityChange,
                     label = "شهر",
+                    singleLine = true,
                     placeholder = "اختیاری",
                     modifier = Modifier.weight(1f),
                     enabled = !isSubmitting,
@@ -258,6 +263,7 @@ fun ContactEditSheet(
                     value = prefs.district,
                     onValueChange = onDistrictChange,
                     label = "منطقه",
+                    singleLine = true,
                     placeholder = "اختیاری",
                     modifier = Modifier.weight(1f),
                     enabled = !isSubmitting,
@@ -267,6 +273,7 @@ fun ContactEditSheet(
                 value = job,
                 onValueChange = onJobChange,
                 label = "شغل",
+                    singleLine = true,
                 placeholder = "اختیاری",
                 enabled = !isSubmitting,
             )
@@ -274,6 +281,7 @@ fun ContactEditSheet(
                 value = companyName,
                 onValueChange = onCompanyNameChange,
                 label = "نام شرکت",
+                    singleLine = true,
                 placeholder = "اختیاری",
                 enabled = !isSubmitting,
             )
@@ -281,6 +289,7 @@ fun ContactEditSheet(
                 value = nationalId,
                 onValueChange = onNationalIdChange,
                 label = "کد ملی",
+                    singleLine = true,
                 placeholder = "اختیاری",
                 enabled = !isSubmitting,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
