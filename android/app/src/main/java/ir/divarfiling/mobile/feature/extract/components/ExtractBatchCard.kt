@@ -1,6 +1,7 @@
 package ir.divarfiling.mobile.feature.extract.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -12,6 +13,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -20,6 +25,7 @@ import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
+import androidx.compose.material3.Icon
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfFilterOption
 import ir.divarfiling.mobile.core.design.components.DfSoftChip
@@ -36,22 +42,36 @@ fun ExtractBatchCard(
     onJobToggle: (String, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var expanded by remember { mutableStateOf(false) }
     val jobs = state.selectedBatchJobs
     val jobCount = if (state.isBatchMode) jobs.size else 1
     val estimate = jobCount * state.maxItems
 
     ExtractSectionCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
-            ExtractSectionTitle(
-                title = "استخراج گروهی",
-                icon = DfIcons.Layers,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ExtractSectionTitle(
+                    title = "استخراج گروهی",
+                    icon = DfIcons.Layers,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    imageVector = if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
+                    contentDescription = if (expanded) "بستن" else "باز کردن",
+                    tint = DfThemeColors.textSecondary(),
+                )
+            }
             Text(
-                text = "مثل نسخه ویندوز: چند زیردسته را با همان موقعیت و فیلتر در یک عملیات پشت‌سرهم استخراج کنید. هر زیردسته فایلینگ جدا می‌سازد.",
-                style = AppTypography.bodyDescription,
+                text = if (state.isBatchMode) "استخراج از ${DateUtils.toPersianDigits(jobCount.toString())} زیردسته" else "اختیاری · استخراج هم‌زمان چند زیردسته",
+                style = AppTypography.labelSmall,
                 color = DfThemeColors.textSecondary(),
             )
-
+            AnimatedVisibility(visible = expanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -119,6 +139,8 @@ fun ExtractBatchCard(
                             }
                         }
                     }
+                }
+            }
                 }
             }
         }
