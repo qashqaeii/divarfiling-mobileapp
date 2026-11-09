@@ -97,8 +97,12 @@ fun ContactListCard(
         } else {
             FilingChrome.surface()
         },
-        shadowElevation = if (selected) FilingChrome.elevationRaised else FilingChrome.elevation,
-        border = if (selected) androidx.compose.foundation.BorderStroke(0.7.dp, DfThemeColors.primary().copy(alpha = 0.20f)) else null,
+        shadowElevation = FilingChrome.elevation,
+        border = androidx.compose.foundation.BorderStroke(
+            0.7.dp,
+            if (selected) DfThemeColors.primary().copy(alpha = 0.20f)
+            else DfThemeColors.outlineSubtle().copy(alpha = 0.30f),
+        ),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
@@ -225,7 +229,7 @@ fun ContactListCard(
                         modifier = Modifier.fillMaxWidth(),
                         shape = FilingChrome.shapeSmall,
                         color = DfThemeColors.surfaceVariant().copy(
-                            alpha = if (DfThemeColors.isDark()) 0.28f else 0.38f,
+                            alpha = if (DfThemeColors.isDark()) 0.22f else 0.30f,
                         ),
                         shadowElevation = 0.dp,
                     ) {
