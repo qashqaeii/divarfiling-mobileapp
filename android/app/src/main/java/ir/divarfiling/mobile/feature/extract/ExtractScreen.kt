@@ -94,14 +94,7 @@ fun ExtractScreen(
                     onBack = onBack,
                 )
             }
-            item {
-                DfContinueOnWebRow(
-                    title = "استخراج با ویندوز",
-                    subtitle = "استخراج حرفه‌ای و حجم بالا روی دسکتاپ انجام می‌شود",
-                    url = AppLinks.SHOP_BOT,
-                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                )
-            }
+
 
             state.gateMessage?.let { gate ->
                 item {
@@ -248,6 +241,15 @@ fun ExtractScreen(
                     onOpenSchedules = onOpenSchedules,
                     onCreateSchedule = viewModel::createSchedule,
                     canCreateSchedule = canExtract && !state.isRunning,
+                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                )
+            }
+
+            item {
+                DfContinueOnWebRow(
+                    title = "استخراج با ویندوز",
+                    subtitle = "استخراج حرفه‌ای و حجم بالا روی دسکتاپ انجام می‌شود",
+                    url = AppLinks.SHOP_BOT,
                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                 )
             }
