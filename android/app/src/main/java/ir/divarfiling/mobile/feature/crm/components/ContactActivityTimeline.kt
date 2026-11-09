@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.crm.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +19,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +49,9 @@ fun ContactActivityTimeline(
     activities: List<ActivityDto>,
     modifier: Modifier = Modifier,
 ) {
+    var expanded by remember { mutableStateOf(true) }
+    var showAll by remember { mutableStateOf(false) }
+    val visibleActivities = if (showAll) activities else activities.take(5)
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = FilingChrome.shape,
@@ -55,7 +64,7 @@ fun ContactActivityTimeline(
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -96,6 +105,14 @@ fun ContactActivityTimeline(
                 }
             }
 
+            Icon(
+                imageVector = if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
+                contentDescription = null,
+                tint = DfThemeColors.textMuted(),
+                modifier = Modifier.size(18.dp).clickable { expanded = !expanded },
+            )
+            AnimatedVisibility(visible = expanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             if (activities.isEmpty()) {
                 DfEmptyState(
                     title = "تایم‌لاین خالی است",
@@ -104,13 +121,43 @@ fun ContactActivityTimeline(
                 )
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    activities.forEachIndexed { index, activity ->
+                    visibleActivities.forEachIndexed { index, activity ->
                         ContactTimelineItem(
                             activity = activity,
                             isFirst = index == 0,
-                            isLast = index == activities.lastIndex,
+                            isLast = index == visibleActivities.lastIndex,
                         )
                     }
+                }
+            }
+                if (activities.size > 5) {
+                    Surface(
+                        onClick = { showAll = !showAll },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = AppShapes.CardSmall,
+                        color = DfThemeColors.primary().copy(alpha = 0.07f),
+                        border = androidx.compose.foundation.BorderStroke(0.5.dp, DfThemeColors.primary().copy(alpha = 0.2f)),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                if (showAll) "نمایش ۵ فعالیت آخر" else "مشاهده ${DateUtils.toPersianDigits((activities.size - 5).toString())} فعالیت بیشتر",
+                                style = AppTypography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = DfThemeColors.primary(),
+                            )
+                            Icon(
+                                if (showAll) DfIcons.ChevronUp else DfIcons.ChevronDown,
+                                contentDescription = null,
+                                tint = DfThemeColors.primary(),
+                                modifier = Modifier.padding(start = 6.dp).size(17.dp),
+                            )
+                        }
+                    }
+                }
                 }
             }
         }
