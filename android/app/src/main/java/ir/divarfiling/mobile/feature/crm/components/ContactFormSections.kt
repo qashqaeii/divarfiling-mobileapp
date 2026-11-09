@@ -761,7 +761,7 @@ private fun ContactPropertyTypeOption(
             DfThemeColors.surface().copy(alpha = 0.72f)
         },
         shadowElevation = if (selected) 1.dp else 0.dp,
-        border = if (selected) FilingChrome.border(emphasized = true) else null,
+        border = if (selected) BorderStroke(0.7.dp, DfThemeColors.primary().copy(alpha = 0.20f)) else null,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
