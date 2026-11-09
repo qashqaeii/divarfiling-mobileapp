@@ -127,7 +127,7 @@ fun ContactLocationCatalogPicker(
         onValueChange(serializeContactAreas(next))
     }
 
-    var expanded by remember { mutableStateOf(true) }
+    var expanded by remember { mutableStateOf(false) }
     var search by remember { mutableStateOf("") }
     var customDraft by remember { mutableStateOf("") }
     val filteredCatalog = remember(search, catalog) {
@@ -143,6 +143,7 @@ fun ContactLocationCatalogPicker(
         color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
+        border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
     ) {
         Column(
             modifier = Modifier.padding(AppSpacing.md),
@@ -208,7 +209,7 @@ fun ContactLocationCatalogPicker(
                             shape = AppShapes.Chip,
                             color = DfColors.Purple.copy(alpha = 0.10f),
                             border = BorderStroke(
-                                1.dp,
+                                0.7.dp,
                                 DfColors.Purple.copy(alpha = 0.22f),
                             ),
                         ) {
