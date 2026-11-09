@@ -1158,7 +1158,11 @@ internal fun FilingOsmdroidMap(
                     })
                 }
                 mapView = this
-                post { viewportCallback?.invoke(readMapViewport(this)) }
+                // Do not report the osmdroid default (0, 0) before the first
+                // marker-fit / restored camera is applied. It is not a user viewport.
+                if (!autoFitMarkers && restoreViewport == null) {
+                    post { viewportCallback?.invoke(readMapViewport(this)) }
+                }
             }
         },
         update = { view ->
@@ -1203,7 +1207,12 @@ internal fun FilingOsmdroidMap(
             if (autoFitMarkers && points.isNotEmpty() && key != fittedKey && restoreViewport == null) {
                 fittedKey = key
                 val bounds = org.osmdroid.util.BoundingBox.fromGeoPoints(points)
-                view.post { view.zoomToBoundingBox(bounds, true, 120) }
+                view.post {
+                    view.zoomToBoundingBox(bounds, true, 120)
+                    // Camera fitting is asynchronous; publish the real viewport
+                    // only after the fit, never the initial ocean coordinates.
+                    view.post { viewportCallback?.invoke(readMapViewport(view)) }
+                }
             }
             view.invalidate()
         },
