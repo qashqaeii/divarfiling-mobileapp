@@ -330,6 +330,7 @@ fun ContactMatchesSheet(
                     )
                 }
             }
+            } // End the bounded, scrollable results Column before the footer.
             if (!isLoading && matches?.eligible != false && allMatches.isNotEmpty()) {
                 MatchSuggestFooter(
                     selectedCount = selectedCount,
