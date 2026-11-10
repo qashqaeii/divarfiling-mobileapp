@@ -31,8 +31,6 @@ import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.FormatUtils
 import ir.divarfiling.mobile.core.design.components.DfDropdown
-import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
-import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
 import ir.divarfiling.mobile.core.network.DealDto
@@ -195,7 +193,7 @@ fun DealFinanceCard(
                 )
             }
 
-            DfPrimaryButton(
+            DealsSolidButton(
                 text = if (compact) "مشاهده و ویرایش مالی" else "تنظیمات کامل مالی",
                 onClick = onEdit,
                 modifier = Modifier.fillMaxWidth(),
@@ -268,14 +266,15 @@ fun DealFinanceSheet(
 
     DfSheetScaffold(
         title = "تنظیمات مالی معامله",
+        sectionLabel = "معاملات",
         subtitle = "کمیسیون طرفین، سهم مشاور و املاک، هزینه و وصول",
         icon = DfIcons.Coins,
         iconContainerColor = DfThemeColors.successContainer(),
         iconTint = DfThemeColors.success(),
         onClose = onDismiss,
-        bodyHeightFraction = 0.92f,
+        bodyHeightFraction = 0.88f,
         footer = {
-            DfSheetActions(
+            DealsSheetActions(
                 primaryText = if (isSubmitting) "در حال ذخیره…" else "ذخیره مالی",
                 onPrimary = onSave,
                 primaryEnabled = !isSubmitting,
