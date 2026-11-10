@@ -1,6 +1,9 @@
 package ir.divarfiling.mobile.feature.team
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -10,7 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -20,11 +23,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.design.AppSpacing
+import ir.divarfiling.mobile.core.design.AppShapes
+import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
@@ -38,6 +45,7 @@ import ir.divarfiling.mobile.core.design.components.DfPullRefresh
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
+import ir.divarfiling.mobile.core.design.components.DfBadge
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,8 +69,9 @@ fun TeamMessagesScreen(
             DfSheetScaffold(
                 modifier = Modifier.navigationBarsPadding().imePadding(),
                 bodyHeightFraction = 0.88f,
-                title = "پیام جدید",
+                title = "پیام مستقیم جدید",
                 subtitle = "همکار را انتخاب کنید و پیام مستقیم بفرستید",
+                sectionLabel = "آژانس",
                 icon = DfIcons.MessageCircle,
                 iconContainerColor = DfThemeColors.primaryContainer(),
                 iconTint = DfThemeColors.primary(),
@@ -73,6 +82,7 @@ fun TeamMessagesScreen(
                         onPrimary = viewModel::sendDirect,
                         primaryEnabled = !state.isSubmitting &&
                             state.selectedMemberId != null &&
+                            state.members.any { it.id == state.selectedMemberId && it.isActive } &&
                             state.composeBody.isNotBlank(),
                         isSubmitting = state.isSubmitting,
                         onSecondary = { viewModel.toggleCompose(false) },
@@ -95,15 +105,6 @@ fun TeamMessagesScreen(
     Scaffold(
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { viewModel.toggleCompose(true) },
-                containerColor = DfThemeColors.primary(),
-                contentColor = Color.White,
-            ) {
-                Icon(DfIcons.MessageCircle, contentDescription = "پیام جدید")
-            }
-        },
     ) { padding ->
         Box(
             modifier = Modifier
@@ -123,14 +124,80 @@ fun TeamMessagesScreen(
                     },
                     onBack = onBack,
                 )
+                Surface(
+                    onClick = { viewModel.toggleCompose(true) },
+                    enabled = !state.isLoadingMembers && !state.isSubmitting,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = pad, vertical = AppSpacing.xs),
+                    shape = AppShapes.Card,
+                    color = DfThemeColors.primaryContainer(),
+                    border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.22f)),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    ) {
+                        Icon(DfIcons.UserPlus, contentDescription = null, tint = DfThemeColors.primary())
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                if (state.isLoadingMembers) "در حال دریافت همکاران…" else "شروع گفت‌وگوی جدید",
+                                style = AppTypography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = DfThemeColors.primary(),
+                            )
+                            Text(
+                                "ارسال پیام مستقیم به اعضای فعال آژانس",
+                                style = AppTypography.labelSmall,
+                                color = DfThemeColors.textSecondary(),
+                            )
+                        }
+                        Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.primary())
+                    }
+                }
                 DfPullRefresh(
                     isRefreshing = state.isRefreshing,
                     onRefresh = { viewModel.refresh() },
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     LazyColumn(
-                        contentPadding = teamListContentPadding(bottomExtra = 64.dp),
+                        contentPadding = teamListContentPadding(),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                     ) {
+                        if (!state.isLoading) {
+                            item(key = "message-metrics") {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
+                                    shape = AppShapes.Card,
+                                    color = DfThemeColors.surface(),
+                                    border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text(
+                                                "مکالمه‌های این پوشه",
+                                                style = AppTypography.labelSmall,
+                                                color = DfThemeColors.textSecondary(),
+                                            )
+                                            Text(
+                                                DateUtils.toPersianDigits(state.threads.size.toString()),
+                                                style = AppTypography.sectionTitle,
+                                                fontWeight = FontWeight.Bold,
+                                                color = DfThemeColors.textPrimary(),
+                                            )
+                                        }
+                                        DfBadge(
+                                            text = "${DateUtils.toPersianDigits(unreadThreads.toString())} خوانده‌نشده",
+                                            color = DfThemeColors.primaryContainer(),
+                                            textColor = DfThemeColors.primary(),
+                                        )
+                                    }
+                                }
+                            }
+                        }
                         item {
                             TeamMessageFolderBar(
                                 selected = state.folder,
@@ -161,9 +228,6 @@ fun TeamMessagesScreen(
                                 TeamThreadListCard(
                                     thread = thread,
                                     onClick = { onOpenThread(thread.id) },
-                                )
-                                Divider(
-                                    color = DfThemeColors.outlineSubtle().copy(alpha = 0.5f),
                                     modifier = Modifier.padding(horizontal = pad),
                                 )
                             }
