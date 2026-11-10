@@ -116,7 +116,10 @@ fun TeamMembersScreen(
     }
 
     if (state.showInvite && state.canInvite) {
-        DfModalBottomSheet(onDismissRequest = viewModel::dismissInvite) {
+        DfModalBottomSheet(
+            onDismissRequest = viewModel::dismissInvite,
+            dismissOnScrimOrSwipe = false,
+        ) {
             DfSheetScaffold(
                 modifier = Modifier.navigationBarsPadding().imePadding(),
                 bodyHeightFraction = 0.68f,
