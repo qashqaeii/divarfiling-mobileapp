@@ -554,6 +554,13 @@ class AgencyPerformanceViewModel @Inject constructor(
     }
 }
 
+data class AgencyPendingSeatAssignment(
+    val licenseId: Long,
+    val memberUserId: Long,
+    val seatLabel: String,
+    val memberName: String,
+)
+
 data class AgencySeatsUiState(
     val payload: AgencySeatsPayload? = null,
     val isLoading: Boolean = true,
@@ -565,6 +572,7 @@ data class AgencySeatsUiState(
     /** تخصیص: صندلی آزاد انتخاب‌شده → انتخاب عضو */
     val assignLicense: ir.divarfiling.mobile.core.network.AgencyAvailableLicenseDto? = null,
     val showAssign: Boolean = false,
+    val pendingAssignment: AgencyPendingSeatAssignment? = null,
     val releaseTarget: AgencyAdvisorDto? = null,
     val showReleaseConfirm: Boolean = false,
     val isSubmitting: Boolean = false,
@@ -612,20 +620,52 @@ class AgencySeatsViewModel @Inject constructor(
         it.copy(showAssign = false, assignMember = null, assignLicense = null)
     }
 
-    fun assignSeat(licenseId: Long, memberUserId: Long) {
-        if (licenseId <= 0L || memberUserId <= 0L) {
-            _uiState.update { it.copy(error = "صندلی و مشاور باید مشخص باشند") }
+    /** Selection never mutates a license before the manager confirms the target. */
+    fun requestAssignSeat(licenseId: Long, memberUserId: Long) {
+        val state = _uiState.value
+        if (state.isSubmitting) return
+        val license = state.payload?.availableLicenses?.firstOrNull { it.id == licenseId }
+        val member = state.payload?.members?.firstOrNull { it.userId == memberUserId }
+        if (license == null || member == null || !member.eligibleForSeatAssignment()) {
+            _uiState.update { it.copy(error = "صندلی یا عضو انتخاب‌شده دیگر در دسترس نیست") }
             return
         }
+        val displayName = member.name.ifBlank { member.phone.ifBlank { "عضو آژانس" } }
+        _uiState.update {
+            it.copy(
+                showAssign = false,
+                pendingAssignment = AgencyPendingSeatAssignment(
+                    licenseId = licenseId,
+                    memberUserId = memberUserId,
+                    seatLabel = DateUtils.toPersianDigits(license.sequence.toString()),
+                    memberName = displayName,
+                ),
+            )
+        }
+    }
+
+    fun dismissAssignConfirm() {
+        if (_uiState.value.isSubmitting) return
+        _uiState.update { it.copy(pendingAssignment = null) }
+    }
+
+    fun confirmAssignSeat() {
+        val assignment = _uiState.value.pendingAssignment ?: return
+        if (_uiState.value.isSubmitting) return
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true) }
-            when (val result = repository.mutateAgencySeat(licenseId, "assign", memberUserId)) {
+            when (val result = repository.mutateAgencySeat(
+                assignment.licenseId,
+                "assign",
+                assignment.memberUserId,
+            )) {
                 is ApiResult.Success -> _uiState.update {
                     it.copy(
                         isSubmitting = false,
                         showAssign = false,
                         assignMember = null,
                         assignLicense = null,
+                        pendingAssignment = null,
                         successMessage = "صندلی تخصیص یافت",
                     )
                 }
@@ -653,6 +693,7 @@ class AgencySeatsViewModel @Inject constructor(
 
     fun confirmReleaseSeat() {
         val licenseId = _uiState.value.releaseTarget?.licenseId ?: return
+        if (_uiState.value.isSubmitting) return
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true, showReleaseConfirm = false) }
             when (val result = repository.mutateAgencySeat(licenseId, "unassign")) {
@@ -1123,7 +1164,7 @@ fun AgencySeatsScreen(
                                     AgencySeatLicensePickCard(
                                         license = lic,
                                         enabled = !state.isSubmitting,
-                                        onClick = { viewModel.assignSeat(lic.id, target.userId) },
+                                        onClick = { viewModel.requestAssignSeat(lic.id, target.userId) },
                                     )
                                 }
                             }
@@ -1156,7 +1197,7 @@ fun AgencySeatsScreen(
                                     onSelect = { memberId ->
                                         val member = unassigned.firstOrNull { it.id == memberId }
                                         if (member != null && member.userId > 0L) {
-                                            viewModel.assignSeat(license.id, member.userId)
+                                            viewModel.requestAssignSeat(license.id, member.userId)
                                         }
                                     },
                                     emptyLabel = "عضوی برای تخصیص نیست",
@@ -1167,6 +1208,16 @@ fun AgencySeatsScreen(
                 }
             }
         }
+    }
+    state.pendingAssignment?.let { assignment ->
+        DfConfirmBottomSheet(
+            title = "تأیید تخصیص صندلی",
+            message = "صندلی شماره ${assignment.seatLabel} به ${assignment.memberName} تخصیص داده شود؟",
+            onConfirm = viewModel::confirmAssignSeat,
+            onDismiss = viewModel::dismissAssignConfirm,
+            confirmText = "تخصیص صندلی",
+            isSubmitting = state.isSubmitting,
+        )
     }
     if (state.showReleaseConfirm && state.releaseTarget != null) {
         val target = state.releaseTarget!!
