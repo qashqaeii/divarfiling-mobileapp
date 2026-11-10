@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,7 +53,7 @@ import ir.divarfiling.mobile.core.design.components.DfHeaderSections
 import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfPullRefresh
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
-import ir.divarfiling.mobile.core.design.components.DfSheetActions
+import ir.divarfiling.mobile.feature.crm.components.DealsSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
@@ -78,6 +80,7 @@ fun DealFinanceDashboardScreen(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
@@ -86,7 +89,9 @@ fun DealFinanceDashboardScreen(
             onRefresh = viewModel::refresh,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                .statusBarsPadding()
+                .navigationBarsPadding(),
         ) {
             when {
                 state.isLoading && state.dashboard == null -> DfCardListSkeleton()
@@ -213,22 +218,52 @@ private fun FinanceHero(kpis: DealFinanceKpisDto) {
         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
-        FinanceHeroCard("درآمد مشاور", kpis.advisorIncome, DfColors.Green, DfColors.GreenLight)
-        FinanceHeroCard("سهم املاک", kpis.agencyIncome, DfColors.Purple, DfColors.PurpleContainer)
-        FinanceHeroCard("حجم معاملات", kpis.volume, DfColors.TextPrimary, DfColors.BlueLight)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        ) {
+            FinanceHeroCard(
+                "درآمد مشاور", kpis.advisorIncome, DfColors.Green, DfColors.GreenLight,
+                modifier = Modifier.weight(1f),
+            )
+            FinanceHeroCard(
+                "سهم املاک", kpis.agencyIncome, DfColors.Purple, DfColors.PurpleContainer,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        FinanceHeroCard("حجم معاملات", kpis.volume, DfColors.Blue, DfColors.BlueLight)
     }
 }
 
 @Composable
-private fun FinanceHeroCard(label: String, amount: Long, tint: androidx.compose.ui.graphics.Color, background: androidx.compose.ui.graphics.Color) {
-    Surface(shape = AppShapes.Card, color = background, modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(text = label, style = AppTypography.labelSmall, fontWeight = FontWeight.SemiBold, color = tint)
+private fun FinanceHeroCard(
+    label: String,
+    amount: Long,
+    tint: androidx.compose.ui.graphics.Color,
+    background: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = AppShapes.Card,
+        color = background.copy(alpha = 0.38f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, tint.copy(alpha = 0.2f)),
+        shadowElevation = 1.dp,
+    ) {
+        Column(
+            modifier = Modifier.padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        ) {
             Text(
-                text = FormatUtils.formatPriceToman(amount),
-                style = AppTypography.sectionTitle,
+                label, style = AppTypography.labelSmall,
+                fontWeight = FontWeight.SemiBold, color = DfThemeColors.textSecondary(),
+            )
+            Text(
+                FormatUtils.formatPriceToman(amount),
+                style = AppTypography.cardTitle,
                 fontWeight = FontWeight.Bold,
-                color = tint,
+                color = DfThemeColors.textPrimary(),
+                maxLines = 2,
             )
         }
     }
@@ -404,13 +439,15 @@ private fun FinanceDefaultsSheet(
 ) {
     DfSheetScaffold(
         title = "پیش‌فرض کمیسیون",
+        sectionLabel = "معاملات",
+        bodyHeightFraction = 0.86f,
         subtitle = "برای معاملات جدید اعمال می‌شود",
         icon = DfIcons.Settings,
         iconContainerColor = DfColors.GreenLight,
         iconTint = DfColors.Green,
         onClose = onDismiss,
         footer = {
-            DfSheetActions(
+            DealsSheetActions(
                 primaryText = if (isSubmitting) "در حال ذخیره…" else "ذخیره پیش‌فرض",
                 onPrimary = onSave,
                 primaryEnabled = !isSubmitting,
