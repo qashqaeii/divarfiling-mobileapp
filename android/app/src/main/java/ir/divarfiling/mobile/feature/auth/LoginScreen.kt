@@ -88,8 +88,8 @@ fun LoginScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
                     .widthIn(max = 460.dp)
+                    .fillMaxWidth()
                     .verticalScroll(scrollState)
                     .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.md),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -104,10 +104,15 @@ fun LoginScreen(
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                     ) {
                     Text(
-                        text = when (state.mode) {
-                            AuthMode.Register -> "ساخت حساب"
-                            AuthMode.Forgot -> "بازیابی رمز عبور"
-                            else -> "ورود به میزکار"
+                        text = when (state.step) {
+                            AuthStep.OtpCode -> "تأیید شماره موبایل"
+                            AuthStep.NewPassword -> if (state.mode == AuthMode.Forgot)
+                                "تعیین رمز جدید" else "تکمیل ثبت‌نام"
+                            else -> when (state.mode) {
+                                AuthMode.Register -> "ساخت حساب"
+                                AuthMode.Forgot -> "بازیابی رمز عبور"
+                                else -> "ورود به میزکار"
+                            }
                         },
                         style = AppTypography.sectionTitle,
                         fontWeight = FontWeight.Bold,
@@ -115,15 +120,35 @@ fun LoginScreen(
                     )
                     Text(
                         text = when (state.step) {
-                            AuthStep.OtpCode -> "کد ارسال‌شده به ${state.phoneDisplay.ifBlank { "شماره شما" }} را وارد کنید"
-                            AuthStep.NewPassword -> "رمز عبور جدید را تعیین کنید"
-                            else -> "با حساب فایلینگ دیوار وارد شوید"
+                            AuthStep.OtpCode -> "کد ارسال‌شده به ${state.phoneDisplay.ifBlank { "شماره شما" }} را وارد کنید."
+                            AuthStep.NewPassword -> "برای حساب خود یک رمز عبور امن انتخاب کنید."
+                            else -> when (state.mode) {
+                                AuthMode.Otp -> "کد ورود را برای شماره موبایل شما ارسال می‌کنیم."
+                                AuthMode.Register -> "برای ساخت حساب، شماره موبایل را وارد کنید."
+                                AuthMode.Forgot -> "برای بازیابی رمز، شماره موبایل را وارد کنید."
+                                else -> "با شماره موبایل و رمز عبور خود وارد شوید."
+                            }
                         },
                         style = AppTypography.bodyDescription,
                         color = DfThemeColors.textSecondary(),
                     )
 
                     if (state.step == AuthStep.Credentials) {
+                        if (state.mode == AuthMode.Forgot) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
+                                TextButton(onClick = { viewModel.selectMode(AuthMode.Password) }) {
+                                    Text(
+                                        "بازگشت به ورود",
+                                        style = AppTypography.labelSmall,
+                                        color = DfThemeColors.primary(),
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
+                            }
+                        } else {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -135,7 +160,7 @@ fun LoginScreen(
                                 modifier = Modifier.weight(1f),
                             )
                             AuthModeChip(
-                                label = "کد یک‌بارمصرف",
+                                label = "کد پیامکی",
                                 selected = state.mode == AuthMode.Otp,
                                 onClick = { viewModel.selectMode(AuthMode.Otp) },
                                 modifier = Modifier.weight(1.18f),
@@ -147,6 +172,7 @@ fun LoginScreen(
                                 modifier = Modifier.weight(0.88f),
                             )
                         }
+                        }
                     }
 
                     if (state.step == AuthStep.Credentials) {
@@ -154,6 +180,7 @@ fun LoginScreen(
                             value = state.username,
                             onValueChange = viewModel::onUsernameChange,
                             label = "شماره موبایل",
+                            placeholder = "مثلاً ۰۹۱۲۳۴۵۶۷۸۹",
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Phone,
                                 imeAction = ImeAction.Next,
