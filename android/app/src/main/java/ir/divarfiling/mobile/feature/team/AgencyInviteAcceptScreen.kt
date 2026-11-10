@@ -3,6 +3,8 @@ package ir.divarfiling.mobile.feature.team
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -22,18 +25,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
+import ir.divarfiling.mobile.core.design.DateUtils
+import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.showDfMessage
 import ir.divarfiling.mobile.core.design.components.DfCard
 import ir.divarfiling.mobile.core.design.components.DfCardListSkeleton
+import ir.divarfiling.mobile.core.design.components.DfBadge
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfEmptyState
 import ir.divarfiling.mobile.core.design.components.DfEmptyVariant
@@ -57,6 +65,7 @@ data class AgencyInviteUiState(
     val isSubmitting: Boolean = false,
     val error: String? = null,
     val accepted: Boolean = false,
+    val declined: Boolean = false,
 )
 
 @HiltViewModel
@@ -105,7 +114,9 @@ class AgencyInviteViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true) }
             when (val result = repository.respondAgencyInvite(token, "decline")) {
-                is ApiResult.Success -> _uiState.update { it.copy(isSubmitting = false) }
+                is ApiResult.Success -> _uiState.update {
+                    it.copy(isSubmitting = false, declined = true)
+                }
                 is ApiResult.Error -> _uiState.update {
                     it.copy(isSubmitting = false, error = result.message)
                 }
@@ -124,12 +135,13 @@ fun AgencyInviteAcceptScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    var consent by remember { mutableStateOf(false) }
+    var consent by remember(token) { mutableStateOf(false) }
     val pad = teamHorizontalPadding()
 
     LaunchedEffect(token) { viewModel.bind(token) }
-    LaunchedEffect(state.accepted) {
+    LaunchedEffect(state.accepted, state.declined) {
         if (state.accepted) onAccepted()
+        else if (state.declined) onBack()
     }
     LaunchedEffect(state.error) {
         state.error?.let { snackbar.showDfMessage(it) }
@@ -141,96 +153,196 @@ fun AgencyInviteAcceptScreen(
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             TeamAmbientBackground()
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
-        ) {
-            TeamAgencyScreenHeader(
-                title = "دعوت به آژانس",
-                subtitle = "عضویت در تیم",
-                icon = ir.divarfiling.mobile.core.design.DfIcons.UserPlus,
-                accent = AgencyHeaderAccent.Conversation,
-                onBack = onBack,
-            )
-            when {
-                state.isLoading -> DfCardListSkeleton(modifier = Modifier.padding(horizontal = pad))
-                state.preview == null -> DfEmptyState(
-                    title = "دعوت نامعتبر",
-                    subtitle = state.error ?: "لینک منقضی یا نامعتبر است.",
-                    variant = DfEmptyVariant.Error,
-                    modifier = Modifier.padding(horizontal = pad),
+            Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            ) {
+                TeamAgencyScreenHeader(
+                    title = "دعوت به آژانس",
+                    subtitle = "پذیرش همکاری در تیم",
+                    icon = DfIcons.UserPlus,
+                    accent = AgencyHeaderAccent.Conversation,
+                    onBack = onBack,
                 )
-                else -> {
-                    val p = state.preview!!
-                    if (!p.valid && p.error.isNotBlank()) {
+                when {
+                    state.isLoading -> {
+                        DfCardListSkeleton(modifier = Modifier.padding(horizontal = pad))
+                    }
+                    state.preview == null -> {
                         DfEmptyState(
-                            title = "قابل پذیرش نیست",
-                            subtitle = p.error,
+                            title = "دعوت در دسترس نیست",
+                            subtitle = state.error ?: "لینک دعوت نامعتبر یا منقضی شده است.",
                             variant = DfEmptyVariant.Error,
                             modifier = Modifier.padding(horizontal = pad),
                         )
-                    } else {
-                        DfCard(modifier = Modifier.padding(horizontal = pad)) {
-                            Column(
-                                modifier = Modifier.padding(AppSpacing.cardPadding),
-                                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                            ) {
-                                Text(p.agency.name, fontWeight = FontWeight.Bold, style = AppTypography.sectionTitle)
-                                Text("نقش: ${p.invitation.roleLabel}")
-                                if (p.inviterName.isNotBlank()) {
-                                    Text("دعوت‌کننده: ${p.inviterName}", style = AppTypography.bodyDescription)
+                    }
+                    else -> {
+                        val preview = state.preview!!
+                        if (!preview.valid) {
+                            DfEmptyState(
+                                title = "این دعوت قابل پذیرش نیست",
+                                subtitle = preview.error.ifBlank { "وضعیت دعوت را از مدیر آژانس پیگیری کنید." },
+                                variant = DfEmptyVariant.Error,
+                                modifier = Modifier.padding(horizontal = pad),
+                            )
+                        } else {
+                            val roleLabel = preview.invitation.roleLabel.ifBlank {
+                                when (preview.invitation.role) {
+                                    AgencyInviteRole.SECRETARY -> "منشی آژانس"
+                                    AgencyInviteRole.ADVISOR -> "مشاور آژانس"
+                                    else -> "عضو آژانس"
                                 }
-                                Text("موبایل: ${p.invitation.maskedPhone}", style = AppTypography.bodyDescription)
-                                if (!p.userPhoneMatches && p.userAuthenticated) {
+                            }
+                            DfCard(modifier = Modifier.padding(horizontal = pad)) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                                    verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                                    ) {
+                                        TeamAvatar(
+                                            name = preview.agency.name.ifBlank { "آژانس" },
+                                            accent = DfThemeColors.primary(),
+                                            size = 52.dp,
+                                        )
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                                        ) {
+                                            Text(
+                                                preview.agency.name.ifBlank { "آژانس" },
+                                                style = AppTypography.sectionTitle,
+                                                fontWeight = FontWeight.Bold,
+                                                color = DfThemeColors.textPrimary(),
+                                            )
+                                            Text(
+                                                "دعوت به همکاری",
+                                                style = AppTypography.bodyDescription,
+                                                color = DfThemeColors.textSecondary(),
+                                            )
+                                        }
+                                        DfBadge(
+                                            text = roleLabel,
+                                            color = DfThemeColors.primaryContainer(),
+                                            textColor = DfThemeColors.primary(),
+                                        )
+                                    }
+                                    AgencyInviteInfoRow(
+                                        label = "شماره دعوت‌شده",
+                                        value = preview.invitation.maskedPhone,
+                                    )
+                                    if (preview.inviterName.isNotBlank()) {
+                                        AgencyInviteInfoRow(
+                                            label = "دعوت‌کننده",
+                                            value = preview.inviterName,
+                                        )
+                                    }
+                                    DateUtils.formatJalaliDate(preview.invitation.expiresAt)?.let { date ->
+                                        AgencyInviteInfoRow(
+                                            label = "اعتبار دعوت تا",
+                                            value = date,
+                                        )
+                                    }
+                                }
+                            }
+                            if (!preview.userPhoneMatches && preview.userAuthenticated) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
+                                    shape = AppShapes.CardSmall,
+                                    color = DfThemeColors.warningContainer(),
+                                ) {
                                     Text(
-                                        "این دعوت با شماره حساب شما هم‌خوان نیست.",
+                                        "شماره حساب فعلی با شماره دعوت‌شده مطابقت ندارد. برای پذیرش با حساب همان شماره وارد شوید.",
+                                        modifier = Modifier.padding(AppSpacing.sm),
+                                        style = AppTypography.bodyDescription,
                                         color = DfThemeColors.warning(),
-                                        style = AppTypography.labelSmall,
                                     )
                                 }
                             }
-                        }
-                        if (p.canAccept) {
-                            RowConsent(consent = consent, onToggle = { consent = it })
-                            DfPrimaryButton(
-                                text = if (state.isSubmitting) "در حال ثبت…" else "پذیرش و ورود به آژانس",
-                                onClick = { viewModel.accept(consent) },
-                                enabled = consent && p.userPhoneMatches && !state.isSubmitting,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = pad),
-                            )
-                            DfSecondaryButton(
-                                text = "رد دعوت",
-                                onClick = viewModel::decline,
-                                enabled = !state.isSubmitting,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = pad),
-                            )
+                            if (preview.canAccept) {
+                                AgencyInviteConsent(
+                                    consent = consent,
+                                    onToggle = { consent = it },
+                                    modifier = Modifier.padding(horizontal = pad),
+                                )
+                                DfPrimaryButton(
+                                    text = if (state.isSubmitting) "در حال ثبت…" else "پذیرش و ورود به آژانس",
+                                    onClick = { viewModel.accept(consent) },
+                                    enabled = consent && preview.userPhoneMatches && !state.isSubmitting,
+                                    modifier = Modifier.padding(horizontal = pad),
+                                )
+                                DfSecondaryButton(
+                                    text = "رد دعوت",
+                                    onClick = viewModel::decline,
+                                    enabled = !state.isSubmitting,
+                                    modifier = Modifier.padding(horizontal = pad),
+                                )
+                            } else {
+                                Text(
+                                    if (preview.userAuthenticated)
+                                        "در حال حاضر امکان پذیرش این دعوت با حساب فعلی وجود ندارد."
+                                    else "برای پذیرش دعوت، ابتدا با شماره دعوت‌شده وارد حساب خود شوید.",
+                                    style = AppTypography.bodyDescription,
+                                    color = DfThemeColors.textSecondary(),
+                                    modifier = Modifier.padding(horizontal = pad),
+                                )
+                            }
                         }
                     }
                 }
             }
         }
-        }
     }
 }
 
 @Composable
-private fun RowConsent(consent: Boolean, onToggle: (Boolean) -> Unit) {
-    androidx.compose.foundation.layout.Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = teamHorizontalPadding(), vertical = AppSpacing.sm),
+private fun AgencyInviteInfoRow(label: String, value: String) {
+    if (value.isBlank()) return
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked = consent, onCheckedChange = onToggle)
         Text(
-            "رضایت‌نامه دید داده و قوانین همکاری تیمی را می‌پذیرم.",
+            label,
             style = AppTypography.labelSmall,
-            modifier = Modifier.weight(1f),
+            color = DfThemeColors.textMuted(),
         )
+        Text(
+            value,
+            style = AppTypography.bodyDescription,
+            fontWeight = FontWeight.SemiBold,
+            color = DfThemeColors.textPrimary(),
+        )
+    }
+}
+
+@Composable
+private fun AgencyInviteConsent(
+    consent: Boolean,
+    onToggle: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = AppShapes.CardSmall,
+        color = DfThemeColors.surface(),
+    ) {
+        Row(
+            modifier = Modifier.padding(AppSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        ) {
+            Checkbox(checked = consent, onCheckedChange = onToggle)
+            Text(
+                "رضایت‌نامهٔ دسترسی به داده‌ها و قوانین همکاری تیمی را می‌پذیرم.",
+                style = AppTypography.bodyDescription,
+                color = DfThemeColors.textPrimary(),
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
