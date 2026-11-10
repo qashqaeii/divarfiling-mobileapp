@@ -42,6 +42,7 @@ fun PropertiesSearchFilterPanel(
     onDealModeChange: (String?) -> Unit,
     onPropertyTypeChange: (String?) -> Unit,
     onResetFilters: () -> Unit,
+    savedFiltersContent: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var expandedFilters by remember { mutableStateOf(false) }
@@ -110,6 +111,7 @@ fun PropertiesSearchFilterPanel(
                         },
                     )
                 }
+                savedFiltersContent()
                 if (hasActiveFilters) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
