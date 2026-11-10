@@ -365,7 +365,7 @@ fun TeamAnnouncementsScreen(
                             color = DfThemeColors.textMuted(),
                         )
                     }
-                    DfPrimaryButton(
+                    AgencySolidPrimaryButton(
                         text = "بررسی و انتشار",
                         onClick = { showPublishConfirm = true },
                         enabled = canSubmit && !state.isCreating,
