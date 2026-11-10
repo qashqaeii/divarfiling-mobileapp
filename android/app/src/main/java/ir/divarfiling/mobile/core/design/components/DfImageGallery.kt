@@ -103,8 +103,8 @@ fun DfImageGallery(
 
             Surface(
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(12.dp),
+                    .align(Alignment.TopCenter)
+                    .padding(top = 12.dp),
                 shape = RoundedCornerShape(20.dp),
                 color = Color.Black.copy(alpha = 0.45f),
             ) {
