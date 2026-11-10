@@ -260,6 +260,14 @@ class DealsViewModel @Inject constructor(
         }
     }
 
+    /** Reset the server-side search/stage in one request instead of racing two loads. */
+    fun resetSearchAndStage() {
+        _uiState.update {
+            it.copy(query = "", selectedStage = null, activeSavedFilterId = null)
+        }
+        load()
+    }
+
     fun clearError() = _uiState.update { it.copy(error = null) }
 
     fun applySavedFilter(filter: SavedFilterDto) {
