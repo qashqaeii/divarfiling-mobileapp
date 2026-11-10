@@ -13,12 +13,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfJalaliDateField
 import ir.divarfiling.mobile.core.design.components.DfMoneyField
 import ir.divarfiling.mobile.core.design.components.DfSearchField
-import ir.divarfiling.mobile.core.design.components.DfSheetActions
+import ir.divarfiling.mobile.core.design.components.DfFilterDropdown
 import ir.divarfiling.mobile.core.design.components.DfSheetExpandableSection
 import ir.divarfiling.mobile.core.design.components.DfSheetOptionRow
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
@@ -72,14 +73,15 @@ fun DealEditSheet(
 
     DfSheetScaffold(
         title = "ویرایش معامله",
-        subtitle = "عنوان، مبلغ، ملک، مرحله و جزئیات پرونده را به‌روز کنید",
+        subtitle = "اطلاعات و مرحله معامله را با اطمینان ویرایش کنید.",
+        sectionLabel = "معاملات",
         icon = DfIcons.Handshake,
         iconContainerColor = DfThemeColors.primaryContainer(),
         iconTint = DfThemeColors.primary(),
         onClose = onDismiss,
-        bodyHeightFraction = 0.92f,
+        bodyHeightFraction = 0.88f,
         footer = {
-            DfSheetActions(
+            DealsSheetActions(
                 primaryText = if (isSubmitting) "در حال ذخیره…" else "ذخیره تغییرات",
                 onPrimary = onSave,
                 primaryEnabled = !isSubmitting && title.isNotBlank(),
@@ -128,12 +130,18 @@ fun DealEditSheet(
         }
 
         DfSheetSection(title = "مرحله فروش") {
-            DealStageOptionList(
-                stages = stages,
-                stageDefs = stageDefs,
-                selectedStage = selectedStage,
-                onStageSelect = onStageChange,
-                enabled = !isSubmitting,
+            DfFilterDropdown(
+                label = selectedStage,
+                options = stages,
+                onSelect = { if (!isSubmitting) onStageChange(it) },
+            )
+            Text(
+                "احتمال مرحله: " + DateUtils.toPersianDigits(
+                    (DealUiUtils.defFor(selectedStage, stageDefs)?.probability
+                        ?: DealsFilters.stageProbability(selectedStage)).toString()
+                ) + "٪",
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textMuted(),
             )
         }
 
