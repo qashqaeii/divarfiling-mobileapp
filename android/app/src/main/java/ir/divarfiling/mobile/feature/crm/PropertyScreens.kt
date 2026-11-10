@@ -119,7 +119,6 @@ fun PropertiesScreen(
     val snackbar = remember { SnackbarHostState() }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     var showFilingOrganizer by remember { mutableStateOf(false) }
-    var showSmartAssistant by remember { mutableStateOf(false) }
     val organizerVisible = showFilingOrganizer || state.selectedCabinetId != null || state.selectedFolderId != null
     val hasSavableCriteria = state.query.isNotBlank() ||
         state.transactionStatus != null ||
@@ -406,16 +405,6 @@ fun PropertiesScreen(
                     }
                 }
                 item {
-                    DfSecondaryButton(
-                        text = if (showSmartAssistant) "بستن دستیار هوشمند" else "دستیار هوشمند فایل‌های شخصی",
-                        onClick = { showSmartAssistant = !showSmartAssistant },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = AppSpacing.screenHorizontal),
-                    )
-                }
-                if (showSmartAssistant) {
-                item {
                     SmartCommandHost(
                         profile = SmartCommandProfileKey.PROPERTIES,
                         onNavigateContact = onContactClick,
@@ -423,7 +412,6 @@ fun PropertiesScreen(
                         onNavigateTodayContext = onSmartCommandNavigateToday,
                         onNavigateContactsContext = onSmartCommandNavigateContacts,
                     )
-                }
                 }
                 item {
                     PropertiesSearchFilterPanel(
