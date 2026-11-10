@@ -1,6 +1,7 @@
 package ir.divarfiling.mobile.feature.crm
 
 import ir.divarfiling.mobile.core.design.DfColors
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -93,8 +96,8 @@ fun DealsScreen(
     viewModel: DealsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var ownerFilter by remember { mutableStateOf(DealsFilters.ALL_OWNERS) }
-    var sortLabel by remember { mutableStateOf(DealsFilters.NEWEST) }
+    var ownerFilter by rememberSaveable { mutableStateOf(DealsFilters.ALL_OWNERS) }
+    var sortLabel by rememberSaveable { mutableStateOf(DealsFilters.NEWEST) }
     val hasSavableCriteria = state.query.isNotBlank() || state.selectedStage != null
 
     val sortOrder = if (sortLabel == DealsFilters.OLDEST) DealsSortOrder.Oldest else DealsSortOrder.Newest
@@ -122,13 +125,16 @@ fun DealsScreen(
     val snackbar = remember { SnackbarHostState() }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
 
+    // SnapshotFlow observes actual scroll position, not only server state changes.
     LaunchedEffect(listState, state.hasMore, state.isLoadingMore, state.isLoading) {
-        val layoutInfo = listState.layoutInfo
-        val total = layoutInfo.totalItemsCount
-        val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-        val nearEnd = total > 0 && lastVisible >= total - 3
-        if (nearEnd && state.hasMore && !state.isLoadingMore && !state.isLoading) {
-            viewModel.loadMore()
+        snapshotFlow {
+            val info = listState.layoutInfo
+            val last = info.visibleItemsInfo.lastOrNull()?.index ?: -1
+            info.totalItemsCount > 0 && last >= info.totalItemsCount - 3
+        }.distinctUntilChanged().collect { nearEnd ->
+            if (nearEnd && state.hasMore && !state.isLoadingMore && !state.isLoading) {
+                viewModel.loadMore()
+            }
         }
     }
 
