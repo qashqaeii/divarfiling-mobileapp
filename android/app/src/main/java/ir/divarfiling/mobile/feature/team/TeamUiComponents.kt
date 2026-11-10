@@ -1450,11 +1450,14 @@ fun TeamAdvisorCompactCard(
                     color = if (active) DfThemeColors.successContainer() else DfThemeColors.errorContainer(),
                     textColor = if (active) DfThemeColors.success() else DfThemeColors.error(),
                 )
-                DfBadge(
-                    text = advisor.seatStatusBadgeLabel(),
-                    color = seatBg,
-                    textColor = seatFg,
-                )
+                // Secretary memberships do not consume advisor license seats.
+                if (!advisor.role.equals(AgencyInviteRole.SECRETARY, ignoreCase = true)) {
+                    DfBadge(
+                        text = advisor.seatStatusBadgeLabel(),
+                        color = seatBg,
+                        textColor = seatFg,
+                    )
+                }
             }
             if (showMetrics) {
                 Row(
