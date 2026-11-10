@@ -38,6 +38,7 @@ import ir.divarfiling.mobile.core.design.components.DfBadge
 import ir.divarfiling.mobile.core.design.components.DfListingImage
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
+import ir.divarfiling.mobile.core.design.components.DfDestructiveButton
 import ir.divarfiling.mobile.core.network.AgencySpaceItemDto
 import ir.divarfiling.mobile.core.network.AgencySpacePropertyPreviewDto
 
@@ -338,7 +339,7 @@ fun AgencySpaceDetailManagement(
                     )
                 }
                 if (item.canUnpublish) {
-                    DfSecondaryButton(
+                    DfDestructiveButton(
                         text = "لغو انتشار",
                         onClick = onUnpublish, enabled = !isSubmitting,
                         modifier = Modifier.weight(1f),
