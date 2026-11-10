@@ -30,6 +30,14 @@ class AgencySeatDisplayTest {
     }
 
     @Test
+    fun seatStatusMissingIsUnknownNotGreenActive() {
+        val advisor = AgencyAdvisorDto(id = 1, hasSeat = true, licenseId = 9L, status = "")
+        assertEquals(AgencySeatAssignmentState.Unknown, advisor.seatAssignmentState())
+        assertTrue(advisor.resolvedHasSeat())
+        assertEquals("صندلی", advisor.seatStatusBadgeLabel())
+    }
+
+    @Test
     fun sequenceAlone_doesNotGrantSeat() {
         val advisor = AgencyAdvisorDto(id = 1, hasSeat = false, sequence = 2)
         assertFalse(advisor.resolvedHasSeat())
@@ -76,7 +84,13 @@ class AgencySeatDisplayTest {
         assertFalse(owner.eligibleForSeatAssignment())
         val withSeat = AgencyAdvisorDto(id = 2, role = "advisor", hasSeat = true, status = "active")
         assertFalse(withSeat.eligibleForSeatAssignment())
-        val ready = AgencyAdvisorDto(id = 3, role = "advisor", isActive = true)
+        val ready = AgencyAdvisorDto(id = 3, userId = 3, role = "advisor", isActive = true)
         assertTrue(ready.eligibleForSeatAssignment())
+        val secretary = AgencyAdvisorDto(id = 4, userId = 4, role = "secretary", isActive = true)
+        assertFalse(secretary.eligibleForSeatAssignment())
+        val inactive = AgencyAdvisorDto(id = 5, userId = 5, role = "advisor", isActive = false)
+        assertFalse(inactive.eligibleForSeatAssignment())
+        val missingUserId = AgencyAdvisorDto(id = 6, role = "advisor", isActive = true)
+        assertFalse(missingUserId.eligibleForSeatAssignment())
     }
 }
