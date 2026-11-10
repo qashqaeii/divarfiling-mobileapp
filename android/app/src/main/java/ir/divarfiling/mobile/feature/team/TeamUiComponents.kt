@@ -1512,6 +1512,7 @@ private fun TeamAdvisorStatTile(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TeamInvitationCompactCard(
     invitation: AgencyInvitationDto,
@@ -1521,10 +1522,28 @@ fun TeamInvitationCompactCard(
 ) {
     val statusLabel = PresentationLabels.invitationStatus(invitation.status)
     val pending = invitation.status == "pending"
-    val accent = DfThemeColors.warning()
+    val roleLabel = invitation.roleLabel.ifBlank {
+        when (invitation.role) {
+            AgencyInviteRole.SECRETARY -> "منشی آژانس"
+            AgencyInviteRole.ADVISOR -> "مشاور آژانس"
+            else -> "عضو آژانس"
+        }
+    }
+    val statusTint = when (invitation.status) {
+        "accepted" -> DfThemeColors.success()
+        "expired", "canceled", "cancelled" -> DfThemeColors.error()
+        else -> DfThemeColors.warning()
+    }
+    val statusContainer = when (invitation.status) {
+        "accepted" -> DfThemeColors.successContainer()
+        "expired", "canceled", "cancelled" -> DfThemeColors.errorContainer()
+        else -> DfThemeColors.warningContainer()
+    }
+    val createdAtLabel = DateUtils.formatJalaliDate(invitation.createdAt)
+
     DfCard(modifier = modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(AppSpacing.cardPadding),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
@@ -1532,58 +1551,92 @@ fun TeamInvitationCompactCard(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TeamAvatar(name = invitation.phone.ifBlank { "د" }, accent = accent, size = 44.dp)
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(AppShapes.IconContainer)
+                        .background(DfThemeColors.warningContainer()),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        DfIcons.UserPlus,
+                        contentDescription = null,
+                        tint = DfThemeColors.warning(),
+                        modifier = Modifier.size(21.dp),
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     Text(
-                        invitation.phone.ifBlank { "بدون شماره" },
+                        invitation.phone.ifBlank { "شماره ثبت نشده" },
                         style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         color = DfThemeColors.textPrimary(),
                     )
                     Text(
-                        invitation.roleLabel.ifBlank {
-                            when (invitation.role) {
-                                AgencyInviteRole.SECRETARY -> "منشی آژانس"
-                                AgencyInviteRole.ADVISOR -> "مشاور آژانس"
-                                else -> "دعوت به آژانس"
-                            }
-                        },
+                        roleLabel,
                         style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
+                        color = DfThemeColors.textSecondary(),
+                        maxLines = 1,
                     )
                 }
                 DfBadge(
                     text = statusLabel,
-                    color = DfThemeColors.warningContainer(),
-                    textColor = accent,
+                    color = statusContainer,
+                    textColor = statusTint,
+                )
+            }
+            if (createdAtLabel != null) {
+                Text(
+                    "تاریخ دعوت: $createdAtLabel",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textMuted(),
                 )
             }
             if (pending) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
-                    androidx.compose.material3.TextButton(
+                    Surface(
                         onClick = onResend,
                         modifier = Modifier.weight(1f),
+                        shape = AppShapes.CardSmall,
+                        color = DfThemeColors.primaryContainer(),
                     ) {
-                        Text(
-                            "ارسال مجدد",
-                            color = DfThemeColors.primary(),
-                            fontWeight = FontWeight.SemiBold,
-                        )
+                        Box(
+                            modifier = Modifier.padding(vertical = 11.dp, horizontal = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                "ارسال مجدد",
+                                style = AppTypography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = DfThemeColors.primary(),
+                            )
+                        }
                     }
-                    androidx.compose.material3.TextButton(
+                    Surface(
                         onClick = onCancel,
                         modifier = Modifier.weight(1f),
+                        shape = AppShapes.CardSmall,
+                        color = DfThemeColors.errorContainer(),
                     ) {
-                        Text(
-                            "حذف",
-                            color = DfThemeColors.error(),
-                            fontWeight = FontWeight.SemiBold,
-                        )
+                        Box(
+                            modifier = Modifier.padding(vertical = 11.dp, horizontal = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                "لغو دعوت",
+                                style = AppTypography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = DfThemeColors.error(),
+                            )
+                        }
                     }
                 }
             }
