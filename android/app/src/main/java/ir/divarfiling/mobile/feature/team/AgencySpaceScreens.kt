@@ -989,25 +989,25 @@ fun AgencySpaceListScreen(
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             TeamAmbientBackground()
-            DfPullRefresh(
-                isRefreshing = state.isRefreshing,
-                onRefresh = { viewModel.refresh(initial = true) },
-                modifier = Modifier.fillMaxSize(),
-            ) {
-            LazyColumn(
-                contentPadding = teamListContentPadding(),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
-            ) {
-                item {
-                    TeamAgencyScreenHeader(
-                        title = "فهرست انتشار",
-                        subtitle = "فایل‌ها و مخاطبین مشترک تیم",
-                        icon = DfIcons.Layers,
-                        accent = AgencyHeaderAccent.Management,
-                        dense = true,
-                        onBack = onBack,
-                    )
-                }
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Keep back navigation and the status-bar inset stable during long scrolls.
+                TeamAgencyScreenHeader(
+                    title = "فهرست انتشار",
+                    subtitle = "فایل‌ها و مخاطبین مشترک تیم",
+                    icon = DfIcons.Layers,
+                    accent = AgencyHeaderAccent.Management,
+                    dense = true,
+                    onBack = onBack,
+                )
+                DfPullRefresh(
+                    isRefreshing = state.isRefreshing,
+                    onRefresh = { viewModel.refresh(initial = true) },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    LazyColumn(
+                        contentPadding = teamListContentPadding(),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                    ) {
                 if (state.showAnalytics && state.kpis != null) {
                     item(key = "space-kpi-toggle") {
                         Row(
@@ -1187,7 +1187,8 @@ fun AgencySpaceListScreen(
                         }
                     }
                 }
-            }
+                    }
+                }
             }
         }
     }
