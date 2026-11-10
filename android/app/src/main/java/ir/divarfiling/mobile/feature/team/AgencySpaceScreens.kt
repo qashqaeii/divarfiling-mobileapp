@@ -1174,199 +1174,128 @@ fun AgencySpaceDetailScreen(
     }
 
     LifecycleResumeEffect(itemId) {
-        // The first load is performed by bind(), refresh only when returning.
         if (firstResumeHandled) viewModel.load() else firstResumeHandled = true
         onPauseOrDispose { }
     }
 
-    Scaffold(containerColor = DfScreenContainerColor, snackbarHost = { TeamAgencySnackbarHost(snackbar) }) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-        ) {
+    Scaffold(
+        containerColor = DfScreenContainerColor,
+        snackbarHost = { TeamAgencySnackbarHost(snackbar) },
+        bottomBar = {
+            state.item?.let { current ->
+                AgencySpaceCopyActionBar(
+                    item = current,
+                    isSubmitting = state.isSubmitting,
+                    onCopy = { viewModel.copy(onOpenCopiedTarget) },
+                    onOpenTarget = onOpenCopiedTarget,
+                )
+            }
+        },
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             TeamAmbientBackground()
             Column(modifier = Modifier.fillMaxSize()) {
-            TeamAgencyScreenHeader(
-                title = if (state.item?.property != null) "جزئیات ملک" else "جزئیات مخاطب",
-                subtitle = state.item?.visibilityLabel?.takeIf { it.isNotBlank() } ?: "اشتراک آژانس",
-                icon = if (state.item?.property != null) DfIcons.Building else DfIcons.Users,
-                accent = AgencyHeaderAccent.Detail,
-                onBack = onBack,
-            )
-            when {
-                state.isLoading -> DfCardListSkeleton(modifier = Modifier.padding(horizontal = pad))
-                state.item == null -> DfEmptyState(
-                    title = "یافت نشد",
-                    subtitle = state.error ?: "این مورد در دسترس نیست.",
-                    variant = DfEmptyVariant.Error,
-                    modifier = Modifier.padding(horizontal = pad),
+                TeamAgencyScreenHeader(
+                    title = when {
+                        state.item?.property != null -> "پروندهٔ فایل اشتراکی"
+                        state.item?.customer != null -> "پروندهٔ مخاطب مشترک"
+                        else -> "جزئیات فضای آژانس"
+                    },
+                    subtitle = state.item?.visibilityLabel?.takeIf { it.isNotBlank() }
+                        ?: "اطلاعات انتشار و دسترسی‌های تیم",
+                    icon = if (state.item?.property != null) DfIcons.Building else DfIcons.Users,
+                    accent = AgencyHeaderAccent.Detail,
+                    onBack = onBack,
                 )
-                else -> {
-                    val item = state.item!!
-                    val isProperty = item.property != null
-                    val copyKind = if (isProperty) "property" else "customer"
-                    LazyColumn(
-                        contentPadding = teamListContentPadding(),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        item {
-                            AgencySpaceDetailHero(
-                                isProperty = isProperty,
-                                title = item.property?.title ?: item.customer?.name ?: "—",
-                                subtitle = item.property?.priceLabel
-                                    ?: item.customer?.budgetLabel
-                                    ?: item.property?.region
-                                    ?: item.customer?.region.orEmpty(),
-                                avatarUrl = item.customer?.avatarUrl,
-                                statusLabel = item.statusLabel.ifBlank { item.visibilityLabel },
-                                publisherName = item.publisher.name,
-                                modifier = Modifier.padding(horizontal = pad),
-                            )
-                        }
-                        item.property?.let { prop ->
-                            val gallery = prop.images.ifEmpty {
-                                listOfNotNull(prop.thumbnailUrl.takeIf { it.isNotBlank() })
-                            }
-                            if (gallery.isNotEmpty()) {
-                                item {
-                                    DfImageGallery(
-                                        images = gallery,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = pad),
-                                        heroHeight = 220.dp,
-                                    )
-                                }
-                            }
-                        }
-                        item {
-                            AgencySpaceDetailSection(
-                                title = if (isProperty) "مشخصات ملک" else "نیاز مشتری",
-                                modifier = Modifier.padding(horizontal = pad),
-                            ) {
-                                item.property?.let { prop ->
-                                    AgencySpacePropertySpecsBlock(prop = prop)
-                                }
-                                item.customer?.let { cust ->
-                                    AgencySpaceContactSpecsBlock(customer = cust)
-                                }
-                                if (item.note.isNotBlank()) detailRow("یادداشت انتشار", item.note)
-                            }
-                        }
-                        item {
-                            AgencySpaceDetailSection(
-                                title = "ناشر و زمان",
-                                modifier = Modifier.padding(horizontal = pad),
-                            ) {
-                                AgencySpacePublisherRow(
-                                    name = item.publisher.name,
-                                    roleLabel = item.publisher.roleLabel.ifBlank { "منتشرکننده" },
+                when {
+                    state.isLoading && state.item == null -> {
+                        DfCardListSkeleton(modifier = Modifier.padding(horizontal = pad))
+                    }
+                    state.item == null -> {
+                        DfEmptyState(
+                            title = "پرونده در دسترس نیست",
+                            subtitle = state.error ?: "این انتشار یافت نشد یا مجوز مشاهدهٔ آن را ندارید.",
+                            variant = DfEmptyVariant.Error,
+                            actionLabel = "تلاش مجدد",
+                            onAction = viewModel::load,
+                            modifier = Modifier.padding(horizontal = pad),
+                        )
+                    }
+                    else -> {
+                        val current = state.item!!
+                        LazyColumn(
+                            contentPadding = teamListContentPadding(),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            item(key = "premium-space-hero") {
+                                AgencySpacePremiumHero(
+                                    item = current,
+                                    modifier = Modifier.padding(horizontal = pad),
                                 )
-                                if (item.publishedAtDisplay.isNotBlank()) {
-                                    detailRow("انتشار", item.publishedAtDisplay)
-                                }
                             }
-                        }
-                        item {
-                            AgencySpaceDetailSection(
-                                title = "دسترسی و وضعیت",
-                                modifier = Modifier.padding(horizontal = pad),
-                            ) {
-                                AgencySpaceVisibilityBadge(
-                                    visibility = item.visibility,
-                                    label = item.visibilityLabel,
-                                )
-                                if (item.visibility == "selected_members" && item.audienceCount != null) {
-                                    detailRow(
-                                        "مخاطبان",
-                                        "${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(item.audienceCount.toString())} عضو",
-                                    )
+                            current.property?.let { property ->
+                                val gallery = property.images.ifEmpty {
+                                    listOfNotNull(property.thumbnailUrl.takeIf { it.isNotBlank() })
                                 }
-                                if (item.contactShareLevelLabel.isNotBlank()) {
-                                    detailRow("اشتراک تماس", item.contactShareLevelLabel)
-                                }
-                                if (item.statusLabel.isNotBlank()) {
-                                    Text(
-                                        item.statusLabel,
-                                        style = AppTypography.bodyDescription,
-                                        color = DfThemeColors.textSecondary(),
-                                    )
-                                }
-                            }
-                        }
-                        if (item.alreadyCopied) {
-                            item {
-                                DfCard(modifier = Modifier.padding(horizontal = pad)) {
-                                    Column(
-                                        modifier = Modifier.padding(AppSpacing.cardPadding),
-                                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                                    ) {
-                                        Text(
-                                            if (isProperty) {
-                                                "این فایل در فایل‌های شخصی شما ذخیره شده است."
-                                            } else {
-                                                "این مخاطب در CRM شخصی شما ذخیره شده است."
-                                            },
-                                            style = AppTypography.bodyDescription,
+                                if (gallery.isNotEmpty()) {
+                                    item(key = "space-gallery") {
+                                        DfImageGallery(
+                                            images = gallery,
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
+                                            heroHeight = 224.dp,
                                         )
-                                        if (item.copyTargetId != null) {
-                                            DfPrimaryButton(
-                                                text = if (isProperty) "مشاهده نسخه من" else "مشاهده مخاطب من",
-                                                onClick = {
-                                                    onOpenCopiedTarget(copyKind, item.copyTargetId!!)
-                                                },
-                                                modifier = Modifier.fillMaxWidth(),
-                                            )
-                                        }
                                     }
                                 }
                             }
-                        }
-                        item {
-                            Column(
-                                modifier = Modifier.padding(horizontal = pad),
-                                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                            item(key = "space-source-specs") {
+                                AgencySpaceDetailSection(
+                                    title = if (current.property != null) "مشخصات و امکانات ملک"
+                                    else "نیاز، ترجیحات و اطلاعات مخاطب",
+                                    modifier = Modifier.padding(horizontal = pad),
+                                ) {
+                                    current.property?.let { property ->
+                                        AgencySpacePropertySpecsBlock(prop = property)
+                                        AgencySpaceMapAction(property = property)
+                                    }
+                                    current.customer?.let { customer ->
+                                        AgencySpaceContactSpecsBlock(customer = customer)
+                                    }
+                                }
+                            }
+                            item(key = "space-access") {
+                                AgencySpaceAccessSummary(
+                                    item = current,
+                                    modifier = Modifier.padding(horizontal = pad),
+                                )
+                            }
+                            item(key = "space-provenance") {
+                                AgencySpacePublicationRecord(
+                                    item = current,
+                                    modifier = Modifier.padding(horizontal = pad),
+                                )
+                            }
+                            if (current.alreadyCopied || current.ownsSourceInCrm) {
+                                item(key = "space-personal-crm") {
+                                    AgencySpacePersonalCrmStatus(
+                                        item = current,
+                                        onOpenTarget = onOpenCopiedTarget,
+                                        modifier = Modifier.padding(horizontal = pad),
+                                    )
+                                }
+                            }
+                            if (current.canEdit || current.canUnpublish ||
+                                current.canModerate || current.canRestore
                             ) {
-                                if (item.canCopy && !item.alreadyCopied) {
-                                    DfPrimaryButton(
-                                        text = if (isProperty) "افزودن به فایل‌های من" else "افزودن به مخاطبین من",
-                                        onClick = { viewModel.copy(onOpenCopiedTarget) },
-                                        enabled = !state.isSubmitting,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                }
-                                if (item.canEdit) {
-                                    DfPrimaryButton(
-                                        text = "ویرایش دسترسی",
-                                        onClick = viewModel::openEditSheet,
-                                        enabled = !state.isSubmitting,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                }
-                                if (item.canUnpublish) {
-                                    DfSecondaryButton(
-                                        text = "لغو انتشار",
-                                        onClick = { pendingManagementAction = "unpublish" },
-                                        enabled = !state.isSubmitting,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                }
-                                if (item.canModerate) {
-                                    DfSecondaryButton(
-                                        text = "مخفی‌سازی (مدیریت)",
-                                        onClick = { pendingManagementAction = "hide" },
-                                        enabled = !state.isSubmitting,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                }
-                                if (item.canRestore) {
-                                    DfPrimaryButton(
-                                        text = "بازگردانی به فضای آژانس",
-                                        onClick = { pendingManagementAction = "restore" },
-                                        enabled = !state.isSubmitting,
-                                        modifier = Modifier.fillMaxWidth(),
+                                item(key = "space-management") {
+                                    AgencySpaceDetailManagement(
+                                        item = current,
+                                        isSubmitting = state.isSubmitting,
+                                        onEdit = viewModel::openEditSheet,
+                                        onUnpublish = { pendingManagementAction = "unpublish" },
+                                        onHide = { pendingManagementAction = "hide" },
+                                        onRestore = { pendingManagementAction = "restore" },
+                                        modifier = Modifier.padding(horizontal = pad),
                                     )
                                 }
                             }
@@ -1374,28 +1303,33 @@ fun AgencySpaceDetailScreen(
                     }
                 }
             }
-            }
         }
     }
 
-    val currentItem = state.item
     pendingManagementAction?.let { action ->
-        val title = when (action) {
-            "unpublish" -> "تأیید لغو انتشار"
-            "hide" -> "تأیید مخفی‌سازی"
-            else -> "تأیید بازگردانی انتشار"
+        val current = state.item
+        val authorized = current != null && when (action) {
+            "unpublish" -> current.canUnpublish
+            "hide" -> current.canModerate
+            "restore" -> current.canRestore
+            else -> false
         }
-        val detail = when (action) {
-            "unpublish" -> "این مورد از فضای مشترک خارج می‌شود و دیگر برای اعضا نمایش داده نخواهد شد."
-            "hide" -> "انتشار از فهرست عمومی آژانس مخفی می‌شود."
-            else -> "انتشار دوباره در فضای اشتراکی قابل مشاهده می‌شود."
-        }
-        if (currentItem != null) {
+        if (!authorized) {
+            LaunchedEffect(action, current?.id) { pendingManagementAction = null }
+        } else {
             DfConfirmBottomSheet(
-                title = title,
-                message = detail,
-                sectionLabel = "آژانس",
-                destructive = action == "hide" || action == "unpublish",
+                title = when (action) {
+                    "unpublish" -> "تأیید لغو انتشار"
+                    "hide" -> "تأیید مخفی‌سازی مدیریتی"
+                    else -> "تأیید بازگردانی انتشار"
+                },
+                message = when (action) {
+                    "unpublish" -> "این پرونده از فضای مشترک خارج می‌شود؛ نسخهٔ اصلی شما حذف نخواهد شد."
+                    "hide" -> "این انتشار برای سایر اعضای آژانس مخفی خواهد شد."
+                    else -> "این انتشار دوباره در فضای عمومی آژانس قابل مشاهده می‌شود."
+                },
+                sectionLabel = "فضای آژانس",
+                destructive = action != "restore",
                 confirmText = when (action) {
                     "unpublish" -> "لغو انتشار"
                     "hide" -> "مخفی‌سازی"
@@ -1415,14 +1349,14 @@ fun AgencySpaceDetailScreen(
         }
     }
 
-    val editItem = state.item
-    if (state.showEditSheet && editItem != null && editItem.canEdit) {
+    val editable = state.item
+    if (state.showEditSheet && editable != null && editable.canEdit) {
         DfModalBottomSheet(
             onDismissRequest = viewModel::dismissEditSheet,
             dismissOnScrimOrSwipe = false,
         ) {
             AgencySpaceEditAccessSheet(
-                item = editItem,
+                item = editable,
                 isSubmitting = state.isSubmitting,
                 onDismiss = viewModel::dismissEditSheet,
                 onSave = viewModel::saveAccessEdit,
