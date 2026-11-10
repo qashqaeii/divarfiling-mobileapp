@@ -53,7 +53,7 @@ fun DealsSolidButton(
             Text(
                 text,
                 style = AppTypography.button,
-                color = Color.White,
+                color = if (enabled && !loading) Color.White else DfThemeColors.textMuted(),
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
