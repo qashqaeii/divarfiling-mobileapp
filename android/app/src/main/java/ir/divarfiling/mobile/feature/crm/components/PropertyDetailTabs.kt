@@ -298,11 +298,6 @@ fun PropertyDetailTabbedContent(
                     canEdit = detail.canEdit,
                     isSubmitting = isSubmitting,
                     onEditLocation = onEditLocation,
-                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                )
-            }
-            item {
-                PropertyNavigationSection(
                     mapNavigation = detail.mapNavigation,
                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                 )
