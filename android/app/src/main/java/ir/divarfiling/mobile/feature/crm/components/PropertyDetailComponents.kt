@@ -271,24 +271,20 @@ fun PropertyDetailMediaHeader(
                 )
             }
             onEdit?.let { edit ->
-                Surface(
+                IconButton(
                     onClick = edit,
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(top = AppSpacing.sm, start = AppSpacing.screenHorizontal),
-                    shape = CircleShape,
-                    color = Color.Black.copy(alpha = 0.58f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.32f)),
-                    shadowElevation = 4.dp,
+                        .padding(top = AppSpacing.sm, start = AppSpacing.screenHorizontal)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.35f)),
                 ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(48.dp)) {
-                        Icon(
-                            imageVector = DfIcons.Pencil,
-                            contentDescription = "ویرایش فایل شخصی",
-                            tint = Color.White,
-                            modifier = Modifier.size(21.dp),
-                        )
-                    }
+                    Icon(
+                        DfIcons.Pencil,
+                        contentDescription = "ویرایش فایل شخصی",
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp),
+                    )
                 }
             }
             IconButton(
@@ -904,8 +900,8 @@ fun PropertyDetailQuickActions(
             label = "واتساپ",
             iconRes = R.drawable.ic_whatsapp,
             tintIconRes = true,
-            bg = DfThemeColors.success().copy(alpha = 0.11f),
-            tint = DfThemeColors.success(),
+            bg = DfThemeColors.success(),
+            tint = Color.White,
             onClick = onWhatsApp,
             modifier = Modifier.weight(1f),
         )
