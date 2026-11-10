@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -312,47 +313,51 @@ fun AgencyHubQuickActionsRow(
             icon = DfIcons.Sparkles,
             accent = AgencyHeaderAccent.Conversation,
         )
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 0.dp),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        ) {
-            items(actions, key = { it.label }) { action ->
-                Surface(
-                    onClick = action.onClick,
-                    shape = AppShapes.Card,
-                    color = DfThemeColors.surface(),
-                    border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-                    shadowElevation = AppElevations.subtle,
-                    modifier = Modifier.width(132.dp),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(AppSpacing.md),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        actions.chunked(2).forEach { pair ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            ) {
+                pair.forEach { action ->
+                    Surface(
+                        onClick = action.onClick,
+                        shape = AppShapes.Card,
+                        color = DfThemeColors.surface(),
+                        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                        shadowElevation = AppElevations.subtle,
+                        modifier = Modifier.weight(1f),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(AppShapes.IconContainer)
-                                .background(DfThemeColors.primaryContainer()),
-                            contentAlignment = Alignment.Center,
+                        Row(
+                            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.md),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                         ) {
-                            Icon(
-                                action.icon,
-                                contentDescription = null,
-                                tint = DfThemeColors.primary(),
-                                modifier = Modifier.size(22.dp),
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(AppShapes.IconContainer)
+                                    .background(DfThemeColors.primaryContainer()),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    action.icon,
+                                    contentDescription = null,
+                                    tint = DfThemeColors.primary(),
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            Text(
+                                action.label,
+                                style = AppTypography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
                             )
                         }
-                        Text(
-                            action.label,
-                            style = AppTypography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
                     }
                 }
+                if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
             }
         }
     }
