@@ -960,44 +960,23 @@ fun AgencySpaceListScreen(
                         )
                     }
                 }
-                item {
-                    DfSearchField(
-                        value = state.query,
-                        onValueChange = viewModel::setQuery,
-                        placeholder = "جستجو در فضای آژانس",
-                        modifier = Modifier.padding(horizontal = pad),
-                    )
-                }
-                item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = pad),
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                    ) {
-                        val filterCount = state.filters.activeCount()
-                        DfSecondaryButton(
-                            text = if (filterCount > 0) {
-                                "فیلتر (${DateUtils.toPersianDigits(filterCount.toString())})"
-                            } else {
-                                "فیلتر پیشرفته"
-                            },
-                            onClick = viewModel::openFilters,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (filterCount > 0) {
-                            DfSecondaryButton(
-                                text = "حذف فیلتر",
-                                onClick = viewModel::clearFilters,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-                }
-                item {
+                item(key = "space-tabs") {
                     AgencySpaceTabRow(
                         selectedTab = state.tab,
                         onTabSelected = viewModel::setTab,
+                        modifier = Modifier.padding(horizontal = pad),
+                    )
+                }
+                item(key = "space-search-toolbar") {
+                    AgencySpaceSearchToolbar(
+                        query = state.query,
+                        ordering = state.filters.ordering,
+                        filterCount = state.filters.activeCount(),
+                        tab = state.tab,
+                        onQueryChange = viewModel::setQuery,
+                        onOrderingChange = viewModel::setQuickOrdering,
+                        onOpenFilters = viewModel::openFilters,
+                        onReset = viewModel::clearSearchAndFilters,
                         modifier = Modifier.padding(horizontal = pad),
                     )
                 }
@@ -1130,7 +1109,8 @@ private fun AgencySpaceKpiRow(
         metrics = listOf(
             TeamMetric("فایل‌ها", DateUtils.toPersianDigits(kpis.activeProperties.toString()), DfThemeColors.info(), DfIcons.Building),
             TeamMetric("مخاطبین", DateUtils.toPersianDigits(kpis.activeContacts.toString()), DfThemeColors.success(), DfIcons.Users),
-            TeamMetric("ذخیره‌ها", DateUtils.toPersianDigits(kpis.totalCopies.toString()), DfThemeColors.warning(), DfIcons.Sparkles),
+            TeamMetric("ناشران", DateUtils.toPersianDigits(kpis.activePublishers.toString()), DfThemeColors.primary(), DfIcons.User),
+            TeamMetric("کپی CRM", DateUtils.toPersianDigits(kpis.totalCopies.toString()), DfThemeColors.warning(), DfIcons.Sparkles),
         ),
         modifier = modifier,
     )
@@ -1714,6 +1694,95 @@ private fun AgencySpaceChartLegend(
         if (percentage != null) {
             Text("${DateUtils.toPersianDigits(percentage.toString())}٪",
                 style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold, color = tint)
+        }
+    }
+}
+
+
+@Composable
+private fun AgencySpaceSearchToolbar(
+    query: String,
+    ordering: String,
+    filterCount: Int,
+    tab: String,
+    onQueryChange: (String) -> Unit,
+    onOrderingChange: (String) -> Unit,
+    onOpenFilters: () -> Unit,
+    onReset: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = AppShapes.Hero,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        shadowElevation = 2.dp,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(shape = AppShapes.IconContainer, color = DfThemeColors.primaryContainer()) {
+                    Box(modifier = Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                        Icon(DfIcons.Search, contentDescription = null,
+                            tint = DfThemeColors.primary(), modifier = Modifier.size(19.dp))
+                    }
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("جست‌وجوی فضای اشتراکی", style = AppTypography.cardTitle,
+                        color = DfThemeColors.textPrimary(), fontWeight = FontWeight.Bold)
+                    Text("عنوان، موقعیت و مشخصات انتشارها",
+                        style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                }
+            }
+            DfSearchField(
+                value = query,
+                onValueChange = onQueryChange,
+                placeholder = if (tab == AgencySpaceTab.PROPERTIES) "عنوان فایل، شهر یا محله..."
+                    else if (tab == AgencySpaceTab.CONTACTS) "نام یا نیاز مخاطب..."
+                    else "جست‌وجو میان انتشارهای مشترک...",
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            ) {
+                DfSecondaryButton(
+                    text = if (filterCount > 0) "فیلترهای فعال (${DateUtils.toPersianDigits(filterCount.toString())})"
+                        else "فیلتر پیشرفته",
+                    onClick = onOpenFilters,
+                    modifier = Modifier.weight(1f),
+                )
+                if (filterCount > 0 || query.isNotBlank()) {
+                    DfSecondaryButton(
+                        text = "پاک‌سازی",
+                        onClick = onReset,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            Text("مرتب‌سازی", style = AppTypography.labelSmall,
+                color = DfThemeColors.textSecondary(), fontWeight = FontWeight.SemiBold)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                items(
+                    listOf(
+                        "newest" to "جدیدترین",
+                        "oldest" to "قدیمی‌ترین",
+                        "most_copied" to "بیشترین کپی",
+                    ),
+                    key = { it.first },
+                ) { (key, label) ->
+                    DfSoftChip(
+                        text = label,
+                        selected = ordering == key,
+                        onClick = { onOrderingChange(key) },
+                    )
+                }
+            }
         }
     }
 }
