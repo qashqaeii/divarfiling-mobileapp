@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -84,11 +85,12 @@ private fun PcsStudioToolChip(
             .clip(AppShapes.Chip)
             .background(bg)
             .clickable(onClick = onClick)
-            .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+            .defaultMinSize(minWidth = 76.dp, minHeight = 64.dp)
+            .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Icon(icon, contentDescription = label, tint = content, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = label, tint = content, modifier = Modifier.size(22.dp))
         Text(
             text = label,
             style = AppTypography.labelSmall,
