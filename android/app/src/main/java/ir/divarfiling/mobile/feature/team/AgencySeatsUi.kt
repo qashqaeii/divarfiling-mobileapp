@@ -125,12 +125,12 @@ fun AgencySeatsDashboard(
                     )
                 }
                 if (status != null) {
-                    val success = status == "فعال"
-                    DfBadge(
-                        text = status,
-                        color = if (success) DfThemeColors.successContainer() else DfThemeColors.warningContainer(),
-                        textColor = if (success) DfThemeColors.success() else DfThemeColors.warning(),
-                    )
+                    val (bg, fg) = when (status) {
+                        "فعال" -> DfThemeColors.successContainer() to DfThemeColors.success()
+                        "منقضی‌شده" -> DfThemeColors.errorContainer() to DfThemeColors.error()
+                        else -> DfThemeColors.warningContainer() to DfThemeColors.warning()
+                    }
+                    DfBadge(text = status, color = bg, textColor = fg)
                 }
             }
             Row(
