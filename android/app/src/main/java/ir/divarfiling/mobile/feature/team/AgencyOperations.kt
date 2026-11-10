@@ -85,7 +85,8 @@ internal fun canOperateAgencyInvitation(status: String, canInvite: Boolean): Boo
 
 /** Secretary access does not imply an advisor license seat. */
 internal fun showAgencyAdvisorSeat(role: String): Boolean =
-    !role.trim().equals(AgencyInviteRole.SECRETARY, ignoreCase = true)
+    !role.trim().equals(AgencyInviteRole.SECRETARY, ignoreCase = true) &&
+        !role.trim().equals("owner", ignoreCase = true)
 
 object AgencyAdvisorFilter {
     const val ALL = ""
