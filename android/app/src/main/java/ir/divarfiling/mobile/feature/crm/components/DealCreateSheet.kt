@@ -2,6 +2,9 @@ package ir.divarfiling.mobile.feature.crm.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +31,7 @@ import ir.divarfiling.mobile.core.design.components.DfSearchField
 import ir.divarfiling.mobile.core.design.components.DfFilterDropdown
 import ir.divarfiling.mobile.core.design.components.DfSheetExpandableSection
 import ir.divarfiling.mobile.core.design.components.DfSheetOptionRow
+import ir.divarfiling.mobile.core.design.components.DfSoftChip
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
 import ir.divarfiling.mobile.core.design.components.DfTextField
@@ -253,6 +257,7 @@ fun DealCreateSheet(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DealNextActionTypePicker(
     selectedKey: String,
@@ -261,28 +266,31 @@ fun DealNextActionTypePicker(
     enabled: Boolean = true,
     includeEmpty: Boolean = true,
 ) {
-    Column(
+    FlowRow(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         if (includeEmpty) {
-            DfSheetOptionRow(
-                label = "— بدون اقدام —",
+            DfSoftChip(
+                text = "بدون اقدام",
                 selected = selectedKey.isBlank(),
                 onClick = { if (enabled) onSelect("") },
+                modifier = Modifier.heightIn(min = 48.dp),
             )
         }
         CrmConstants.DEAL_NEXT_ACTION_TYPES.forEach { (key, label) ->
-            DfSheetOptionRow(
-                label = label,
+            DfSoftChip(
+                text = label,
                 selected = selectedKey == key,
                 onClick = { if (enabled) onSelect(key) },
-                icon = DealUiUtils.nextActionIcon(key),
+                modifier = Modifier.heightIn(min = 48.dp),
             )
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DealFollowUpTypePicker(
     selectedKey: String,
@@ -290,16 +298,17 @@ fun DealFollowUpTypePicker(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    Column(
+    FlowRow(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         CrmConstants.DEAL_FOLLOWUP_TYPES.forEach { (key, label) ->
-            DfSheetOptionRow(
-                label = label,
+            DfSoftChip(
+                text = label,
                 selected = selectedKey == key || (selectedKey.isBlank() && key == "call"),
                 onClick = { if (enabled) onSelect(key) },
-                icon = DealUiUtils.nextActionIcon(key),
+                modifier = Modifier.heightIn(min = 48.dp),
             )
         }
     }
