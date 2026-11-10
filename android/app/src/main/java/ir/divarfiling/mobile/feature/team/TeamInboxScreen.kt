@@ -1,13 +1,17 @@
 package ir.divarfiling.mobile.feature.team
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -21,12 +25,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.divarfiling.mobile.core.design.AppSpacing
+import ir.divarfiling.mobile.core.design.AppShapes
+import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
@@ -47,6 +56,7 @@ import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfBadge
 import ir.divarfiling.mobile.core.network.TeamLeadDto
 import ir.divarfiling.mobile.core.network.TeamMemberDto
 import ir.divarfiling.mobile.data.repository.ApiResult
@@ -331,34 +341,54 @@ fun TeamInboxScreen(
             onConfirm = viewModel::confirmAssign,
             onDismiss = viewModel::dismissAssignConfirm,
             isSubmitting = state.isSubmitting,
+            sectionLabel = "آژانس",
+            dismissOnScrimOrSwipe = false,
         )
     }
 
     var assignMemberQuery by remember { mutableStateOf("") }
 
+    LaunchedEffect(state.showAssign, state.assignLeadId, state.bulkAssign) {
+        if (state.showAssign) assignMemberQuery = ""
+    }
+
     if (state.showAssign) {
         DfModalBottomSheet(onDismissRequest = viewModel::dismissAssign) {
             DfSheetScaffold(
-                title = if (state.bulkAssign) "تخصیص گروهی" else "تخصیص سرنخ",
+                title = if (state.bulkAssign) "تخصیص گروهی سرنخ‌ها" else "تخصیص سرنخ",
                 subtitle = when {
                     state.bulkAssign -> "انتخاب مشاور برای ${DateUtils.toPersianDigits(state.selectedIds.size.toString())} سرنخ"
                     assignLead != null -> assignLead.name.ifBlank { assignLead.phone }
                     else -> "انتخاب مشاور مقصد"
                 },
+                sectionLabel = "آژانس",
                 icon = DfIcons.UserPlus,
-                iconContainerColor = DfThemeColors.successContainer(),
-                iconTint = DfThemeColors.success(),
+                iconContainerColor = DfThemeColors.primaryContainer(),
+                iconTint = DfThemeColors.primary(),
                 onClose = viewModel::dismissAssign,
+                bodyHeightFraction = 0.74f,
                 footer = {
                     DfSheetActions(
                         primaryText = "ادامه",
                         onPrimary = viewModel::requestAssignConfirm,
-                        primaryEnabled = !state.isSubmitting && state.assigneeId != null,
+                        primaryEnabled = !state.isSubmitting && state.assigneeId != null &&
+                            state.members.any { it.id == state.assigneeId && canReceiveInboxLead(it) },
                         isSubmitting = state.isSubmitting,
                         onSecondary = viewModel::dismissAssign,
                     )
                 },
             ) {
+                Text(
+                    "انتخاب همکار مسئول",
+                    style = AppTypography.cardTitle,
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.textPrimary(),
+                )
+                Text(
+                    "سرنخ‌ها فقط پس از تأیید نهایی به همکار انتخاب‌شده واگذار می‌شوند.",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary(),
+                )
                 TeamMessagesComposeSheetContent(
                     members = state.members,
                     query = assignMemberQuery,
@@ -392,21 +422,41 @@ fun TeamInboxScreen(
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
         bottomBar = {
             if (state.selectMode && state.selectedIds.isNotEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(AppSpacing.md),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = DfThemeColors.surface(),
+                    shadowElevation = 8.dp,
+                    border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
                 ) {
-                    Text(
-                        "${DateUtils.toPersianDigits(state.selectedIds.size.toString())} سرنخ انتخاب شده",
-                    )
-                    DfPrimaryButton(
-                        text = "واگذاری گروهی",
-                        onClick = viewModel::openBulkAssign,
-                        enabled = !state.isSubmitting,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                DfIcons.CircleCheck,
+                                contentDescription = null,
+                                tint = DfThemeColors.primary(),
+                                modifier = Modifier.padding(2.dp),
+                            )
+                            Text(
+                                "${DateUtils.toPersianDigits(state.selectedIds.size.toString())} سرنخ آمادهٔ واگذاری",
+                                style = AppTypography.labelLarge,
+                                color = DfThemeColors.textPrimary(),
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                        DfPrimaryButton(
+                            text = if (state.isLoadingAssignees) "در حال دریافت همکاران…" else "ادامه و انتخاب مشاور",
+                            onClick = viewModel::openBulkAssign,
+                            enabled = !state.isSubmitting && !state.isLoadingAssignees,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
         },
@@ -425,17 +475,27 @@ fun TeamInboxScreen(
                     item {
                         TeamAgencyScreenHeader(
                             title = "صندوق سرنخ",
-                            subtitle = "${DateUtils.toPersianDigits(state.leads.size.toString())} سرنخ در صف",
+                            subtitle = "بررسی و واگذاری سرنخ‌های ورودی تیم",
                             icon = DfIcons.UserPlus,
                             accent = AgencyHeaderAccent.Management,
                             onBack = onBack,
                         )
                     }
+                    if (!state.isLoading) {
+                        item(key = "inbox-dashboard") {
+                            TeamInboxOverview(
+                                total = state.leads.size,
+                                waiting = state.leads.count(::canAssignInboxLead),
+                                assigned = state.leads.count { !canAssignInboxLead(it) },
+                                modifier = Modifier.padding(horizontal = pad),
+                            )
+                        }
+                    }
                     item {
                         DfSearchField(
                             value = state.query,
                             onValueChange = viewModel::setQuery,
-                            placeholder = "جستجو در سرنخ‌ها",
+                            placeholder = "نام، شماره یا نیاز مشتری",
                             modifier = Modifier.padding(horizontal = pad),
                         )
                     }
@@ -463,9 +523,17 @@ fun TeamInboxScreen(
                         DfSecondaryButton(
                             text = if (state.selectMode) "لغو انتخاب گروهی" else "انتخاب گروهی",
                             onClick = viewModel::toggleSelectMode,
+                            enabled = !state.isSubmitting && !state.isLoadingAssignees,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = pad),
+                        )
+                    }
+                    item(key = "inbox-count") {
+                        TeamSectionLabel(
+                            title = "سرنخ‌های ورودی",
+                            subtitle = "${DateUtils.toPersianDigits(filteredLeads.size.toString())} مورد در این نما",
+                            modifier = Modifier.padding(horizontal = pad),
                         )
                     }
                     state.error?.let { err ->
@@ -488,7 +556,7 @@ fun TeamInboxScreen(
                                 subtitle = if (state.query.isNotBlank()) {
                                     "عبارت جستجو را تغییر دهید."
                                 } else {
-                                    "صف تخصیص تیم خالی است."
+                                    "در این وضعیت سرنخی برای نمایش وجود ندارد."
                                 },
                                 variant = DfEmptyVariant.Empty,
                                 modifier = Modifier.padding(horizontal = pad),
@@ -500,8 +568,9 @@ fun TeamInboxScreen(
                                 selected = lead.id in state.selectedIds,
                                 selectable = state.selectMode,
                                 onToggle = { viewModel.toggleSelected(lead.id) },
+                                enabled = !state.isSubmitting && !state.isLoadingAssignees,
                                 modifier = Modifier.padding(horizontal = pad),
-                                onAssign = if (!state.selectMode && lead.assignedTo == null) {
+                                onAssign = if (!state.selectMode && canAssignInboxLead(lead)) {
                                     { viewModel.openAssignLead(lead.id) }
                                 } else {
                                     null
@@ -517,6 +586,92 @@ fun TeamInboxScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun TeamInboxOverview(
+    total: Int,
+    waiting: Int,
+    assigned: Int,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = DfThemeColors.surface(),
+        shape = AppShapes.Hero,
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    DfIcons.Sparkles,
+                    contentDescription = null,
+                    tint = DfThemeColors.primary(),
+                    modifier = Modifier.padding(2.dp),
+                )
+                Text(
+                    "وضعیت صندوق سرنخ",
+                    style = AppTypography.cardTitle,
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.textPrimary(),
+                )
+            }
+            Text(
+                "آمار بر اساس سرنخ‌های همین فیلتر",
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textMuted(),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            ) {
+                TeamInboxMetric("مجموع", total, DfThemeColors.primary(), Modifier.weight(1f))
+                TeamInboxMetric("بدون مسئول", waiting, DfThemeColors.warning(), Modifier.weight(1f))
+                TeamInboxMetric("واگذارشده", assigned, DfThemeColors.success(), Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TeamInboxMetric(
+    label: String,
+    value: Int,
+    tint: androidx.compose.ui.graphics.Color,
+    modifier: Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        color = tint.copy(alpha = if (DfThemeColors.isDark()) 0.14f else 0.07f),
+        shape = AppShapes.CardSmall,
+        border = BorderStroke(1.dp, tint.copy(alpha = 0.12f)),
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = AppSpacing.sm, horizontal = AppSpacing.xs),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                DateUtils.toPersianDigits(value.toString()),
+                style = AppTypography.sectionTitle,
+                fontWeight = FontWeight.Bold,
+                color = tint,
+            )
+            Text(
+                label,
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textSecondary(),
+                maxLines = 1,
+            )
         }
     }
 }
