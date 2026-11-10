@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,6 +34,7 @@ import ir.divarfiling.mobile.core.design.components.DfPanelSearchField
  * Search is always visible. Sorting and owner controls expand on demand,
  * avoiding the oversized form that pushed deals off the first viewport.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DealsSearchFilterPanel(
     owners: List<String>,
