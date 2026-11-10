@@ -80,6 +80,9 @@ object AgencyInviteRole {
     fun isSupported(role: String) = role == ADVISOR || role == SECRETARY
 }
 
+internal fun canOperateAgencyInvitation(status: String, canInvite: Boolean): Boolean =
+    canInvite && status.trim().equals("pending", ignoreCase = true)
+
 object AgencyAdvisorFilter {
     const val ALL = ""
     const val ACTIVE = "active"
@@ -120,6 +123,7 @@ data class AgencyAdvisorsUiState(
     val successMessage: String? = null,
     val pendingCancelInvitationId: Long? = null,
     val cancelInvitationSubmitting: Boolean = false,
+    val resendingInvitationId: Long? = null,
 )
 
 @HiltViewModel
@@ -245,26 +249,46 @@ class AgencyAdvisorsViewModel @Inject constructor(
     fun clearMessage() = _uiState.update { it.copy(error = null, successMessage = null) }
 
     fun resendInvitation(id: Long) {
+        val state = _uiState.value
+        if (state.resendingInvitationId != null || state.cancelInvitationSubmitting ||
+            !state.invitations.any { it.id == id && canOperateAgencyInvitation(it.status, state.canInvite) }
+        ) return
+        _uiState.update { it.copy(resendingInvitationId = id) }
         viewModelScope.launch {
             when (val result = repository.invitationAction(id, "resend")) {
-                is ApiResult.Success -> _uiState.update { it.copy(successMessage = "پیامک دوباره ارسال شد") }
-                is ApiResult.Error -> _uiState.update { it.copy(error = result.message) }
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(resendingInvitationId = null, successMessage = "پیامک دوباره ارسال شد")
+                    }
+                    load()
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(resendingInvitationId = null, error = result.message)
+                }
             }
-            load()
         }
     }
 
     fun requestCancelInvitation(id: Long) {
+        val state = _uiState.value
+        if (state.resendingInvitationId != null || state.cancelInvitationSubmitting ||
+            !state.invitations.any { it.id == id && canOperateAgencyInvitation(it.status, state.canInvite) }
+        ) return
         _uiState.update { it.copy(pendingCancelInvitationId = id) }
     }
 
     fun dismissCancelInvitation() {
-        _uiState.update { it.copy(pendingCancelInvitationId = null) }
+        if (!_uiState.value.cancelInvitationSubmitting) {
+            _uiState.update { it.copy(pendingCancelInvitationId = null) }
+        }
     }
 
     fun confirmCancelInvitation() {
-        val id = _uiState.value.pendingCancelInvitationId ?: return
-        if (_uiState.value.cancelInvitationSubmitting) return
+        val state = _uiState.value
+        val id = state.pendingCancelInvitationId ?: return
+        if (state.cancelInvitationSubmitting || state.resendingInvitationId != null ||
+            !state.invitations.any { it.id == id && canOperateAgencyInvitation(it.status, state.canInvite) }
+        ) return
         viewModelScope.launch {
             _uiState.update { it.copy(cancelInvitationSubmitting = true) }
             when (val result = repository.invitationAction(id, "cancel")) {
@@ -273,7 +297,7 @@ class AgencyAdvisorsViewModel @Inject constructor(
                         cancelInvitationSubmitting = false,
                         pendingCancelInvitationId = null,
                         invitations = it.invitations.filter { inv -> inv.id != id },
-                        successMessage = "دعوت حذف شد",
+                        successMessage = "دعوت لغو شد",
                     )
                 }
                 is ApiResult.Error -> _uiState.update {
@@ -283,7 +307,8 @@ class AgencyAdvisorsViewModel @Inject constructor(
                     )
                 }
             }
-            load()
+            // Preserve server errors: refresh only after successful cancellation.
+            if (_uiState.value.pendingCancelInvitationId == null) load()
         }
     }
 }
