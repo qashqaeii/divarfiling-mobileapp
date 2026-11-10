@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -349,7 +350,7 @@ private fun AgencySpaceInventoryActions(
         DfSecondaryButton(
             text = if (item.canEdit) "جزئیات و دسترسی" else "مشاهده جزئیات",
             onClick = onOpen,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             compact = true,
         )
         if (item.canCopy && !item.alreadyCopied) {
@@ -357,7 +358,7 @@ private fun AgencySpaceInventoryActions(
                 text = "کپی در CRM",
                 onClick = onCopy,
                 enabled = !isSubmitting,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             compact = true,
             )
         } else if (item.alreadyCopied) {
@@ -365,7 +366,7 @@ private fun AgencySpaceInventoryActions(
                 DfSecondaryButton(
                     text = "کپی موجود",
                     onClick = { onViewCopied(item.sourceKind, targetId) },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             compact = true,
                 )
             }
