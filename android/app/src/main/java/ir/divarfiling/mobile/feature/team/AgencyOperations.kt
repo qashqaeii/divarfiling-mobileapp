@@ -856,8 +856,23 @@ fun AgencyAdvisorDetailScreen(
                             activeLeads = d.stats.activeLeads,
                             activeDeals = d.stats.activeDeals,
                             showPerformance = d.canViewWorkspace,
+                            showSeat = d.member.role != AgencyInviteRole.SECRETARY,
                             modifier = Modifier.padding(horizontal = pad),
                         )
+                    }
+                    if (d.permissions.canManageMember ||
+                        d.permissions.canSetRole || d.permissions.canManageSeat
+                    ) {
+                        item {
+                            AgencyAdvisorManagementAction(
+                                title = "مدیریت عضو",
+                                subtitle = "نقش، دسترسی‌ها و وضعیت همکاری",
+                                icon = DfIcons.Settings,
+                                onClick = viewModel::openManageActions,
+                                enabled = !state.isSubmitting,
+                                modifier = Modifier.padding(horizontal = pad),
+                            )
+                        }
                     }
                     if (d.canViewWorkspace) {
                     item {
@@ -911,18 +926,6 @@ fun AgencyAdvisorDetailScreen(
                             )
                         }
                     }
-                    if (d.permissions.canManageMember ||
-                        d.permissions.canSetRole || d.permissions.canManageSeat
-                    ) {
-                        item {
-                            DfSecondaryButton(
-                                text = "مدیریت عضو",
-                                onClick = viewModel::openManageActions,
-                                enabled = !state.isSubmitting,
-                                modifier = Modifier.padding(horizontal = pad),
-                            )
-                        }
-                    }
                 }
             }
             }
@@ -948,17 +951,22 @@ fun AgencyAdvisorDetailScreen(
                     )
                 },
             ) {
-                LazyRow(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
-                    items(d.assignableRoles, key = { it.value }) { role ->
-                        DfSoftChip(
-                            text = role.label,
-                            selected = state.pendingRole == role.value || (
-                                state.pendingRole == null && d.member.role == role.value
-                                ),
+                    Text(
+                        "نقش جدید عضو",
+                        style = AppTypography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = DfThemeColors.textPrimary(),
+                    )
+                    d.assignableRoles.forEach { role ->
+                        AgencyAdvisorRoleChoice(
+                            title = role.label,
+                            selected = (state.pendingRole ?: d.member.role) == role.value,
                             onClick = { viewModel.selectPendingRole(role.value) },
+                            enabled = !state.isSubmitting,
                         )
                     }
                 }
@@ -985,47 +993,54 @@ fun AgencyAdvisorDetailScreen(
                 subtitle = d.member.name,
                 onClose = viewModel::dismissManageActions,
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                     if (d.permissions.canSetRole) {
-                        DfSecondaryButton(
-                            text = "تغییر نقش",
+                        AgencyAdvisorManagementAction(
+                            title = "تغییر نقش",
+                            subtitle = "انتخاب نقش جدید و سطح همکاری",
+                            icon = DfIcons.Users,
                             onClick = {
                                 viewModel.dismissManageActions()
                                 viewModel.openRoleSheet()
                             },
                             enabled = !state.isSubmitting,
-                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                     if (d.permissions.canManageSeat) {
-                        DfSecondaryButton(
-                            text = "مدیریت صندلی",
+                        AgencyAdvisorManagementAction(
+                            title = "مدیریت صندلی",
+                            subtitle = "تخصیص یا آزادسازی لایسنس مشاور",
+                            icon = DfIcons.Building,
                             onClick = {
                                 viewModel.dismissManageActions()
                                 onOpenSeats()
                             },
-                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !state.isSubmitting,
                         )
                     }
                     if (d.canViewWorkspace) {
-                        DfSecondaryButton(
-                            text = "عملکرد در تیم",
+                        AgencyAdvisorManagementAction(
+                            title = "عملکرد در تیم",
+                            subtitle = "مشاهده عملکرد و مقایسه دوره‌ای",
+                            icon = DfIcons.BarChart,
                             onClick = {
                                 viewModel.dismissManageActions()
                                 onOpenPerformance()
                             },
-                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !state.isSubmitting,
                         )
                     }
                     if (d.permissions.canManageMember && d.member.isActive) {
-                        DfSecondaryButton(
-                            text = "غیرفعال کردن عضو",
+                        AgencyAdvisorManagementAction(
+                            title = "غیرفعال کردن عضو",
+                            subtitle = "توقف عضویت و بایگانی انتشارهای فعال",
+                            icon = DfIcons.User,
                             onClick = {
                                 viewModel.dismissManageActions()
                                 viewModel.openDeactivateConfirm()
                             },
                             enabled = !state.isSubmitting,
-                            modifier = Modifier.fillMaxWidth(),
+                            destructive = true,
                         )
                     }
                 }
