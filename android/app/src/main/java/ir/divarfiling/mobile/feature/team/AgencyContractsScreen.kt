@@ -84,31 +84,34 @@ class AgencyContractsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(AgencyContractsUiState())
     val uiState: StateFlow<AgencyContractsUiState> = _uiState.asStateFlow()
     private var searchJob: Job? = null
+    private var loadJob: Job? = null
 
     init {
         load(refresh = true)
     }
 
     fun load(refresh: Boolean = false) {
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isLoading = it.items.isEmpty() || refresh,
-                    isRefreshing = refresh && it.items.isNotEmpty(),
-                    error = null,
-                    forbidden = false,
-                    items = if (refresh) emptyList() else it.items,
-                )
-            }
+        loadJob?.cancel()
+        _uiState.update {
+            it.copy(
+                isLoading = it.items.isEmpty() || refresh,
+                isRefreshing = refresh && it.items.isNotEmpty(),
+                isLoadingMore = false,
+                error = null,
+                forbidden = false,
+                items = if (refresh) emptyList() else it.items,
+            )
+        }
+        loadJob = viewModelScope.launch {
             fetchPage(page = 1, replace = true)
         }
     }
 
     fun loadMore() {
         val state = _uiState.value
-        if (state.isLoadingMore || !state.hasMore) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingMore = true) }
+        if (state.isLoading || state.isRefreshing || state.isLoadingMore || !state.hasMore) return
+        _uiState.update { it.copy(isLoadingMore = true) }
+        loadJob = viewModelScope.launch {
             fetchPage(page = state.page + 1, replace = false)
         }
     }
@@ -138,12 +141,15 @@ class AgencyContractsViewModel @Inject constructor(
                 val filteredEmpty = merged.isEmpty() &&
                     (state.query.isNotBlank() || state.advisorMemberId != null || state.selectedTab != ContractSummaryTab.ALL)
                 _uiState.update {
-                    it.copy(
+                    if (it.query != state.query || it.selectedTab != state.selectedTab ||
+                        it.advisorMemberId != state.advisorMemberId ||
+                        (!replace && it.page + 1 != page)
+                    ) it else it.copy(
                         isLoading = false,
                         isRefreshing = false,
                         isLoadingMore = false,
                         stats = data.stats,
-                        items = merged,
+                        items = merged.distinctBy { row -> row.id },
                         advisors = data.advisors,
                         canFilterAdvisor = data.canFilterAdvisor,
                         page = pageInfo.page,
@@ -155,7 +161,9 @@ class AgencyContractsViewModel @Inject constructor(
             is ApiResult.Error -> {
                 val forbidden = result.code == "FORBIDDEN"
                 _uiState.update {
-                    it.copy(
+                    if (it.query != state.query || it.selectedTab != state.selectedTab ||
+                        it.advisorMemberId != state.advisorMemberId
+                    ) it else it.copy(
                         isLoading = false,
                         isRefreshing = false,
                         isLoadingMore = false,
@@ -177,11 +185,15 @@ class AgencyContractsViewModel @Inject constructor(
     }
 
     fun onTabSelected(tab: ContractSummaryTab) {
+        if (_uiState.value.selectedTab == tab) return
+        searchJob?.cancel()
         _uiState.update { it.copy(selectedTab = tab) }
         load(refresh = true)
     }
 
     fun setAdvisorFilter(memberId: Long?) {
+        if (_uiState.value.advisorMemberId == memberId) return
+        searchJob?.cancel()
         _uiState.update { it.copy(advisorMemberId = memberId) }
         load(refresh = true)
     }
