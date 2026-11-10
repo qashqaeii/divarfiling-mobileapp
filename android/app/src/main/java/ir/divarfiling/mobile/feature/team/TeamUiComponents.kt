@@ -828,7 +828,7 @@ fun TeamAnnouncementListCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun TeamLeadListCard(
     lead: TeamLeadDto,
@@ -839,25 +839,30 @@ fun TeamLeadListCard(
     onAssign: (() -> Unit)? = null,
     onOpenContact: (() -> Unit)? = null,
     assigneeHint: String? = null,
+    enabled: Boolean = true,
 ) {
-    val displayName = lead.name.ifBlank { "بدون نام" }
+    val displayName = PresentationLabels.memberDisplayName(lead.name, lead.phone)
     val accent = teamAccentFor(displayName)
+    val selectableLead = selectable && canAssignInboxLead(lead)
+    val assigned = lead.assignedTo != null
+    val relativeDate = lead.createdAt.takeIf { it.isNotBlank() }?.let(DateUtils::formatRelativeFa)
     Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(
-                if (selectable || onAssign == null) Modifier.clickable(onClick = onToggle) else Modifier,
-            ),
-        shape = AppShapes.CardSmall,
-        color = if (selected) {
-            DfThemeColors.successContainer().copy(alpha = 0.35f)
-        } else {
-            DfThemeColors.surface()
-        },
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        modifier = modifier.fillMaxWidth().then(
+            if (selectableLead && enabled) Modifier.clickable(onClick = onToggle)
+            else Modifier,
+        ),
+        shape = AppShapes.Card,
+        color = if (selected) DfThemeColors.primaryContainer().copy(alpha = 0.4f)
+        else DfThemeColors.surface(),
+        border = BorderStroke(
+            1.dp,
+            if (selected) DfThemeColors.primary().copy(alpha = 0.36f)
+            else DfThemeColors.outlineSubtle(),
+        ),
+        shadowElevation = if (selected) 2.dp else 1.dp,
     ) {
         Column(
-            modifier = Modifier.padding(AppSpacing.sm),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
@@ -868,83 +873,150 @@ fun TeamLeadListCard(
                 if (selectable) {
                     androidx.compose.material3.Checkbox(
                         checked = selected,
+                        enabled = selectableLead && enabled,
                         onCheckedChange = { onToggle() },
                     )
                 }
                 TeamAvatar(
-                    name = lead.name.ifBlank { lead.phone.ifBlank { "س" } },
+                    name = displayName,
+                    size = 46.dp,
                     accent = accent,
                 )
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     Text(
                         displayName,
                         style = AppTypography.cardTitle,
                         fontWeight = FontWeight.Bold,
                         color = DfThemeColors.textPrimary(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    if (lead.phone.isNotBlank()) {
+                    if (lead.phone.isNotBlank() && !displayName.contains(lead.phone)) {
                         Text(
                             lead.phone,
                             style = AppTypography.labelSmall,
-                            color = DfThemeColors.textSecondary(),
-                        )
-                    }
-                    if (lead.needSummary.isNotBlank()) {
-                        Text(
-                            lead.needSummary,
-                            style = AppTypography.bodyDescription,
-                            color = DfThemeColors.textSecondary(),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                        lead.source.takeIf { it.isNotBlank() }?.let { src ->
-                            DfBadge(
-                                text = src,
-                                color = DfThemeColors.surfaceVariant(),
-                                textColor = DfThemeColors.textSecondary(),
-                            )
-                        }
-                        if (lead.status.isNotBlank()) {
-                            DfBadge(
-                                text = lead.status,
-                                color = DfThemeColors.warningContainer(),
-                                textColor = DfThemeColors.warning(),
-                            )
-                        }
-                        assigneeHint?.let { hint ->
-                            DfBadge(
-                                text = hint,
-                                color = DfThemeColors.infoContainer(),
-                                textColor = DfThemeColors.info(),
-                            )
-                        }
-                        Text(
-                            DateUtils.formatRelativeFa(lead.createdAt),
-                            style = AppTypography.labelSmall,
                             color = DfThemeColors.textMuted(),
+                            maxLines = 1,
+                        )
+                    }
+                }
+                DfBadge(
+                    text = if (assigned) "تخصیص‌یافته" else "در صف واگذاری",
+                    color = if (assigned) DfThemeColors.infoContainer() else DfThemeColors.warningContainer(),
+                    textColor = if (assigned) DfThemeColors.info() else DfThemeColors.warning(),
+                )
+            }
+            if (lead.needSummary.isNotBlank()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = AppShapes.CardSmall,
+                    color = DfThemeColors.surfaceVariant().copy(alpha = 0.48f),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Icon(
+                            DfIcons.ListTodo,
+                            contentDescription = null,
+                            tint = DfThemeColors.primary(),
+                            modifier = Modifier.size(17.dp),
+                        )
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                "نیاز مشتری",
+                                style = AppTypography.labelSmall,
+                                color = DfThemeColors.textMuted(),
+                            )
+                            Text(
+                                lead.needSummary,
+                                style = AppTypography.bodyDescription,
+                                color = DfThemeColors.textPrimary(),
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            ) {
+                lead.source.takeIf { it.isNotBlank() }?.let {
+                    DfBadge(
+                        text = it,
+                        color = DfThemeColors.surfaceVariant(),
+                        textColor = DfThemeColors.textSecondary(),
+                    )
+                }
+                if (lead.status.isNotBlank()) {
+                    DfBadge(
+                        text = lead.status,
+                        color = DfThemeColors.primaryContainer(),
+                        textColor = DfThemeColors.primary(),
+                    )
+                }
+                assigneeHint?.takeIf { it.isNotBlank() }?.let {
+                    DfBadge(
+                        text = it,
+                        color = DfThemeColors.infoContainer(),
+                        textColor = DfThemeColors.info(),
+                    )
+                }
+            }
+            if (!relativeDate.isNullOrBlank()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        DfIcons.Clock,
+                        contentDescription = null,
+                        tint = DfThemeColors.textMuted(),
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Text(
+                        relativeDate,
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textMuted(),
+                    )
+                }
+            }
+            if (!selectable && (onAssign != null || onOpenContact != null)) {
+                Divider(color = DfThemeColors.outlineSubtle())
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    onAssign?.let { action ->
+                        DfPrimaryButton(
+                            text = "تخصیص سرنخ",
+                            onClick = action,
+                            enabled = enabled,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    onOpenContact?.let { action ->
+                        DfSecondaryButton(
+                            text = "جزئیات مخاطب",
+                            onClick = action,
+                            enabled = enabled,
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
             }
-            if (!selectable && (onAssign != null || onOpenContact != null)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                    onAssign?.let {
-                        DfPrimaryButton(
-                            text = "واگذاری",
-                            onClick = it,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    onOpenContact?.let {
-                        DfSecondaryButton(
-                            text = "مشاهده مخاطب",
-                            onClick = it,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
+            if (selectable && !selectableLead) {
+                Text(
+                    "این سرنخ قبلاً به یک همکار واگذار شده است.",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textMuted(),
+                )
             }
         }
     }
