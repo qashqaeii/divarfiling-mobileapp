@@ -273,7 +273,7 @@ fun MoreHubScreen(
                         onBack = onBack,
                     )
                 }
-                if (state.showAgencyFeatured && !state.agencyFeaturedName.isNullOrBlank()) {
+                if (searchQuery.isBlank() && state.showAgencyFeatured && !state.agencyFeaturedName.isNullOrBlank()) {
                     item {
                         MoreHubRow(
                             item = MoreHubItem(
@@ -289,7 +289,7 @@ fun MoreHubScreen(
                         )
                     }
                 }
-                if (usesInAppApkUpdate && updateState.visible && updateState.phase != AppUpdatePhase.UpToDate) {
+                if (searchQuery.isBlank() && usesInAppApkUpdate && updateState.visible && updateState.phase != AppUpdatePhase.UpToDate) {
                     item {
                         AppUpdateInlineBanner(
                             state = updateState,
@@ -405,93 +405,240 @@ fun MoreHubScreen(
     }
 }
 
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MoreHubQuickSection(
+    items: List<MoreHubItem>,
+    onItemClick: (MoreHubItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                DfIcons.Zap, contentDescription = null,
+                tint = DfThemeColors.primary(), modifier = Modifier.size(19.dp),
+            )
+            Text(
+                "دسترسی سریع",
+                style = AppTypography.cardTitle,
+                fontWeight = FontWeight.Bold,
+                color = DfThemeColors.textPrimary(),
+            )
+        }
+        items.chunked(2).forEach { pair ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            ) {
+                pair.forEach { item ->
+                    MoreHubQuickTile(
+                        item = item,
+                        onClick = { onItemClick(item) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MoreHubQuickTile(
+    item: MoreHubItem,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.heightIn(min = 112.dp),
+        onClick = onClick,
+        shape = AppShapes.Card,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.15f)),
+        shadowElevation = 1.dp,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        ) {
+            Surface(
+                shape = AppShapes.IconContainer,
+                color = DfThemeColors.primaryContainer().copy(alpha = 0.65f),
+            ) {
+                Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                    Icon(
+                        item.icon, contentDescription = null,
+                        tint = DfThemeColors.primary(), modifier = Modifier.size(21.dp),
+                    )
+                }
+            }
+            Text(
+                item.title,
+                style = AppTypography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = DfThemeColors.textPrimary(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                item.subtitle,
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textSecondary(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MoreHubSectionBlock(
+    section: MoreHubSection,
+    onItemClick: (MoreHubItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(width = 3.dp, height = 18.dp)
+                    .background(DfThemeColors.primary(), AppShapes.Chip),
+            )
+            Text(
+                section.title,
+                style = AppTypography.cardTitle,
+                fontWeight = FontWeight.Bold,
+                color = DfThemeColors.textPrimary(),
+            )
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = AppShapes.Card,
+            color = DfThemeColors.surface(),
+            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+            shadowElevation = 1.dp,
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                section.items.forEachIndexed { index, item ->
+                    MoreHubRow(
+                        item = item,
+                        onClick = { onItemClick(item) },
+                        modifier = Modifier.fillMaxWidth(),
+                        inGroup = true,
+                    )
+                    if (index < section.items.lastIndex) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(
+                                start = AppSpacing.md, end = AppSpacing.md,
+                            ),
+                            color = DfThemeColors.outlineSubtle().copy(alpha = 0.75f),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MoreHubRow(
     item: MoreHubItem,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    inGroup: Boolean = false,
 ) {
-    val iconTint = when {
+    val tint = when {
         item.destructive -> DfThemeColors.error()
-        item.featured -> DfColors.Purple
+        item.featured -> DfThemeColors.primary()
         else -> DfThemeColors.textSecondary()
     }
-    val iconBg = when {
-        item.destructive -> DfThemeColors.errorContainer()
-        item.featured -> DfColors.PurpleContainer
-        else -> DfThemeColors.surfaceVariant()
+    val wash = when {
+        item.destructive -> DfThemeColors.errorContainer().copy(alpha = 0.6f)
+        item.featured -> DfThemeColors.primaryContainer().copy(alpha = 0.6f)
+        else -> DfThemeColors.surfaceVariant().copy(alpha = 0.55f)
     }
-    val showSubtitle = item.featured || item.badgeCount > 0 || item.destructive
     Surface(
         onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = if (item.featured || item.destructive) 56.dp else 48.dp),
-        shape = AppShapes.Card,
-        color = DfThemeColors.surface(),
-        shadowElevation = if (item.featured) AppElevations.subtle else AppElevations.none,
-        tonalElevation = AppElevations.none,
+        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 64.dp),
+        shape = if (inGroup) AppShapes.CardSmall else AppShapes.Card,
+        color = if (inGroup) Color.Transparent else DfThemeColors.surface(),
+        border = if (inGroup) null else BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        shadowElevation = if (!inGroup && item.featured) 1.dp else 0.dp,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+            modifier = Modifier.fillMaxWidth().padding(
+                horizontal = AppSpacing.sm, vertical = AppSpacing.sm,
+            ),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(if (item.featured || item.destructive) 36.dp else 32.dp)
-                    .background(iconBg, AppShapes.IconContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = item.icon,
-                    contentDescription = item.title,
-                    tint = iconTint,
-                    modifier = Modifier.size(18.dp),
-                )
-                if (item.badgeCount > 0) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .background(DfColors.Rose, AppShapes.Chip)
-                            .padding(horizontal = 5.dp, vertical = 1.dp),
-                    ) {
-                        Text(
-                            text = item.badgeCount.coerceAtMost(99).toString(),
-                            style = AppTypography.labelSmall,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
+            Surface(shape = AppShapes.IconContainer, color = wash) {
+                Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                    Icon(
+                        item.icon,
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(21.dp),
+                    )
                 }
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
                 Text(
                     item.title,
-                    style = AppTypography.cardTitle,
+                    style = AppTypography.bodyDescription,
                     fontWeight = FontWeight.SemiBold,
                     color = if (item.destructive) DfThemeColors.error() else DfThemeColors.textPrimary(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (showSubtitle) {
+                if (item.subtitle.isNotBlank()) {
                     Text(
                         item.subtitle,
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textSecondary(),
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
+            if (item.badgeCount > 0) {
+                Surface(shape = AppShapes.Chip, color = DfColors.Rose) {
+                    Text(
+                        text = ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(
+                            item.badgeCount.coerceAtMost(99).toString(),
+                        ),
+                        style = AppTypography.labelSmall,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = AppSpacing.xs, vertical = 3.dp),
+                    )
+                }
+            }
             Icon(
-                imageVector = DfIcons.ChevronLeft,
+                imageVector = if (item.action is MoreHubAction.External)
+                    DfIcons.ExternalLink else DfIcons.ChevronLeft,
                 contentDescription = null,
                 tint = DfThemeColors.textMuted(),
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(17.dp),
             )
         }
     }
