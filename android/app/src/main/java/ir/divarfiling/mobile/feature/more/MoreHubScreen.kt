@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.BuildConfig
@@ -50,6 +51,7 @@ import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.DivarFilingTheme
 import ir.divarfiling.mobile.core.design.components.DfConfirmBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfHeaderSections
 import ir.divarfiling.mobile.core.design.components.DfHubPageHeader
@@ -654,6 +656,38 @@ private fun MoreHubRow(
                 contentDescription = null,
                 tint = DfThemeColors.textMuted(),
                 modifier = Modifier.size(17.dp),
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, name = "More premium 360")
+@Preview(showBackground = true, widthDp = 412, name = "More premium 412")
+@Composable
+private fun MoreHubContentPreview() {
+    val popular = listOf(
+        MoreHubItem("معاملات", "پیگیری فرصت‌های فروش", DfIcons.Handshake, MoreHubAction.Navigate("deals")),
+        MoreHubItem("استخراج حرفه‌ای", "استخراج آگهی‌ها", DfIcons.Download, MoreHubAction.Navigate("extract")),
+        MoreHubItem("ابزارها", "محاسبه‌گرهای مشاور", DfIcons.Calculator, MoreHubAction.Navigate("tools")),
+        MoreHubItem("دستیار AI", "دستیار هوشمند", DfIcons.Sparkles, MoreHubAction.Navigate("ai")),
+    )
+    DivarFilingTheme {
+        Column(
+            modifier = Modifier.fillMaxWidth().background(DfThemeColors.surfaceVariant())
+                .padding(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+        ) {
+            MoreHubQuickSection(items = popular, onItemClick = {})
+            MoreHubSectionBlock(
+                section = MoreHubSection(
+                    "حساب و تنظیمات",
+                    listOf(
+                        MoreHubItem("حساب و اشتراک", "لایسنس و تمدید", DfIcons.Lock, MoreHubAction.Navigate("plans")),
+                        MoreHubItem("اعلان‌ها", "یادآورها و هشدارها", DfIcons.Bell, MoreHubAction.Navigate("notifications"), badgeCount = 3),
+                        MoreHubItem("تنظیمات", "پروفایل شما", DfIcons.Settings, MoreHubAction.Navigate("settings")),
+                    ),
+                ),
+                onItemClick = {},
             )
         }
     }
