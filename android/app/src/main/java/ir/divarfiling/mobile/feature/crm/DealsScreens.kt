@@ -100,6 +100,8 @@ fun DealsScreen(
     var ownerFilter by rememberSaveable { mutableStateOf(DealsFilters.ALL_OWNERS) }
     var sortLabel by rememberSaveable { mutableStateOf(DealsFilters.NEWEST) }
     val hasSavableCriteria = state.query.isNotBlank() || state.selectedStage != null
+    val hasDisplayFilters = hasSavableCriteria ||
+        ownerFilter != DealsFilters.ALL_OWNERS || sortLabel != DealsFilters.NEWEST
 
     val sortOrder = if (sortLabel == DealsFilters.OLDEST) DealsSortOrder.Oldest else DealsSortOrder.Newest
     val displayedDeals = remember(state.deals, ownerFilter, sortOrder, state.query) {
@@ -269,8 +271,7 @@ fun DealsScreen(
                         onResetFilters = {
                             ownerFilter = DealsFilters.ALL_OWNERS
                             sortLabel = DealsFilters.NEWEST
-                            viewModel.onQueryChange("")
-                            viewModel.clearStageFilter()
+                            viewModel.resetSearchAndStage()
                         },
                         query = state.query,
                         onQueryChange = viewModel::onQueryChange,
@@ -316,19 +317,24 @@ fun DealsScreen(
                     }
                 } else if (displayedDeals.isEmpty() && state.error == null) {
                     item {
+                        val isTrulyEmpty = state.deals.isEmpty() && !hasDisplayFilters
                         DfEmptyState(
-                            title = if (state.deals.isEmpty()) "معامله‌ای نیست" else "نتیجه‌ای با این فیلتر نیست",
-                            subtitle = if (state.deals.isEmpty()) {
-                                "با «معامله جدید» یک فرصت فروش بسازید"
+                            title = if (isTrulyEmpty) "هنوز معامله‌ای ثبت نشده" else "معامله‌ای با این فیلتر پیدا نشد",
+                            subtitle = if (isTrulyEmpty) {
+                                "با ثبت یک معامله، مسیر پیگیری فروش را شروع کنید."
                             } else {
-                                "فیلترها یا جستجو را تغییر دهید"
+                                "جست‌وجو، مرحله یا محدودیت مخاطب را تغییر دهید."
                             },
-                            variant = if (state.deals.isEmpty()) DfEmptyVariant.Empty else DfEmptyVariant.NoResults,
-                            actionLabel = if (state.deals.isEmpty()) "معامله جدید" else null,
-                            onAction = if (state.deals.isEmpty()) {
-                                { viewModel.toggleCreate(true) }
-                            } else {
-                                null
+                            variant = if (isTrulyEmpty) DfEmptyVariant.Empty else DfEmptyVariant.NoResults,
+                            actionLabel = if (isTrulyEmpty) "معامله جدید" else "پاک‌کردن فیلترها",
+                            onAction = {
+                                if (isTrulyEmpty) {
+                                    viewModel.toggleCreate(true)
+                                } else {
+                                    ownerFilter = DealsFilters.ALL_OWNERS
+                                    sortLabel = DealsFilters.NEWEST
+                                    viewModel.resetSearchAndStage()
+                                }
                             },
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                         )
