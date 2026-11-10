@@ -407,3 +407,29 @@ fun AgencySpaceMapAction(
         modifier = modifier.fillMaxWidth(),
     )
 }
+
+
+@Composable
+fun AgencySpaceSourceAction(
+    property: AgencySpacePropertyPreviewDto,
+    modifier: Modifier = Modifier,
+) {
+    val raw = property.link.trim()
+    val uri = runCatching { Uri.parse(raw) }.getOrNull()
+    // Never send arbitrary schemes (such as javascript:, file:, content:) to an external app.
+    if (uri == null || uri.scheme?.lowercase() !in setOf("http", "https") ||
+        uri.host.isNullOrBlank()
+    ) return
+    val context = LocalContext.current
+    DfSecondaryButton(
+        text = "مشاهدهٔ آگهی اصلی",
+        onClick = {
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(context, "برنامه‌ای برای بازکردن لینک پیدا نشد", Toast.LENGTH_SHORT).show()
+            }
+        },
+        modifier = modifier.fillMaxWidth(),
+    )
+}
