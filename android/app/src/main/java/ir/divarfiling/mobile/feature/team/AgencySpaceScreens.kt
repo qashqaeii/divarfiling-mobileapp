@@ -1046,17 +1046,16 @@ fun AgencySpaceListScreen(
                                     onClick = { viewModel.setPublicationStatus(key) },
                                 )
                             }
+                            if (!state.isSubmitting && !state.bulkSubmitting) {
+                                item {
+                                    DfSoftChip(
+                                        text = if (state.selectMode) "پایان انتخاب" else "انتخاب گروهی",
+                                        selected = state.selectMode,
+                                        onClick = viewModel::toggleSelectMode,
+                                    )
+                                }
+                            }
                         }
-                    }
-                    item {
-                        DfSecondaryButton(
-                            text = if (state.selectMode) "پایان انتخاب گروهی" else "مدیریت گروهی",
-                            onClick = viewModel::toggleSelectMode,
-                            enabled = !state.isSubmitting && !state.bulkSubmitting,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = pad),
-                        )
                     }
                 }
                 item(key = "space-view-style") {
@@ -1685,60 +1684,42 @@ private fun AgencySpaceSearchToolbar(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Hero,
+        shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = 2.dp,
+        shadowElevation = 1.dp,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(shape = AppShapes.IconContainer, color = DfThemeColors.primaryContainer()) {
-                    Box(modifier = Modifier.size(42.dp), contentAlignment = Alignment.Center) {
-                        Icon(DfIcons.Search, contentDescription = null,
-                            tint = DfThemeColors.primary(), modifier = Modifier.size(19.dp))
-                    }
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("جست‌وجوی فضای اشتراکی", style = AppTypography.cardTitle,
-                        color = DfThemeColors.textPrimary(), fontWeight = FontWeight.Bold)
-                    Text("عنوان، موقعیت و مشخصات انتشارها",
-                        style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                }
-            }
             DfSearchField(
                 value = query,
                 onValueChange = onQueryChange,
                 placeholder = if (tab == AgencySpaceTab.PROPERTIES) "عنوان فایل، شهر یا محله..."
                     else if (tab == AgencySpaceTab.CONTACTS) "نام یا نیاز مخاطب..."
-                    else "جست‌وجو میان انتشارهای مشترک...",
+                    else "جست‌وجو در انتشارهای تیم...",
                 modifier = Modifier.fillMaxWidth(),
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 DfSecondaryButton(
-                    text = if (filterCount > 0) "فیلترهای فعال (${DateUtils.toPersianDigits(filterCount.toString())})"
+                    text = if (filterCount > 0) "فیلترها (${DateUtils.toPersianDigits(filterCount.toString())})"
                         else "فیلتر پیشرفته",
                     onClick = onOpenFilters,
                     modifier = Modifier.weight(1f),
                 )
                 if (filterCount > 0 || query.isNotBlank()) {
                     DfSecondaryButton(
-                        text = "پاک‌سازی",
+                        text = "پاک‌کردن فیلتر",
                         onClick = onReset,
                         modifier = Modifier.weight(1f),
                     )
                 }
             }
-            Text("مرتب‌سازی", style = AppTypography.labelSmall,
-                color = DfThemeColors.textSecondary(), fontWeight = FontWeight.SemiBold)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                 items(
                     listOf(
