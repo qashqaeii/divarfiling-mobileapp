@@ -539,7 +539,7 @@ fun AgencySpaceHubScreen(
         onPauseOrDispose { }
     }
 
-    Scaffold(containerColor = DfScreenContainerColor) { padding ->
+    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), containerColor = DfScreenContainerColor) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
