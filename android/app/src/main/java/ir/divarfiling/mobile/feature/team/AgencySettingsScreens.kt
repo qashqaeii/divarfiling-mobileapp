@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -29,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.divarfiling.mobile.core.design.AppSpacing
+import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfThemeColors
@@ -44,6 +46,7 @@ import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.core.design.components.DfSoftChip
 import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.network.AgencyAuditEntryDto
+import ir.divarfiling.mobile.core.network.AgencyAuditGroupDto
 import ir.divarfiling.mobile.core.network.AgencySettingsPayload
 import ir.divarfiling.mobile.data.repository.ApiResult
 import ir.divarfiling.mobile.data.repository.TeamRepository
@@ -264,6 +267,7 @@ fun AgencyProfileScreen(
 
 data class AgencyAuditUiState(
     val entries: List<AgencyAuditEntryDto> = emptyList(),
+    val groups: List<AgencyAuditGroupDto> = emptyList(),
     val isLoading: Boolean = true,
     val error: String? = null,
 )
@@ -283,7 +287,13 @@ class AgencyAuditViewModel @Inject constructor(
             when (val result = repository.getAgencyAudit()) {
                 is ApiResult.Success -> {
                     val flat = result.data.timeline.groups.flatMap { it.entries }
-                    _uiState.update { it.copy(entries = flat, isLoading = false) }
+                    _uiState.update {
+                        it.copy(
+                            entries = flat,
+                            groups = result.data.timeline.groups,
+                            isLoading = false,
+                        )
+                    }
                 }
                 is ApiResult.Error -> _uiState.update {
                     it.copy(isLoading = false, error = result.message)
@@ -323,20 +333,40 @@ fun AgencyAuditScreen(
                 state.isLoading -> item { DfCardListSkeleton(modifier = Modifier.padding(horizontal = pad)) }
                 state.entries.isEmpty() -> item {
                     DfEmptyState(
-                        title = "رویدادی نیست",
-                        subtitle = state.error ?: "هنوز لاگ ممیزی ثبت نشده.",
-                        variant = DfEmptyVariant.Empty,
+                        title = if (state.error != null) "دریافت گزارش ممیزی ناموفق بود" else "رویداد حساسی ثبت نشده",
+                        subtitle = state.error ?: "وقتی عملیات مدیریتی حساس ثبت شود، گزارش آن اینجا نمایش داده می‌شود.",
+                        variant = if (state.error != null) DfEmptyVariant.Error else DfEmptyVariant.Empty,
+                        actionLabel = if (state.error != null) "تلاش مجدد" else null,
+                        onAction = if (state.error != null) ({ viewModel.load() }) else null,
                         modifier = Modifier.padding(horizontal = pad),
                     )
                 }
-                else -> item {
-                    DfCard(modifier = Modifier.padding(horizontal = pad)) {
-                        Column(modifier = Modifier.padding(AppSpacing.sm)) {
-                            state.entries.forEach { entry ->
+                else -> {
+                    item(key = "audit-summary") {
+                        TeamSectionLabel(
+                            title = "سوابق عملیات حساس",
+                            subtitle = "${DateUtils.toPersianDigits(state.entries.size.toString())} رویداد ثبت‌شده",
+                            modifier = Modifier.padding(horizontal = pad),
+                        )
+                    }
+                    state.groups.forEachIndexed { groupIndex, group ->
+                        item(key = "audit-group-$groupIndex") {
+                            TeamSectionLabel(
+                                title = group.label.ifBlank { "رویدادهای آژانس" },
+                                modifier = Modifier.padding(horizontal = pad),
+                            )
+                        }
+                        itemsIndexed(
+                            group.entries,
+                            key = { index, entry -> "audit-$groupIndex-${entry.id}-$index" },
+                        ) { index, entry ->
+                            DfCard(modifier = Modifier.padding(horizontal = pad)) {
                                 TeamActivityTimelineRow(
                                     title = entry.title.ifBlank { entry.summary },
                                     actorName = entry.actorName,
                                     timeLabel = entry.timeLabel,
+                                    isLast = index == group.entries.lastIndex,
+                                    modifier = Modifier.padding(AppSpacing.sm),
                                 )
                             }
                         }
