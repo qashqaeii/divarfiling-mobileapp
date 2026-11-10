@@ -103,21 +103,30 @@ fun AgencySpaceItemCard(
     onCopy: () -> Unit,
     onViewCopied: (kind: String, targetId: Long) -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     if (item.property != null) {
         AgencySpacePropertyCard(
             item = item,
+            isSubmitting = isSubmitting,
             selectMode = selectMode,
             selected = selected,
             onOpen = onOpen,
+            onCopy = onCopy,
+            onViewCopied = onViewCopied,
+            compact = compact,
             modifier = modifier,
         )
     } else {
         AgencySpaceContactCard(
             item = item,
+            isSubmitting = isSubmitting,
             selectMode = selectMode,
             selected = selected,
             onOpen = onOpen,
+            onCopy = onCopy,
+            onViewCopied = onViewCopied,
+            compact = compact,
             modifier = modifier,
         )
     }
@@ -127,77 +136,89 @@ fun AgencySpaceItemCard(
 @Composable
 private fun AgencySpacePropertyCard(
     item: AgencySpaceItemDto,
+    isSubmitting: Boolean,
     selectMode: Boolean,
     selected: Boolean,
     onOpen: () -> Unit,
+    onCopy: () -> Unit,
+    onViewCopied: (kind: String, targetId: Long) -> Unit,
+    compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val prop = item.property ?: return
-    val title = prop.title.ifBlank { "—" }
+    val title = prop.title.ifBlank { "فایل بدون عنوان" }
     val accent = DfThemeColors.info()
     val specs = listOfNotNull(
         prop.areaLabel.takeIf { it.isNotBlank() },
         prop.rooms.takeIf { it.isNotBlank() }?.let { "$it خواب" },
         prop.propertyType.takeIf { it.isNotBlank() },
     ).joinToString(" · ")
-    DfCard(modifier = modifier, onClick = onOpen) {
+    AgencySpaceInventorySurface(
+        item = item,
+        selectMode = selectMode,
+        selected = selected,
+        onOpen = onOpen,
+        modifier = modifier,
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalAlignment = Alignment.Top,
         ) {
-            Row(
+            DfListingImage(
+                thumbnailUrl = prop.thumbnailUrl,
+                modifier = if (compact) Modifier.size(width = 68.dp, height = 70.dp)
+                else Modifier.size(width = 100.dp, height = 104.dp),
+                shape = RoundedCornerShape(AppSpacing.sm),
+                contentDescription = title,
+            )
+            Column(
                 modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                DfListingImage(
-                    thumbnailUrl = prop.thumbnailUrl,
-                    modifier = Modifier.size(width = 80.dp, height = 76.dp),
-                    shape = RoundedCornerShape(AppSpacing.sm),
-                    contentDescription = title,
+                AgencySpaceCardTitleRow(
+                    selectMode = selectMode,
+                    selectionEnabled = item.canModerate,
+                    selected = selected,
+                    onOpen = onOpen,
+                    badge = "فایل",
+                    badgeColor = accent,
+                    title = title,
                 )
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    AgencySpaceCardTitleRow(
-                        selectMode = selectMode,
-                        selected = selected,
-                        onOpen = onOpen,
-                        badge = "فایل",
-                        badgeColor = accent,
-                        title = title,
-                    )
-                    if (prop.priceLabel.isNotBlank()) {
-                        Text(
-                            prop.priceLabel,
-                            style = AppTypography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = DfThemeColors.primary(),
-                        )
+                if (prop.priceLabel.isNotBlank()) {
+                    Text(prop.priceLabel, style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold, color = DfThemeColors.primary(),
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                if (specs.isNotBlank()) {
+                    Text(specs, style = AppTypography.labelSmall,
+                        color = DfThemeColors.textSecondary(),
+                        maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
+                }
+                val location = prop.region.ifBlank { prop.neighborhood }
+                if (location.isNotBlank()) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(DfIcons.MapPin, contentDescription = null,
+                            tint = DfThemeColors.textMuted(), modifier = Modifier.size(14.dp))
+                        Text(location, style = AppTypography.labelSmall,
+                            color = DfThemeColors.textMuted(), maxLines = 1,
+                            overflow = TextOverflow.Ellipsis)
                     }
-                    if (specs.isNotBlank()) {
-                        Text(
-                            specs,
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textSecondary(),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    val location = prop.region.ifBlank { prop.neighborhood }
-                    if (location.isNotBlank()) {
-                        Text(
-                            location,
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
-                            maxLines = 1,
-                        )
-                    }
-                    AgencySpaceCardFooter(item = item, isProperty = true)
                 }
             }
         }
+        AgencySpaceCardFooter(item = item, isProperty = true)
+        AgencySpaceInventoryActions(
+            item = item,
+            selectMode = selectMode,
+            isSubmitting = isSubmitting,
+            onOpen = onOpen,
+            onCopy = onCopy,
+            onViewCopied = onViewCopied,
+        )
     }
 }
 
@@ -205,89 +226,142 @@ private fun AgencySpacePropertyCard(
 @Composable
 private fun AgencySpaceContactCard(
     item: AgencySpaceItemDto,
+    isSubmitting: Boolean,
+    selectMode: Boolean,
+    selected: Boolean,
+    onOpen: () -> Unit,
+    onCopy: () -> Unit,
+    onViewCopied: (kind: String, targetId: Long) -> Unit,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val cust = item.customer ?: return
+    val title = cust.name.ifBlank { "مخاطب بدون نام" }
+    AgencySpaceInventorySurface(
+        item = item,
+        selectMode = selectMode,
+        selected = selected,
+        onOpen = onOpen,
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalAlignment = Alignment.Top,
+        ) {
+            AgencySpaceContactAvatar(name = title, avatarUrl = cust.avatarUrl,
+                size = if (compact) 44.dp else 54.dp)
+            Column(modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                AgencySpaceCardTitleRow(
+                    selectMode = selectMode,
+                    selectionEnabled = item.canModerate,
+                    selected = selected,
+                    onOpen = onOpen,
+                    badge = cust.customerType.ifBlank { "مخاطب" },
+                    badgeColor = DfThemeColors.primary(),
+                    title = title,
+                )
+                if (cust.needSummary.isNotBlank()) {
+                    Text(cust.needSummary, style = AppTypography.bodyDescription,
+                        color = DfThemeColors.textSecondary(),
+                        maxLines = if (compact) 1 else 3,
+                        overflow = TextOverflow.Ellipsis)
+                }
+                if (cust.budgetLabel.isNotBlank()) {
+                    Text(cust.budgetLabel, style = AppTypography.labelLarge,
+                        fontWeight = FontWeight.SemiBold, color = DfThemeColors.primary())
+                }
+                if (!compact && cust.hasPhone && cust.phone.isNotBlank()) {
+                    Text(cust.phone, style = AppTypography.labelSmall,
+                        color = DfThemeColors.textSecondary())
+                }
+                if (cust.region.isNotBlank()) {
+                    Text(cust.region, style = AppTypography.labelSmall,
+                        color = DfThemeColors.textMuted(), maxLines = 1,
+                        overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        AgencySpaceCardFooter(item = item, isProperty = false)
+        AgencySpaceInventoryActions(
+            item = item,
+            selectMode = selectMode,
+            isSubmitting = isSubmitting,
+            onOpen = onOpen,
+            onCopy = onCopy,
+            onViewCopied = onViewCopied,
+        )
+    }
+}
+
+@Composable
+private fun AgencySpaceInventorySurface(
+    item: AgencySpaceItemDto,
     selectMode: Boolean,
     selected: Boolean,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
 ) {
-    val cust = item.customer ?: return
-    val title = cust.name.ifBlank { "—" }
-    val accent = DfThemeColors.primary()
-    val accentName = teamAccentFor(title)
-    DfCard(modifier = modifier, onClick = onOpen) {
-        Row(
+    Surface(
+        onClick = onOpen,
+        enabled = !selectMode || item.canModerate,
+        modifier = modifier.fillMaxWidth(),
+        shape = AppShapes.Hero,
+        color = if (selected) DfThemeColors.primaryContainer().copy(alpha = 0.45f)
+        else DfThemeColors.surface(),
+        border = BorderStroke(1.dp,
+            if (selected) DfThemeColors.primary().copy(alpha = 0.42f)
+            else DfThemeColors.outlineSubtle()),
+        shadowElevation = if (selected) 3.dp else 1.dp,
+    ) {
+        Column(
             modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            Row(
+            content()
+        }
+    }
+}
+
+@Composable
+private fun AgencySpaceInventoryActions(
+    item: AgencySpaceItemDto,
+    selectMode: Boolean,
+    isSubmitting: Boolean,
+    onOpen: () -> Unit,
+    onCopy: () -> Unit,
+    onViewCopied: (kind: String, targetId: Long) -> Unit,
+) {
+    if (selectMode) {
+        if (!item.canModerate) {
+            Text("این انتشار قابل انتخاب برای مدیریت گروهی نیست.",
+                style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+        }
+        return
+    }
+    Row(modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+        DfSecondaryButton(
+            text = if (item.canEdit) "جزئیات و دسترسی" else "مشاهده جزئیات",
+            onClick = onOpen,
+            modifier = Modifier.weight(1f),
+        )
+        if (item.canCopy && !item.alreadyCopied) {
+            DfSecondaryButton(
+                text = "کپی در CRM",
+                onClick = onCopy,
+                enabled = !isSubmitting,
                 modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                verticalAlignment = Alignment.Top,
-            ) {
-                AgencySpaceContactAvatar(
-                    name = title,
-                    avatarUrl = cust.avatarUrl,
-                    size = 48.dp,
-                )
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    AgencySpaceCardTitleRow(
-                        selectMode = selectMode,
-                        selected = selected,
-                        onOpen = onOpen,
-                        badge = cust.customerType.ifBlank { "مخاطب" },
-                        badgeColor = accent,
-                        title = title,
-                    )
-                    if (cust.needSummary.isNotBlank()) {
-                        Text(
-                            cust.needSummary,
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textSecondary(),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    if (cust.budgetLabel.isNotBlank()) {
-                        Text(
-                            cust.budgetLabel,
-                            style = AppTypography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = DfThemeColors.textPrimary(),
-                        )
-                    }
-                    val statusLine = listOfNotNull(
-                        cust.status.takeIf { it.isNotBlank() },
-                        cust.priority.takeIf { it.isNotBlank() },
-                    ).joinToString(" · ")
-                    if (statusLine.isNotBlank()) {
-                        Text(
-                            statusLine,
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
-                            maxLines = 1,
-                        )
-                    }
-                    if (cust.hasPhone && cust.phone.isNotBlank()) {
-                        Text(
-                            cust.phone,
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textSecondary(),
-                        )
-                    }
-                    if (cust.region.isNotBlank()) {
-                        Text(
-                            cust.region,
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
-                            maxLines = 1,
-                        )
-                    }
-                    AgencySpaceCardFooter(item = item, isProperty = false)
-                }
-            }
+            )
+        } else if (item.alreadyCopied && item.copyTargetId != null && item.copyTargetId > 0L) {
+            val targetId = item.copyTargetId
+            DfSecondaryButton(
+                text = "کپی موجود",
+                onClick = { onViewCopied(item.sourceKind, targetId) },
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
@@ -296,6 +370,7 @@ private fun AgencySpaceContactCard(
 private fun AgencySpaceCardTitleRow(
     selectMode: Boolean,
     selected: Boolean,
+    selectionEnabled: Boolean = true,
     onOpen: () -> Unit,
     badge: String,
     badgeColor: androidx.compose.ui.graphics.Color,
@@ -306,7 +381,7 @@ private fun AgencySpaceCardTitleRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (selectMode) {
-            Checkbox(checked = selected, onCheckedChange = { onOpen() })
+            Checkbox(checked = selected, onCheckedChange = { onOpen() }, enabled = selectionEnabled)
         }
         DfBadge(
             text = badge,
