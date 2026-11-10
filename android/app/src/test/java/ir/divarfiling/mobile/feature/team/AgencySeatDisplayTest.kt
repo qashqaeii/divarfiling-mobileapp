@@ -63,6 +63,14 @@ class AgencySeatDisplayTest {
     }
 
     @Test
+    fun secretaryProfileHidesAdvisorSeatButAdvisorKeepsIt() {
+        assertFalse(showAgencyAdvisorSeat("secretary"))
+        assertFalse(showAgencyAdvisorSeat(" SECRETARY "))
+        assertTrue(showAgencyAdvisorSeat("advisor"))
+        assertTrue(showAgencyAdvisorSeat("owner"))
+    }
+
+    @Test
     fun eligibleForSeatAssignment_excludesOwnerAndAssigned() {
         val owner = AgencyAdvisorDto(id = 1, role = "owner", isActive = true)
         assertFalse(owner.eligibleForSeatAssignment())
