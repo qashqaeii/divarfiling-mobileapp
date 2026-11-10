@@ -324,6 +324,13 @@ fun AgencyContractsScreen(
                                     )
                                 }
                             } else {
+                                item(key = "contracts-section") {
+                                    TeamSectionLabel(
+                                        title = "قراردادهای این نما",
+                                        subtitle = "${DateUtils.toPersianDigits(state.items.size.toString())} قرارداد بارگذاری‌شده",
+                                        modifier = Modifier.padding(horizontal = pad),
+                                    )
+                                }
                                 items(state.items, key = { it.id }) { item ->
                                     AgencyContractListCard(
                                         item = item,
