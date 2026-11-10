@@ -363,6 +363,10 @@ class TeamRepository @Inject constructor(
     ): ApiResult<ir.divarfiling.mobile.core.network.AgencySpaceListPayload> =
         single { api.getAgencySpaceItems(params) }
 
+    suspend fun getAgencySpaceAnalytics():
+        ApiResult<ir.divarfiling.mobile.core.network.AgencySpaceAnalyticsPayload> =
+        single { api.getAgencySpaceAnalytics() }
+
     suspend fun getAgencySpaceItem(
         itemId: Long,
     ): ApiResult<ir.divarfiling.mobile.core.network.AgencySpaceItemDetailPayload> =
