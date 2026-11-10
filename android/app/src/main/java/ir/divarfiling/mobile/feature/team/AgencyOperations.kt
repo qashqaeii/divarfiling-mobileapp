@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
@@ -723,8 +724,12 @@ fun AgencyAdvisorDetailScreen(
             ) {
             item {
                 TeamAgencyScreenHeader(
-                    title = AGENCY_ADVISOR_WORKSPACE_TITLE,
-                    subtitle = if (state.isLoading) "در حال بارگذاری…" else "فعالیت، پرونده و صندلی",
+                    title = when (state.detail?.member?.role) {
+                        AgencyInviteRole.SECRETARY -> "پرونده منشی"
+                        AgencyInviteRole.ADVISOR -> "پرونده مشاور"
+                        else -> "پرونده عضو آژانس"
+                    },
+                    subtitle = if (state.isLoading) "در حال بارگذاری…" else "هویت، فعالیت و دسترسی‌ها",
                     icon = DfIcons.User,
                     accent = AgencyHeaderAccent.Detail,
                     onBack = onBack,
@@ -766,6 +771,7 @@ fun AgencyAdvisorDetailScreen(
                             modifier = Modifier.padding(horizontal = pad),
                         )
                     }
+                    if (d.canViewWorkspace) {
                     item {
                         AgencyAdvisorWorkspaceSnapshot(
                             sectionCounts = d.sectionCounts,
@@ -807,15 +813,27 @@ fun AgencyAdvisorDetailScreen(
                             modifier = Modifier.padding(horizontal = pad),
                         )
                     }
-                    item {
-                        DfPrimaryButton(
-                            text = "مدیریت مشاور",
-                            onClick = viewModel::openManageActions,
-                            enabled = !state.isSubmitting,
-                            modifier = Modifier
-                                .padding(horizontal = pad)
-                                .fillMaxWidth(),
-                        )
+                    } else {
+                        item {
+                            DfEmptyState(
+                                title = "دسترسی به پرونده محدود است",
+                                subtitle = "مشاهدهٔ اطلاعات کاری این عضو به مجوز آژانس و رضایت‌نامهٔ دسترسی به داده‌ها نیاز دارد.",
+                                variant = DfEmptyVariant.Empty,
+                                modifier = Modifier.padding(horizontal = pad),
+                            )
+                        }
+                    }
+                    if (d.permissions.canManageMember ||
+                        d.permissions.canSetRole || d.permissions.canManageSeat
+                    ) {
+                        item {
+                            DfSecondaryButton(
+                                text = "مدیریت عضو",
+                                onClick = viewModel::openManageActions,
+                                enabled = !state.isSubmitting,
+                                modifier = Modifier.padding(horizontal = pad),
+                            )
+                        }
                     }
                 }
             }
@@ -842,11 +860,11 @@ fun AgencyAdvisorDetailScreen(
                     )
                 },
             ) {
-                Row(
+                LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
-                    d.assignableRoles.forEach { role ->
+                    items(d.assignableRoles, key = { it.value }) { role ->
                         DfSoftChip(
                             text = role.label,
                             selected = state.pendingRole == role.value || (
@@ -875,7 +893,7 @@ fun AgencyAdvisorDetailScreen(
         val d = state.detail!!
         DfModalBottomSheet(onDismissRequest = viewModel::dismissManageActions) {
             DfSheetScaffold(
-                title = "مدیریت مشاور",
+                title = "مدیریت عضو",
                 subtitle = d.member.name,
                 onClose = viewModel::dismissManageActions,
             ) {
@@ -901,14 +919,16 @@ fun AgencyAdvisorDetailScreen(
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    DfSecondaryButton(
-                        text = "عملکرد در تیم",
-                        onClick = {
-                            viewModel.dismissManageActions()
-                            onOpenPerformance()
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    if (d.canViewWorkspace) {
+                        DfSecondaryButton(
+                            text = "عملکرد در تیم",
+                            onClick = {
+                                viewModel.dismissManageActions()
+                                onOpenPerformance()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                     if (d.permissions.canManageMember && d.member.isActive) {
                         DfSecondaryButton(
                             text = "غیرفعال کردن عضو",

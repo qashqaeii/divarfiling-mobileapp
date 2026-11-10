@@ -59,7 +59,7 @@ import ir.divarfiling.mobile.core.network.AgencyAdvisorWorkspaceListingDto
 import ir.divarfiling.mobile.core.network.AgencyAdvisorWorkspacePayload
 
 /** عنوان صفحهٔ میزکار مشاور در اپ (معادل فارسی Advisor 360 در میزکار وب). */
-const val AGENCY_ADVISOR_WORKSPACE_TITLE = "پروفایل کامل مشاور"
+const val AGENCY_ADVISOR_WORKSPACE_TITLE = "پروندهٔ عضو آژانس"
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -77,7 +77,7 @@ fun AgencyAdvisorProfileHero(
     modifier: Modifier = Modifier,
 ) {
     val displayName = PresentationLabels.memberDisplayName(name, phone)
-    val accent = teamAccentFor(displayName)
+    val accent = DfThemeColors.primary()
     val score = scorePct.coerceIn(0, 100)
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -91,7 +91,7 @@ fun AgencyAdvisorProfileHero(
                 .fillMaxWidth()
                 .background(
                     Brush.verticalGradient(
-                        listOf(accent.copy(alpha = 0.14f), Color.Transparent),
+                        listOf(accent.copy(alpha = 0.07f), Color.Transparent),
                     ),
                 )
                 .padding(AppSpacing.md),
@@ -101,18 +101,7 @@ fun AgencyAdvisorProfileHero(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    if (score > 0) {
-                        CircularProgressIndicator(
-                            progress = { score / 100f },
-                            modifier = Modifier.size(76.dp),
-                            color = accent,
-                            trackColor = DfThemeColors.surfaceVariant(),
-                            strokeWidth = 4.dp,
-                        )
-                    }
-                    TeamAvatar(name = displayName, size = 64.dp, accent = accent)
-                }
+                TeamAvatar(name = displayName, size = 52.dp, accent = accent)
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
