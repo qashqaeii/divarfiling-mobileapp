@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -106,15 +107,17 @@ fun AgencySpacePremiumHero(
                         fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary(),
                         maxLines = 3, overflow = TextOverflow.Ellipsis,
                     )
-                    if (subtitle.isNotBlank()) {
-                        Text(
-                            subtitle, style = AppTypography.cardTitle,
-                            fontWeight = FontWeight.Bold,
-                            color = DfThemeColors.primary(),
-                            maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                 }
+            }
+            if (subtitle.isNotBlank()) {
+                Text(
+                    subtitle,
+                    style = AppTypography.cardTitle,
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.primary(),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -283,7 +286,7 @@ fun AgencySpacePersonalCrmStatus(
         val target = if (item.ownsSourceInCrm) originalId
             else item.copyTargetId ?: 0L
         if (target > 0L) {
-            DfSecondaryButton(
+            DfPrimaryButton(
                 text = if (isProperty) "باز کردن پروندهٔ شخصی ملک" else "باز کردن مخاطب شخصی",
                 onClick = { onOpenTarget(if (isProperty) "property" else "customer", target) },
                 modifier = Modifier.fillMaxWidth(),
@@ -305,7 +308,7 @@ fun AgencySpaceDetailManagement(
     if (!item.canEdit && !item.canUnpublish && !item.canModerate && !item.canRestore) return
     AgencySpaceDetailSection(title = "مدیریت انتشار", modifier = modifier) {
         Text(
-            "عملیات این بخش فقط مطابق سطح دسترسی شما فعال هستند.",
+            "این اقدامات فقط انتشار مشترک را مدیریت می‌کنند؛ اطلاعات CRM شخصی حذف نمی‌شود.",
             style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(),
         )
         if (item.canEdit) {
@@ -322,19 +325,26 @@ fun AgencySpaceDetailManagement(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        if (item.canModerate) {
-            DfSecondaryButton(
-                text = "مخفی‌سازی مدیریتی",
-                onClick = onHide, enabled = !isSubmitting,
+        if (item.canModerate || item.canUnpublish) {
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        if (item.canUnpublish) {
-            DfSecondaryButton(
-                text = "لغو انتشار",
-                onClick = onUnpublish, enabled = !isSubmitting,
-                modifier = Modifier.fillMaxWidth(),
-            )
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            ) {
+                if (item.canModerate) {
+                    DfSecondaryButton(
+                        text = "مخفی‌کردن",
+                        onClick = onHide, enabled = !isSubmitting,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (item.canUnpublish) {
+                    DfSecondaryButton(
+                        text = "لغو انتشار",
+                        onClick = onUnpublish, enabled = !isSubmitting,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
         }
     }
 }
@@ -346,14 +356,9 @@ fun AgencySpaceCopyActionBar(
     onCopy: () -> Unit,
     onOpenTarget: (String, Long) -> Unit,
 ) {
-    val isProperty = item.property != null
-    val kind = if (isProperty) "property" else "customer"
-    val existing = when {
-        item.ownsSourceInCrm -> item.property?.id ?: item.customer?.id
-        item.alreadyCopied -> item.copyTargetId
-        else -> null
-    }
-    if (!(item.canCopy && !item.alreadyCopied) && (existing ?: 0L) <= 0L) return
+    // When a personal CRM record already exists, the dossier's own
+    // "نسخهٔ شخصی شما" section provides the link. Avoid a duplicate sticky CTA.
+    if (!item.canCopy || item.alreadyCopied || item.ownsSourceInCrm) return
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = DfThemeColors.surface(),
@@ -361,23 +366,17 @@ fun AgencySpaceCopyActionBar(
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
         ) {
-            if (item.canCopy && !item.alreadyCopied) {
-                DfPrimaryButton(
-                    text = if (isProperty) "ذخیره در فایل‌های شخصی" else "ذخیره در مخاطبین من",
-                    onClick = onCopy, enabled = !isSubmitting,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            } else if (existing != null && existing > 0L) {
-                DfPrimaryButton(
-                    text = if (isProperty) "مشاهدهٔ فایل در CRM من" else "مشاهدهٔ مخاطب در CRM من",
-                    onClick = { onOpenTarget(kind, existing) },
-                    enabled = !isSubmitting,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+            DfPrimaryButton(
+                text = if (item.property != null) "ذخیره در فایل‌های شخصی" else "ذخیره در مخاطبین من",
+                onClick = onCopy,
+                enabled = !isSubmitting,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
