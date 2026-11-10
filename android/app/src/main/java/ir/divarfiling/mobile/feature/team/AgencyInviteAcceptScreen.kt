@@ -64,7 +64,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 internal fun canAcceptAgencyInvite(preview: AgencyInvitePreviewPayload?, consent: Boolean): Boolean =
-    preview?.valid == true && preview.canAccept && preview.userPhoneMatches && consent
+    preview != null && preview.valid && preview.canAccept && preview.userPhoneMatches && consent
 
 data class AgencyInviteUiState(
     val preview: AgencyInvitePreviewPayload? = null,
