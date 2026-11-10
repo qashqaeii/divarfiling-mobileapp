@@ -20,15 +20,16 @@ fun DealsHeader(
 ) {
     DfHubPageHeader(
         title = "معاملات",
-        subtitle = "پیگیری pipeline، مراحل و کمیسیون",
+        subtitle = "فرصت‌های فروش، پیگیری و قراردادها",
         sectionLabel = DfHeaderSections.CRM,
-        titleIconRes = DfDecorIcons.TrendingUp,
+        titleIconRes = DfDecorIcons.Handshake,
         userName = userName,
         notificationCount = notificationCount,
         onNotificationsClick = onNotificationsClick,
         onMenuClick = onMenuClick,
         onBack = onBack,
-        menuIcon = DfIcons.Menu,
+        menuIcon = DfIcons.MoreVertical,
+        showSectionLabel = false,
         modifier = modifier,
     )
 }
