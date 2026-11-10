@@ -987,7 +987,7 @@ fun AgencyAdvisorDetailScreen(
                         AgencyInviteRole.ADVISOR -> "پرونده مشاور"
                         else -> "پرونده عضو آژانس"
                     },
-                    subtitle = if (state.isLoading) "در حال بارگذاری…" else "هویت، فعالیت و دسترسی‌ها",
+                    subtitle = if (state.isLoading) "در حال بارگذاری…" else "پروندهٔ ۳۶۰ درجه، عملکرد و دسترسی‌ها",
                     icon = DfIcons.User,
                     accent = AgencyHeaderAccent.Detail,
                     onBack = onBack,
@@ -1035,9 +1035,16 @@ fun AgencyAdvisorDetailScreen(
                         d.permissions.canSetRole || d.permissions.canManageSeat
                     ) {
                         item {
+                            TeamSectionLabel(
+                                title = "ابزارهای مدیریت عضو",
+                                subtitle = "عملیات متناسب با سطح دسترسی مدیر",
+                                modifier = Modifier.padding(horizontal = pad),
+                            )
+                        }
+                        item {
                             AgencyAdvisorManagementAction(
                                 title = "مدیریت عضو",
-                                subtitle = "نقش، دسترسی‌ها و وضعیت همکاری",
+                                subtitle = "نقش، صندلی و وضعیت همکاری",
                                 icon = DfIcons.Settings,
                                 onClick = viewModel::openManageActions,
                                 enabled = !state.isSubmitting,
@@ -1087,6 +1094,22 @@ fun AgencyAdvisorDetailScreen(
                             modifier = Modifier.padding(horizontal = pad),
                         )
                     }
+                    if (state.workspaceTab == Advisor360Tab.OVERVIEW) {
+                        item(key = "advisor-activity-mix") {
+                            AgencyAdvisorActivityMix(
+                                performance = d.performance,
+                                modifier = Modifier.padding(horizontal = pad),
+                            )
+                        }
+                        if (d.recentActivity.isNotEmpty()) {
+                            item(key = "advisor-recent-timeline") {
+                                AgencyAdvisorRecentActivityPanel(
+                                    activities = d.recentActivity,
+                                    modifier = Modifier.padding(horizontal = pad),
+                                )
+                            }
+                        }
+                    }
                     } else {
                         item {
                             DfEmptyState(
@@ -1105,10 +1128,16 @@ fun AgencyAdvisorDetailScreen(
 
     if (state.showRoleSheet && state.detail != null) {
         val d = state.detail!!
-        DfModalBottomSheet(onDismissRequest = viewModel::dismissRoleSheet) {
+        DfModalBottomSheet(
+            onDismissRequest = viewModel::dismissRoleSheet,
+            dismissOnScrimOrSwipe = false,
+        ) {
             DfSheetScaffold(
                 title = "تغییر نقش",
                 subtitle = "نقش فعلی: ${d.member.roleLabel.ifBlank { d.member.role }}",
+                sectionLabel = "آژانس",
+                icon = DfIcons.Users,
+                bodyHeightFraction = 0.74f,
                 onClose = viewModel::dismissRoleSheet,
                 footer = {
                     DfSheetActions(
@@ -1149,6 +1178,9 @@ fun AgencyAdvisorDetailScreen(
         DfConfirmBottomSheet(
             title = "غیرفعال کردن عضو",
             message = "انتشارهای فعال این عضو بایگانی می‌شود. ادامه می‌دهید؟",
+            sectionLabel = "آژانس",
+            confirmText = "تأیید غیرفعال‌سازی",
+            dismissOnScrimOrSwipe = false,
             onConfirm = { viewModel.deactivateMember(memberId) },
             onDismiss = viewModel::dismissDeactivateConfirm,
             destructive = true,
@@ -1162,6 +1194,9 @@ fun AgencyAdvisorDetailScreen(
             DfSheetScaffold(
                 title = "مدیریت عضو",
                 subtitle = d.member.name,
+                sectionLabel = "آژانس",
+                icon = DfIcons.Settings,
+                bodyHeightFraction = 0.76f,
                 onClose = viewModel::dismissManageActions,
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
