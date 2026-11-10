@@ -1482,9 +1482,20 @@ private fun AgencySpacePropertySpecsBlock(
             )
         }
         AgencySpaceInfoTile("آدرس", prop.address, DfIcons.MapPin)
+        AgencySpaceInfoTile("خیابان", prop.street, DfIcons.MapPin)
+        AgencySpaceInfoTile("کد پستی", prop.postalCode, DfIcons.File)
+        prop.frontageWidth?.toString()?.trim('"')?.takeIf { it.isNotBlank() && it != "null" }
+            ?.let { AgencySpaceInfoTile("عرض بر ملک", it, DfIcons.Building) }
+        AgencySpaceInfoTile("کاربری", prop.businessType, DfIcons.Building)
+        AgencySpaceInfoTile("منبع فایل", prop.sourcePlatform, DfIcons.File)
+        AgencySpaceInfoTile("وضعیت انتشار منبع", prop.publishStatus, DfIcons.Clock)
         AgencySpaceInfoTile("مالک", prop.ownerName, DfIcons.User)
-        AgencySpaceInfoTile("تماس", prop.phone, DfIcons.Phone)
-        AgencySpaceInfoTile("یادداشت", prop.notes, DfIcons.File)
+        AgencySpaceInfoTile("تماس مالک", prop.phone, DfIcons.Phone)
+        AgencySpaceInfoTile("تماس مستأجر", prop.tenantPhone, DfIcons.Phone)
+        if (prop.amenityFlags.isEmpty()) {
+            AgencySpaceInfoTile("توضیحات امکانات", prop.amenities, DfIcons.Check)
+        }
+        AgencySpaceInfoTile("یادداشت فایل", prop.notes, DfIcons.File)
     }
 }
 
@@ -1494,6 +1505,7 @@ private fun AgencySpaceContactSpecsBlock(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
         AgencySpaceInfoTile("نوع مشتری", customer.customerType, DfIcons.Users)
+        AgencySpaceInfoTile("منبع مخاطب", customer.source, DfIcons.File)
         AgencySpaceInfoTile("وضعیت", customer.status, DfIcons.Sparkles)
         AgencySpaceInfoTile("اولویت", customer.priority, DfIcons.Sparkles)
         AgencySpaceInfoTile("نیاز", customer.needSummary, DfIcons.File, emphasize = true)
@@ -1513,6 +1525,8 @@ private fun AgencySpaceContactSpecsBlock(
             AgencySpaceInfoTile("امکانات", customer.amenityTags.joinToString(" · "), DfIcons.Check)
         }
         AgencySpaceInfoTile("تماس", customer.phone, DfIcons.Phone)
+        AgencySpaceInfoTile("تماس دوم", customer.phoneAlt, DfIcons.Phone)
+        AgencySpaceInfoTile("ایمیل", customer.email, DfIcons.File)
         AgencySpaceInfoTile("یادداشت", customer.notes, DfIcons.File)
     }
 }
