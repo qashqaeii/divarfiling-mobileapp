@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import ir.divarfiling.mobile.core.design.DfIcons
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +49,7 @@ fun HomeHeader(
     notificationCount: Int,
     onNotificationsClick: () -> Unit,
     onMenuClick: () -> Unit,
+    onAgencyClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     agencyName: String? = null,
     avatarUrl: String? = null,
@@ -128,12 +131,40 @@ fun HomeHeader(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = subtitle,
+                    text = dateLabel,
                     style = AppTypography.meta,
                     color = DfThemeColors.textSecondary(),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
+                if (!agencyName.isNullOrBlank()) {
+                    Surface(
+                        onClick = onAgencyClick,
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                        color = DfThemeColors.primaryContainer(),
+                        modifier = Modifier.defaultMinSize(minHeight = 36.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = DfIcons.Building,
+                                contentDescription = null,
+                                tint = DfThemeColors.primary(),
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = agencyName,
+                                style = AppTypography.labelSmall,
+                                color = DfThemeColors.primary(),
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
             }
             HomeHeaderBellButton(
                 notificationCount = notificationCount,
