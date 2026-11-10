@@ -518,26 +518,34 @@ fun AgencySpaceHubScreen(
                         }
                         else -> {
                             if (kpis != null) {
-                                item {
-                                    TeamMetricsRow(
-                                        metrics = listOf(
-                                            TeamMetric(
-                                                "فایل‌های فعال",
-                                                DateUtils.toPersianDigits(kpis.activeProperties.toString()),
-                                                DfThemeColors.info(),
-                                                DfIcons.Building,
-                                                onClick = { onOpenBrowse(AgencySpaceTab.PROPERTIES) },
+                                item(key = "space-management-metrics") {
+                                    if (caps?.canViewSpaceAnalytics == true) {
+                                        AgencySpaceAnalyticsPanel(
+                                            kpis = kpis,
+                                            onOpenBrowse = onOpenBrowse,
+                                            modifier = Modifier.padding(horizontal = pad),
+                                        )
+                                    } else {
+                                        TeamMetricsRow(
+                                            metrics = listOf(
+                                                TeamMetric(
+                                                    "فایل‌های فعال",
+                                                    DateUtils.toPersianDigits(kpis.activeProperties.toString()),
+                                                    DfThemeColors.info(),
+                                                    DfIcons.Building,
+                                                    onClick = { onOpenBrowse(AgencySpaceTab.PROPERTIES) },
+                                                ),
+                                                TeamMetric(
+                                                    "مخاطبین فعال",
+                                                    DateUtils.toPersianDigits(kpis.activeContacts.toString()),
+                                                    DfThemeColors.success(),
+                                                    DfIcons.Users,
+                                                    onClick = { onOpenBrowse(AgencySpaceTab.CONTACTS) },
+                                                ),
                                             ),
-                                            TeamMetric(
-                                                "مخاطبین فعال",
-                                                DateUtils.toPersianDigits(kpis.activeContacts.toString()),
-                                                DfThemeColors.success(),
-                                                DfIcons.Users,
-                                                onClick = { onOpenBrowse(AgencySpaceTab.CONTACTS) },
-                                            ),
-                                        ),
-                                        modifier = Modifier.padding(horizontal = pad),
-                                    )
+                                            modifier = Modifier.padding(horizontal = pad),
+                                        )
+                                    }
                                 }
                             }
                             item {
@@ -611,17 +619,7 @@ fun AgencySpaceHubScreen(
                                     }
                                 }
                             }
-                            if (caps?.canViewSpaceAnalytics == true && kpis != null) {
-                                item {
-                                    TeamSectionLabel(
-                                        title = "آمار اشتراک",
-                                        modifier = Modifier.padding(horizontal = pad),
-                                    )
-                                }
-                                item {
-                                    AgencySpaceKpiRow(kpis = kpis, modifier = Modifier.padding(horizontal = pad))
-                                }
-                            }
+
                         }
                     }
                 }
