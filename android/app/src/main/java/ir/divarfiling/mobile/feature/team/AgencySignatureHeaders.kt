@@ -204,6 +204,7 @@ fun AgencyManagementHeader(
     subtitle: String? = null,
     icon: ImageVector = DfIcons.Users,
     accent: AgencyHeaderAccent = AgencyHeaderAccent.Management,
+    dense: Boolean = false,
     actions: @Composable () -> Unit = {},
 ) {
     val tint = accent.tint()
@@ -213,7 +214,7 @@ fun AgencyManagementHeader(
             .fillMaxWidth()
             .statusBarsPadding()
             .padding(horizontal = teamHorizontalPadding())
-            .padding(top = AppSpacing.xs, bottom = AppSpacing.sm),
+            .padding(top = AppSpacing.xs, bottom = if (dense) AppSpacing.xs else AppSpacing.sm),
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -232,7 +233,7 @@ fun AgencyManagementHeader(
                     )
                     .padding(
                         horizontal = if (compactWidth) AppSpacing.xs else AppSpacing.sm,
-                        vertical = AppSpacing.md,
+                        vertical = if (dense) AppSpacing.sm else AppSpacing.md,
                     ),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -245,7 +246,7 @@ fun AgencyManagementHeader(
                     AgencyHeaderIconContainer(
                         icon = icon,
                         tint = tint,
-                        size = if (compactWidth) 38.dp else 44.dp,
+                        size = if (compactWidth || dense) 38.dp else 44.dp,
                     )
                     Column(
                         modifier = Modifier.weight(1f),
@@ -253,7 +254,7 @@ fun AgencyManagementHeader(
                     ) {
                         Text(
                             title,
-                            style = if (compactWidth) AppTypography.sectionTitle else AppTypography.pageTitle,
+                            style = if (compactWidth || dense) AppTypography.sectionTitle else AppTypography.pageTitle,
                             fontWeight = FontWeight.Bold,
                             color = DfThemeColors.textPrimary(),
                             maxLines = 2,
@@ -262,7 +263,7 @@ fun AgencyManagementHeader(
                         if (!subtitle.isNullOrBlank()) {
                             Text(
                                 subtitle,
-                                style = AppTypography.bodyDescription,
+                                style = if (dense) AppTypography.labelLarge else AppTypography.bodyDescription,
                                 color = DfThemeColors.textSecondary(),
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
