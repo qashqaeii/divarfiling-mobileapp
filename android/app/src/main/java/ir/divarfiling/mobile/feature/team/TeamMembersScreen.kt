@@ -99,17 +99,17 @@ fun TeamMembersScreen(
         val invId = state.pendingCancelInvitationId!!
         val invPhone = state.invitations.firstOrNull { it.id == invId }?.phone ?: ""
         DfConfirmBottomSheet(
-            title = "حذف دعوت",
+            title = "لغو دعوت همکاری",
             message = if (invPhone.isNotBlank()) {
-                "دعوت $invPhone از لیست حذف شود؟"
+                "دعوت شماره $invPhone لغو شود؟ برای عضویت دوباره باید دعوت جدیدی ارسال کنید."
             } else {
-                "این دعوت از لیست حذف شود؟"
+                "این دعوت لغو شود؟ برای عضویت دوباره باید دعوت جدیدی ارسال کنید."
             },
             onConfirm = viewModel::confirmCancelInvitation,
             onDismiss = viewModel::dismissCancelInvitation,
             destructive = true,
             isSubmitting = state.cancelInvitationSubmitting,
-            confirmText = "حذف",
+            confirmText = "لغو دعوت",
         )
     }
 
@@ -414,8 +414,10 @@ fun TeamMembersScreen(
                         }
                         !hasVisibleResults && state.error == null -> item(key = "empty") {
                             DfEmptyState(
-                                title = if (hasFilters) "عضوی مطابق جست‌وجو پیدا نشد"
-                                    else "هنوز عضوی به تیم اضافه نشده",
+                                title = if (state.statusFilter == AgencyAdvisorFilter.INVITED)
+                                    "دعوتی در این بخش پیدا نشد"
+                                else if (hasFilters) "عضوی مطابق جست‌وجو پیدا نشد"
+                                else "هنوز عضوی به تیم اضافه نشده",
                                 subtitle = if (hasFilters) "فیلترها یا عبارت جست‌وجو را تغییر دهید."
                                     else "اعضای آژانس پس از پذیرش دعوت اینجا نمایش داده می‌شوند.",
                                 variant = DfEmptyVariant.Empty,
@@ -443,8 +445,9 @@ fun TeamMembersScreen(
                             if (showInvites && invitations.isNotEmpty()) {
                                 item(key = "invites-title") {
                                     TeamSectionLabel(
-                                        title = "دعوت‌های در انتظار",
-                                        subtitle = "${DateUtils.toPersianDigits(invitations.size.toString())} دعوت در این نما",
+                                        title = "دعوت‌های همکاری",
+                                        subtitle = "${DateUtils.toPersianDigits(invitations.size.toString())} دعوت · " +
+                                            "${DateUtils.toPersianDigits(invitations.count { it.status == "pending" }.toString())} در انتظار",
                                         modifier = Modifier.padding(horizontal = pad),
                                     )
                                 }
@@ -453,6 +456,10 @@ fun TeamMembersScreen(
                                         invitation = inv,
                                         onResend = { viewModel.resendInvitation(inv.id) },
                                         onCancel = { viewModel.requestCancelInvitation(inv.id) },
+                                        isResending = state.resendingInvitationId == inv.id,
+                                        actionsEnabled = state.canInvite &&
+                                            state.resendingInvitationId == null &&
+                                            !state.cancelInvitationSubmitting,
                                         modifier = Modifier.padding(horizontal = pad),
                                     )
                                 }
