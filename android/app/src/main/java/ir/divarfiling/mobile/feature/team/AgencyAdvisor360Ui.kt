@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.FlowRow
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -20,6 +22,7 @@ import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,6 +78,7 @@ fun AgencyAdvisorProfileHero(
     activeLeads: Int = 0,
     activeDeals: Int = 0,
     showPerformance: Boolean = true,
+    showSeat: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val displayName = PresentationLabels.memberDisplayName(name, phone)
@@ -109,7 +113,7 @@ fun AgencyAdvisorProfileHero(
                 ) {
                     Text(
                         displayName,
-                        style = AppTypography.pageTitle,
+                        style = AppTypography.sectionTitle,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -123,7 +127,7 @@ fun AgencyAdvisorProfileHero(
                         )
                     }
                     Text(
-                        roleLabel.ifBlank { "مشاور" },
+                        roleLabel.ifBlank { "عضو آژانس" },
                         style = AppTypography.bodyDescription,
                         color = DfThemeColors.textMuted(),
                         maxLines = 1,
@@ -150,6 +154,37 @@ fun AgencyAdvisorProfileHero(
                 }
             }
             if (showPerformance) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = AppShapes.CardSmall,
+                    color = DfThemeColors.surface(),
+                    border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(AppSpacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("امتیاز عملکرد", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                            Text(
+                                "${DateUtils.toPersianDigits(score.toString())}٪",
+                                style = AppTypography.cardTitle,
+                                fontWeight = FontWeight.Bold,
+                                color = accent,
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { score / 100f },
+                            modifier = Modifier.fillMaxWidth().height(5.dp).clip(AppShapes.CardSmall),
+                            color = accent,
+                            trackColor = DfThemeColors.surfaceVariant(),
+                        )
+                    }
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -167,14 +202,14 @@ fun AgencyAdvisorProfileHero(
                     color = if (isActive) DfThemeColors.successContainer() else DfThemeColors.errorContainer(),
                     textColor = if (isActive) DfThemeColors.success() else DfThemeColors.error(),
                 )
-                if (seatSummary.isNotBlank()) {
+                if (showSeat && seatSummary.isNotBlank()) {
                     DfBadge(
                         text = seatSummary,
                         color = DfThemeColors.primaryContainer(),
                         textColor = DfThemeColors.primary(),
                     )
                 }
-                seatExpiry?.let {
+                seatExpiry?.takeIf { showSeat }?.let {
                     DfBadge(
                         text = it,
                         color = DfThemeColors.surfaceVariant(),
@@ -293,7 +328,6 @@ enum class Advisor360Tab(val apiValue: String, val label: String) {
     ACTIVITIES("activities", "فعالیت"),
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AgencyAdvisor360Tabs(
     selected: Advisor360Tab,
@@ -301,31 +335,74 @@ fun AgencyAdvisor360Tabs(
     onSelect: (Advisor360Tab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ScrollableTabRow(
-        selectedTabIndex = Advisor360Tab.entries.indexOf(selected),
-        edgePadding = AppSpacing.sm,
-        containerColor = DfThemeColors.background(),
-        modifier = modifier,
+    val tabs = Advisor360Tab.entries
+    val listState = rememberLazyListState()
+    LaunchedEffect(selected) {
+        listState.animateScrollToItem(tabs.indexOf(selected).coerceAtLeast(0))
+    }
+    LazyRow(
+        state = listState,
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = AppSpacing.xs, vertical = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
-        Advisor360Tab.entries.forEach { tab ->
-            val count = counts[tab]
-            val label = if (count != null && count > 0 && tab != Advisor360Tab.OVERVIEW) {
-                "${tab.label} (${DateUtils.toPersianDigits(count.toString())})"
-            } else {
-                tab.label
+        items(tabs, key = { it.apiValue }) { tab ->
+            val active = selected == tab
+            val tabIcon = when (tab) {
+                Advisor360Tab.OVERVIEW -> DfIcons.LayoutGrid
+                Advisor360Tab.CONTACTS -> DfIcons.Users
+                Advisor360Tab.PROPERTIES -> DfIcons.Building
+                Advisor360Tab.FILING -> DfIcons.Layers
+                Advisor360Tab.DEALS -> DfIcons.Handshake
+                Advisor360Tab.CONTRACTS -> DfIcons.File
+                Advisor360Tab.ACTIVITIES -> DfIcons.Clock
             }
-            Tab(
-                selected = selected == tab,
+            Surface(
                 onClick = { onSelect(tab) },
-                text = {
-                    Text(
-                        label,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = AppTypography.labelSmall,
+                shape = AppShapes.ButtonPill,
+                color = if (active) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
+                border = BorderStroke(
+                    1.dp,
+                    if (active) DfThemeColors.primary().copy(alpha = 0.3f)
+                    else DfThemeColors.outlineSubtle(),
+                ),
+                shadowElevation = if (active) 1.dp else 0.dp,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        tabIcon,
+                        contentDescription = null,
+                        tint = if (active) DfThemeColors.primary() else DfThemeColors.textMuted(),
+                        modifier = Modifier.size(16.dp),
                     )
-                },
-            )
+                    Text(
+                        tab.label,
+                        style = AppTypography.labelLarge,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        color = if (active) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                        maxLines = 1,
+                    )
+                    counts[tab]?.takeIf { it > 0 }?.let { count ->
+                        Surface(
+                            shape = AppShapes.ButtonPill,
+                            color = if (active) DfThemeColors.primary().copy(alpha = 0.12f)
+                            else DfThemeColors.surfaceVariant(),
+                        ) {
+                            Text(
+                                DateUtils.toPersianDigits(count.toString()),
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
+                                style = AppTypography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (active) DfThemeColors.primary() else DfThemeColors.textMuted(),
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
