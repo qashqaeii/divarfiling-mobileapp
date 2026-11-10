@@ -27,6 +27,23 @@ class AgencySpaceDetailParityTest {
     }
 
     @Test
+    fun separateHideAndRestoreEligibilityMatchesServerFlags() {
+        val active = AgencySpaceItemDto(id = 3, canModerate = true, canRestore = false)
+        val hidden = AgencySpaceItemDto(id = 4, canModerate = false, canRestore = true)
+        val unmoderatable = AgencySpaceItemDto(id = 5)
+
+        assertTrue(canSelectAgencySpaceForModeration(active))
+        assertTrue(canSelectAgencySpaceForModeration(hidden))
+        assertFalse(canSelectAgencySpaceForModeration(unmoderatable))
+
+        assertTrue(canApplyAgencySpaceModeration(active, "hide"))
+        assertFalse(canApplyAgencySpaceModeration(active, "restore"))
+        assertTrue(canApplyAgencySpaceModeration(hidden, "restore"))
+        assertFalse(canApplyAgencySpaceModeration(hidden, "hide"))
+        assertFalse(canApplyAgencySpaceModeration(hidden, "invalid"))
+    }
+
+    @Test
     fun summarySharedContactHasNoContactDetails() {
         val item = json.decodeFromString<AgencySpaceItemDto>(
             """{"id":15,"source_kind":"customer","can_copy":true,
