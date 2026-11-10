@@ -142,6 +142,7 @@ class AgencyAdvisorsViewModel @Inject constructor(
     val uiState: StateFlow<AgencyAdvisorsUiState> = _uiState.asStateFlow()
     private var searchJob: Job? = null
     private var permissionsJob: Job? = null
+    private var rosterJob: Job? = null
     private var lastRosterVersion = 0
 
     init {
@@ -176,21 +177,25 @@ class AgencyAdvisorsViewModel @Inject constructor(
     }
 
     fun load(initial: Boolean = false) {
-        viewModelScope.launch {
-            val rosterChanged = lastRosterVersion != repository.agencyRosterInvalidation
-            lastRosterVersion = repository.agencyRosterInvalidation
-            val state = _uiState.value
-            val forceRefresh = rosterChanged && !initial
+        rosterJob?.cancel()
+        val version = repository.agencyRosterInvalidation
+        val rosterChanged = lastRosterVersion != version
+        lastRosterVersion = version
+        val requested = _uiState.value
+        val search = requested.query
+        val status = requested.statusFilter
+        rosterJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    isLoading = (initial || forceRefresh) && it.advisors.isEmpty(),
-                    isRefreshing = forceRefresh || !initial || it.advisors.isNotEmpty(),
+                    isLoading = (initial || rosterChanged || it.advisors.isEmpty()) && it.advisors.isEmpty(),
+                    isRefreshing = !initial || rosterChanged || it.advisors.isNotEmpty(),
                     error = null,
                 )
             }
-            when (val result = repository.getAgencyAdvisors(state.query, state.statusFilter)) {
+            when (val result = repository.getAgencyAdvisors(search, status)) {
                 is ApiResult.Success -> _uiState.update {
-                    it.copy(
+                    if (it.query != search || it.statusFilter != status) it
+                    else it.copy(
                         advisors = result.data.advisors,
                         invitations = result.data.invitations,
                         isLoading = false,
@@ -198,31 +203,46 @@ class AgencyAdvisorsViewModel @Inject constructor(
                     )
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(isLoading = false, isRefreshing = false, error = result.message)
+                    if (it.query != search || it.statusFilter != status) it
+                    else it.copy(isLoading = false, isRefreshing = false, error = result.message)
                 }
             }
         }
     }
 
     fun onQueryChange(value: String) {
-        _uiState.update { it.copy(query = value) }
         searchJob?.cancel()
+        rosterJob?.cancel()
+        _uiState.update {
+            it.copy(query = value, advisors = emptyList(), invitations = emptyList(), isLoading = true)
+        }
         searchJob = viewModelScope.launch {
             delay(350)
-            load()
+            load(initial = true)
         }
     }
 
     fun setStatusFilter(filter: String) {
-        _uiState.update { it.copy(statusFilter = filter) }
-        load()
+        if (_uiState.value.statusFilter == filter) return
+        searchJob?.cancel()
+        rosterJob?.cancel()
+        _uiState.update {
+            it.copy(statusFilter = filter, advisors = emptyList(), invitations = emptyList(), isLoading = true)
+        }
+        load(initial = true)
     }
 
     fun openInvite() = _uiState.update {
-        it.copy(showInvite = true, invitePhone = "", inviteRole = AgencyInviteRole.ADVISOR)
+        if (it.canInvite && !it.inviteSubmitting) {
+            it.copy(showInvite = true, invitePhone = "", inviteRole = AgencyInviteRole.ADVISOR)
+        } else it
     }
-    fun dismissInvite() = _uiState.update { it.copy(showInvite = false) }
-    fun onInvitePhoneChange(v: String) = _uiState.update { it.copy(invitePhone = v) }
+    fun dismissInvite() = _uiState.update {
+        if (it.inviteSubmitting) it else it.copy(showInvite = false)
+    }
+    fun onInvitePhoneChange(v: String) = _uiState.update {
+        if (it.inviteSubmitting) it else it.copy(invitePhone = v)
+    }
     fun onInviteRoleChange(role: String) {
         if (AgencyInviteRole.isSupported(role)) {
             _uiState.update { it.copy(inviteRole = role) }
@@ -230,27 +250,34 @@ class AgencyAdvisorsViewModel @Inject constructor(
     }
 
     fun submitInvite() {
-        if (_uiState.value.inviteSubmitting) return
-        val phone = ir.divarfiling.mobile.core.util.PhoneNormalizer.normalize(_uiState.value.invitePhone)
+        val state = _uiState.value
+        if (!state.canInvite || !state.showInvite || state.inviteSubmitting ||
+            !AgencyInviteRole.isSupported(state.inviteRole)
+        ) return
+        val phone = ir.divarfiling.mobile.core.util.PhoneNormalizer.normalize(state.invitePhone)
         if (!ir.divarfiling.mobile.core.util.PhoneNormalizer.isValidIranMobile(phone)) {
             _uiState.update { it.copy(error = "شماره موبایل ایران معتبر وارد کنید (مثلاً ۰۹۱۲۱۲۳۴۵۶۷)") }
             return
         }
+        // Mark busy before the coroutine is scheduled to prevent duplicate taps.
+        _uiState.update { it.copy(inviteSubmitting = true, error = null) }
+        val role = state.inviteRole
         viewModelScope.launch {
-            _uiState.update { it.copy(inviteSubmitting = true) }
-            when (val result = repository.createInvitation(phone, _uiState.value.inviteRole)) {
-                is ApiResult.Success -> _uiState.update {
-                    it.copy(
-                        inviteSubmitting = false,
-                        showInvite = false,
-                        successMessage = "دعوت ارسال شد",
-                    )
+            when (val result = repository.createInvitation(phone, role)) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            inviteSubmitting = false,
+                            showInvite = false,
+                            successMessage = "دعوت ارسال شد",
+                        )
+                    }
+                    load()
                 }
                 is ApiResult.Error -> _uiState.update {
                     it.copy(inviteSubmitting = false, error = result.message)
                 }
             }
-            load()
         }
     }
 
@@ -297,8 +324,8 @@ class AgencyAdvisorsViewModel @Inject constructor(
         if (state.cancelInvitationSubmitting || state.resendingInvitationId != null ||
             !state.invitations.any { it.id == id && canOperateAgencyInvitation(it.status, state.canInvite) }
         ) return
+        _uiState.update { it.copy(cancelInvitationSubmitting = true) }
         viewModelScope.launch {
-            _uiState.update { it.copy(cancelInvitationSubmitting = true) }
             when (val result = repository.invitationAction(id, "cancel")) {
                 is ApiResult.Success -> _uiState.update {
                     it.copy(
