@@ -1402,7 +1402,10 @@ fun AgencySpaceDetailScreen(
 
     val editItem = state.item
     if (state.showEditSheet && editItem != null && editItem.canEdit) {
-        DfModalBottomSheet(onDismissRequest = viewModel::dismissEditSheet) {
+        DfModalBottomSheet(
+            onDismissRequest = viewModel::dismissEditSheet,
+            dismissOnScrimOrSwipe = false,
+        ) {
             AgencySpaceEditAccessSheet(
                 item = editItem,
                 isSubmitting = state.isSubmitting,
