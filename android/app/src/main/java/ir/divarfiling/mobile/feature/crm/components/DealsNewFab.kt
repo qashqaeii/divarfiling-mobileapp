@@ -1,16 +1,16 @@
 package ir.divarfiling.mobile.feature.crm.components
 
-import ir.divarfiling.mobile.core.design.DfIcons
-import ir.divarfiling.mobile.core.design.components.DfExtendedFab
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 
-@androidx.compose.runtime.Composable
+/** Legacy entry point kept for navigation parity; delegates to the opaque premium CTA. */
+@Composable
 fun DealsNewFab(
     onClick: () -> Unit,
-    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
+    modifier: Modifier = Modifier,
 ) {
-    DfExtendedFab(
-        text = "معامله جدید",
-        icon = DfIcons.Plus,
+    DealsSolidButton(
+        text = "+ معامله جدید",
         onClick = onClick,
         modifier = modifier,
     )
