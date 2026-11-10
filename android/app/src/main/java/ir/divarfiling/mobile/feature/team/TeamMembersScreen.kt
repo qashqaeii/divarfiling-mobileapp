@@ -28,6 +28,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,6 +78,7 @@ fun TeamMembersScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val pad = teamHorizontalPadding()
+    var roleFilter by rememberSaveable { mutableStateOf(AgencyRosterRoleFilter.ALL) }
 
     LaunchedEffect(openInviteOnStart, state.canInvite) {
         if (openInviteOnStart && state.canInvite) viewModel.openInvite()
@@ -193,15 +197,25 @@ fun TeamMembersScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 val canInvite = state.canInvite
-                val invitations = if (canInvite) state.invitations else emptyList()
+                val advisors = state.advisors.filter { advisor ->
+                    roleFilter == AgencyRosterRoleFilter.ALL ||
+                        (advisor.role.equals(AgencyInviteRole.SECRETARY, ignoreCase = true) ==
+                            (roleFilter == AgencyRosterRoleFilter.SECRETARY))
+                }
+                val invitations = if (canInvite) state.invitations.filter { invitation ->
+                    roleFilter == AgencyRosterRoleFilter.ALL ||
+                        (invitation.role.equals(AgencyInviteRole.SECRETARY, ignoreCase = true) ==
+                            (roleFilter == AgencyRosterRoleFilter.SECRETARY))
+                } else emptyList()
                 val showMembers = state.statusFilter != AgencyAdvisorFilter.INVITED
                 val showInvites = canInvite &&
                     (state.statusFilter == AgencyAdvisorFilter.INVITED ||
                         state.statusFilter == AgencyAdvisorFilter.ALL)
-                val hasVisibleResults = (showMembers && state.advisors.isNotEmpty()) ||
+                val hasVisibleResults = (showMembers && advisors.isNotEmpty()) ||
                     (showInvites && invitations.isNotEmpty())
                 val hasFilters = state.query.isNotBlank() ||
-                    state.statusFilter != AgencyAdvisorFilter.ALL
+                    state.statusFilter != AgencyAdvisorFilter.ALL ||
+                    roleFilter != AgencyRosterRoleFilter.ALL
 
                 LazyColumn(
                     contentPadding = teamListContentPadding(),
@@ -234,15 +248,15 @@ fun TeamMembersScreen(
                                 ) {
                                     TeamRosterMetric(
                                         label = "اعضا",
-                                        count = state.advisors.size,
+                                        count = advisors.size,
                                         icon = DfIcons.Users,
                                         tint = DfThemeColors.primary(),
                                         modifier = Modifier.weight(1f),
                                     )
-                                    if (state.canManageSeats) {
+                                    if (state.canManageSeats && roleFilter != AgencyRosterRoleFilter.SECRETARY) {
                                         TeamRosterMetric(
                                             label = "صندلی فعال",
-                                            count = state.advisors.count { it.resolvedHasSeat() },
+                                            count = advisors.count { it.resolvedHasSeat() },
                                             icon = DfIcons.Building,
                                             tint = DfThemeColors.success(),
                                             modifier = Modifier.weight(1f),
@@ -291,11 +305,45 @@ fun TeamMembersScreen(
                             )
                         }
                     }
+                    item(key = "roster-roles") {
+                        Column(
+                            modifier = Modifier.padding(horizontal = pad),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        ) {
+                            Text(
+                                "نوع همکاری",
+                                style = AppTypography.labelSmall,
+                                color = DfThemeColors.textMuted(),
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                                listOf(
+                                    AgencyRosterRoleFilter.ALL to "همه اعضا",
+                                    AgencyRosterRoleFilter.ADVISOR to "مشاوران",
+                                    AgencyRosterRoleFilter.SECRETARY to "منشی‌ها",
+                                ).forEach { (role, label) ->
+                                    DfSoftChip(
+                                        text = label,
+                                        selected = roleFilter == role,
+                                        onClick = {
+                                            roleFilter = role
+                                            if (role == AgencyRosterRoleFilter.SECRETARY &&
+                                                state.statusFilter == AgencyAdvisorFilter.NO_SEAT
+                                            ) {
+                                                viewModel.setStatusFilter(AgencyAdvisorFilter.ALL)
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
                     item(key = "roster-filters") {
                         val options = buildList {
                             add(AgencyAdvisorFilter.ALL to "همه")
                             add(AgencyAdvisorFilter.ACTIVE to "فعال")
-                            add(AgencyAdvisorFilter.NO_SEAT to "بدون صندلی")
+                            if (roleFilter != AgencyRosterRoleFilter.SECRETARY) {
+                                add(AgencyAdvisorFilter.NO_SEAT to "بدون صندلی")
+                            }
                             add(AgencyAdvisorFilter.INACTIVE to "غیرفعال")
                             if (canInvite) add(AgencyAdvisorFilter.INVITED to "دعوت‌شده")
                         }
@@ -338,15 +386,15 @@ fun TeamMembersScreen(
                             )
                         }
                         else -> {
-                            if (showMembers && state.advisors.isNotEmpty()) {
+                            if (showMembers && advisors.isNotEmpty()) {
                                 item(key = "members-title") {
                                     TeamSectionLabel(
                                         title = "اعضای تیم",
-                                        subtitle = "${DateUtils.toPersianDigits(state.advisors.size.toString())} نفر در این نما",
+                                        subtitle = "${DateUtils.toPersianDigits(advisors.size.toString())} نفر در این نما",
                                         modifier = Modifier.padding(horizontal = pad),
                                     )
                                 }
-                                items(state.advisors, key = { it.id }) { advisor ->
+                                items(advisors, key = { it.id }) { advisor ->
                                     TeamAdvisorCompactCard(
                                         advisor = advisor,
                                         showMetrics = state.canManage,
@@ -380,6 +428,12 @@ fun TeamMembersScreen(
     }
 }
 
+
+private object AgencyRosterRoleFilter {
+    const val ALL = "all"
+    const val ADVISOR = "advisor"
+    const val SECRETARY = "secretary"
+}
 
 @Composable
 private fun TeamRosterMetric(
