@@ -64,7 +64,7 @@ fun TeamThreadDetailScreen(
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
         bottomBar = {
-            if (!state.isLoading) {
+            if (!state.isLoading && thread != null) {
                 TeamComposerBar(
                     value = state.replyBody,
                     onValueChange = viewModel::onReplyChange,
@@ -88,10 +88,13 @@ fun TeamThreadDetailScreen(
                     accent = AgencyHeaderAccent.Conversation,
                     onBack = onBack,
                     actions = {
-                        IconButton(onClick = viewModel::toggleStar) {
+                        IconButton(
+                            onClick = viewModel::toggleStar,
+                            enabled = thread != null && !state.isStarSubmitting,
+                        ) {
                             Icon(
                                 imageVector = if (thread?.isStarred == true) DfIcons.Star else DfIcons.Star,
-                                contentDescription = null,
+                                contentDescription = if (thread?.isStarred == true) "حذف ستاره" else "ستاره‌دار کردن مکالمه",
                                 tint = if (thread?.isStarred == true) {
                                     DfThemeColors.warning()
                                 } else {
