@@ -58,6 +58,7 @@ import ir.divarfiling.mobile.feature.ai.voice.VoiceTextField
 import ir.divarfiling.mobile.core.network.TeamAnnouncementDto
 import ir.divarfiling.mobile.data.repository.ApiResult
 import ir.divarfiling.mobile.data.repository.TeamRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -91,6 +92,7 @@ class TeamAnnouncementsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(TeamAnnouncementsUiState())
     val uiState: StateFlow<TeamAnnouncementsUiState> = _uiState.asStateFlow()
     private var filter: AnnouncementFilter = AnnouncementFilter.All
+    private var refreshJob: Job? = null
 
     init {
         refresh(true)
@@ -108,12 +110,16 @@ class TeamAnnouncementsViewModel @Inject constructor(
     }
 
     fun setFilter(value: AnnouncementFilter) {
+        if (filter == value) return
         filter = value
+        refreshJob?.cancel()
         refresh(true)
     }
 
     fun refresh(initial: Boolean = false) {
-        viewModelScope.launch {
+        if (refreshJob?.isActive == true) refreshJob?.cancel()
+        val requestedFilter = filter
+        refreshJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     isLoading = initial && it.items.isEmpty(),
@@ -123,12 +129,13 @@ class TeamAnnouncementsViewModel @Inject constructor(
             }
             when (
                 val result = repository.getAnnouncements(
-                    unreadOnly = filter == AnnouncementFilter.Unread,
-                    importantOnly = filter == AnnouncementFilter.Important,
+                    unreadOnly = requestedFilter == AnnouncementFilter.Unread,
+                    importantOnly = requestedFilter == AnnouncementFilter.Important,
                 )
             ) {
                 is ApiResult.Success -> _uiState.update {
-                    it.copy(
+                    if (filter != requestedFilter) it
+                    else it.copy(
                         items = result.data.announcements,
                         unread = result.data.unread,
                         isLoading = false,
@@ -136,7 +143,8 @@ class TeamAnnouncementsViewModel @Inject constructor(
                     )
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(isLoading = false, isRefreshing = false, error = result.message)
+                    if (filter != requestedFilter) it
+                    else it.copy(isLoading = false, isRefreshing = false, error = result.message)
                 }
             }
         }
@@ -151,7 +159,8 @@ class TeamAnnouncementsViewModel @Inject constructor(
                             selected = result.data,
                             items = state.items.map {
                                 if (it.id == item.id) it.copy(isRead = true) else it
-                            },
+                            }.filter { filter != AnnouncementFilter.Unread || !it.isRead },
+                            unread = if (!item.isRead) (state.unread - 1).coerceAtLeast(0) else state.unread,
                         )
                     }
                 }
@@ -166,8 +175,8 @@ class TeamAnnouncementsViewModel @Inject constructor(
 
     fun markAllRead() {
         if (_uiState.value.isMarkingAll || _uiState.value.unread <= 0) return
+        _uiState.update { it.copy(isMarkingAll = true, error = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isMarkingAll = true, error = null) }
             when (val result = repository.markAllAnnouncementsRead()) {
                 is ApiResult.Success -> {
                     _uiState.update {
@@ -192,7 +201,7 @@ class TeamAnnouncementsViewModel @Inject constructor(
     fun clearMessage() = _uiState.update { it.copy(error = null, successMessage = null) }
 
     fun toggleCreate(show: Boolean) = _uiState.update {
-        it.copy(
+        if (it.isCreating || (show && !it.canCreate)) it else it.copy(
             showCreate = show,
             createTitle = if (show) it.createTitle else "",
             createBody = if (show) it.createBody else "",
@@ -200,35 +209,44 @@ class TeamAnnouncementsViewModel @Inject constructor(
         )
     }
 
-    fun onCreateTitleChange(v: String) = _uiState.update { it.copy(createTitle = v) }
-    fun onCreateBodyChange(v: String) = _uiState.update { it.copy(createBody = v) }
-    fun onCreateImportantChange(checked: Boolean) = _uiState.update { it.copy(createImportant = checked) }
+    fun onCreateTitleChange(v: String) = _uiState.update {
+        if (it.isCreating) it else it.copy(createTitle = v)
+    }
+    fun onCreateBodyChange(v: String) = _uiState.update {
+        if (it.isCreating) it else it.copy(createBody = v)
+    }
+    fun onCreateImportantChange(checked: Boolean) = _uiState.update {
+        if (it.isCreating) it else it.copy(createImportant = checked)
+    }
 
     fun submitCreate() {
         val state = _uiState.value
-        if (state.isCreating) return
+        if (state.isCreating || !state.canCreate || !state.showCreate) return
         if (state.createTitle.isBlank() || state.createBody.isBlank()) {
             _uiState.update { it.copy(error = "عنوان و متن اطلاعیه الزامی است") }
             return
         }
+        _uiState.update { it.copy(isCreating = true, error = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isCreating = true, error = null) }
             val importance = if (state.createImportant) "important" else "normal"
             when (val result = repository.createAnnouncement(state.createTitle, state.createBody, importance)) {
-                is ApiResult.Success -> _uiState.update {
-                    it.copy(
-                        isCreating = false,
-                        showCreate = false,
-                        createTitle = "",
-                        createBody = "",
-                        successMessage = "اطلاعیه ثبت شد",
-                    )
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isCreating = false,
+                            showCreate = false,
+                            createTitle = "",
+                            createBody = "",
+                            createImportant = false,
+                            successMessage = "اطلاعیه ثبت شد",
+                        )
+                    }
+                    refresh(true)
                 }
                 is ApiResult.Error -> _uiState.update {
                     it.copy(isCreating = false, error = result.message)
                 }
             }
-            refresh(true)
         }
     }
 }
