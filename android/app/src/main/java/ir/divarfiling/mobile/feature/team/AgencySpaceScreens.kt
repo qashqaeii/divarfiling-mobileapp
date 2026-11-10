@@ -71,7 +71,6 @@ import ir.divarfiling.mobile.core.design.components.DfErrorBanner
 import ir.divarfiling.mobile.core.design.components.DfEmptyState
 import ir.divarfiling.mobile.core.design.components.DfEmptyVariant
 import ir.divarfiling.mobile.core.design.components.DfHeaderSections
-import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfPullRefresh
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
@@ -1145,7 +1144,7 @@ fun AgencySpaceListScreen(
                         DfEmptyState(
                             title = title,
                             subtitle = desc,
-                            variant = DfEmptyVariant.Empty,
+                            variant = if (hasFilters) DfEmptyVariant.NoResults else DfEmptyVariant.Empty,
                             actionLabel = if (hasFilters) "پاک‌کردن جست‌وجو و فیلترها" else null,
                             onAction = if (hasFilters) {
                                 viewModel::resetAllFilters
