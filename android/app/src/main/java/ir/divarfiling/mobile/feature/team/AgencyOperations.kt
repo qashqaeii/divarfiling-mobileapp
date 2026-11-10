@@ -143,10 +143,12 @@ class AgencyAdvisorsViewModel @Inject constructor(
         permissionsJob = viewModelScope.launch {
             when (val result = repository.getAgencyHome()) {
                 is ApiResult.Success -> _uiState.update {
+                    val canInvite = result.data.permissions.canInvite
                     it.copy(
-                        canInvite = result.data.permissions.canInvite,
+                        canInvite = canInvite,
                         canManage = result.data.permissions.canManage,
                         canManageSeats = result.data.permissions.canManageSeats,
+                        showInvite = it.showInvite && canInvite,
                     )
                 }
                 is ApiResult.Error -> _uiState.update {

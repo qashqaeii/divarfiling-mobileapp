@@ -78,6 +78,7 @@ class AgencyInviteViewModel @Inject constructor(
 
     fun bind(token: String) {
         if (this.token == token && _uiState.value.preview != null) return
+        if (this.token != token) _uiState.value = AgencyInviteUiState()
         this.token = token
         load()
     }

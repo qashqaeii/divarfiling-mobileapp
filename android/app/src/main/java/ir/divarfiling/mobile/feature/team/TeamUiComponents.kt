@@ -1457,23 +1457,23 @@ fun TeamAdvisorCompactCard(
                 )
             }
             if (showMetrics) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            ) {
-                TeamAdvisorStatTile(
-                    label = "سرنخ فعال",
-                    value = advisor.activeLeads,
-                    tint = DfThemeColors.info(),
-                    modifier = Modifier.weight(1f),
-                )
-                TeamAdvisorStatTile(
-                    label = "معامله فعال",
-                    value = advisor.activeDeals,
-                    tint = DfThemeColors.primary(),
-                    modifier = Modifier.weight(1f),
-                )
-            }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    TeamAdvisorStatTile(
+                        label = "سرنخ فعال",
+                        value = advisor.activeLeads,
+                        tint = DfThemeColors.info(),
+                        modifier = Modifier.weight(1f),
+                    )
+                    TeamAdvisorStatTile(
+                        label = "معامله فعال",
+                        value = advisor.activeDeals,
+                        tint = DfThemeColors.primary(),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
