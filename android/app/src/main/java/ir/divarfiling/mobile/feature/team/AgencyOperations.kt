@@ -1229,6 +1229,15 @@ fun AgencyPerformanceScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val pad = teamHorizontalPadding()
+    var sortKey by remember { mutableStateOf("score") }
+    val sortedMembers = remember(state.members, sortKey) {
+        when (sortKey) {
+            "closed" -> state.members.sortedByDescending { it.dealsClosed }
+            "calls" -> state.members.sortedByDescending { it.calls }
+            "visits" -> state.members.sortedByDescending { it.visits }
+            else -> state.members.sortedByDescending { it.scorePct }
+        }
+    }
     Scaffold(containerColor = DfScreenContainerColor) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             TeamAmbientBackground()
@@ -1244,7 +1253,7 @@ fun AgencyPerformanceScreen(
                 item {
                     TeamAgencyScreenHeader(
                         title = "عملکرد تیم",
-                        subtitle = "خلاصه تصمیم‌یار",
+                        subtitle = "تحلیل فعالیت، امتیاز و اهداف مشاوران",
                         icon = DfIcons.BarChart,
                         accent = AgencyHeaderAccent.Management,
                         onBack = onBack,
@@ -1279,6 +1288,21 @@ fun AgencyPerformanceScreen(
                         )
                     }
                 }
+                if (state.totals.isNotEmpty() && !state.isLoading) {
+                    item(key = "activity-chart-title") {
+                        TeamSectionLabel(
+                            title = "تحلیل شاخص‌های تیم",
+                            subtitle = "مقایسهٔ حجم فعالیت ثبت‌شده",
+                            modifier = Modifier.padding(horizontal = pad),
+                        )
+                    }
+                    item(key = "activity-chart") {
+                        AgencyPerformanceActivityChart(
+                            totals = state.totals,
+                            modifier = Modifier.padding(horizontal = pad),
+                        )
+                    }
+                }
                 if (state.members.size >= 2 && !state.isLoading) {
                     item {
                         TeamSectionLabel(
@@ -1294,10 +1318,19 @@ fun AgencyPerformanceScreen(
                         )
                     }
                 }
-                if (state.totals.isNotEmpty()) {
+                if (state.totals.isNotEmpty() && !state.isLoading) {
                     item {
                         AgencyPerformanceKpiStrip(
                             totals = state.totals,
+                            modifier = Modifier.padding(horizontal = pad),
+                        )
+                    }
+                }
+                if (state.members.isNotEmpty() && !state.isLoading) {
+                    item(key = "leaders-panel") {
+                        AgencyPerformanceLeaders(
+                            members = state.members,
+                            onAdvisorClick = onAdvisorClick,
                             modifier = Modifier.padding(horizontal = pad),
                         )
                     }
@@ -1338,28 +1371,48 @@ fun AgencyPerformanceScreen(
                         )
                     }
                     else -> {
-                        item {
-                            Text(
-                                "عملکرد هر مشاور",
+                        item(key = "member-results") {
+                            TeamSectionLabel(
+                                title = "جزئیات عملکرد اعضا",
+                                subtitle = "مرتب‌سازی و ورود به پروندهٔ هر عضو",
                                 modifier = Modifier.padding(horizontal = pad),
-                                style = AppTypography.cardTitle,
-                                fontWeight = FontWeight.Bold,
-                                color = DfThemeColors.textPrimary(),
                             )
                         }
+                        item(key = "member-sort") {
+                            LazyRow(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
+                                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                            ) {
+                                items(
+                                    listOf(
+                                        "score" to "امتیاز",
+                                        "closed" to "معاملات بسته",
+                                        "calls" to "تماس",
+                                        "visits" to "بازدید",
+                                    ),
+                                    key = { it.first },
+                                ) { (key, label) ->
+                                    DfSoftChip(
+                                        text = label,
+                                        selected = sortKey == key,
+                                        onClick = { sortKey = key },
+                                    )
+                                }
+                            }
+                        }
                         itemsIndexed(
-                            state.members,
+                            sortedMembers,
                             key = { index, row -> "performance-${row.memberId ?: "unknown"}-$index" },
                         ) { _, row ->
                             AgencyPerformanceMemberCard(
-                                rank = row.rank,
+                                rank = if (sortKey == "score") row.rank else null,
                                 name = row.name,
                                 scorePct = row.scorePct,
                                 calls = row.calls,
                                 visits = row.visits,
                                 activeDeals = row.activeDeals,
                                 modifier = Modifier.padding(horizontal = pad),
-                                onClick = { row.memberId?.let(onAdvisorClick) },
+                                onClick = if (row.memberId != null) ({ onAdvisorClick(row.memberId) }) else null,
                             )
                         }
                     }
