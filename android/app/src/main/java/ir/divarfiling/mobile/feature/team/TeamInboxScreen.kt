@@ -51,12 +51,17 @@ import ir.divarfiling.mobile.core.network.TeamLeadDto
 import ir.divarfiling.mobile.core.network.TeamMemberDto
 import ir.divarfiling.mobile.data.repository.ApiResult
 import ir.divarfiling.mobile.data.repository.TeamRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+internal fun canAssignInboxLead(lead: TeamLeadDto): Boolean = lead.assignedTo == null
+
+internal fun canReceiveInboxLead(member: TeamMemberDto): Boolean = member.isActive
 
 data class TeamInboxUiState(
     val leads: List<TeamLeadDto> = emptyList(),
@@ -73,6 +78,7 @@ data class TeamInboxUiState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val isSubmitting: Boolean = false,
+    val isLoadingAssignees: Boolean = false,
     val error: String? = null,
     val successMessage: String? = null,
 )
@@ -83,11 +89,14 @@ class TeamInboxViewModel @Inject constructor(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(TeamInboxUiState())
     val uiState: StateFlow<TeamInboxUiState> = _uiState.asStateFlow()
+    private var refreshJob: Job? = null
 
     init { refresh(true) }
 
     fun refresh(initial: Boolean = false) {
-        viewModelScope.launch {
+        if (_uiState.value.isSubmitting || refreshJob?.isActive == true) return
+        val requestedFilter = _uiState.value.filter
+        refreshJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     isLoading = initial && it.leads.isEmpty(),
@@ -95,108 +104,170 @@ class TeamInboxViewModel @Inject constructor(
                     error = null,
                 )
             }
-            when (val result = repository.getLeadInbox(_uiState.value.filter)) {
+            when (val result = repository.getLeadInbox(requestedFilter)) {
                 is ApiResult.Success -> _uiState.update {
-                    it.copy(
-                        leads = result.data.leads,
-                        isLoading = false,
-                        isRefreshing = false,
-                    )
+                    if (it.filter != requestedFilter) it
+                    else {
+                        val selectableIds = result.data.leads.filter(::canAssignInboxLead).map { row -> row.id }.toSet()
+                        it.copy(
+                            leads = result.data.leads,
+                            selectedIds = it.selectedIds.intersect(selectableIds),
+                            isLoading = false,
+                            isRefreshing = false,
+                        )
+                    }
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(isLoading = false, isRefreshing = false, error = result.message)
+                    if (it.filter != requestedFilter) it
+                    else it.copy(isLoading = false, isRefreshing = false, error = result.message)
                 }
             }
         }
     }
 
     fun setFilter(filter: String) {
-        _uiState.update { it.copy(filter = filter) }
+        if (_uiState.value.filter == filter || _uiState.value.isSubmitting) return
+        refreshJob?.cancel()
+        _uiState.update { it.copy(filter = filter, selectedIds = emptySet(), selectMode = false) }
         refresh(true)
     }
 
     fun setQuery(value: String) = _uiState.update { it.copy(query = value) }
 
     fun toggleSelectMode() = _uiState.update {
-        it.copy(selectMode = !it.selectMode, selectedIds = emptySet(), bulkAssign = false)
+        if (it.isSubmitting || it.isLoadingAssignees) it
+        else it.copy(selectMode = !it.selectMode, selectedIds = emptySet(), bulkAssign = false)
     }
 
     fun toggleSelected(leadId: Long) = _uiState.update { state ->
-        val next = if (leadId in state.selectedIds) state.selectedIds - leadId else state.selectedIds + leadId
-        state.copy(selectedIds = next)
+        if (!state.selectMode || state.isSubmitting ||
+            state.leads.none { it.id == leadId && canAssignInboxLead(it) }
+        ) state
+        else {
+            val next = if (leadId in state.selectedIds) state.selectedIds - leadId else state.selectedIds + leadId
+            state.copy(selectedIds = next)
+        }
     }
 
     fun openBulkAssign() {
+        val state = _uiState.value
+        if (state.isSubmitting || state.isLoadingAssignees || !state.selectMode || state.selectedIds.isEmpty()) return
+        val allowedIds = state.leads.filter(::canAssignInboxLead).map { it.id }.toSet()
+        if (!allowedIds.containsAll(state.selectedIds)) {
+            _uiState.update { it.copy(error = "بعضی سرنخ‌ها دیگر قابل واگذاری نیستند. فهرست را تازه‌سازی کنید.") }
+            return
+        }
+        _uiState.update { it.copy(isLoadingAssignees = true) }
         viewModelScope.launch {
-            when (val members = repository.getMembers(excludeSelf = false)) {
+            when (val result = repository.getMembers(excludeSelf = false)) {
                 is ApiResult.Success -> _uiState.update {
+                    val activeMembers = result.data.members.filter(::canReceiveInboxLead)
                     it.copy(
-                        showAssign = true,
+                        isLoadingAssignees = false,
+                        showAssign = activeMembers.isNotEmpty(),
                         bulkAssign = true,
                         assignLeadId = null,
-                        members = members.data.members,
+                        members = activeMembers,
                         assigneeId = null,
+                        error = if (activeMembers.isEmpty()) "همکار فعالی برای دریافت سرنخ وجود ندارد" else null,
                     )
                 }
-                is ApiResult.Error -> _uiState.update { it.copy(error = members.message) }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(isLoadingAssignees = false, error = result.message)
+                }
             }
         }
     }
 
     fun openAssignLead(leadId: Long) {
+        val state = _uiState.value
+        if (state.isSubmitting || state.isLoadingAssignees || !state.leads.any {
+            it.id == leadId && canAssignInboxLead(it)
+        }) return
+        _uiState.update { it.copy(isLoadingAssignees = true) }
         viewModelScope.launch {
-            when (val members = repository.getMembers(excludeSelf = false)) {
+            when (val result = repository.getMembers(excludeSelf = false)) {
                 is ApiResult.Success -> _uiState.update {
+                    val activeMembers = result.data.members.filter(::canReceiveInboxLead)
                     it.copy(
-                        showAssign = true,
+                        isLoadingAssignees = false,
+                        showAssign = activeMembers.isNotEmpty(),
                         bulkAssign = false,
                         assignLeadId = leadId,
-                        members = members.data.members,
+                        members = activeMembers,
                         assigneeId = null,
+                        error = if (activeMembers.isEmpty()) "همکار فعالی برای دریافت سرنخ وجود ندارد" else null,
                     )
                 }
-                is ApiResult.Error -> _uiState.update { it.copy(error = members.message) }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(isLoadingAssignees = false, error = result.message)
+                }
             }
         }
     }
 
     fun dismissAssign() = _uiState.update {
-        it.copy(
+        if (it.isSubmitting) it
+        else it.copy(
             showAssign = false,
             showAssignConfirm = false,
             assignLeadId = null,
+            assigneeId = null,
             bulkAssign = false,
         )
     }
-    fun onAssigneeSelect(id: Long) = _uiState.update { it.copy(assigneeId = id) }
+    fun onAssigneeSelect(id: Long) = _uiState.update {
+        if (it.isSubmitting || it.members.none { member -> member.id == id && canReceiveInboxLead(member) }) it
+        else it.copy(assigneeId = id)
+    }
 
-    fun requestAssignConfirm() = _uiState.update { it.copy(showAssignConfirm = true) }
-    fun dismissAssignConfirm() = _uiState.update { it.copy(showAssignConfirm = false) }
+    fun requestAssignConfirm() {
+        val state = _uiState.value
+        if (!state.showAssign || state.isSubmitting || state.isLoadingAssignees) return
+        if (state.assigneeId == null ||
+            state.members.none { it.id == state.assigneeId && canReceiveInboxLead(it) }
+        ) {
+            _uiState.update { it.copy(error = "همکار فعال را انتخاب کنید") }
+            return
+        }
+        val allowed = state.leads.filter(::canAssignInboxLead).map { it.id }.toSet()
+        if ((state.bulkAssign && (state.selectedIds.isEmpty() || !allowed.containsAll(state.selectedIds))) ||
+            (!state.bulkAssign && state.assignLeadId !in allowed)
+        ) {
+            _uiState.update { it.copy(error = "سرنخ انتخاب‌شده دیگر قابل واگذاری نیست") }
+            return
+        }
+        _uiState.update { it.copy(showAssign = false, showAssignConfirm = true) }
+    }
+
+    fun dismissAssignConfirm() = _uiState.update {
+        if (it.isSubmitting) it else it.copy(showAssignConfirm = false, showAssign = true)
+    }
 
     fun confirmAssign() {
         val state = _uiState.value
+        if (!state.showAssignConfirm || state.isSubmitting) return
         val memberId = state.assigneeId
-        if (memberId == null) {
-            _uiState.update { it.copy(error = "مشاور را انتخاب کنید") }
+        if (memberId == null || state.members.none {
+            it.id == memberId && canReceiveInboxLead(it)
+        }) {
+            _uiState.update { it.copy(error = "همکار انتخاب‌شده در دسترس نیست") }
             return
         }
+        val allowed = state.leads.filter(::canAssignInboxLead).map { it.id }.toSet()
+        val ids = if (state.bulkAssign) state.selectedIds.toList() else listOfNotNull(state.assignLeadId)
+        if (ids.isEmpty() || !allowed.containsAll(ids)) {
+            _uiState.update { it.copy(error = "لیست سرنخ‌ها تغییر کرده است؛ دوباره بررسی کنید") }
+            return
+        }
+        // Set synchronously so rapid taps cannot start duplicate mutation requests.
+        _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true) }
-            val memberName = state.members.firstOrNull { it.id == memberId }?.name ?: "مشاور"
+            val memberName = state.members.firstOrNull { it.id == memberId }?.name?.ifBlank { "همکار" } ?: "همکار"
             val result = if (state.bulkAssign) {
-                val ids = state.selectedIds.toList()
-                if (ids.isEmpty()) {
-                    _uiState.update { it.copy(isSubmitting = false, error = "حداقل یک سرنخ انتخاب کنید") }
-                    return@launch
-                }
                 repository.assignLeads(memberId, ids)
             } else {
-                val leadId = state.assignLeadId
-                if (leadId == null) {
-                    _uiState.update { it.copy(isSubmitting = false, error = "سرنخ نامعتبر است") }
-                    return@launch
-                }
-                repository.assignLead(leadId, memberId)
+                repository.assignLead(ids.first(), memberId)
             }
             when (result) {
                 is ApiResult.Success -> {
@@ -206,6 +277,7 @@ class TeamInboxViewModel @Inject constructor(
                             showAssign = false,
                             showAssignConfirm = false,
                             assignLeadId = null,
+                            assigneeId = null,
                             bulkAssign = false,
                             selectMode = false,
                             selectedIds = emptySet(),
