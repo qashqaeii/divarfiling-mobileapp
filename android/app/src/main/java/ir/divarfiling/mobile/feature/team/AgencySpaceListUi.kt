@@ -3,6 +3,8 @@ package ir.divarfiling.mobile.feature.team
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -140,26 +142,17 @@ private fun AgencySpacePropertyCard(
     ).joinToString(" · ")
     DfCard(modifier = modifier, onClick = onOpen) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .fillMaxHeight()
-                    .background(accent),
-            )
             Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(AppSpacing.sm),
+                modifier = Modifier.weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 DfListingImage(
                     thumbnailUrl = prop.thumbnailUrl,
-                    modifier = Modifier.size(width = 72.dp, height = 64.dp),
+                    modifier = Modifier.size(width = 80.dp, height = 76.dp),
                     shape = RoundedCornerShape(AppSpacing.sm),
                     contentDescription = title,
                 )
@@ -180,7 +173,7 @@ private fun AgencySpacePropertyCard(
                             prop.priceLabel,
                             style = AppTypography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
-                            color = DfThemeColors.textPrimary(),
+                            color = DfThemeColors.primary(),
                         )
                     }
                     if (specs.isNotBlank()) {
@@ -223,20 +216,11 @@ private fun AgencySpaceContactCard(
     val accentName = teamAccentFor(title)
     DfCard(modifier = modifier, onClick = onOpen) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .fillMaxHeight()
-                    .background(accent),
-            )
             Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(AppSpacing.sm),
+                modifier = Modifier.weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.Top,
             ) {
@@ -331,7 +315,7 @@ private fun AgencySpaceCardTitleRow(
         )
         Text(
             title,
-            style = AppTypography.labelLarge,
+            style = AppTypography.cardTitle,
             fontWeight = FontWeight.Bold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -340,6 +324,7 @@ private fun AgencySpaceCardTitleRow(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AgencySpaceCardFooter(
     item: AgencySpaceItemDto,
@@ -365,9 +350,9 @@ private fun AgencySpaceCardFooter(
             )
         }
     }
-    Row(
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         AgencySpaceVisibilityBadge(
             visibility = item.visibility,
@@ -406,7 +391,12 @@ fun AgencySpaceFilterSheet(
     DfModalBottomSheet(onDismissRequest = onDismiss) {
         DfSheetScaffold(
             title = "فیلتر پیشرفته",
-            subtitle = "نوع ملک، منطقه، قیمت و دسترسی",
+            subtitle = "جست‌وجوی دقیق در انتشارهای تیم",
+            sectionLabel = "آژانس",
+            icon = DfIcons.Filter,
+            iconContainerColor = DfThemeColors.primaryContainer(),
+            iconTint = DfThemeColors.primary(),
+            bodyHeightFraction = 0.86f,
             onClose = onDismiss,
             footer = {
                 DfSheetActions(
