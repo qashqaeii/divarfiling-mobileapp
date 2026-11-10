@@ -305,18 +305,82 @@ class AgencySpaceListViewModel @Inject constructor(
     }
 
     fun copyItem(itemId: Long, onCopied: (kind: String, targetId: Long) -> Unit) {
+        val state = _uiState.value
+        if (state.isSubmitting || state.bulkSubmitting ||
+            state.items.none { it.id == itemId && it.canCopy && !it.alreadyCopied }
+        ) return
+        _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true) }
             when (val result = repository.copyAgencySpaceItem(itemId)) {
                 is ApiResult.Success -> {
                     _uiState.update {
-                        it.copy(isSubmitting = false, successMessage = "با موفقیت ثبت شد")
+                        it.copy(isSubmitting = false, successMessage = "با موفقیت در CRM شما ثبت شد")
                     }
                     onCopied(result.data.kind, result.data.targetId)
                     refresh()
                 }
                 is ApiResult.Error -> _uiState.update {
                     it.copy(isSubmitting = false, error = result.message)
+                }
+            }
+        }
+    }
+
+    fun toggleSelectMode() = _uiState.update {
+        if (!it.canModerateSpace || it.bulkSubmitting || it.isSubmitting) it
+        else it.copy(selectMode = !it.selectMode, selectedIds = emptySet(), pendingBulkAction = null)
+    }
+
+    fun toggleSelected(itemId: Long) = _uiState.update { state ->
+        if (!state.canModerateSpace || !state.selectMode || state.bulkSubmitting ||
+            state.items.none { it.id == itemId && it.canModerate }
+        ) state
+        else {
+            val next = if (itemId in state.selectedIds) state.selectedIds - itemId else state.selectedIds + itemId
+            state.copy(selectedIds = next)
+        }
+    }
+
+    fun requestBulkAction(action: String) = _uiState.update {
+        if (!it.canModerateSpace || !it.selectMode || it.selectedIds.isEmpty() ||
+            it.bulkSubmitting || action !in setOf("hide", "restore")
+        ) it else it.copy(pendingBulkAction = action)
+    }
+
+    fun dismissBulkConfirm() = _uiState.update {
+        if (it.bulkSubmitting) it else it.copy(pendingBulkAction = null)
+    }
+
+    fun confirmBulkModerate() {
+        val state = _uiState.value
+        val action = state.pendingBulkAction ?: return
+        if (!state.canModerateSpace || state.bulkSubmitting || state.isSubmitting ||
+            action !in setOf("hide", "restore") || state.selectedIds.isEmpty()
+        ) return
+        val allowed = state.items.filter { it.canModerate }.map { it.id }.toSet()
+        if (!allowed.containsAll(state.selectedIds)) {
+            _uiState.update { it.copy(error = "بعضی موارد دیگر قابل مدیریت نیستند. فهرست را تازه‌سازی کنید.") }
+            return
+        }
+        val ids = state.selectedIds.toList()
+        _uiState.update { it.copy(bulkSubmitting = true) }
+        viewModelScope.launch {
+            when (val result = repository.bulkModerateAgencySpace(action, ids)) {
+                is ApiResult.Success -> {
+                    val msg = "${result.data.succeeded} موفق · ${result.data.failed} ناموفق"
+                    _uiState.update {
+                        it.copy(
+                            bulkSubmitting = false,
+                            pendingBulkAction = null,
+                            selectMode = false,
+                            selectedIds = emptySet(),
+                            successMessage = msg,
+                        )
+                    }
+                    refresh(true)
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(bulkSubmitting = false, error = result.message)
                 }
             }
         }
