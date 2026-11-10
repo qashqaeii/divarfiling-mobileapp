@@ -67,7 +67,7 @@ class AgencySeatDisplayTest {
         assertFalse(showAgencyAdvisorSeat("secretary"))
         assertFalse(showAgencyAdvisorSeat(" SECRETARY "))
         assertTrue(showAgencyAdvisorSeat("advisor"))
-        assertTrue(showAgencyAdvisorSeat("owner"))
+        assertFalse(showAgencyAdvisorSeat("owner"))
     }
 
     @Test
