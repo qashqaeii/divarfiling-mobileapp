@@ -41,6 +41,7 @@ import ir.divarfiling.mobile.core.network.AgencyActivityDto
 import ir.divarfiling.mobile.core.network.TeamMemberDto
 import ir.divarfiling.mobile.data.repository.ApiResult
 import ir.divarfiling.mobile.data.repository.TeamRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -67,24 +68,29 @@ class AgencyActivityViewModel @Inject constructor(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(AgencyActivityUiState())
     val uiState: StateFlow<AgencyActivityUiState> = _uiState.asStateFlow()
+    private var refreshJob: Job? = null
 
     init {
         refresh(initial = true)
     }
 
     fun setAdvisorFilter(memberId: Long?) {
-        _uiState.update { it.copy(advisorMemberId = memberId) }
+        if (_uiState.value.advisorMemberId == memberId) return
+        _uiState.update { it.copy(advisorMemberId = memberId, events = emptyList()) }
         refresh(initial = true)
     }
 
     fun setEventTypeFilter(type: String?) {
-        _uiState.update { it.copy(eventType = type?.takeIf { it.isNotBlank() }) }
+        val newType = type?.takeIf { it.isNotBlank() }
+        if (_uiState.value.eventType == newType) return
+        _uiState.update { it.copy(eventType = newType, events = emptyList()) }
         refresh(initial = true)
     }
 
     fun refresh(initial: Boolean = false) {
-        viewModelScope.launch {
-            val state = _uiState.value
+        refreshJob?.cancel()
+        val state = _uiState.value
+        refreshJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     isLoading = initial && it.events.isEmpty(),
@@ -99,7 +105,8 @@ class AgencyActivityViewModel @Inject constructor(
                 )
             ) {
                 is ApiResult.Success -> _uiState.update {
-                    it.copy(
+                    if (it.advisorMemberId != state.advisorMemberId || it.eventType != state.eventType) it
+                    else it.copy(
                         events = result.data.events,
                         advisors = result.data.advisors,
                         eventTypes = result.data.eventTypes,
@@ -110,7 +117,8 @@ class AgencyActivityViewModel @Inject constructor(
                     )
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(isLoading = false, isRefreshing = false, error = result.message)
+                    if (it.advisorMemberId != state.advisorMemberId || it.eventType != state.eventType) it
+                    else it.copy(isLoading = false, isRefreshing = false, error = result.message)
                 }
             }
         }
@@ -207,6 +215,15 @@ fun AgencyActivityScreen(
                         }
                     }
                 }
+                if (!state.isLoading && state.events.isNotEmpty()) {
+                    item(key = "activity-summary") {
+                        TeamSectionLabel(
+                            title = "تاریخچهٔ فعالیت",
+                            subtitle = "${DateUtils.toPersianDigits(state.events.size.toString())} رویداد در این نما",
+                            modifier = Modifier.padding(horizontal = pad),
+                        )
+                    }
+                }
                 when {
                     state.isLoading -> item {
                         DfCardListSkeleton(modifier = Modifier.padding(horizontal = pad))
@@ -214,7 +231,7 @@ fun AgencyActivityScreen(
                     state.events.isEmpty() -> item {
                         DfEmptyState(
                             title = "رویدادی ثبت نشده",
-                            subtitle = state.error ?: "فعالیت تیم در این بازه خالی است.",
+                            subtitle = state.error ?: "در این فیلتر فعالیتی ثبت نشده است.",
                             variant = if (state.error != null) DfEmptyVariant.Error else DfEmptyVariant.Empty,
                             actionLabel = if (state.error != null) "تلاش مجدد" else null,
                             onAction = if (state.error != null) {
