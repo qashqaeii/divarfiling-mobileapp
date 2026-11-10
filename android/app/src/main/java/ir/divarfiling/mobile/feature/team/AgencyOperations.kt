@@ -602,7 +602,7 @@ class AgencyAdvisorDetailViewModel @Inject constructor(
 
     fun openDeactivateConfirm() = _uiState.update {
         if (it.isSubmitting || it.detail?.permissions?.canManageMember != true ||
-            it.detail.member.isActive != true
+            it.detail?.member?.isActive != true
         ) it else it.copy(showDeactivateConfirm = true)
     }
 
