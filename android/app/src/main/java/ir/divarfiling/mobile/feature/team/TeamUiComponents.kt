@@ -501,7 +501,7 @@ fun TeamThreadListCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val title = thread.participantsLabel.ifBlank { thread.subject }
+    val title = thread.participantsLabel.ifBlank { thread.subject.ifBlank { "گفت‌وگوی آژانس" } }
     val unread = thread.unreadCount > 0
     val accent = teamAccentFor(title)
     val preview = thread.lastMessage?.body?.ifBlank { "بدون متن" } ?: "مکالمه خالی"
@@ -509,16 +509,23 @@ fun TeamThreadListCard(
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
+        shape = AppShapes.Card,
         color = if (unread) {
-            DfThemeColors.primaryContainer().copy(alpha = 0.22f)
+            DfThemeColors.primaryContainer().copy(alpha = 0.25f)
         } else {
-            DfThemeColors.background()
+            DfThemeColors.surface()
         },
+        border = BorderStroke(
+            1.dp,
+            if (unread) DfThemeColors.primary().copy(alpha = 0.22f)
+            else DfThemeColors.outlineSubtle(),
+        ),
+        shadowElevation = if (unread) 2.dp else 1.dp,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.sm, vertical = 12.dp),
+                .padding(horizontal = AppSpacing.md, vertical = 13.dp),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
