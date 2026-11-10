@@ -109,6 +109,7 @@ fun TeamAgencySnackbarHost(
     DfSnackbarHost(
         hostState = hostState,
         modifier = modifier
+            .navigationBarsPadding()
             .padding(horizontal = teamHorizontalPadding())
             .padding(bottom = AppSpacing.md),
     )
