@@ -1,6 +1,7 @@
 package ir.divarfiling.mobile.feature.team
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -41,6 +42,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import ir.divarfiling.mobile.core.design.AppShapes
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -1547,5 +1550,132 @@ private fun detailRow(label: String, value: String) {
             maxLines = 4,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+
+/** Server-grounded publication mix: active files vs contacts (not a historical growth chart). */
+@Composable
+fun AgencySpaceAnalyticsPanel(
+    kpis: AgencySpaceHeaderKpisDto,
+    onOpenBrowse: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val properties = kpis.activeProperties.coerceAtLeast(0)
+    val contacts = kpis.activeContacts.coerceAtLeast(0)
+    val total = properties.toLong() + contacts.toLong()
+    val share = if (total > 0L) (properties * 100L / total).toInt() else 0
+    val fileTint = DfThemeColors.info()
+    val contactTint = DfThemeColors.success()
+    val track = DfThemeColors.surfaceVariant()
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        TeamMetricsRow(
+            metrics = listOf(
+                TeamMetric("فایل فعال", DateUtils.toPersianDigits(properties.toString()),
+                    fileTint, DfIcons.Building, onClick = { onOpenBrowse(AgencySpaceTab.PROPERTIES) }),
+                TeamMetric("مخاطب فعال", DateUtils.toPersianDigits(contacts.toString()),
+                    contactTint, DfIcons.Users, onClick = { onOpenBrowse(AgencySpaceTab.CONTACTS) }),
+                TeamMetric("ناشر فعال", DateUtils.toPersianDigits(kpis.activePublishers.coerceAtLeast(0).toString()),
+                    DfThemeColors.primary(), DfIcons.User),
+                TeamMetric("کپی در CRM", DateUtils.toPersianDigits(kpis.totalCopies.coerceAtLeast(0).toString()),
+                    DfThemeColors.warning(), DfIcons.Sparkles),
+            ),
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = AppShapes.Hero,
+            color = DfThemeColors.surface(),
+            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+            shadowElevation = 2.dp,
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(DfThemeColors.primary().copy(alpha = 0.10f),
+                            DfThemeColors.surface())
+                    ))
+                    .padding(AppSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                    Icon(DfIcons.BarChart, contentDescription = null,
+                        tint = DfThemeColors.primary(), modifier = Modifier.size(23.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("ترکیب انتشارهای فعال", style = AppTypography.cardTitle,
+                            fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+                        Text("سهم فایل و مخاطب از موجودی اشتراکی فعلی",
+                            style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                ) {
+                    Box(modifier = Modifier.size(126.dp), contentAlignment = Alignment.Center) {
+                        Canvas(modifier = Modifier.size(110.dp)) {
+                            val thickness = 14.dp.toPx()
+                            val arcStyle = Stroke(width = thickness, cap = StrokeCap.Round)
+                            drawArc(color = track, startAngle = -90f, sweepAngle = 360f,
+                                useCenter = false, style = arcStyle)
+                            if (total > 0L) {
+                                val sweep = 360f * (properties.toFloat() / total.toFloat())
+                                if (properties > 0) {
+                                    drawArc(color = fileTint, startAngle = -90f,
+                                        sweepAngle = sweep.coerceAtMost(359.9f),
+                                        useCenter = false, style = arcStyle)
+                                }
+                                if (contacts > 0) {
+                                    drawArc(color = contactTint, startAngle = -90f + sweep,
+                                        sweepAngle = (360f - sweep).coerceAtMost(359.9f),
+                                        useCenter = false, style = arcStyle)
+                                }
+                            }
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(DateUtils.toPersianDigits(total.toString()),
+                                style = AppTypography.sectionTitle,
+                                fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+                            Text("انتشار فعال", style = AppTypography.labelSmall,
+                                color = DfThemeColors.textMuted())
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+                        AgencySpaceChartLegend("فایل‌های اشتراکی", properties,
+                            fileTint, if (total > 0L) share else null)
+                        AgencySpaceChartLegend("مخاطبین مشترک", contacts,
+                            contactTint, if (total > 0L) 100 - share else null)
+                    }
+                }
+                Text("این نمودار سهم موجودی فعال را نشان می‌دهد، نه روند رشد یا تعداد انتشار روزانه.",
+                    style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+            }
+        }
+    }
+}
+
+@Composable
+private fun AgencySpaceChartLegend(
+    label: String,
+    count: Int,
+    tint: androidx.compose.ui.graphics.Color,
+    percentage: Int?,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically) {
+        Surface(modifier = Modifier.size(10.dp), shape = AppShapes.ButtonPill, color = tint) {}
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(),
+                maxLines = 2)
+            Text(DateUtils.toPersianDigits(count.toString()),
+                style = AppTypography.cardTitle, fontWeight = FontWeight.Bold,
+                color = DfThemeColors.textPrimary())
+        }
+        if (percentage != null) {
+            Text("${DateUtils.toPersianDigits(percentage.toString())}٪",
+                style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold, color = tint)
+        }
     }
 }
