@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -186,11 +187,6 @@ private fun AgencySpacePropertyCard(
                     badgeColor = accent,
                     title = title,
                 )
-                if (prop.priceLabel.isNotBlank()) {
-                    Text(prop.priceLabel, style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.Bold, color = DfThemeColors.primary(),
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
                 if (specs.isNotBlank()) {
                     Text(specs, style = AppTypography.labelSmall,
                         color = DfThemeColors.textSecondary(),
@@ -211,6 +207,13 @@ private fun AgencySpacePropertyCard(
                 }
             }
         }
+        if (prop.priceLabel.isNotBlank()) {
+            AgencySpaceHighlightedValue(
+                label = "قیمت",
+                value = prop.priceLabel,
+            )
+        }
+        HorizontalDivider(color = DfThemeColors.outlineSubtle())
         AgencySpaceCardFooter(item = item, isProperty = true)
         AgencySpaceInventoryActions(
             item = item,
@@ -263,28 +266,41 @@ private fun AgencySpaceContactCard(
                     badgeColor = DfThemeColors.primary(),
                     title = title,
                 )
-                if (cust.needSummary.isNotBlank()) {
-                    Text(cust.needSummary, style = AppTypography.bodyDescription,
-                        color = DfThemeColors.textSecondary(),
-                        maxLines = if (compact) 1 else 3,
-                        overflow = TextOverflow.Ellipsis)
-                }
-                if (cust.budgetLabel.isNotBlank()) {
-                    Text(cust.budgetLabel, style = AppTypography.labelLarge,
-                        fontWeight = FontWeight.Bold, color = DfThemeColors.primary(),
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                if (!compact && cust.hasPhone && cust.phone.isNotBlank()) {
-                    Text(cust.phone, style = AppTypography.labelSmall,
-                        color = DfThemeColors.textSecondary())
-                }
-                if (cust.region.isNotBlank()) {
-                    Text(cust.region, style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(), maxLines = 1,
-                        overflow = TextOverflow.Ellipsis)
-                }
             }
         }
+        if (cust.needSummary.isNotBlank()) {
+            Text(
+                cust.needSummary,
+                style = AppTypography.bodyDescription,
+                color = DfThemeColors.textSecondary(),
+                maxLines = if (compact) 1 else 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (cust.budgetLabel.isNotBlank()) {
+            AgencySpaceHighlightedValue(label = "بودجه", value = cust.budgetLabel)
+        }
+        if (!compact && cust.hasPhone && cust.phone.isNotBlank()) {
+            Text(
+                cust.phone,
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textSecondary(),
+                maxLines = 1,
+            )
+        }
+        if (cust.region.isNotBlank()) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(DfIcons.MapPin, contentDescription = null,
+                    tint = DfThemeColors.textMuted(), modifier = Modifier.size(14.dp))
+                Text(cust.region, style = AppTypography.labelSmall,
+                    color = DfThemeColors.textMuted(),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        HorizontalDivider(color = DfThemeColors.outlineSubtle())
         AgencySpaceCardFooter(item = item, isProperty = false)
         AgencySpaceInventoryActions(
             item = item,
@@ -294,6 +310,36 @@ private fun AgencySpaceContactCard(
             onCopy = onCopy,
             onViewCopied = onViewCopied,
         )
+    }
+}
+
+
+/** Promote long RTL budget/price values to a full-width readable line. */
+@Composable
+private fun AgencySpaceHighlightedValue(
+    label: String,
+    value: String,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = AppShapes.CardSmall,
+        color = DfThemeColors.primaryContainer().copy(alpha = 0.24f),
+        border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.13f)),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+            Text(
+                value,
+                style = AppTypography.cardTitle,
+                fontWeight = FontWeight.Bold,
+                color = DfThemeColors.primary(),
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
