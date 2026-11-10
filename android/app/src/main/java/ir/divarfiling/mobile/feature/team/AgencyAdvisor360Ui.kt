@@ -74,11 +74,12 @@ fun AgencyAdvisorProfileHero(
     rank: Int? = null,
     activeLeads: Int = 0,
     activeDeals: Int = 0,
+    showPerformance: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val displayName = PresentationLabels.memberDisplayName(name, phone)
     val accent = DfThemeColors.primary()
-    val score = scorePct.coerceIn(0, 100)
+    val score = if (showPerformance) scorePct.coerceIn(0, 100) else 0
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Hero,
@@ -139,7 +140,7 @@ fun AgencyAdvisorProfileHero(
                         )
                         Text("امتیاز", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                     }
-                    rank?.let {
+                    rank?.takeIf { showPerformance }?.let {
                         DfBadge(
                             text = "رتبه ${DateUtils.toPersianDigits(it.toString())}",
                             color = accent.copy(alpha = 0.15f),
@@ -148,12 +149,14 @@ fun AgencyAdvisorProfileHero(
                     }
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            ) {
-                Advisor360HeroMiniStat("سرنخ فعال", activeLeads, DfIcons.Users, Modifier.weight(1f))
-                Advisor360HeroMiniStat("معامله فعال", activeDeals, DfIcons.Handshake, Modifier.weight(1f))
+            if (showPerformance) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    Advisor360HeroMiniStat("سرنخ فعال", activeLeads, DfIcons.Users, Modifier.weight(1f))
+                    Advisor360HeroMiniStat("معامله فعال", activeDeals, DfIcons.Handshake, Modifier.weight(1f))
+                }
             }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),

@@ -239,13 +239,15 @@ fun TeamMembersScreen(
                                         tint = DfThemeColors.primary(),
                                         modifier = Modifier.weight(1f),
                                     )
-                                    TeamRosterMetric(
-                                        label = "صندلی فعال",
-                                        count = state.advisors.count { it.resolvedHasSeat() },
-                                        icon = DfIcons.Building,
-                                        tint = DfThemeColors.success(),
-                                        modifier = Modifier.weight(1f),
-                                    )
+                                    if (state.canManageSeats) {
+                                        TeamRosterMetric(
+                                            label = "صندلی فعال",
+                                            count = state.advisors.count { it.resolvedHasSeat() },
+                                            icon = DfIcons.Building,
+                                            tint = DfThemeColors.success(),
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
                                     if (canInvite) {
                                         TeamRosterMetric(
                                             label = "دعوت باز",
@@ -347,6 +349,7 @@ fun TeamMembersScreen(
                                 items(state.advisors, key = { it.id }) { advisor ->
                                     TeamAdvisorCompactCard(
                                         advisor = advisor,
+                                        showMetrics = state.canManage,
                                         onClick = { onAdvisorClick(advisor.id) },
                                         modifier = Modifier.padding(horizontal = pad),
                                     )

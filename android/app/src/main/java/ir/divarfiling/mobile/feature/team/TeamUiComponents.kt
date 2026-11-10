@@ -1379,6 +1379,7 @@ fun TeamQuickActionGrid(
 fun TeamAdvisorCompactCard(
     advisor: AgencyAdvisorDto,
     onClick: () -> Unit,
+    showMetrics: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val displayName = PresentationLabels.memberDisplayName(advisor.name, advisor.phone)
@@ -1455,6 +1456,7 @@ fun TeamAdvisorCompactCard(
                     textColor = seatFg,
                 )
             }
+            if (showMetrics) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -1471,6 +1473,7 @@ fun TeamAdvisorCompactCard(
                     tint = DfThemeColors.primary(),
                     modifier = Modifier.weight(1f),
                 )
+            }
             }
         }
     }

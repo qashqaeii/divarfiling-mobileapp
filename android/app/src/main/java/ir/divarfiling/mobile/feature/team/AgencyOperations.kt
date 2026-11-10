@@ -114,6 +114,8 @@ data class AgencyAdvisorsUiState(
     val invitePhone: String = "",
     val inviteRole: String = AgencyInviteRole.ADVISOR,
     val canInvite: Boolean = false,
+    val canManage: Boolean = false,
+    val canManageSeats: Boolean = false,
     val inviteSubmitting: Boolean = false,
     val successMessage: String? = null,
     val pendingCancelInvitationId: Long? = null,
@@ -141,10 +143,19 @@ class AgencyAdvisorsViewModel @Inject constructor(
         permissionsJob = viewModelScope.launch {
             when (val result = repository.getAgencyHome()) {
                 is ApiResult.Success -> _uiState.update {
-                    it.copy(canInvite = result.data.permissions.canInvite)
+                    it.copy(
+                        canInvite = result.data.permissions.canInvite,
+                        canManage = result.data.permissions.canManage,
+                        canManageSeats = result.data.permissions.canManageSeats,
+                    )
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(canInvite = false, showInvite = false)
+                    it.copy(
+                        canInvite = false,
+                        canManage = false,
+                        canManageSeats = false,
+                        showInvite = false,
+                    )
                 }
             }
         }
@@ -817,6 +828,7 @@ fun AgencyAdvisorDetailScreen(
                             rank = d.performance.rank,
                             activeLeads = d.stats.activeLeads,
                             activeDeals = d.stats.activeDeals,
+                            showPerformance = d.canViewWorkspace,
                             modifier = Modifier.padding(horizontal = pad),
                         )
                     }
