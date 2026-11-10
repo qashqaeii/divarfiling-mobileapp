@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -219,7 +220,7 @@ fun TeamIdentityHero(
                     )
                     if (unreadTotal > 0) {
                         DfBadge(
-                            text = "$unreadTotal خوانده‌نشده",
+                            text = "${DateUtils.toPersianDigits(unreadTotal.toString())} خوانده‌نشده",
                             color = DfThemeColors.errorContainer(),
                             textColor = DfThemeColors.error(),
                         )
@@ -1526,7 +1527,7 @@ fun TeamAdvisorCompactCard(
                     if (advisor.phone.isNotBlank() && advisor.name.isNotBlank()) {
                         Text(
                             advisor.phone,
-                            style = AppTypography.labelSmall,
+                            style = AppTypography.labelSmall.copy(textDirection = TextDirection.Ltr),
                             color = DfThemeColors.textMuted(),
                             maxLines = 1,
                         )
@@ -1693,7 +1694,7 @@ fun TeamInvitationCompactCard(
                     )
                     Text(
                         invitation.phone.ifBlank { "شماره ثبت نشده" },
-                        style = AppTypography.cardTitle,
+                        style = AppTypography.cardTitle.copy(textDirection = TextDirection.Ltr),
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
