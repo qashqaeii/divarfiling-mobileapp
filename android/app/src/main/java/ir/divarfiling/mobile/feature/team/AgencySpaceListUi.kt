@@ -356,13 +356,14 @@ private fun AgencySpaceInventoryActions(
                 enabled = !isSubmitting,
                 modifier = Modifier.weight(1f),
             )
-        } else if (item.alreadyCopied && item.copyTargetId != null && item.copyTargetId > 0L) {
-            val targetId = item.copyTargetId ?: return
-            DfSecondaryButton(
-                text = "کپی موجود",
-                onClick = { onViewCopied(item.sourceKind, targetId) },
-                modifier = Modifier.weight(1f),
-            )
+        } else if (item.alreadyCopied) {
+            item.copyTargetId?.takeIf { it > 0L }?.let { targetId ->
+                DfSecondaryButton(
+                    text = "کپی موجود",
+                    onClick = { onViewCopied(item.sourceKind, targetId) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
