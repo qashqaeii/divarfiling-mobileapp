@@ -41,82 +41,111 @@ fun DealsPipelineBar(
     definitions: List<ir.divarfiling.mobile.core.network.DealStageDefDto> = emptyList(),
 ) {
     if (columns.isEmpty()) return
-    val total = columns.sumOf { it.count }.coerceAtLeast(1)
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
+    val visible = columns.filter { it.count > 0 }
+    val total = visible.sumOf { it.count }.coerceAtLeast(1)
+    Surface(
+        modifier = modifier.fillMaxWidth()
             .padding(horizontal = AppSpacing.screenHorizontal),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        shape = AppShapes.Hero,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        shadowElevation = 2.dp,
     ) {
-        Text(
-            text = "مراحل فروش",
-            style = AppTypography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = DfThemeColors.textPrimary(),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(10.dp)
-                .clip(RoundedCornerShape(999.dp)),
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            columns.forEach { column ->
-                if (column.count <= 0) return@forEach
-                val weight = column.count.toFloat() / total
-                Box(
-                    modifier = Modifier
-                        .weight(weight)
-                        .height(10.dp)
-                        .background(columnStageColor(column, definitions)),
-                )
-            }
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        ) {
-            columns.filter { it.count > 0 }.forEach { column ->
-                val selected = column.stage == selectedStage
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        "نمای کلی قیف فروش",
+                        style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                    )
+                    Text(
+                        "برای نمایش معاملات هر مرحله، روی آن بزنید",
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textMuted(),
+                    )
+                }
                 Surface(
-                    onClick = { onStageClick(column.stage) },
                     shape = AppShapes.Chip,
-                    color = if (selected) {
-                        columnStageColor(column, definitions).copy(alpha = 0.14f)
-                    } else {
-                        DfThemeColors.surfaceVariant()
-                    },
-                    border = BorderStroke(
-                        1.dp,
-                        if (selected) {
-                            columnStageColor(column, definitions).copy(alpha = 0.45f)
-                        } else {
-                            DfThemeColors.outlineSubtle()
-                        },
-                    ),
+                    color = DfThemeColors.primaryContainer(),
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(columnStageColor(column, definitions)),
-                        )
-                        Text(
-                            text = "${column.stage} ${column.count}",
-                            style = AppTypography.labelSmall,
-                            color = if (selected) {
-                                columnStageColor(column, definitions)
-                            } else {
-                                DfThemeColors.textSecondary()
-                            },
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        )
+                    Text(
+                        "${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(total.toString())} معامله",
+                        modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.primary(),
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().height(10.dp)
+                    .clip(RoundedCornerShape(100.dp))
+                    .background(DfThemeColors.surfaceVariant()),
+            ) {
+                visible.forEach { column ->
+                    Box(
+                        modifier = Modifier.weight(column.count.toFloat())
+                            .height(10.dp)
+                            .background(columnStageColor(column, definitions)),
+                    )
+                }
+            }
+            if (visible.isEmpty()) {
+                Text(
+                    "هنوز معامله‌ای در مراحل فروش نیست",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textMuted(),
+                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    visible.forEach { column ->
+                        val selected = column.stage == selectedStage
+                        val color = columnStageColor(column, definitions)
+                        Surface(
+                            onClick = { onStageClick(column.stage) },
+                            shape = AppShapes.Chip,
+                            color = if (selected) color.copy(alpha = 0.13f)
+                                else DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
+                            border = BorderStroke(
+                                1.dp,
+                                if (selected) color.copy(alpha = 0.42f)
+                                else DfThemeColors.outlineSubtle(),
+                            ),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(
+                                    horizontal = AppSpacing.sm, vertical = AppSpacing.xs,
+                                ),
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    modifier = Modifier.size(8.dp).clip(CircleShape).background(color),
+                                )
+                                Text(
+                                    column.stage + " · " +
+                                        ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(
+                                            column.count.toString()
+                                        ),
+                                    style = AppTypography.labelSmall,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) color else DfThemeColors.textSecondary(),
+                                    maxLines = 1,
+                                )
+                            }
+                        }
                     }
                 }
             }
