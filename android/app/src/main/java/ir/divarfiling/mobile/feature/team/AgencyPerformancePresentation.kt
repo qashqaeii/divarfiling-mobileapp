@@ -42,6 +42,17 @@ import ir.divarfiling.mobile.core.design.PresentationLabels
 import ir.divarfiling.mobile.core.network.AgencyPerformanceMemberDto
 import ir.divarfiling.mobile.core.network.AgencyTeamGoalDto
 
+/** Sorting is based on the returned member metrics; no client-side fabricated scores. */
+internal fun sortAgencyPerformanceMembers(
+    members: List<AgencyPerformanceMemberDto>,
+    key: String,
+): List<AgencyPerformanceMemberDto> = when (key) {
+    "closed" -> members.sortedWith(compareByDescending<AgencyPerformanceMemberDto> { it.dealsClosed }.thenBy { it.name })
+    "calls" -> members.sortedWith(compareByDescending<AgencyPerformanceMemberDto> { it.calls }.thenBy { it.name })
+    "visits" -> members.sortedWith(compareByDescending<AgencyPerformanceMemberDto> { it.visits }.thenBy { it.name })
+    else -> members.sortedWith(compareByDescending<AgencyPerformanceMemberDto> { it.scorePct }.thenBy { it.name })
+}
+
 object AgencyPerformancePresentation {
     fun totalLabel(key: String): String = when (key) {
         "contacts" -> "مخاطب"
