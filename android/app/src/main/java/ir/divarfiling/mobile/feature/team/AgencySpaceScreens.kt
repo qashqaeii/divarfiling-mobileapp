@@ -725,7 +725,8 @@ class AgencySpaceDetailViewModel @Inject constructor(
 
     fun copy(onCopied: (kind: String, targetId: Long) -> Unit) {
         val state = _uiState.value
-        if (state.isSubmitting || state.item?.canCopy != true || state.item.alreadyCopied) return
+        val current = state.item ?: return
+        if (state.isSubmitting || !current.canCopy || current.alreadyCopied) return
         _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
             when (val result = repository.copyAgencySpaceItem(itemId)) {
@@ -743,7 +744,8 @@ class AgencySpaceDetailViewModel @Inject constructor(
 
     fun unpublish() {
         val state = _uiState.value
-        if (state.isSubmitting || state.item?.canUnpublish != true) return
+        val current = state.item ?: return
+        if (state.isSubmitting || !current.canUnpublish) return
         _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
             when (val result = repository.unpublishAgencySpaceItem(itemId)) {
@@ -760,7 +762,8 @@ class AgencySpaceDetailViewModel @Inject constructor(
 
     fun moderate(action: String, reason: String = "") {
         val state = _uiState.value
-        if (state.isSubmitting || state.item?.canModerate != true ||
+        val current = state.item ?: return
+        if (state.isSubmitting || !current.canModerate ||
             action !in setOf("hide", "restore")
         ) return
         _uiState.update { it.copy(isSubmitting = true) }
@@ -794,10 +797,11 @@ class AgencySpaceDetailViewModel @Inject constructor(
         note: String,
     ) {
         val state = _uiState.value
-        if (state.isSubmitting || state.item?.canEdit != true) return
+        val current = state.item ?: return
+        if (state.isSubmitting || !current.canEdit) return
         _uiState.update { it.copy(isSubmitting = true, error = null) }
         viewModelScope.launch {
-            val isCustomer = state.item.customer != null
+            val isCustomer = current.customer != null
             val request = AgencySpaceUpdateRequest(
                 visibility = visibility,
                 contactShareLevel = contactShareLevel.takeIf { isCustomer },
