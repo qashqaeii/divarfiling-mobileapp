@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.feature.team
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +43,7 @@ import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.showDfMessage
 import ir.divarfiling.mobile.core.design.components.DfCard
 import ir.divarfiling.mobile.core.design.components.DfCardListSkeleton
+import ir.divarfiling.mobile.core.design.components.DfConfirmBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfBadge
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfEmptyState
@@ -160,6 +163,7 @@ fun AgencyInviteAcceptScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var consent by remember(token) { mutableStateOf(false) }
+    var showDeclineConfirm by remember(token) { mutableStateOf(false) }
     val pad = teamHorizontalPadding()
 
     LaunchedEffect(token) { viewModel.bind(token) }
@@ -169,6 +173,25 @@ fun AgencyInviteAcceptScreen(
     }
     LaunchedEffect(state.error) {
         state.error?.let { snackbar.showDfMessage(it) }
+    }
+
+    if (showDeclineConfirm && state.preview?.canAccept == true) {
+        DfConfirmBottomSheet(
+            title = "رد دعوت همکاری",
+            message = "دعوت آژانس «${state.preview?.agency?.name.orEmpty()}» رد می‌شود. برای پیوستن دوباره باید دعوت جدید دریافت کنید.",
+            sectionLabel = "آژانس",
+            confirmText = "تأیید رد دعوت",
+            destructive = true,
+            dismissOnScrimOrSwipe = false,
+            isSubmitting = state.isSubmitting,
+            onDismiss = { if (!state.isSubmitting) showDeclineConfirm = false },
+            onConfirm = {
+                if (!state.isSubmitting) {
+                    showDeclineConfirm = false
+                    viewModel.decline()
+                }
+            },
+        )
     }
 
     Scaffold(
@@ -197,6 +220,8 @@ fun AgencyInviteAcceptScreen(
                             title = "دعوت در دسترس نیست",
                             subtitle = state.error ?: "لینک دعوت نامعتبر یا منقضی شده است.",
                             variant = DfEmptyVariant.Error,
+                            actionLabel = "تلاش مجدد",
+                            onAction = viewModel::load,
                             modifier = Modifier.padding(horizontal = pad),
                         )
                     }
@@ -300,7 +325,7 @@ fun AgencyInviteAcceptScreen(
                                 )
                                 DfSecondaryButton(
                                     text = "رد دعوت",
-                                    onClick = viewModel::decline,
+                                    onClick = { showDeclineConfirm = true },
                                     enabled = !state.isSubmitting,
                                     modifier = Modifier.padding(horizontal = pad),
                                 )
@@ -327,19 +352,23 @@ private fun AgencyInviteInfoRow(label: String, value: String) {
     if (value.isBlank()) return
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             label,
             style = AppTypography.labelSmall,
             color = DfThemeColors.textMuted(),
+            modifier = Modifier.weight(1f),
         )
         Text(
             value,
             style = AppTypography.bodyDescription,
             fontWeight = FontWeight.SemiBold,
             color = DfThemeColors.textPrimary(),
+            textAlign = TextAlign.End,
+            maxLines = 2,
+            modifier = Modifier.weight(1f),
         )
     }
 }
@@ -352,11 +381,17 @@ private fun AgencyInviteConsent(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.CardSmall,
-        color = DfThemeColors.surface(),
+        shape = AppShapes.Card,
+        color = if (consent) DfThemeColors.primaryContainer().copy(alpha = 0.42f)
+        else DfThemeColors.surface(),
+        border = BorderStroke(
+            1.dp,
+            if (consent) DfThemeColors.primary().copy(alpha = 0.3f)
+            else DfThemeColors.outlineSubtle(),
+        ),
     ) {
         Row(
-            modifier = Modifier.padding(AppSpacing.sm),
+            modifier = Modifier.padding(AppSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
