@@ -36,7 +36,6 @@ import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfActionButton
 import ir.divarfiling.mobile.core.design.components.DfSectionHeader
-import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetExpandableSection
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
@@ -371,14 +370,15 @@ fun DealFollowUpSheet(
     }
     DfSheetScaffold(
         title = "ثبت پیگیری",
+        sectionLabel = "معاملات",
         subtitle = "نتیجه کار انجام‌شده و اقدام بعدی را ثبت کنید",
         icon = DfIcons.MessageCircle,
         iconContainerColor = DfThemeColors.infoContainer(),
         iconTint = DfThemeColors.info(),
         onClose = onDismiss,
-        bodyHeightFraction = 0.92f,
+        bodyHeightFraction = 0.86f,
         footer = {
-            DfSheetActions(
+            DealsSheetActions(
                 primaryText = if (isSubmitting) "در حال ثبت…" else "ثبت پیگیری",
                 onPrimary = onSubmit,
                 primaryEnabled = note.isNotBlank() && !isSubmitting,
@@ -450,6 +450,7 @@ fun DealNextActionSheet(
 ) {
     DfSheetScaffold(
         title = "اقدام بعدی",
+        sectionLabel = "معاملات",
         subtitle = "چه کاری باید انجام شود؟",
         icon = DfIcons.Phone,
         iconContainerColor = DfThemeColors.primaryContainer(),
@@ -457,7 +458,7 @@ fun DealNextActionSheet(
         onClose = onDismiss,
         bodyHeightFraction = 0.88f,
         footer = {
-            DfSheetActions(
+            DealsSheetActions(
                 primaryText = if (isSubmitting) "در حال ذخیره…" else "ذخیره",
                 onPrimary = onSubmit,
                 primaryEnabled = !isSubmitting,
@@ -502,6 +503,7 @@ fun DealLostReasonSheet(
 ) {
     DfSheetScaffold(
         title = "دلیل از دست رفتن",
+        sectionLabel = "معاملات",
         subtitle = "چرا این معامله بسته نشد؟",
         icon = DfIcons.CircleAlert,
         iconContainerColor = DfThemeColors.errorContainer(),
@@ -509,7 +511,7 @@ fun DealLostReasonSheet(
         onClose = onDismiss,
         bodyHeightFraction = 0.72f,
         footer = {
-            DfSheetActions(
+            DealsSheetActions(
                 primaryText = "ثبت و تغییر مرحله",
                 onPrimary = onConfirm,
                 primaryEnabled = selectedReason.isNotBlank() && !isSubmitting,
