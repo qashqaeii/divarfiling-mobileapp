@@ -2,6 +2,8 @@ package ir.divarfiling.mobile.feature.team
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -418,12 +420,13 @@ fun TeamInboxScreen(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
         bottomBar = {
             if (state.selectMode && state.selectedIds.isNotEmpty()) {
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
                     color = DfThemeColors.surface(),
                     shadowElevation = 8.dp,
                     border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
