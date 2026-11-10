@@ -3,6 +3,8 @@ package ir.divarfiling.mobile.feature.crm.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,7 +40,7 @@ import ir.divarfiling.mobile.core.design.DivarFilingTheme
 import ir.divarfiling.mobile.core.design.FormatUtils
 import ir.divarfiling.mobile.core.network.DealDto
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun DealListCard(
     deal: DealDto,
@@ -47,33 +49,29 @@ fun DealListCard(
     stageDef: ir.divarfiling.mobile.core.network.DealStageDefDto? = null,
 ) {
     val stage = deal.stage ?: "سرنخ"
-    val stageColors = DealUiUtils.dealStageColors(stage, stageDef ?: DealUiUtils.defFor(stage, emptyList()))
+    val stageColors = DealUiUtils.dealStageColors(stage, stageDef)
     val progress = DealsFilters.progressPercent(deal)
     val (jalaliDate, jalaliTime) = DealsFilters.splitDateTime(deal.updatedAt)
+    val next = nextActionCompactLabel(deal)
 
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
+        shape = AppShapes.Hero,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = AppElevations.subtle,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(3.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(stageColors.first, stageColors.first.copy(alpha = 0.4f)),
-                        ),
-                    ),
+                modifier = Modifier.fillMaxWidth().height(3.dp).background(
+                    Brush.horizontalGradient(
+                        listOf(stageColors.first, stageColors.first.copy(alpha = 0.24f))
+                    )
+                ),
             )
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(AppSpacing.sm),
+                modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
                 Row(
@@ -83,8 +81,8 @@ fun DealListCard(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(
-                            progress = { progress / 100f },
-                            modifier = Modifier.size(48.dp),
+                            progress = { progress.coerceIn(0, 100) / 100f },
+                            modifier = Modifier.size(56.dp),
                             color = stageColors.first,
                             trackColor = DfThemeColors.surfaceVariant(),
                             strokeWidth = 3.dp,
@@ -92,8 +90,7 @@ fun DealListCard(
                         )
                         ir.divarfiling.mobile.core.design.components.AppAvatar(
                             resolved = ir.divarfiling.mobile.core.avatar.AvatarResolver.resolveContact(
-                                deal.customerName,
-                                null,
+                                deal.customerName, null,
                             ),
                             size = ir.divarfiling.mobile.core.design.components.AppAvatarSize.Small,
                         )
@@ -103,16 +100,16 @@ fun DealListCard(
                         verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
                         Text(
-                            text = deal.title,
+                            deal.title.ifBlank { "معامله بدون عنوان" },
                             style = AppTypography.cardTitle,
                             fontWeight = FontWeight.Bold,
                             color = DfThemeColors.textPrimary(),
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        deal.customerName?.takeIf { it.isNotBlank() }?.let { name ->
+                        deal.customerName?.takeIf { it.isNotBlank() }?.let {
                             Text(
-                                text = name,
+                                "مخاطب: $it",
                                 style = AppTypography.labelSmall,
                                 color = DfThemeColors.textSecondary(),
                                 maxLines = 1,
@@ -120,145 +117,158 @@ fun DealListCard(
                             )
                         }
                     }
-                    DealStageBadge(stage = stage, colors = stageColors)
+                    Icon(
+                        DfIcons.ChevronLeft, contentDescription = "مشاهده جزئیات معامله",
+                        tint = DfThemeColors.textMuted(), modifier = Modifier.size(20.dp),
+                    )
                 }
-
-                if (deal.isStale) {
-                    Surface(shape = AppShapes.Chip, color = DfThemeColors.warningContainer()) {
-                        Text(
-                            text = "نیاز به پیگیری — ${deal.daysInStage} روز",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            style = AppTypography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = DfThemeColors.warning(),
-                        )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    DealStageBadge(stage, stageColors)
+                    if (deal.isStale) {
+                        Surface(shape = AppShapes.Chip, color = DfThemeColors.warningContainer()) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = AppSpacing.xs, vertical = 5.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    DfIcons.Clock, contentDescription = null,
+                                    tint = DfThemeColors.warning(), modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    "نیاز به پیگیری · ${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(deal.daysInStage.toString())} روز",
+                                    style = AppTypography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = DfThemeColors.warning(),
+                                )
+                            }
+                        }
                     }
                 }
-
                 deal.propertyTitle?.takeIf { it.isNotBlank() }?.let { property ->
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = DfIcons.Building,
-                            contentDescription = null,
-                            tint = DfThemeColors.textMuted(),
-                            modifier = Modifier.size(12.dp),
+                            DfIcons.Building, contentDescription = null,
+                            tint = DfThemeColors.textMuted(), modifier = Modifier.size(15.dp),
                         )
                         Text(
-                            text = property,
+                            property,
                             style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
-                            maxLines = 1,
+                            color = DfThemeColors.textSecondary(),
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
-
-                nextActionCompactLabel(deal)?.let { nextLabel ->
-                    Text(
-                        text = nextLabel,
-                        style = AppTypography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (deal.nextAction?.isOverdue == true) {
-                            DfThemeColors.warning()
-                        } else {
-                            DfThemeColors.textSecondary()
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                } ?: Text(
-                    text = "اقدام بعدی تعیین نشده",
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
-                )
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    DealListMetric(
+                        label = "ارزش معامله",
+                        value = deal.amount?.let { FormatUtils.formatPriceShort(it) + " تومان" } ?: "تعیین نشده",
+                        icon = DfIcons.Layers,
+                        modifier = Modifier.weight(1f),
+                    )
+                    DealListMetric(
+                        label = if (deal.advisorCommission?.takeIf { it > 0 } != null)
+                            "سهم شما" else "کمیسیون",
+                        value = if (deal.hasCommissionDisplay()) {
+                            FormatUtils.formatPriceShort(
+                                deal.advisorCommission?.takeIf { it > 0 }
+                                    ?: deal.displayCommissionTotal()
+                            ) + " تومان"
+                        } else "تعیین نشده",
+                        icon = DfIcons.Coins,
+                        modifier = Modifier.weight(1f),
+                    )
+                    DealListMetric(
+                        label = "احتمال بستن",
+                        value = "${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(progress.toString())}٪",
+                        icon = DfIcons.Percent,
+                        modifier = Modifier.weight(0.75f),
+                    )
+                }
+                HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    deal.amount?.let { amount ->
-                        Surface(shape = AppShapes.Chip, color = DfThemeColors.primaryContainer()) {
-                            Text(
-                                text = FormatUtils.formatPriceShort(amount) + " تومان",
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                style = AppTypography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = DfThemeColors.onPrimaryContainer(),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    } ?: Text(
-                        text = "بدون مبلغ",
+                    Icon(
+                        DfIcons.ListTodo, contentDescription = null,
+                        tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        next ?: "اقدام بعدی تعیین نشده",
+                        style = AppTypography.labelSmall,
+                        fontWeight = if (next != null) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (deal.nextAction?.isOverdue == true)
+                            DfThemeColors.warning() else DfThemeColors.textSecondary(),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        listOf(jalaliDate, jalaliTime).filter { it != "—" }.joinToString(" · "),
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textMuted(),
+                        maxLines = 1,
                     )
-                    if (deal.hasCommissionDisplay()) {
-                        val advisor = deal.advisorCommission?.takeIf { it > 0 }
-                        val label = if (advisor != null) {
-                            "سهم شما ${FormatUtils.formatPriceShort(advisor)}"
-                        } else {
-                            "کمیسیون ${FormatUtils.formatPriceShort(deal.displayCommissionTotal())}"
-                        }
-                        Surface(shape = AppShapes.Chip, color = DfThemeColors.successContainer()) {
-                            Text(
-                                text = label,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                style = AppTypography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = DfThemeColors.success(),
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                }
-
-                HorizontalDivider(color = DfThemeColors.outlineSubtle())
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = DfIcons.Percent,
-                            contentDescription = null,
-                            tint = stageColors.first,
-                            modifier = Modifier.size(12.dp),
-                        )
-                        Text(
-                            text = "احتمال بسته‌شدن $progress٪",
-                            style = AppTypography.labelSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = stageColors.first,
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            text = jalaliDate,
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textSecondary(),
-                            maxLines = 1,
-                        )
-                        if (jalaliTime != "—") {
-                            Text(
-                                text = jalaliTime,
-                                style = AppTypography.labelSmall,
-                                color = DfThemeColors.textMuted(),
-                                maxLines = 1,
-                            )
-                        }
-                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DealListMetric(
+    label: String,
+    value: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = AppShapes.CardSmall,
+        color = DfThemeColors.surfaceVariant().copy(alpha = 0.48f),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(
+                horizontal = AppSpacing.xs, vertical = AppSpacing.sm,
+            ),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    icon, contentDescription = null,
+                    tint = DfThemeColors.primary(), modifier = Modifier.size(13.dp),
+                )
+                Text(
+                    label, style = AppTypography.labelSmall,
+                    color = DfThemeColors.textMuted(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(
+                value,
+                style = AppTypography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = DfThemeColors.textPrimary(),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
