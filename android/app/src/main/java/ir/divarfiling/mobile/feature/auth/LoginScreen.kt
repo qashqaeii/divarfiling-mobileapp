@@ -1,9 +1,7 @@
 package ir.divarfiling.mobile.feature.auth
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +11,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -22,7 +22,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -34,6 +39,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -49,15 +57,13 @@ import compose.icons.lucideicons.Eye
 import compose.icons.lucideicons.EyeOff
 import ir.divarfiling.mobile.BuildConfig
 import ir.divarfiling.mobile.R
+import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfHaptics
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfCard
-import ir.divarfiling.mobile.core.design.components.DfDecorIcons
-import ir.divarfiling.mobile.core.design.components.DfDecorImage
-import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfScreenBackground
 import ir.divarfiling.mobile.core.design.components.DfStatusBanner
 import ir.divarfiling.mobile.core.design.components.DfStatusTone
@@ -74,34 +80,29 @@ fun LoginScreen(
     val scrollState = rememberScrollState()
     val haptics = DfHaptics.rememberPerformer()
 
-    DfScreenBackground(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .imePadding(),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(scrollState)
-                .padding(horizontal = AppSpacing.screenHorizontal)
-                .padding(top = AppSpacing.xxl, bottom = AppSpacing.lg),
-            horizontalAlignment = Alignment.CenterHorizontally,
+    DfScreenBackground(modifier = Modifier.fillMaxSize()) {
+        // Backdrop stays full-bleed; only interactive content consumes system insets.
+        Box(
+            modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding(),
+            contentAlignment = Alignment.Center,
         ) {
-            AnimatedVisibility(
-                visible = true,
-                enter = fadeIn(tween(400)) + slideInVertically(tween(400)) { it / 4 },
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 460.dp)
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.md),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
             ) {
                 LoginHeroSection()
-            }
+                LoginFeatureChips()
 
-            Spacer(Modifier.height(AppSpacing.lg))
-            LoginFeatureChips()
-            Spacer(Modifier.height(AppSpacing.sectionGap))
-
-            DfCard(modifier = Modifier.fillMaxWidth()) {
-                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                DfCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    ) {
                     Text(
                         text = when (state.mode) {
                             AuthMode.Register -> "ساخت حساب"
@@ -123,16 +124,28 @@ fun LoginScreen(
                     )
 
                     if (state.step == AuthStep.Credentials) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                            AuthModeChip("رمز عبور", state.mode == AuthMode.Password) {
-                                viewModel.selectMode(AuthMode.Password)
-                            }
-                            AuthModeChip("کد یکبارمصرف", state.mode == AuthMode.Otp) {
-                                viewModel.selectMode(AuthMode.Otp)
-                            }
-                            AuthModeChip("ثبت‌نام", state.mode == AuthMode.Register) {
-                                viewModel.selectMode(AuthMode.Register)
-                            }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        ) {
+                            AuthModeChip(
+                                label = "رمز عبور",
+                                selected = state.mode == AuthMode.Password,
+                                onClick = { viewModel.selectMode(AuthMode.Password) },
+                                modifier = Modifier.weight(1f),
+                            )
+                            AuthModeChip(
+                                label = "کد یک‌بارمصرف",
+                                selected = state.mode == AuthMode.Otp,
+                                onClick = { viewModel.selectMode(AuthMode.Otp) },
+                                modifier = Modifier.weight(1.18f),
+                            )
+                            AuthModeChip(
+                                label = "ثبت‌نام",
+                                selected = state.mode == AuthMode.Register,
+                                onClick = { viewModel.selectMode(AuthMode.Register) },
+                                modifier = Modifier.weight(0.88f),
+                            )
                         }
                     }
 
@@ -162,10 +175,19 @@ fun LoginScreen(
                                 viewModel.login(onLoggedIn)
                             },
                         )
-                        DfTextButton(
-                            text = "رمز عبور را فراموش کرده‌اید؟",
-                            onClick = { viewModel.selectMode(AuthMode.Forgot) },
-                        )
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            TextButton(onClick = { viewModel.selectMode(AuthMode.Forgot) }) {
+                                Text(
+                                    "فراموشی رمز عبور",
+                                    style = AppTypography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = DfThemeColors.primary(),
+                                )
+                            }
+                        }
                     }
 
                     if (state.step == AuthStep.OtpCode) {
@@ -230,7 +252,7 @@ fun LoginScreen(
                         state.mode == AuthMode.Register -> "ارسال کد ثبت‌نام"
                         else -> "ارسال کد ورود"
                     }
-                    DfPrimaryButton(
+                    LoginSolidPrimaryButton(
                         text = cta,
                         onClick = {
                             haptics.confirm()
@@ -245,24 +267,55 @@ fun LoginScreen(
                             }
                         },
                         loading = state.isLoading,
+                        enabled = !state.isLoading,
+                        modifier = Modifier.fillMaxWidth(),
                     )
+                    }
                 }
-            }
 
-            Spacer(Modifier.height(AppSpacing.xxl))
-            Text(
-                text = "نسخه ${BuildConfig.VERSION_NAME}",
-                style = AppTypography.labelSmall,
-                color = DfThemeColors.textMuted(),
-                textAlign = TextAlign.Center,
-            )
+                Text(
+                    text = "نسخه ${BuildConfig.VERSION_NAME}",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textMuted(),
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AuthModeChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    FilterChip(selected = selected, onClick = onClick, label = { Text(label, style = AppTypography.labelSmall) })
+private fun AuthModeChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.heightIn(min = 46.dp),
+        onClick = onClick,
+        shape = AppShapes.CardSmall,
+        color = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
+        border = BorderStroke(
+            1.dp,
+            if (selected) DfThemeColors.primary().copy(alpha = 0.36f) else DfThemeColors.outlineSubtle(),
+        ),
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = AppSpacing.xxs, vertical = AppSpacing.xs),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                style = AppTypography.labelSmall,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
 }
 
 @Composable
@@ -304,18 +357,36 @@ private fun PasswordField(
 private fun LoginHeroSection() {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
-        Box(modifier = Modifier.size(96.dp), contentAlignment = Alignment.Center) {
-            Image(
-                painter = painterResource(R.drawable.logo_divarfiling),
-                contentDescription = "فایلینگ دیوار",
-                modifier = Modifier.size(72.dp),
-                contentScale = ContentScale.Fit,
-            )
+        Surface(
+            shape = AppShapes.Card,
+            color = DfThemeColors.surface().copy(alpha = 0.72f),
+            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+            shadowElevation = 2.dp,
+        ) {
+            Box(modifier = Modifier.size(88.dp), contentAlignment = Alignment.Center) {
+                Image(
+                    painter = painterResource(R.drawable.logo_divarfiling),
+                    contentDescription = "فایلینگ دیوار",
+                    modifier = Modifier.size(68.dp),
+                    contentScale = ContentScale.Fit,
+                )
+            }
         }
-        Text("فایلینگ دیوار", style = AppTypography.pageTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.primary(), textAlign = TextAlign.Center)
-        Text("همراه هوشمند مشاور املاک", style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary(), textAlign = TextAlign.Center)
+        Text(
+            "فایلینگ دیوار",
+            style = AppTypography.pageTitle,
+            fontWeight = FontWeight.Bold,
+            color = DfThemeColors.primary(),
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            "همراه هوشمند مشاور املاک",
+            style = AppTypography.bodyDescription,
+            color = DfThemeColors.textSecondary(),
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -324,21 +395,60 @@ private fun LoginFeatureChips() {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        LoginFeatureChip(iconRes = DfDecorIcons.Folder, label = "فایلینگ")
-        LoginFeatureChip(iconRes = DfDecorIcons.Users, label = "مدیریت مشتری")
-        LoginFeatureChip(iconRes = DfDecorIcons.Rocket, label = "استخراج")
+        LoginFeatureChip(icon = DfIcons.Folder, label = "فایلینگ")
+        LoginFeatureChip(icon = DfIcons.Users, label = "مشتریان")
+        LoginFeatureChip(icon = DfIcons.Zap, label = "استخراج")
     }
 }
 
 @Composable
-private fun LoginFeatureChip(label: String, iconRes: Int) {
-    Row(
-        modifier = Modifier.padding(horizontal = AppSpacing.xs, vertical = AppSpacing.xxs),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun LoginFeatureChip(label: String, icon: ImageVector) {
+    Surface(
+        shape = AppShapes.Chip,
+        color = DfThemeColors.surface().copy(alpha = 0.7f),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
-        DfDecorImage(resId = iconRes, size = 16.dp)
-        Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), fontWeight = FontWeight.Medium)
+        Row(
+            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(15.dp))
+            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+        }
+    }
+}
+
+@Composable
+private fun LoginSolidPrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled && !loading,
+        modifier = modifier.heightIn(min = 54.dp),
+        shape = AppShapes.Button,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = DfThemeColors.primary(),
+            contentColor = Color.White,
+            disabledContainerColor = DfThemeColors.surfaceVariant(),
+            disabledContentColor = DfThemeColors.textMuted(),
+        ),
+    ) {
+        if (loading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(21.dp),
+                strokeWidth = 2.dp,
+                color = DfThemeColors.primary(),
+            )
+        } else {
+            Text(text, style = AppTypography.button, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
     }
 }
