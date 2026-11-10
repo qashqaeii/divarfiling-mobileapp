@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
@@ -85,8 +86,21 @@ class AgencyProfileViewModel @Inject constructor(
     }
 
     fun save(name: String, routing: String) {
+        val state = _uiState.value
+        val settings = state.settings ?: return
+        if (state.isSaving || !settings.permissions.canEdit) return
+        if (name.isBlank()) {
+            _uiState.update { it.copy(error = "نام آژانس نمی‌تواند خالی باشد") }
+            return
+        }
+        if (settings.leadRoutingOptions.isNotEmpty() &&
+            settings.leadRoutingOptions.none { it.value == routing }
+        ) {
+            _uiState.update { it.copy(error = "سیاست مسیریابی انتخاب‌شده معتبر نیست") }
+            return
+        }
+        _uiState.update { it.copy(isSaving = true, error = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSaving = true, error = null) }
             when (val result = repository.patchAgencySettings(name.trim(), routing)) {
                 is ApiResult.Success -> _uiState.update {
                     it.copy(settings = result.data, isSaving = false, successMessage = "ذخیره شد")
@@ -183,18 +197,40 @@ fun AgencyProfileScreen(
                         )
                     }
                     item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = pad),
-                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                        ) {
-                            s.leadRoutingOptions.forEach { opt ->
-                                DfSoftChip(
-                                    text = opt.label,
-                                    selected = routing == opt.value,
-                                    onClick = { if (s.permissions.canEdit) routing = opt.value },
+                        DfCard(modifier = Modifier.padding(horizontal = pad)) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                            ) {
+                                Text(
+                                    "سیاست توزیع سرنخ‌ها",
+                                    style = AppTypography.cardTitle,
+                                    fontWeight = FontWeight.Bold,
+                                    color = DfThemeColors.textPrimary(),
                                 )
+                                Text(
+                                    "نحوهٔ ارجاع سرنخ‌های جدید را مطابق سیاست‌های موجود انتخاب کنید.",
+                                    style = AppTypography.labelSmall,
+                                    color = DfThemeColors.textSecondary(),
+                                )
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                                    items(s.leadRoutingOptions, key = { it.value }) { opt ->
+                                        DfSoftChip(
+                                            text = opt.label,
+                                            selected = routing == opt.value,
+                                            onClick = { if (s.permissions.canEdit && !state.isSaving) routing = opt.value },
+                                        )
+                                    }
+                                }
+                                val selectedPolicy = s.leadRoutingOptions.firstOrNull { it.value == routing }
+                                if (selectedPolicy != null) {
+                                    Text(
+                                        "انتخاب فعلی: ${selectedPolicy.label}",
+                                        style = AppTypography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = DfThemeColors.primary(),
+                                    )
+                                }
                             }
                         }
                     }
@@ -210,7 +246,9 @@ fun AgencyProfileScreen(
                             DfPrimaryButton(
                                 text = if (state.isSaving) "در حال ذخیره…" else "ذخیره تغییرات",
                                 onClick = { viewModel.save(name, routing) },
-                                enabled = !state.isSaving && name.isNotBlank(),
+                                enabled = !state.isSaving && name.isNotBlank() &&
+                                    (name.trim() != s.name.trim() || routing != s.leadRoutingPolicy) &&
+                                    (s.leadRoutingOptions.isEmpty() || s.leadRoutingOptions.any { it.value == routing }),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = pad),
