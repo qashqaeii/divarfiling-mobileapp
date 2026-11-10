@@ -1128,6 +1128,7 @@ internal fun FilingOsmdroidMap(
     onViewportChanged: ((MapViewportState) -> Unit)? = null,
     tileSource: ITileSource = TileSourceFactory.MAPNIK,
     restrictToMarkerRegion: Boolean = false,
+    fallbackToIran: Boolean = false,
     visibleMarkerTokens: Set<String>? = null,
 ) {
     var mapView by remember { mutableStateOf<MapView?>(null) }
@@ -1148,7 +1149,13 @@ internal fun FilingOsmdroidMap(
                 )
                 setTileSource(tileSourceState)
                 setMultiTouchControls(true)
-                controller.setZoom(13.0)
+                if (fallbackToIran) {
+                    controller.setCenter(GeoPoint(32.0, 53.0))
+                    controller.setZoom(5.5)
+                    minZoomLevel = 3.0
+                } else {
+                    controller.setZoom(13.0)
+                }
                 if (viewportCallback != null) {
                     addMapListener(object : MapListener {
                         override fun onScroll(event: ScrollEvent?): Boolean {
@@ -1250,6 +1257,13 @@ internal fun FilingOsmdroidMap(
                         cameraReady = true
                         viewportCallback?.invoke(readMapViewport(view))
                     }
+                }
+            }
+            if (fallbackToIran && points.isEmpty() && restoreViewport == null && !cameraReady) {
+                view.post {
+                    view.controller.setCenter(GeoPoint(32.0, 53.0))
+                    view.controller.setZoom(5.5)
+                    cameraReady = true
                 }
             }
             view.invalidate()
