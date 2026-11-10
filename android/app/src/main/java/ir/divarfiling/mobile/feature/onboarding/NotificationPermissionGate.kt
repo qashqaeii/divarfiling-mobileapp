@@ -1,24 +1,32 @@
 package ir.divarfiling.mobile.feature.onboarding
 
-import ir.divarfiling.mobile.core.design.DfColors
-
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import ir.divarfiling.mobile.core.design.DfIcons
-import ir.divarfiling.mobile.core.design.components.DfScreenBackground
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +36,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -36,10 +46,13 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.EntryPointAccessors
 import ir.divarfiling.mobile.core.datastore.SessionStore
+import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DfIcons
+import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfPremiumCard
-import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
+import ir.divarfiling.mobile.core.design.components.DfScreenBackground
 import ir.divarfiling.mobile.core.fcm.FcmEntryPoint
 import kotlinx.coroutines.launch
 
@@ -58,16 +71,14 @@ fun NotificationPermissionGate(
 
     when {
         !isLoggedIn -> content()
-        showOnboarding -> {
-            NotificationOnboardingScreen(
-                onFinished = {
-                    scope.launch {
-                        sessionStore.setNotificationOnboardingSeen()
-                        showOnboarding = false
-                    }
-                },
-            )
-        }
+        showOnboarding -> NotificationOnboardingScreen(
+            onFinished = {
+                scope.launch {
+                    sessionStore.setNotificationOnboardingSeen()
+                    showOnboarding = false
+                }
+            },
+        )
         else -> content()
     }
 }
@@ -78,13 +89,17 @@ private fun NotificationOnboardingScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var requesting by remember { mutableStateOf(false) }
     val fcmTokenSync = remember {
         EntryPointAccessors.fromApplication(context, FcmEntryPoint::class.java).fcmTokenSync()
     }
 
     suspend fun finishOnboarding() {
-        fcmTokenSync.syncWithRetry()
-        onFinished()
+        try {
+            fcmTokenSync.syncWithRetry()
+        } finally {
+            onFinished()
+        }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -94,6 +109,8 @@ private fun NotificationOnboardingScreen(
     }
 
     fun requestPermission() {
+        if (requesting) return
+        requesting = true
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             scope.launch { finishOnboarding() }
             return
@@ -109,57 +126,177 @@ private fun NotificationOnboardingScreen(
         }
     }
 
-    DfScreenBackground(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.xl),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+    NotificationOnboardingContent(
+        busy = requesting,
+        onEnable = ::requestPermission,
+        onSkip = { if (!requesting) onFinished() },
+    )
+}
+
+/** Premium opt-in, fully responsive and without clipping the wallpaper at the edges. */
+@Composable
+private fun NotificationOnboardingContent(
+    busy: Boolean,
+    onEnable: () -> Unit,
+    onSkip: () -> Unit,
+) {
+    DfScreenBackground(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier.fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = AppSpacing.screenHorizontal),
+            contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                DfIcons.Bell,
-                contentDescription = null,
-                tint = DfColors.Purple,
-                modifier = Modifier.size(72.dp),
-            )
-            Spacer(Modifier.height(24.dp))
-            Text(
-                "اعلان‌ها را فعال کنید",
-                style = AppTypography.sectionTitle,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "برای یادآور تماس، پیگیری معوق، پایان استخراج و کارهای امروز، " +
-                    "به اعلان‌ها نیاز دارید — حتی وقتی اپ باز نیست.",
-                style = AppTypography.bodyDescription,
-                color = DfColors.TextSecondary,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(32.dp))
-            DfPremiumCard {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BenefitRow("یادآور تماس و بازدید")
-                    BenefitRow("پایان یا خطای استخراج")
-                    BenefitRow("کارهای امروز و پیگیری معوق")
-                    BenefitRow("فایل مناسب مشتری و کاهش قیمت")
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .widthIn(max = 440.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = AppSpacing.md),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+            ) {
+                Surface(
+                    shape = AppShapes.Card,
+                    color = DfThemeColors.primaryContainer().copy(alpha = 0.65f),
+                    border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.2f)),
+                    shadowElevation = 2.dp,
+                ) {
+                    Box(modifier = Modifier.size(88.dp), contentAlignment = Alignment.Center) {
+                        Icon(
+                            DfIcons.Bell,
+                            contentDescription = null,
+                            tint = DfThemeColors.primary(),
+                            modifier = Modifier.size(44.dp),
+                        )
+                    }
+                }
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    Text(
+                        "هیچ پیگیری‌ای را از دست ندهید",
+                        style = AppTypography.pageTitle,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        color = DfThemeColors.textPrimary(),
+                    )
+                    Text(
+                        "یادآوری کارهای مهم و نتیجه استخراج را، حتی خارج از برنامه دریافت کنید.",
+                        style = AppTypography.bodyDescription,
+                        textAlign = TextAlign.Center,
+                        color = DfThemeColors.textSecondary(),
+                    )
+                }
+                DfPremiumCard {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                    ) {
+                        NotificationBenefit(
+                            DfIcons.Phone,
+                            "تماس و بازدید",
+                            "زمان قرارها و پیگیری مخاطبان",
+                        )
+                        NotificationBenefit(
+                            DfIcons.Clock,
+                            "کارهای امروز",
+                            "یادآورهای سررسید و پیگیری‌های عقب‌افتاده",
+                        )
+                        NotificationBenefit(
+                            DfIcons.Folder,
+                            "وضعیت استخراج",
+                            "پایان یا خطای استخراج فایل‌ها",
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    Button(
+                        onClick = onEnable,
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                        shape = AppShapes.Button,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = DfThemeColors.primary(),
+                            contentColor = Color.White,
+                            disabledContainerColor = DfThemeColors.surfaceVariant(),
+                            disabledContentColor = DfThemeColors.textMuted(),
+                        ),
+                    ) {
+                        if (busy) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = DfThemeColors.primary(),
+                            )
+                        } else {
+                            Text(
+                                "فعال‌کردن اعلان‌ها",
+                                style = AppTypography.button,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                    TextButton(onClick = onSkip, enabled = !busy) {
+                        Text(
+                            "فعلاً نه، ورود به میزکار",
+                            style = AppTypography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (busy) DfThemeColors.textMuted() else DfThemeColors.textSecondary(),
+                        )
+                    }
+                    Text(
+                        "می‌توانید بعداً از تنظیمات گوشی اعلان‌ها را فعال کنید.",
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textMuted(),
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
-            Spacer(Modifier.height(32.dp))
-            DfPrimaryButton(
-                text = "تایید",
-                onClick = ::requestPermission,
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
     }
 }
 
 @Composable
-private fun BenefitRow(text: String) {
-    Text("• $text", style = AppTypography.bodyDescription, color = DfColors.TextSecondary)
+private fun NotificationBenefit(icon: ImageVector, title: String, description: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(
+            shape = AppShapes.IconContainer,
+            color = DfThemeColors.primaryContainer().copy(alpha = 0.6f),
+        ) {
+            Box(modifier = Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = DfThemeColors.primary(),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                title,
+                style = AppTypography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.textPrimary(),
+            )
+            Text(
+                description,
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textSecondary(),
+            )
+        }
+    }
 }
