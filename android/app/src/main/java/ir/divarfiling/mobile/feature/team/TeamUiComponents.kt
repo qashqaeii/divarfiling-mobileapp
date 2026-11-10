@@ -2091,24 +2091,64 @@ fun TeamSettingsNavRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val primary = DfThemeColors.primary()
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.CardSmall,
+        shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        shadowElevation = 1.dp,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 72.dp)
+                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            Icon(icon, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(22.dp))
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
-                Text(subtitle, style = AppTypography.labelSmall, color = DfThemeColors.textMuted(), maxLines = 2)
+            Surface(
+                modifier = Modifier.size(42.dp),
+                shape = AppShapes.IconContainer,
+                color = DfThemeColors.primaryContainer().copy(alpha = 0.65f),
+                border = BorderStroke(1.dp, primary.copy(alpha = 0.12f)),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
-            Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(18.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    title,
+                    style = AppTypography.labelLarge,
+                    color = DfThemeColors.textPrimary(),
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    subtitle,
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary(),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(
+                imageVector = DfIcons.ChevronLeft,
+                contentDescription = null,
+                tint = DfThemeColors.textMuted(),
+                modifier = Modifier.size(18.dp),
+            )
         }
     }
 }
