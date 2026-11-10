@@ -1306,6 +1306,34 @@ fun AgencySpaceDetailScreen(
                                     }
                                 }
                             }
+                            current.property?.let { property ->
+                                if (property.phone.isNotBlank() || property.tenantPhone.isNotBlank()) {
+                                    item(key = "space-property-communication") {
+                                        AgencySpaceCommunicationActions(
+                                            primaryPhone = property.phone,
+                                            secondaryPhone = property.tenantPhone,
+                                            primaryLabel = "تماس مالک",
+                                            secondaryLabel = "تماس مستأجر",
+                                            modifier = Modifier.padding(horizontal = pad),
+                                        )
+                                    }
+                                }
+                            }
+                            current.customer?.let { customer ->
+                                if (customer.phone.isNotBlank() || customer.phoneAlt.isNotBlank() ||
+                                    customer.email.isNotBlank()
+                                ) {
+                                    item(key = "space-contact-communication") {
+                                        AgencySpaceCommunicationActions(
+                                            primaryPhone = customer.phone,
+                                            secondaryPhone = customer.phoneAlt,
+                                            email = customer.email,
+                                            primaryLabel = "تماس با مخاطب",
+                                            modifier = Modifier.padding(horizontal = pad),
+                                        )
+                                    }
+                                }
+                            }
                             item(key = "space-access") {
                                 AgencySpaceAccessSummary(
                                     item = current,
