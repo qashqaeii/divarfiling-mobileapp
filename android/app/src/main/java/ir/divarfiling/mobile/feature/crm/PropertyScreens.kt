@@ -427,6 +427,26 @@ fun PropertiesScreen(
                         onDealModeChange = viewModel::onDealModeChange,
                         onPropertyTypeChange = viewModel::onPropertyTypeChange,
                         onResetFilters = viewModel::clearFilters,
+                        savedFiltersContent = {
+                            if (hasSavableCriteria || state.savedFilters.isNotEmpty()) {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    if (hasSavableCriteria) {
+                                        TextButton(onClick = viewModel::openSaveFilterDialog) {
+                                            Text("ذخیره این جستجو", style = AppTypography.labelSmall)
+                                        }
+                                    }
+                                    if (state.savedFilters.isNotEmpty()) {
+                                        SavedFiltersChipRow(
+                                            filters = state.savedFilters,
+                                            activeId = state.activeSavedFilterId,
+                                            onSelect = viewModel::applySavedFilter,
+                                            onPin = viewModel::pinSavedFilter,
+                                            onDelete = viewModel::deleteSavedFilter,
+                                        )
+                                    }
+                                }
+                            }
+                        },
                     )
                 }
                 item {
@@ -503,28 +523,6 @@ fun PropertiesScreen(
                         )
                     }
                 }
-                if (hasSavableCriteria) {
-                    item {
-                        TextButton(
-                            onClick = viewModel::openSaveFilterDialog,
-                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                        ) {
-                            Text("ذخیره فیلتر فعلی")
-                        }
-                    }
-                }
-                if (state.savedFilters.isNotEmpty()) {
-                    item {
-                        SavedFiltersChipRow(
-                            filters = state.savedFilters,
-                            activeId = state.activeSavedFilterId,
-                            onSelect = viewModel::applySavedFilter,
-                            onPin = viewModel::pinSavedFilter,
-                            onDelete = viewModel::deleteSavedFilter,
-                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                        )
-                    }
-                }
                 state.error?.let {
                     item {
                         DfErrorBanner(
@@ -589,6 +587,7 @@ fun PropertiesScreen(
                             DfSectionHeader(
                                 title = "فایل‌ها",
                                 count = state.propertiesTotal.takeIf { it > 0 } ?: state.properties.size,
+                                useSoftCard = false,
                             )
                             TextButton(onClick = viewModel::toggleSelectMode) {
                                 Text(if (state.selectMode) "انصراف از انتخاب" else "انتخاب")
