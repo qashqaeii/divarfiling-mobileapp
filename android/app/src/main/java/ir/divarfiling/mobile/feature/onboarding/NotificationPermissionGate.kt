@@ -1,8 +1,10 @@
 package ir.divarfiling.mobile.feature.onboarding
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -43,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.EntryPointAccessors
 import ir.divarfiling.mobile.core.datastore.SessionStore
@@ -55,6 +58,7 @@ import ir.divarfiling.mobile.core.design.components.DfPremiumCard
 import ir.divarfiling.mobile.core.design.components.DfScreenBackground
 import ir.divarfiling.mobile.core.fcm.FcmEntryPoint
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
 fun NotificationPermissionGate(
@@ -64,9 +68,18 @@ fun NotificationPermissionGate(
     val isLoggedIn by sessionStore.isLoggedIn.collectAsStateWithLifecycle(initialValue = false)
     var showOnboarding by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     LaunchedEffect(isLoggedIn) {
-        showOnboarding = isLoggedIn && !sessionStore.hasSeenNotificationOnboarding()
+        if (!isLoggedIn || sessionStore.hasSeenNotificationOnboarding()) {
+            showOnboarding = false
+        } else if (NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            // Do not interrupt sign-in with a permission prompt that is already satisfied.
+            sessionStore.setNotificationOnboardingSeen()
+            showOnboarding = false
+        } else {
+            showOnboarding = true
+        }
     }
 
     when {
@@ -96,7 +109,11 @@ private fun NotificationOnboardingScreen(
 
     suspend fun finishOnboarding() {
         try {
-            fcmTokenSync.syncWithRetry()
+            // FCM retries may otherwise block entry for ~30 seconds when offline.
+            // Startup sync also handles later token registration.
+            withTimeoutOrNull(4_000L) {
+                fcmTokenSync.syncWithRetry(maxAttempts = 1)
+            }
         } finally {
             onFinished()
         }
@@ -112,6 +129,17 @@ private fun NotificationOnboardingScreen(
         if (requesting) return
         requesting = true
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            // Android 12 and earlier do not offer the POST_NOTIFICATIONS runtime prompt.
+            // Open application settings if notifications were manually disabled.
+            if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+                runCatching {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                        },
+                    )
+                }
+            }
             scope.launch { finishOnboarding() }
             return
         }
@@ -149,8 +177,8 @@ private fun NotificationOnboardingContent(
             contentAlignment = Alignment.Center,
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth()
-                    .widthIn(max = 440.dp)
+                modifier = Modifier.widthIn(max = 440.dp)
+                    .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(vertical = AppSpacing.md),
                 horizontalAlignment = Alignment.CenterHorizontally,
