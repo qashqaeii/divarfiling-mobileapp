@@ -629,11 +629,13 @@ class AgencySeatsViewModel @Inject constructor(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(AgencySeatsUiState())
     val uiState: StateFlow<AgencySeatsUiState> = _uiState.asStateFlow()
+    private var refreshJob: Job? = null
 
     init { refresh(true) }
 
     fun refresh(initial: Boolean = false) {
-        viewModelScope.launch {
+        if (_uiState.value.isSubmitting || refreshJob?.isActive == true) return
+        refreshJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     isLoading = initial && it.payload == null,
@@ -652,32 +654,53 @@ class AgencySeatsViewModel @Inject constructor(
         }
     }
 
-    fun openAssignForMember(member: AgencyAdvisorDto) = _uiState.update {
-        it.copy(showAssign = true, assignMember = member, assignLicense = null)
-    }
-
-    fun openAssignForLicense(license: ir.divarfiling.mobile.core.network.AgencyAvailableLicenseDto) =
-        _uiState.update {
-            it.copy(showAssign = true, assignLicense = license, assignMember = null)
+    fun openAssignForMember(member: AgencyAdvisorDto) {
+        val state = _uiState.value
+        if (state.isSubmitting || state.isRefreshing) return
+        val current = state.payload?.members?.firstOrNull {
+            it.id == member.id && it.userId == member.userId
         }
-
-    fun dismissAssign() = _uiState.update {
-        it.copy(showAssign = false, assignMember = null, assignLicense = null)
+        when {
+            current == null || !current.eligibleForSeatAssignment() ->
+                _uiState.update { it.copy(error = "این مشاور دیگر برای تخصیص صندلی واجد شرایط نیست") }
+            state.payload.availableLicenses.isEmpty() ->
+                _uiState.update { it.copy(error = "صندلی آزادی برای تخصیص وجود ندارد") }
+            else -> _uiState.update {
+                it.copy(showAssign = true, assignMember = current, assignLicense = null)
+            }
+        }
     }
 
-    /** Selection never mutates a license before the manager confirms the target. */
+    fun openAssignForLicense(license: ir.divarfiling.mobile.core.network.AgencyAvailableLicenseDto) {
+        val state = _uiState.value
+        if (state.isSubmitting || state.isRefreshing) return
+        val current = state.payload?.availableLicenses?.firstOrNull { it.id == license.id }
+        when {
+            current == null -> _uiState.update { it.copy(error = "این صندلی دیگر آزاد نیست") }
+            state.payload.members.none { it.eligibleForSeatAssignment() } ->
+                _uiState.update { it.copy(error = "مشاور واجد شرایطی برای تخصیص وجود ندارد") }
+            else -> _uiState.update {
+                it.copy(showAssign = true, assignLicense = current, assignMember = null)
+            }
+        }
+    }
+
+    fun dismissAssign() {
+        if (_uiState.value.isSubmitting) return
+        _uiState.update { it.copy(showAssign = false, assignMember = null, assignLicense = null) }
+    }
+
+    /** Selection only prepares a confirmation, never mutates a license. */
     fun requestAssignSeat(licenseId: Long, memberUserId: Long) {
         val state = _uiState.value
-        if (state.isSubmitting) return
+        if (state.isSubmitting || state.isRefreshing || !state.showAssign) return
         val license = state.payload?.availableLicenses?.firstOrNull { it.id == licenseId }
         val member = state.payload?.members?.firstOrNull { it.userId == memberUserId }
-        if (license == null || member == null || member.userId <= 0L ||
-            !member.eligibleForSeatAssignment()
-        ) {
-            _uiState.update { it.copy(error = "صندلی یا عضو انتخاب‌شده دیگر در دسترس نیست") }
+        if (license == null || member == null || !member.eligibleForSeatAssignment()) {
+            _uiState.update { it.copy(error = "صندلی یا مشاور انتخاب‌شده دیگر در دسترس نیست") }
             return
         }
-        val displayName = member.name.ifBlank { member.phone.ifBlank { "عضو آژانس" } }
+        val displayName = ir.divarfiling.mobile.core.design.PresentationLabels.memberDisplayName(member.name, member.phone)
         _uiState.update {
             it.copy(
                 showAssign = false,
@@ -697,10 +720,20 @@ class AgencySeatsViewModel @Inject constructor(
     }
 
     fun confirmAssignSeat() {
-        val assignment = _uiState.value.pendingAssignment ?: return
-        if (_uiState.value.isSubmitting) return
+        val state = _uiState.value
+        val assignment = state.pendingAssignment ?: return
+        if (state.isSubmitting || state.isRefreshing) return
+        val licenseAvailable = state.payload?.availableLicenses?.any { it.id == assignment.licenseId } == true
+        val eligibleMember = state.payload?.members?.any {
+            it.userId == assignment.memberUserId && it.eligibleForSeatAssignment()
+        } == true
+        if (!licenseAvailable || !eligibleMember) {
+            _uiState.update { it.copy(pendingAssignment = null, error = "ظرفیت یا وضعیت مشاور تغییر کرده است؛ دوباره بررسی کنید") }
+            refresh()
+            return
+        }
+        _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true) }
             when (val result = repository.mutateAgencySeat(
                 assignment.licenseId,
                 "assign",
@@ -714,11 +747,11 @@ class AgencySeatsViewModel @Inject constructor(
                             assignMember = null,
                             assignLicense = null,
                             pendingAssignment = null,
-                            successMessage = "صندلی تخصیص یافت",
+                            successMessage = "صندلی با موفقیت تخصیص یافت",
                         )
                     }
-                    refresh()
                     repository.invalidateAgencyRoster()
+                    refresh()
                 }
                 is ApiResult.Error -> _uiState.update {
                     it.copy(isSubmitting = false, error = result.message)
@@ -728,33 +761,54 @@ class AgencySeatsViewModel @Inject constructor(
     }
 
     fun openReleaseConfirm(member: AgencyAdvisorDto) {
-        val licenseId = member.licenseId
-        if (licenseId == null || licenseId <= 0L) {
-            _uiState.update { it.copy(error = "شناسه صندلی این عضو در دسترس نیست") }
+        val state = _uiState.value
+        if (state.isSubmitting || state.isRefreshing) return
+        val current = state.payload?.members?.firstOrNull { it.id == member.id }
+        if (current == null || !current.hasSeatAssignment() ||
+            current.licenseId == null || current.licenseId <= 0L
+        ) {
+            _uiState.update { it.copy(error = "صندلی این مشاور برای آزادسازی در دسترس نیست") }
             return
         }
-        _uiState.update { it.copy(showReleaseConfirm = true, releaseTarget = member) }
+        _uiState.update { it.copy(showReleaseConfirm = true, releaseTarget = current) }
     }
 
     fun dismissReleaseConfirm() {
+        if (_uiState.value.isSubmitting) return
         _uiState.update { it.copy(showReleaseConfirm = false, releaseTarget = null) }
     }
 
     fun confirmReleaseSeat() {
-        val licenseId = _uiState.value.releaseTarget?.licenseId ?: return
-        if (_uiState.value.isSubmitting) return
+        val state = _uiState.value
+        val target = state.releaseTarget ?: return
+        val licenseId = target.licenseId ?: return
+        if (state.isSubmitting || state.isRefreshing || !state.showReleaseConfirm || licenseId <= 0L) return
+        val stillAssigned = state.payload?.members?.any {
+            it.id == target.id && it.licenseId == licenseId && it.hasSeatAssignment()
+        } == true
+        if (!stillAssigned) {
+            _uiState.update { it.copy(showReleaseConfirm = false, releaseTarget = null, error = "وضعیت صندلی تغییر کرده است؛ دوباره بررسی کنید") }
+            refresh()
+            return
+        }
+        _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, showReleaseConfirm = false) }
             when (val result = repository.mutateAgencySeat(licenseId, "unassign")) {
                 is ApiResult.Success -> {
                     _uiState.update {
-                        it.copy(isSubmitting = false, successMessage = "صندلی آزاد شد", releaseTarget = null)
+                        it.copy(
+                            isSubmitting = false,
+                            showReleaseConfirm = false,
+                            releaseTarget = null,
+                            successMessage = "صندلی با موفقیت آزاد شد",
+                        )
                     }
-                    refresh()
                     repository.invalidateAgencyRoster()
+                    refresh()
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(isSubmitting = false, error = result.message, releaseTarget = null)
+                    // Keep confirmation visible so the manager can retry or cancel.
+                    it.copy(isSubmitting = false, error = result.message)
                 }
             }
         }
