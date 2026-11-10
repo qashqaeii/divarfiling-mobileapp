@@ -28,7 +28,6 @@ import ir.divarfiling.mobile.core.design.components.DfCard
 import ir.divarfiling.mobile.core.design.components.DfEmptyState
 import ir.divarfiling.mobile.core.design.components.DfFilterChipRow
 import ir.divarfiling.mobile.core.design.components.DfFilterOption
-import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.network.DealContractItemDto
 import ir.divarfiling.mobile.core.network.DealCommissionSplitsData
@@ -114,7 +113,7 @@ fun DealJourneyHeroCard(
                     )
                 }
                 if (primary.label.isNotBlank()) {
-                    DfPrimaryButton(
+                    DealsSolidButton(
                         text = primary.label,
                         onClick = onPrimaryClick,
                         enabled = !isSubmitting,
@@ -134,7 +133,7 @@ fun DealJourneyStickyBar(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().navigationBarsPadding(),
         shadowElevation = 8.dp,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
@@ -142,11 +141,10 @@ fun DealJourneyStickyBar(
         Row(
             Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
                 .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.sm),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
-            DfPrimaryButton(
+            DealsSolidButton(
                 text = "اقدام بعدی",
                 onClick = onNextAction,
                 modifier = Modifier.weight(1f),
@@ -193,7 +191,7 @@ fun DealContractsTabContent(
                 title = "قرارداد این معامله هنوز ایجاد نشده",
                 subtitle = "قرارداد دیجیتال را از همینجا شروع کنید.",
             )
-            DfPrimaryButton(
+            DealsSolidButton(
                 text = "ایجاد قرارداد",
                 onClick = onCreateContract,
                 enabled = !isSubmitting,
@@ -230,7 +228,7 @@ fun DealContractsTabContent(
                         "view_signature" -> "مشاهده وضعیت امضا"
                         else -> "مشاهده قرارداد"
                     }
-                    DfPrimaryButton(
+                    DealsSolidButton(
                         text = cta,
                         onClick = { onOpenContract(item) },
                         modifier = Modifier.fillMaxWidth(),
@@ -270,7 +268,7 @@ fun DuplicateDealBottomSheetContent(
                 }
             }
         }
-        DfPrimaryButton(
+        DealsSolidButton(
             text = "مشاهده معامله موجود",
             onClick = onViewExisting,
             enabled = !isSubmitting,
