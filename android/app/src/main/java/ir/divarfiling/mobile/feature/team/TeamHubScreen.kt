@@ -276,7 +276,7 @@ fun TeamHubScreen(
                             item {
                                 TeamSectionLabel(
                                     title = "میزکار آژانس",
-                                    subtitle = "مقاصد اصلی",
+                                    subtitle = "دسترسی به بخش‌های اصلی تیم",
                                     modifier = Modifier.padding(horizontal = pad),
                                 )
                             }
@@ -480,7 +480,7 @@ fun TeamHubScreen(
                                             "آخرین رویدادهای آژانس"
                                         },
                                         badge = unreadBadge,
-                                        initiallyExpanded = unread.notifications > 0,
+                                        initiallyExpanded = false,
                                         modifier = Modifier.padding(horizontal = pad),
                                         headerAction = {
                                             if (unread.notifications > 0) {
@@ -490,10 +490,18 @@ fun TeamHubScreen(
                                             }
                                         },
                                     ) {
-                                        state.notifications.forEach { note ->
+                                        state.notifications.take(3).forEach { note ->
                                             TeamNotificationRow(
                                                 note = note,
                                                 onClick = { viewModel.markNotificationRead(note.id) },
+                                            )
+                                        }
+                                        if (state.notifications.size > 3) {
+                                            Text(
+                                                text = "۳ اعلان اخیر از ${DateUtils.toPersianDigits(state.notifications.size.toString())} اعلان",
+                                                style = AppTypography.labelSmall,
+                                                color = DfThemeColors.textMuted(),
+                                                modifier = Modifier.padding(top = AppSpacing.xs),
                                             )
                                         }
                                     }
