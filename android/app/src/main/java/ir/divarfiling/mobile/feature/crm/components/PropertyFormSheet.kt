@@ -101,7 +101,7 @@ fun PropertyFormSheet(
 
     DfSheetScaffold(
         title = if (mode == PropertyFormMode.Create) "فایل شخصی جدید" else "ویرایش فایل شخصی",
-        subtitle = "ثبت کامل اطلاعات ملک — هم‌راستا با فرم CRM وب",
+        subtitle = if (mode == PropertyFormMode.Create) "مشخصات ملک را وارد کنید و فایل جدیدتان را بسازید" else "اطلاعات ملک را به‌روزرسانی و تغییرات را ذخیره کنید",
         icon = DfIcons.Building,
         iconContainerColor = if (mode == PropertyFormMode.Create) DfThemeColors.primaryContainer() else DfThemeColors.infoContainer(),
         iconTint = if (mode == PropertyFormMode.Create) DfThemeColors.primary() else DfThemeColors.info(),
