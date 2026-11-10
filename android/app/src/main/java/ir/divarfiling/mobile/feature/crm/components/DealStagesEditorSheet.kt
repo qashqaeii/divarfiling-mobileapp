@@ -36,9 +36,7 @@ import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
-import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
 import ir.divarfiling.mobile.core.network.DealStageDefDto
@@ -86,14 +84,15 @@ fun DealStagesEditorSheet(
 
     DfSheetScaffold(
         title = "طراحی قیف فروش",
-        subtitle = "مراحل، رنگ، احتمال بستن و مهلت پیگیری را مثل میزکار وب تنظیم کنید",
+        subtitle = "مرحله‌ها، احتمال موفقیت و مهلت پیگیری را تنظیم کنید.",
+        sectionLabel = "معاملات",
         icon = DfIcons.SlidersHorizontal,
         iconContainerColor = DfThemeColors.primaryContainer(),
         iconTint = DfThemeColors.primary(),
         onClose = onDismiss,
-        bodyHeightFraction = 0.92f,
+        bodyHeightFraction = 0.88f,
         footer = {
-            DfSheetActions(
+            DealsSheetActions(
                 primaryText = if (isSaving) "در حال ذخیره…" else "ذخیره قیف",
                 onPrimary = onSave,
                 primaryEnabled = !isSaving && definitions.size >= 3,
@@ -154,7 +153,7 @@ fun DealStagesEditorSheet(
             }
         }
 
-        DfSheetSection(title = "مراحل") {
+        DfSheetSection(title = "مراحل · ${definitions.size}") {
             definitions.forEachIndexed { index, def ->
                 DealStageEditorCard(
                     def = def,
@@ -184,8 +183,8 @@ fun DealStagesEditorSheet(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            DfPrimaryButton(
-                text = "مرحله جدید",
+            DealsSolidButton(
+                text = "افزودن مرحله",
                 onClick = onAdd,
                 enabled = !isSaving,
                 modifier = Modifier.weight(1f),
@@ -254,23 +253,14 @@ private fun DealStageEditorCard(
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    if (def.locked) {
-                        Text(
-                            text = def.name,
-                            style = AppTypography.bodyDescription,
-                            fontWeight = FontWeight.Bold,
-                            color = DfThemeColors.textPrimary(),
-                        )
-                    } else {
-                        OutlinedTextField(
-                            value = def.name,
-                            onValueChange = onNameChange,
-                            singleLine = true,
-                            enabled = enabled,
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("نام مرحله") },
-                        )
-                    }
+                    Text(
+                        text = def.name,
+                        style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     Text(
                         text = "$count معامله · احتمال ${def.probability}٪" +
                             if (def.rotDays > 0) " · کهنگی ${def.rotDays} روز" else "",
@@ -288,7 +278,7 @@ private fun DealStageEditorCard(
                     )
                 }
             }
-            if (!def.locked) {
+            if (expanded && !def.locked) {
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     IconButton(onClick = onMoveUp, enabled = enabled && canMoveUp) {
                         Icon(DfIcons.ChevronUp, contentDescription = "بالا")
@@ -302,6 +292,16 @@ private fun DealStageEditorCard(
                 }
             }
             if (expanded) {
+                if (!def.locked) {
+                    OutlinedTextField(
+                        value = def.name,
+                        onValueChange = onNameChange,
+                        singleLine = true,
+                        enabled = enabled,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("نام مرحله") },
+                    )
+                }
                 OutlinedTextField(
                     value = def.description,
                     onValueChange = onDescriptionChange,
