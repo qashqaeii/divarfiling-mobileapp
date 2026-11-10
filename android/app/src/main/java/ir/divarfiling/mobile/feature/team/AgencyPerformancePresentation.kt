@@ -524,3 +524,129 @@ private fun AgencyPerformanceMemberChip(label: String, value: Int, icon: ImageVe
         )
     }
 }
+
+
+/** Real current-period totals, never a fabricated time series. */
+@Composable
+fun AgencyPerformanceActivityChart(
+    totals: Map<String, Int>,
+    modifier: Modifier = Modifier,
+) {
+    val keys = listOf("contacts", "calls", "visits", "active_deals", "deals_closed")
+    val visible = keys.filter { totals.containsKey(it) }
+    if (visible.isEmpty()) return
+    val maximum = visible.maxOf { (totals[it] ?: 0).coerceAtLeast(0) }.coerceAtLeast(1)
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = AppShapes.Hero,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        shadowElevation = AppElevations.subtle,
+    ) {
+        Column(modifier = Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(shape = AppShapes.IconContainer, color = DfThemeColors.primaryContainer()) {
+                    Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                        Icon(DfIcons.BarChart, contentDescription = null,
+                            tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
+                    }
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("ترکیب فعالیت تیم", style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+                    Text("مقایسهٔ حجم فعالیت در بازهٔ انتخابی",
+                        style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                }
+            }
+            visible.forEach { key ->
+                val amount = (totals[key] ?: 0).coerceAtLeast(0)
+                val tint = AgencyPerformancePresentation.metricTint(key)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(AgencyPerformancePresentation.metricIcon(key),
+                                contentDescription = null, modifier = Modifier.size(16.dp), tint = tint)
+                            Text(AgencyPerformancePresentation.totalLabel(key),
+                                style = AppTypography.labelLarge, color = DfThemeColors.textSecondary())
+                        }
+                        Text(DateUtils.toPersianDigits(amount.toString()),
+                            style = AppTypography.labelLarge, fontWeight = FontWeight.Bold,
+                            color = DfThemeColors.textPrimary())
+                    }
+                    LinearProgressIndicator(
+                        progress = { (amount.toFloat() / maximum).coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth().height(10.dp).clip(AppShapes.ButtonPill),
+                        color = tint,
+                        trackColor = DfThemeColors.surfaceVariant(),
+                    )
+                }
+            }
+            Text("مقیاس میله‌ها نسبی است؛ این نمودار روند زمانی یا نرخ تبدیل نیست.",
+                style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AgencyPerformanceLeaders(
+    members: List<AgencyPerformanceMemberDto>,
+    onAdvisorClick: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (members.isEmpty()) return
+    val leaders = members.sortedWith(
+        compareByDescending<AgencyPerformanceMemberDto> { it.scorePct }.thenBy { it.name }
+    ).take(3)
+    Surface(modifier = modifier.fillMaxWidth(), shape = AppShapes.Hero,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
+        Column(modifier = Modifier.padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            Text("مشاوران پیشرو", style = AppTypography.cardTitle,
+                fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+            Text("بر اساس امتیاز واقعی ثبت‌شده توسط سامانه",
+                style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+            leaders.forEachIndexed { index, member ->
+                val accent = teamAccentFor(member.name)
+                Surface(
+                    onClick = { member.memberId?.let(onAdvisorClick) },
+                    enabled = member.memberId != null,
+                    shape = AppShapes.Card, modifier = Modifier.fillMaxWidth(),
+                    color = if (index == 0) accent.copy(alpha = 0.1f)
+                        else DfThemeColors.surfaceVariant().copy(alpha = 0.5f),
+                    border = BorderStroke(1.dp, if (index == 0) accent.copy(alpha = 0.28f)
+                        else DfThemeColors.outlineSubtle()),
+                ) {
+                    Row(modifier = Modifier.padding(AppSpacing.sm),
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(DateUtils.toPersianDigits((index + 1).toString()),
+                            style = AppTypography.cardTitle, color = accent, fontWeight = FontWeight.Bold)
+                        TeamAvatar(name = member.name, accent = accent, size = 42.dp)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(PresentationLabels.memberDisplayName(member.name),
+                                style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                color = DfThemeColors.textPrimary())
+                            Text("تماس ${DateUtils.toPersianDigits(member.calls.toString())} · بازدید ${DateUtils.toPersianDigits(member.visits.toString())}",
+                                style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                        }
+                        Text("${DateUtils.toPersianDigits(member.scorePct.coerceIn(0,100).toString())}٪",
+                            style = AppTypography.cardTitle, color = accent, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
