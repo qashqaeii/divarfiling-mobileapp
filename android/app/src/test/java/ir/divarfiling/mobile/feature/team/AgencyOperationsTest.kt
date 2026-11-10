@@ -1,6 +1,7 @@
 package ir.divarfiling.mobile.feature.team
 
 import org.junit.Assert.assertEquals
+import ir.divarfiling.mobile.core.network.AgencyInvitePreviewPayload
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import ir.divarfiling.mobile.core.network.TeamLeadDto
@@ -36,6 +37,21 @@ class AgencyOperationsTest {
     fun inboxAssigneeSelectionExcludesInactiveMembers() {
         assertTrue(canReceiveInboxLead(TeamMemberDto(id = 1L, role = "advisor", isActive = true)))
         assertFalse(canReceiveInboxLead(TeamMemberDto(id = 2L, role = "advisor", isActive = false)))
+    }
+
+    @Test
+    fun inviteAcceptanceRequiresValidPreviewMatchingPhoneAndConsent() {
+        val valid = AgencyInvitePreviewPayload(
+            valid = true,
+            canAccept = true,
+            userPhoneMatches = true,
+        )
+        assertTrue(canAcceptAgencyInvite(valid, true))
+        assertFalse(canAcceptAgencyInvite(valid, false))
+        assertFalse(canAcceptAgencyInvite(valid.copy(valid = false), true))
+        assertFalse(canAcceptAgencyInvite(valid.copy(canAccept = false), true))
+        assertFalse(canAcceptAgencyInvite(valid.copy(userPhoneMatches = false), true))
+        assertFalse(canAcceptAgencyInvite(null, true))
     }
 
     @Test
