@@ -117,7 +117,7 @@ fun TeamMembersScreen(
         DfModalBottomSheet(onDismissRequest = viewModel::dismissInvite) {
             DfSheetScaffold(
                 modifier = Modifier.navigationBarsPadding().imePadding(),
-                bodyHeightFraction = 0.56f,
+                bodyHeightFraction = 0.68f,
                 title = "دعوت عضو جدید",
                 subtitle = "نقش همکاری و شماره موبایل را مشخص کنید",
                 icon = DfIcons.UserPlus,
@@ -142,16 +142,53 @@ fun TeamMembersScreen(
                         fontWeight = FontWeight.SemiBold,
                         color = DfThemeColors.textPrimary(),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    ) {
                         listOf(
-                            AgencyInviteRole.ADVISOR to "مشاور",
-                            AgencyInviteRole.SECRETARY to "منشی",
-                        ).forEach { (role, label) ->
-                            DfSoftChip(
-                                text = label,
-                                selected = state.inviteRole == role,
+                            Triple(AgencyInviteRole.ADVISOR, "مشاور", "فروش و پیگیری ملک"),
+                            Triple(AgencyInviteRole.SECRETARY, "منشی", "هماهنگی امور تیم"),
+                        ).forEach { (role, label, description) ->
+                            val selected = state.inviteRole == role
+                            Surface(
                                 onClick = { viewModel.onInviteRoleChange(role) },
-                            )
+                                modifier = Modifier.weight(1f),
+                                shape = AppShapes.CardSmall,
+                                color = if (selected) DfThemeColors.primaryContainer()
+                                    else DfThemeColors.surface(),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (selected) DfThemeColors.primary().copy(alpha = 0.45f)
+                                    else DfThemeColors.outlineSubtle(),
+                                ),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                                ) {
+                                    Icon(
+                                        if (role == AgencyInviteRole.ADVISOR) DfIcons.Users
+                                        else DfIcons.ListTodo,
+                                        contentDescription = null,
+                                        tint = if (selected) DfThemeColors.primary()
+                                            else DfThemeColors.textSecondary(),
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                    Text(
+                                        label,
+                                        style = AppTypography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = DfThemeColors.textPrimary(),
+                                    )
+                                    Text(
+                                        description,
+                                        style = AppTypography.labelSmall,
+                                        color = DfThemeColors.textSecondary(),
+                                        maxLines = 2,
+                                    )
+                                }
+                            }
                         }
                     }
                     Text(
