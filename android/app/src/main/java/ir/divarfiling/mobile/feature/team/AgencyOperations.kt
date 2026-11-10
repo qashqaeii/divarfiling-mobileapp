@@ -127,6 +127,7 @@ class AgencyAdvisorsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(AgencyAdvisorsUiState())
     val uiState: StateFlow<AgencyAdvisorsUiState> = _uiState.asStateFlow()
     private var searchJob: Job? = null
+    private var permissionsJob: Job? = null
     private var lastRosterVersion = 0
 
     init {
@@ -136,7 +137,8 @@ class AgencyAdvisorsViewModel @Inject constructor(
 
     /** The agency home endpoint is the authority for role-scoped actions. */
     fun refreshPermissions() {
-        viewModelScope.launch {
+        if (permissionsJob?.isActive == true) return
+        permissionsJob = viewModelScope.launch {
             when (val result = repository.getAgencyHome()) {
                 is ApiResult.Success -> _uiState.update {
                     it.copy(canInvite = result.data.permissions.canInvite)
@@ -626,7 +628,9 @@ class AgencySeatsViewModel @Inject constructor(
         if (state.isSubmitting) return
         val license = state.payload?.availableLicenses?.firstOrNull { it.id == licenseId }
         val member = state.payload?.members?.firstOrNull { it.userId == memberUserId }
-        if (license == null || member == null || !member.eligibleForSeatAssignment()) {
+        if (license == null || member == null || member.userId <= 0L ||
+            !member.eligibleForSeatAssignment()
+        ) {
             _uiState.update { it.copy(error = "صندلی یا عضو انتخاب‌شده دیگر در دسترس نیست") }
             return
         }
@@ -659,22 +663,24 @@ class AgencySeatsViewModel @Inject constructor(
                 "assign",
                 assignment.memberUserId,
             )) {
-                is ApiResult.Success -> _uiState.update {
-                    it.copy(
-                        isSubmitting = false,
-                        showAssign = false,
-                        assignMember = null,
-                        assignLicense = null,
-                        pendingAssignment = null,
-                        successMessage = "صندلی تخصیص یافت",
-                    )
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            showAssign = false,
+                            assignMember = null,
+                            assignLicense = null,
+                            pendingAssignment = null,
+                            successMessage = "صندلی تخصیص یافت",
+                        )
+                    }
+                    refresh()
+                    repository.invalidateAgencyRoster()
                 }
                 is ApiResult.Error -> _uiState.update {
                     it.copy(isSubmitting = false, error = result.message)
                 }
             }
-            refresh()
-            repository.invalidateAgencyRoster()
         }
     }
 
@@ -697,15 +703,17 @@ class AgencySeatsViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true, showReleaseConfirm = false) }
             when (val result = repository.mutateAgencySeat(licenseId, "unassign")) {
-                is ApiResult.Success -> _uiState.update {
-                    it.copy(isSubmitting = false, successMessage = "صندلی آزاد شد", releaseTarget = null)
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(isSubmitting = false, successMessage = "صندلی آزاد شد", releaseTarget = null)
+                    }
+                    refresh()
+                    repository.invalidateAgencyRoster()
                 }
                 is ApiResult.Error -> _uiState.update {
                     it.copy(isSubmitting = false, error = result.message, releaseTarget = null)
                 }
             }
-            refresh()
-            repository.invalidateAgencyRoster()
         }
     }
 
