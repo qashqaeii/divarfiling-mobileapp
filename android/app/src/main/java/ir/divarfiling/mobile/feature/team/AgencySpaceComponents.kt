@@ -689,6 +689,7 @@ fun AgencySpaceEditAccessSheet(
                         AgencySpaceMemberRow(
                             member = member,
                             selected = member.id in selectedMembers,
+                            enabled = !isSubmitting,
                             onToggle = {
                                 selectedMembers = if (member.id in selectedMembers) {
                                     selectedMembers - member.id
