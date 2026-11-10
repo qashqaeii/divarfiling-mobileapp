@@ -39,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -870,6 +871,7 @@ fun AgencySpaceListScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val pad = teamHorizontalPadding()
+    var compactView by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(state.successMessage, state.error) {
         state.successMessage?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
@@ -1012,6 +1014,30 @@ fun AgencySpaceListScreen(
                         )
                     }
                 }
+                item(key = "space-view-style") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "نمایش نتایج",
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textSecondary(),
+                            modifier = Modifier.weight(1f),
+                        )
+                        DfSoftChip(
+                            text = "کارت کامل",
+                            selected = !compactView,
+                            onClick = { compactView = false },
+                        )
+                        DfSoftChip(
+                            text = "فشرده",
+                            selected = compactView,
+                            onClick = { compactView = true },
+                        )
+                    }
+                }
                 state.error?.let { err ->
                     if (!state.isLoading && state.items.isEmpty()) {
                         item {
@@ -1032,11 +1058,11 @@ fun AgencySpaceListScreen(
                     }
                     else -> {
                         items(state.items, key = { it.id }) { item ->
-                            val selectable = state.selectMode && item.canModerate
                             AgencySpaceItemCard(
                                 item = item,
                                 isSubmitting = state.isSubmitting,
-                                selectMode = selectable,
+                                selectMode = state.selectMode,
+                                compact = compactView,
                                 selected = item.id in state.selectedIds,
                                 onOpen = {
                                     if (state.selectMode) {
