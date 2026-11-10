@@ -490,20 +490,13 @@ fun TeamHubScreen(
                                             }
                                         },
                                     ) {
-                                        state.notifications.take(3).forEach { note ->
+                                        state.notifications.forEach { note ->
                                             TeamNotificationRow(
                                                 note = note,
                                                 onClick = { viewModel.markNotificationRead(note.id) },
                                             )
                                         }
-                                        if (state.notifications.size > 3) {
-                                            Text(
-                                                text = "۳ اعلان اخیر از ${DateUtils.toPersianDigits(state.notifications.size.toString())} اعلان",
-                                                style = AppTypography.labelSmall,
-                                                color = DfThemeColors.textMuted(),
-                                                modifier = Modifier.padding(top = AppSpacing.xs),
-                                            )
-                                        }
+
                                     }
                                 }
                             }
