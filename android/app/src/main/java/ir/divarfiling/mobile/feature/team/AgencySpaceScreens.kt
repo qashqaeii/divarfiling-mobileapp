@@ -919,6 +919,7 @@ fun AgencySpaceListScreen(
     val snackbar = remember { SnackbarHostState() }
     val pad = teamHorizontalPadding()
     var compactView by rememberSaveable { mutableStateOf(false) }
+    var showKpis by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(state.successMessage, state.error) {
         state.successMessage?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
@@ -1000,8 +1001,33 @@ fun AgencySpaceListScreen(
                     )
                 }
                 if (state.showAnalytics && state.kpis != null) {
-                    item {
-                        AgencySpaceKpiRow(kpis = state.kpis!!, modifier = Modifier.padding(horizontal = pad))
+                    item(key = "space-kpi-toggle") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                "نمای کلی فضای اشتراکی",
+                                style = AppTypography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = DfThemeColors.textSecondary(),
+                                modifier = Modifier.weight(1f),
+                            )
+                            DfSoftChip(
+                                text = if (showKpis) "بستن آمار" else "مشاهده آمار",
+                                selected = showKpis,
+                                onClick = { showKpis = !showKpis },
+                            )
+                        }
+                    }
+                    if (showKpis) {
+                        item(key = "space-kpis") {
+                            AgencySpaceKpiRow(
+                                kpis = state.kpis!!,
+                                modifier = Modifier.padding(horizontal = pad),
+                            )
+                        }
                     }
                 }
                 if (!state.isLoading) {
@@ -1034,32 +1060,36 @@ fun AgencySpaceListScreen(
                     )
                 }
                 if (state.canModerateSpace) {
-                    item {
-                        LazyRow(
-                            modifier = Modifier.padding(horizontal = pad),
+                    item(key = "space-moderation-controls") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
+                            verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                         ) {
-                            items(
-                                listOf(
-                                    "active" to "فعال",
-                                    "archived" to "مخفی/بایگانی",
-                                    "all" to "همه",
-                                ),
-                            ) { (key, label) ->
-                                DfSoftChip(
-                                    text = label,
-                                    selected = state.publicationStatus == key,
-                                    onClick = { viewModel.setPublicationStatus(key) },
-                                )
-                            }
-                            if (!state.isSubmitting && !state.bulkSubmitting) {
-                                item {
+                            LazyRow(
+                                modifier = Modifier.weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                            ) {
+                                items(
+                                    listOf(
+                                        "active" to "فعال",
+                                        "archived" to "مخفی/بایگانی",
+                                        "all" to "همه",
+                                    ),
+                                ) { (key, label) ->
                                     DfSoftChip(
-                                        text = if (state.selectMode) "پایان انتخاب" else "انتخاب گروهی",
-                                        selected = state.selectMode,
-                                        onClick = viewModel::toggleSelectMode,
+                                        text = label,
+                                        selected = state.publicationStatus == key,
+                                        onClick = { viewModel.setPublicationStatus(key) },
                                     )
                                 }
+                            }
+                            if (!state.isSubmitting && !state.bulkSubmitting) {
+                                DfSoftChip(
+                                    text = if (state.selectMode) "پایان انتخاب" else "انتخاب گروهی",
+                                    selected = state.selectMode,
+                                    onClick = viewModel::toggleSelectMode,
+                                )
                             }
                         }
                     }
