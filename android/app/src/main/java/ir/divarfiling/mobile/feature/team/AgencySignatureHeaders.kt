@@ -6,6 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -204,6 +207,7 @@ fun AgencyManagementHeader(
     actions: @Composable () -> Unit = {},
 ) {
     val tint = accent.tint()
+    val compactWidth = LocalConfiguration.current.screenWidthDp < 380
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -218,39 +222,63 @@ fun AgencyManagementHeader(
             border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
             shadowElevation = AppElevations.subtle,
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
                         Brush.horizontalGradient(
-                            listOf(tint.copy(alpha = 0.12f), Color.Transparent),
+                            listOf(tint.copy(alpha = 0.11f), Color.Transparent),
                         ),
                     )
-                    .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.md),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    .padding(
+                        horizontal = if (compactWidth) AppSpacing.xs else AppSpacing.sm,
+                        vertical = AppSpacing.md,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                DfHubBackButton(onClick = onBack, compact = true)
-                AgencyHeaderIconContainer(icon = icon, tint = tint, size = 44.dp)
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        title,
-                        style = AppTypography.pageTitle,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                ) {
+                    DfHubBackButton(onClick = onBack, compact = true)
+                    AgencyHeaderIconContainer(
+                        icon = icon,
+                        tint = tint,
+                        size = if (compactWidth) 38.dp else 44.dp,
                     )
-                    if (!subtitle.isNullOrBlank()) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
                         Text(
-                            subtitle,
-                            style = AppTypography.bodyDescription,
-                            color = DfThemeColors.textSecondary(),
+                            title,
+                            style = if (compactWidth) AppTypography.sectionTitle else AppTypography.pageTitle,
+                            fontWeight = FontWeight.Bold,
+                            color = DfThemeColors.textPrimary(),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        if (!subtitle.isNullOrBlank()) {
+                            Text(
+                                subtitle,
+                                style = AppTypography.bodyDescription,
+                                color = DfThemeColors.textSecondary(),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    if (!compactWidth) actions()
+                }
+                if (compactWidth) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.CenterEnd,
+                    ) {
+                        actions()
                     }
                 }
-                actions()
             }
         }
     }
@@ -276,6 +304,7 @@ fun AgencyConversationHeader(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AgencyDetailProfileHeader(
     title: String,
@@ -331,7 +360,10 @@ fun AgencyDetailProfileHeader(
                         )
                     }
                     if (metadataChips.isNotEmpty()) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        ) {
                             metadataChips.take(4).forEach { chip ->
                                 DfBadge(
                                     text = chip,
