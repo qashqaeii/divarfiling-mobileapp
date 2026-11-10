@@ -117,6 +117,7 @@ class TeamAnnouncementsViewModel @Inject constructor(
         if (filter == value) return
         filter = value
         refreshJob?.cancel()
+        _uiState.update { it.copy(items = emptyList()) }
         refresh(true)
     }
 
