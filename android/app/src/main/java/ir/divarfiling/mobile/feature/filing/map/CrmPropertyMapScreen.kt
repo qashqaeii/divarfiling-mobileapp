@@ -69,6 +69,7 @@ fun CrmPropertyMapScreen(
     var showPropertyList by remember { mutableStateOf(false) }
     var propertySearch by remember { mutableStateOf("") }
     var filterMode by remember { mutableStateOf(0) }
+    var showMapOptions by remember { mutableStateOf(false) }
     val shownMarkers = markers.filter { marker ->
         when (filterMode) {
             1 -> marker.transactionStatus?.contains("sale", ignoreCase = true) == true ||
@@ -127,7 +128,7 @@ fun CrmPropertyMapScreen(
                             },
                             modifier = Modifier.fillMaxSize(),
                             autoFitMarkers = state.mapViewport == null && markers.isNotEmpty(),
-                            restrictToMarkerRegion = true,
+                            restrictToMarkerRegion = false,
                             visibleMarkerTokens = shownMarkers.mapNotNull { it.token }.toSet(),
                             tileSource = when (mapLayer) {
                                 1 -> TileSourceFactory.OpenTopo
@@ -151,131 +152,55 @@ fun CrmPropertyMapScreen(
                                 onBack = onBack,
                             )
                             Surface(
-                                modifier = Modifier.fillMaxWidth()
-                                    .padding(horizontal = AppSpacing.screenHorizontal, vertical = 5.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal, vertical = 4.dp),
                                 color = DfThemeColors.surface().copy(alpha = 0.96f),
                                 shape = RoundedCornerShape(18.dp),
                                 border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
                                 shadowElevation = 3.dp,
                             ) {
                                 Column(modifier = Modifier.padding(8.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    ) {
-                                        listOf("استاندارد", "توپوگرافی", "ماهواره").forEachIndexed { index, label ->
-                                            Surface(
-                                                onClick = { mapLayer = index },
-                                                modifier = Modifier.weight(1f),
-                                                shape = RoundedCornerShape(12.dp),
-                                                color = if (mapLayer == index) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
-                                            ) {
-                                                Text(
-                                                    text = label,
-                                                    modifier = Modifier.padding(vertical = 10.dp),
-                                                    style = AppTypography.labelSmall,
-                                                    color = if (mapLayer == index) DfThemeColors.primary() else DfThemeColors.textSecondary(),
-                                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                                )
-                                            }
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Surface(onClick = { showPropertyList = true }, modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(12.dp), color = DfThemeColors.primary()) {
+                                            Text("فهرست فایل‌ها", modifier = Modifier.padding(vertical = 12.dp),
+                                                style = AppTypography.labelLarge, color = androidx.compose.ui.graphics.Color.White,
+                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                        }
+                                        Surface(onClick = { showMapOptions = !showMapOptions }, modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(12.dp), color = DfThemeColors.primaryContainer()) {
+                                            Text(if (showMapOptions) "بستن تنظیمات" else "لایه و فیلتر",
+                                                modifier = Modifier.padding(vertical = 12.dp),
+                                                style = AppTypography.labelLarge, color = DfThemeColors.primary(),
+                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                                         }
                                     }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    ) {
-                                        listOf("همه فایل‌ها", "فروش", "رهن و اجاره").forEachIndexed { index, label ->
-                                            Surface(
-                                                onClick = { filterMode = index; viewModel.selectProperty(null) },
-                                                modifier = Modifier.weight(1f),
-                                                shape = RoundedCornerShape(12.dp),
-                                                color = if (filterMode == index) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
-                                            ) {
-                                                Text(
-                                                    text = label,
-                                                    modifier = Modifier.padding(vertical = 10.dp),
-                                                    style = AppTypography.labelSmall,
-                                                    color = if (filterMode == index) DfThemeColors.primary() else DfThemeColors.textSecondary(),
-                                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                                )
+                                    if (showMapOptions) {
+                                        Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            listOf("استاندارد", "توپوگرافی", "ماهواره").forEachIndexed { index, label ->
+                                                Surface(onClick = { mapLayer = index }, modifier = Modifier.weight(1f),
+                                                    shape = RoundedCornerShape(12.dp),
+                                                    color = if (mapLayer == index) DfThemeColors.primaryContainer() else DfThemeColors.surface()) {
+                                                    Text(label, modifier = Modifier.padding(vertical = 10.dp),
+                                                        style = AppTypography.labelSmall,
+                                                        color = if (mapLayer == index) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                                }
                                             }
                                         }
-                                    }
-                                }
-                            }
-                            Surface(
-                                onClick = { showPropertyList = true },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = AppSpacing.screenHorizontal, vertical = 4.dp),
-                                shape = RoundedCornerShape(14.dp),
-                                color = DfThemeColors.primary(),
-                                shadowElevation = 2.dp,
-                            ) {
-                                Text(
-                                    text = "مشاهده فهرست ${DateUtils.toPersianDigits(shownMarkers.size.toString())} فایل روی نقشه",
-                                    modifier = Modifier.padding(vertical = 12.dp, horizontal = 16.dp),
-                                    style = AppTypography.labelLarge,
-                                    color = androidx.compose.ui.graphics.Color.White,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                )
-                            }
-                            if (shownMarkers.isNotEmpty() && selected == null) {
-                                Surface(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.xs),
-                                    shape = RoundedCornerShape(18.dp),
-                                    color = DfThemeColors.surface().copy(alpha = 0.97f),
-                                    border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-                                    shadowElevation = 3.dp,
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                        ) {
-                                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                                Text(
-                                                    text = "نمای زنده فایل‌های ملکی",
-                                                    style = AppTypography.cardTitle,
-                                                    color = DfThemeColors.textPrimary(),
-                                                )
-                                                Text(
-                                                    text = "روی نشانگر ملک بزنید تا جزئیات آن باز شود",
-                                                    style = AppTypography.labelSmall,
-                                                    color = DfThemeColors.textSecondary(),
-                                                )
-                                            }
-                                            Surface(
-                                                shape = RoundedCornerShape(12.dp),
-                                                color = DfThemeColors.primaryContainer(),
-                                            ) {
-                                                Text(
-                                                    text = DateUtils.toPersianDigits(shownMarkers.size.toString()),
-                                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                                    style = AppTypography.cardTitle,
-                                                    color = DfThemeColors.primary(),
-                                                )
+                                        Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            listOf("همه فایل‌ها", "فروش", "رهن و اجاره").forEachIndexed { index, label ->
+                                                Surface(onClick = { filterMode = index; viewModel.selectProperty(null) },
+                                                    modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp),
+                                                    color = if (filterMode == index) DfThemeColors.primaryContainer() else DfThemeColors.surface()) {
+                                                    Text(label, modifier = Modifier.padding(vertical = 10.dp),
+                                                        style = AppTypography.labelSmall,
+                                                        color = if (filterMode == index) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                                }
                                             }
                                         }
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(3.dp)
-                                                .background(
-                                                    Brush.horizontalGradient(
-                                                        listOf(
-                                                            DfThemeColors.primary(),
-                                                            DfThemeColors.primary().copy(alpha = 0.15f),
-                                                        ),
-                                                    ),
-                                                ),
-                                        )
                                     }
                                 }
                             }
