@@ -393,7 +393,7 @@ private fun AgencySpaceInventoryActions(
     Row(modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
         DfSecondaryButton(
-            text = if (item.canEdit) "جزئیات و دسترسی" else "مشاهده جزئیات",
+            text = if (item.canEdit) "جزئیات و دسترسی" else "مشاهده پرونده",
             onClick = onOpen,
             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             compact = true,
@@ -747,35 +747,42 @@ fun AgencySpaceInfoTile(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.CardSmall,
-        color = if (emphasize) DfThemeColors.primaryContainer().copy(alpha = 0.35f) else DfThemeColors.surfaceVariant().copy(alpha = 0.35f),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        color = if (emphasize) DfThemeColors.primaryContainer().copy(alpha = 0.24f)
+            else DfThemeColors.surfaceVariant().copy(alpha = 0.22f),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.75f)),
     ) {
         Row(
-            modifier = Modifier.padding(
-                horizontal = if (compact) AppSpacing.xs else AppSpacing.sm,
-                vertical = AppSpacing.xs,
-            ),
+            modifier = Modifier.padding(horizontal = AppSpacing.xs, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .size(if (compact) 28.dp else 32.dp)
+                    .size(if (compact) 26.dp else 30.dp)
                     .clip(AppShapes.IconContainer)
-                    .background(DfThemeColors.primary().copy(alpha = 0.1f)),
+                    .background(DfThemeColors.primary().copy(alpha = 0.08f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(icon, contentDescription = null, tint = DfThemeColors.primary(),
-                    modifier = Modifier.size(if (compact) 15.dp else 16.dp))
+                Icon(
+                    icon, contentDescription = null, tint = DfThemeColors.primary(),
+                    modifier = Modifier.size(if (compact) 14.dp else 16.dp),
+                )
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+            ) {
+                Text(
+                    label, style = AppTypography.labelSmall,
+                    color = DfThemeColors.textMuted(),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     value,
                     style = if (emphasize) AppTypography.cardTitle else AppTypography.bodyDescription,
                     fontWeight = if (emphasize) FontWeight.Bold else FontWeight.Medium,
                     color = if (emphasize) DfThemeColors.primary() else DfThemeColors.textPrimary(),
-                    maxLines = 3,
+                    maxLines = if (compact) 3 else 5,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -789,12 +796,16 @@ fun AgencySpaceDetailSection(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    // DfCard already applies cardPadding. A second inset made dossiers needlessly tall.
     DfCard(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.cardPadding),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        ) {
-            Text(title, style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            Text(
+                title,
+                style = AppTypography.cardTitle,
+                fontWeight = FontWeight.Bold,
+                color = DfThemeColors.textPrimary(),
+            )
+            HorizontalDivider(color = DfThemeColors.outlineSubtle())
             content()
         }
     }
