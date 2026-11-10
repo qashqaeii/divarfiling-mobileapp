@@ -1125,12 +1125,13 @@ fun PropertyLinkContactSheet(
     onSubmit: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val canSubmit = (contactName.isNotBlank() && contactPhone.isNotBlank()) || selectedFromCrm
+    val canSubmit = selectedFromCrm || (contactName.trim().isNotBlank() && contactPhone.trim().isNotBlank())
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(AppSpacing.md),
+            .padding(horizontal = AppSpacing.screenHorizontal)
+            .padding(bottom = AppSpacing.lg),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
     ) {
         Row(
@@ -1147,7 +1148,7 @@ fun PropertyLinkContactSheet(
                 Icon(DfIcons.User, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
             }
             Column {
-                Text("اتصال مالک", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                Text("اتصال مالک به فایل", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
                 Text(
                     "مالک را از مخاطبین انتخاب کنید یا نام و شماره را دستی وارد کنید",
                     style = AppTypography.labelSmall,
@@ -1208,7 +1209,7 @@ fun PropertyLinkContactSheet(
             value = contactName,
             onValueChange = onNameChange,
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("نام مالک") },
+            label = { Text("نام و نام خانوادگی مالک") },
             placeholder = { Text("مثلاً علی محمدی") },
             singleLine = true,
             enabled = !isSubmitting && !selectedFromCrm,
@@ -1225,17 +1226,44 @@ fun PropertyLinkContactSheet(
         )
 
         Text(
-            "در صورت نبودن در CRM، مخاطب جدید ساخته و با نقش مالک به این ملک اضافه می‌شود.",
+            if (!canSubmit) "برای فعال‌شدن تأیید، نام و شماره تماس را وارد کنید یا یک مخاطب انتخاب کنید." else "در صورت نبودن در CRM، مخاطب جدید با نقش مالک ساخته می‌شود.",
             style = AppTypography.labelSmall,
             color = DfThemeColors.textMuted(),
         )
 
-        DfPrimaryButton(
-            text = if (isSubmitting) "در حال اتصال…" else "اتصال مالک",
+        Surface(
             onClick = onSubmit,
             enabled = !isSubmitting && canSubmit,
-            modifier = Modifier.fillMaxWidth(),
-        )
+            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 54.dp),
+            shape = AppShapes.CardSmall,
+            color = if (!isSubmitting && canSubmit) DfThemeColors.primary()
+                else DfThemeColors.surfaceVariant(),
+            border = BorderStroke(
+                1.dp,
+                if (!isSubmitting && canSubmit) DfThemeColors.primary()
+                else DfThemeColors.outlineSubtle(),
+            ),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(15.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    DfIcons.UserPlus,
+                    contentDescription = null,
+                    tint = if (!isSubmitting && canSubmit) Color.White else DfThemeColors.textMuted(),
+                    modifier = Modifier.size(19.dp),
+                )
+                Text(
+                    if (isSubmitting) "در حال اتصال…" else "تأیید و اتصال مالک",
+                    modifier = Modifier.padding(start = 9.dp),
+                    style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = if (!isSubmitting && canSubmit) Color.White else DfThemeColors.textMuted(),
+                )
+            }
+        }
         TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth(), enabled = !isSubmitting) {
             Text("انصراف")
         }
