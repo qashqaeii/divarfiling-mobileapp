@@ -135,23 +135,12 @@ fun AgencyAdvisorProfileHero(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    if (score > 0) {
-                        Text(
-                            "${DateUtils.toPersianDigits(score.toString())}٪",
-                            style = AppTypography.sectionTitle,
-                            fontWeight = FontWeight.Bold,
-                            color = accent,
-                        )
-                        Text("امتیاز", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-                    }
-                    rank?.takeIf { showPerformance }?.let {
-                        DfBadge(
-                            text = "رتبه ${DateUtils.toPersianDigits(it.toString())}",
-                            color = accent.copy(alpha = 0.15f),
-                            textColor = accent,
-                        )
-                    }
+                rank?.takeIf { showPerformance }?.let {
+                    DfBadge(
+                        text = "رتبه ${DateUtils.toPersianDigits(it.toString())}",
+                        color = DfThemeColors.primaryContainer(),
+                        textColor = accent,
+                    )
                 }
             }
             if (showPerformance) {
