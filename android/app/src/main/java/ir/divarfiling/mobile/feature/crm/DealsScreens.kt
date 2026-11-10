@@ -5,6 +5,8 @@ import ir.divarfiling.mobile.core.design.DfColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -164,6 +166,8 @@ fun DealsScreen(
     }
 
     Scaffold(
+        // Edge-to-edge: only the scrolling content owns the status inset.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
@@ -171,6 +175,7 @@ fun DealsScreen(
                 text = "معامله جدید",
                 icon = DfIcons.Plus,
                 onClick = { viewModel.toggleCreate(true) },
+                modifier = Modifier.navigationBarsPadding().padding(bottom = AppSpacing.sm),
             )
         },
     ) { padding ->
@@ -490,6 +495,8 @@ fun DealDetailScreen(
     }
 
     Scaffold(
+        // The dossier header and sticky action bar handle their own system insets.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
