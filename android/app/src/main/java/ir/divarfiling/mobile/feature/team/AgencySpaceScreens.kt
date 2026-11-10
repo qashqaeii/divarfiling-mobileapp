@@ -706,23 +706,34 @@ class AgencySpaceDetailViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(AgencySpaceDetailUiState())
     val uiState: StateFlow<AgencySpaceDetailUiState> = _uiState.asStateFlow()
     private var itemId: Long = 0
+    private var detailJob: Job? = null
 
     fun bind(itemId: Long) {
+        if (itemId <= 0L) return
         if (this.itemId == itemId && _uiState.value.item != null) return
+        if (this.itemId != itemId) {
+            detailJob?.cancel()
+            // Never show the previous shared contact/property while navigating to a new one.
+            _uiState.value = AgencySpaceDetailUiState()
+        }
         this.itemId = itemId
         load()
     }
 
     fun load() {
-        if (itemId <= 0) return
-        viewModelScope.launch {
+        if (itemId <= 0L || _uiState.value.isSubmitting) return
+        detailJob?.cancel()
+        val requestedId = itemId
+        detailJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = it.item == null, error = null) }
-            when (val result = repository.getAgencySpaceItem(itemId)) {
+            when (val result = repository.getAgencySpaceItem(requestedId)) {
                 is ApiResult.Success -> _uiState.update {
-                    it.copy(item = result.data.item, isLoading = false)
+                    if (itemId != requestedId) it
+                    else it.copy(item = result.data.item, isLoading = false)
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(isLoading = false, error = result.message)
+                    if (itemId != requestedId) it
+                    else it.copy(isLoading = false, error = result.message)
                 }
             }
         }
@@ -731,16 +742,19 @@ class AgencySpaceDetailViewModel @Inject constructor(
     fun copy(onCopied: (kind: String, targetId: Long) -> Unit) {
         val state = _uiState.value
         val current = state.item ?: return
-        if (state.isSubmitting || !current.canCopy || current.alreadyCopied) return
+        if (itemId != current.id || state.isSubmitting || !current.canCopy || current.alreadyCopied) return
+        val targetId = current.id
         _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
-            when (val result = repository.copyAgencySpaceItem(itemId)) {
+            when (val result = repository.copyAgencySpaceItem(targetId)) {
                 is ApiResult.Success -> {
+                    if (itemId != targetId) return@launch
                     _uiState.update { it.copy(isSubmitting = false, successMessage = "کپی شد") }
                     onCopied(result.data.kind, result.data.targetId)
                     load()
                 }
                 is ApiResult.Error -> _uiState.update {
+                    if (itemId != targetId) it else
                     it.copy(isSubmitting = false, error = result.message)
                 }
             }
@@ -750,15 +764,18 @@ class AgencySpaceDetailViewModel @Inject constructor(
     fun unpublish() {
         val state = _uiState.value
         val current = state.item ?: return
-        if (state.isSubmitting || !current.canUnpublish) return
+        if (itemId != current.id || state.isSubmitting || !current.canUnpublish) return
+        val targetId = current.id
         _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
-            when (val result = repository.unpublishAgencySpaceItem(itemId)) {
+            when (val result = repository.unpublishAgencySpaceItem(targetId)) {
                 is ApiResult.Success -> {
+                    if (itemId != targetId) return@launch
                     _uiState.update { it.copy(isSubmitting = false, successMessage = "انتشار لغو شد") }
                     load()
                 }
                 is ApiResult.Error -> _uiState.update {
+                    if (itemId != targetId) it else
                     it.copy(isSubmitting = false, error = result.message)
                 }
             }
@@ -768,19 +785,22 @@ class AgencySpaceDetailViewModel @Inject constructor(
     fun moderate(action: String, reason: String = "") {
         val state = _uiState.value
         val current = state.item ?: return
-        if (state.isSubmitting || !current.canModerate ||
+        if (itemId != current.id || state.isSubmitting || !current.canModerate ||
             action !in setOf("hide", "restore")
         ) return
+        val targetId = current.id
         _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
-            when (val result = repository.moderateAgencySpaceItem(itemId, action, reason)) {
+            when (val result = repository.moderateAgencySpaceItem(targetId, action, reason)) {
                 is ApiResult.Success -> {
+                    if (itemId != targetId) return@launch
                     _uiState.update {
                         it.copy(isSubmitting = false, successMessage = if (action == "hide") "مورد مخفی شد" else "بازگردانی شد")
                     }
                     load()
                 }
                 is ApiResult.Error -> _uiState.update {
+                    if (itemId != targetId) it else
                     it.copy(isSubmitting = false, error = result.message)
                 }
             }
@@ -803,7 +823,8 @@ class AgencySpaceDetailViewModel @Inject constructor(
     ) {
         val state = _uiState.value
         val current = state.item ?: return
-        if (state.isSubmitting || !current.canEdit) return
+        if (itemId != current.id || state.isSubmitting || !current.canEdit) return
+        val targetId = current.id
         _uiState.update { it.copy(isSubmitting = true, error = null) }
         viewModelScope.launch {
             val isCustomer = current.customer != null
@@ -813,8 +834,9 @@ class AgencySpaceDetailViewModel @Inject constructor(
                 memberIds = memberIds.takeIf { visibility == "selected_members" },
                 note = note,
             )
-            when (val result = repository.updateAgencySpaceItem(itemId, request)) {
+            when (val result = repository.updateAgencySpaceItem(targetId, request)) {
                 is ApiResult.Success -> _uiState.update {
+                    if (itemId != targetId) it else
                     it.copy(
                         item = result.data.item,
                         isSubmitting = false,
@@ -823,6 +845,7 @@ class AgencySpaceDetailViewModel @Inject constructor(
                     )
                 }
                 is ApiResult.Error -> _uiState.update {
+                    if (itemId != targetId) it else
                     it.copy(isSubmitting = false, error = result.message)
                 }
             }
