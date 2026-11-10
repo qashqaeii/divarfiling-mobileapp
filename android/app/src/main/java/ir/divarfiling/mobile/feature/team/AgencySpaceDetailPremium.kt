@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -232,7 +231,7 @@ fun AgencySpaceAccessSummary(
                 AgencySpaceInfoTile("سطح اشتراک اطلاعات تماس", level, DfIcons.Lock)
             }
             Text(
-                if (item.customer.hasPhone) {
+                if (item.customer.hasPhone || item.customer.phoneAlt.isNotBlank() || item.customer.email.isNotBlank()) {
                     "اطلاعات تماس بر اساس سطح دسترسی تعیین‌شده قابل مشاهده است."
                 } else {
                     "شماره و راه‌های تماس در این سطح اشتراک برای شما نمایش داده نمی‌شوند."
