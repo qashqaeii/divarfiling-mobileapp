@@ -1186,3 +1186,118 @@ private fun Advisor360ListingCard(
         }
     }
 }
+
+
+/** Relative visual comparison of real member activity counts; not a conversion funnel. */
+@Composable
+fun AgencyAdvisorActivityMix(
+    performance: ir.divarfiling.mobile.core.network.AgencyMemberPerformanceDto,
+    modifier: Modifier = Modifier,
+) {
+    val metrics = listOf(
+        Triple("مخاطب", performance.contacts.coerceAtLeast(0), DfIcons.Users),
+        Triple("تماس", performance.calls.coerceAtLeast(0), DfIcons.Phone),
+        Triple("بازدید", performance.visits.coerceAtLeast(0), DfIcons.MapPin),
+        Triple("معامله بسته", performance.dealsClosed.coerceAtLeast(0), DfIcons.Handshake),
+    )
+    val maxValue = metrics.maxOf { it.second }.coerceAtLeast(1)
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = AppShapes.Hero,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+    ) {
+        Column(
+            modifier = Modifier.padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(DfIcons.BarChart, contentDescription = null,
+                    tint = DfThemeColors.primary(), modifier = Modifier.size(24.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("الگوی فعالیت عضو", style = AppTypography.cardTitle,
+                        color = DfThemeColors.textPrimary(), fontWeight = FontWeight.Bold)
+                    Text("مقایسهٔ تعداد ثبت‌شده در گزارش عملکرد",
+                        style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                }
+            }
+            metrics.forEachIndexed { index, metric ->
+                val tint = when (index) {
+                    0 -> DfThemeColors.info()
+                    1 -> DfThemeColors.primary()
+                    2 -> DfThemeColors.warning()
+                    else -> DfThemeColors.success()
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Icon(metric.third, contentDescription = null,
+                                tint = tint, modifier = Modifier.size(16.dp))
+                            Text(metric.first, style = AppTypography.labelLarge,
+                                color = DfThemeColors.textSecondary())
+                        }
+                        Text(DateUtils.toPersianDigits(metric.second.toString()),
+                            style = AppTypography.labelLarge, fontWeight = FontWeight.Bold,
+                            color = DfThemeColors.textPrimary())
+                    }
+                    LinearProgressIndicator(
+                        progress = { (metric.second / maxValue.toFloat()).coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth().height(8.dp).clip(AppShapes.ButtonPill),
+                        color = tint,
+                        trackColor = DfThemeColors.surfaceVariant(),
+                    )
+                }
+            }
+            Text("طول میله‌ها نسبی است و به معنای نرخ تبدیل نیست.",
+                style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+        }
+    }
+}
+
+@Composable
+fun AgencyAdvisorRecentActivityPanel(
+    activities: List<ir.divarfiling.mobile.core.network.AgencyActivityDto>,
+    modifier: Modifier = Modifier,
+) {
+    if (activities.isEmpty()) return
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = AppShapes.Hero,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                Icon(DfIcons.Clock, contentDescription = null,
+                    tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
+                Text("آخرین رویدادهای عضو", style = AppTypography.cardTitle,
+                    fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+            }
+            Text("آخرین فعالیت‌های ثبت‌شده در گزارش آژانس",
+                style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+            activities.take(4).forEachIndexed { index, event ->
+                TeamActivityTimelineRow(
+                    title = event.title.ifBlank { event.eventLabel.ifBlank { "فعالیت آژانس" } },
+                    actorName = event.actorName,
+                    timeLabel = event.createdAt.takeIf { it.isNotBlank() }
+                        ?.let(DateUtils::formatRelativeFa).orEmpty(),
+                    eventType = event.eventType,
+                    isLast = index == activities.take(4).lastIndex,
+                )
+            }
+        }
+    }
+}
