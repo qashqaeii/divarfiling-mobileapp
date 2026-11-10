@@ -14,8 +14,7 @@ import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.FormatUtils
-import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
-import ir.divarfiling.mobile.core.design.components.DfSheetActions
+import ir.divarfiling.mobile.core.design.components.DfSheetSection
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.network.DealCommissionSplitSaveRow
@@ -40,11 +39,14 @@ fun DealCommissionSplitSheet(
 
     DfSheetScaffold(
         title = "تقسیم کمیسیون",
+        sectionLabel = "معاملات",
+        icon = ir.divarfiling.mobile.core.design.DfIcons.Coins,
+        bodyHeightFraction = 0.86f,
         subtitle = "مجموع درصدها باید ۱۰۰ باشد",
         onClose = onDismiss,
         footer = {
-            DfSheetActions(
-                primaryText = if (isSubmitting) "در حال ذخیره…" else "ذخیره",
+            DealsSheetActions(
+                primaryText = if (isSubmitting) "در حال ذخیره…" else "ذخیره تقسیم",
                 onPrimary = {
                     onSave(
                         members.mapNotNull { m ->
@@ -59,21 +61,30 @@ fun DealCommissionSplitSheet(
             )
         },
     ) {
-        Text(
-            "کمیسیون کل: ${FormatUtils.formatPriceToman(data.totalCommission)}",
-            style = AppTypography.bodyDescription,
-        )
-        Text(
-            text = if (kotlin.math.abs(total - 100.0) <= 0.01) "۱۰۰٪ تخصیص داده شده ✓" else "جمع فعلی: ${total.toInt()}٪",
-            style = AppTypography.bodyDescription,
-        )
-        members.forEach { member ->
-            DfTextField(
-                value = percents[member.memberId].orEmpty(),
-                onValueChange = { percents[member.memberId] = it },
-                label = "${member.name} (٪)",
-                enabled = !isSubmitting,
+        DfSheetSection(title = "جمع تقسیم") {
+            Text(
+                "کمیسیون کل: ${FormatUtils.formatPriceToman(data.totalCommission)}",
+                style = AppTypography.bodyDescription,
             )
+            val valid = kotlin.math.abs(total - 100.0) <= 0.01
+            Text(
+                text = if (valid) "۱۰۰٪ تخصیص داده شده ✓"
+                    else "جمع فعلی: ${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(total.toInt().toString())}٪ از ۱۰۰٪",
+                style = AppTypography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = if (valid) ir.divarfiling.mobile.core.design.DfThemeColors.success()
+                    else ir.divarfiling.mobile.core.design.DfThemeColors.warning(),
+            )
+        }
+        DfSheetSection(title = "سهم اعضا") {
+            members.forEach { member ->
+                DfTextField(
+                    value = percents[member.memberId].orEmpty(),
+                    onValueChange = { percents[member.memberId] = it },
+                    label = "${member.name} (٪)",
+                    enabled = !isSubmitting,
+                )
+            }
         }
     }
 }
