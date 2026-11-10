@@ -8,6 +8,7 @@ import ir.divarfiling.mobile.core.network.TeamSendMessageRequest
 import ir.divarfiling.mobile.core.network.TeamThreadDto
 import ir.divarfiling.mobile.data.repository.ApiResult
 import ir.divarfiling.mobile.data.repository.TeamRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +29,7 @@ data class TeamMessagesUiState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val isSubmitting: Boolean = false,
+    val isLoadingMembers: Boolean = false,
     val showCompose: Boolean = false,
     val composeBody: String = "",
     val composeMemberQuery: String = "",
@@ -42,12 +44,14 @@ class TeamMessagesViewModel @Inject constructor(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(TeamMessagesUiState())
     val uiState: StateFlow<TeamMessagesUiState> = _uiState.asStateFlow()
+    private var refreshJob: Job? = null
 
     init { refresh(initial = true) }
 
     fun refresh(initial: Boolean = false) {
+        if (refreshJob?.isActive == true) refreshJob?.cancel()
         val folder = _uiState.value.folder
-        viewModelScope.launch {
+        refreshJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     isLoading = initial && it.threads.isEmpty(),
@@ -57,14 +61,16 @@ class TeamMessagesViewModel @Inject constructor(
             }
             when (val result = repository.getMessages(folder.apiValue)) {
                 is ApiResult.Success -> _uiState.update {
-                    it.copy(
+                    if (it.folder != folder) it
+                    else it.copy(
                         threads = result.data.threads,
                         isLoading = false,
                         isRefreshing = false,
                     )
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(isLoading = false, isRefreshing = false, error = result.message)
+                    if (it.folder != folder) it
+                    else it.copy(isLoading = false, isRefreshing = false, error = result.message)
                 }
             }
         }
@@ -77,19 +83,24 @@ class TeamMessagesViewModel @Inject constructor(
     }
 
     fun toggleCompose(show: Boolean) {
+        if (_uiState.value.isSubmitting || _uiState.value.isLoadingMembers) return
         if (show) {
+            _uiState.update { it.copy(isLoadingMembers = true) }
             viewModelScope.launch {
                 when (val members = repository.getMembers(excludeSelf = true)) {
                     is ApiResult.Success -> _uiState.update {
                         it.copy(
+                            isLoadingMembers = false,
                             showCompose = true,
-                            members = members.data.members,
+                            members = members.data.members.filter { member -> member.isActive },
                             selectedMemberId = null,
                             composeBody = "",
                             composeMemberQuery = "",
                         )
                     }
-                    is ApiResult.Error -> _uiState.update { it.copy(error = members.message) }
+                    is ApiResult.Error -> _uiState.update {
+                        it.copy(isLoadingMembers = false, error = members.message)
+                    }
                 }
             }
         } else {
@@ -97,20 +108,29 @@ class TeamMessagesViewModel @Inject constructor(
         }
     }
 
-    fun onComposeBodyChange(value: String) = _uiState.update { it.copy(composeBody = value) }
-    fun onComposeMemberQueryChange(value: String) = _uiState.update { it.copy(composeMemberQuery = value) }
-    fun onMemberSelect(id: Long) = _uiState.update { it.copy(selectedMemberId = id) }
+    fun onComposeBodyChange(value: String) = _uiState.update {
+        if (it.isSubmitting) it else it.copy(composeBody = value)
+    }
+    fun onComposeMemberQueryChange(value: String) = _uiState.update {
+        if (it.isSubmitting) it else it.copy(composeMemberQuery = value)
+    }
+    fun onMemberSelect(id: Long) = _uiState.update {
+        if (it.isSubmitting || it.members.none { member -> member.id == id && member.isActive }) it
+        else it.copy(selectedMemberId = id)
+    }
 
     fun sendDirect() {
         val state = _uiState.value
         if (state.isSubmitting) return
         val memberId = state.selectedMemberId
-        if (memberId == null || state.composeBody.isBlank()) {
+        if (memberId == null || state.composeBody.isBlank() ||
+            state.members.none { it.id == memberId && it.isActive }
+        ) {
             _uiState.update { it.copy(error = "گیرنده و متن پیام الزامی است") }
             return
         }
+        _uiState.update { it.copy(isSubmitting = true, error = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, error = null) }
             when (
                 val result = repository.sendMessage(
                     TeamSendMessageRequest(
