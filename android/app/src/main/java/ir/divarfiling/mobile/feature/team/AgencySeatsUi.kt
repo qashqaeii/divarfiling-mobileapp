@@ -194,9 +194,9 @@ fun AgencySeatFreeRow(
     val primary = DfThemeColors.primary()
     val sequenceLabel = DateUtils.toPersianDigits(license.sequence.toString())
     val hint = when {
-        unassignedCount <= 0 -> "ابتدا مشاور بدون صندلی دعوت کنید"
-        unassignedCount == 1 -> "یک مشاور آماده تخصیص است"
-        else -> "${DateUtils.toPersianDigits(unassignedCount.toString())} مشاور بدون صندلی"
+        unassignedCount <= 0 -> "فعلاً عضو آماده تخصیص ندارید"
+        unassignedCount == 1 -> "یک عضو آماده تخصیص"
+        else -> "${DateUtils.toPersianDigits(unassignedCount.toString())} عضو آماده تخصیص"
     }
 
     Surface(
@@ -258,17 +258,23 @@ fun AgencySeatFreeRow(
                         maxLines = 2,
                     )
                 }
-                DfBadge(
-                    text = "آزاد",
-                    color = primary.copy(alpha = 0.14f),
-                    textColor = primary,
-                )
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    DfBadge(
+                        text = "آزاد",
+                        color = primary.copy(alpha = 0.14f),
+                        textColor = primary,
+                    )
+                    Text(
+                        "تخصیص",
+                        style = AppTypography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = primary,
+                    )
+                }
             }
-            DfPrimaryButton(
-                text = "تخصیص به مشاور",
-                onClick = onAssign,
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
     }
 }
@@ -325,6 +331,7 @@ fun AgencySeatLicensePickCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AgencyMemberWithoutSeatRow(
     member: AgencyAdvisorDto,
@@ -333,20 +340,22 @@ fun AgencyMemberWithoutSeatRow(
 ) {
     val accent = roleAccent(member.role)
     Surface(
+        onClick = onAssign,
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TeamAvatar(name = member.name, size = 44.dp, accent = accent)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Text(
                     member.name,
                     style = AppTypography.cardTitle,
@@ -355,17 +364,36 @@ fun AgencyMemberWithoutSeatRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    member.roleLabel.ifBlank { "مشاور" },
+                    member.roleLabel.ifBlank { member.role.ifBlank { "عضو" } },
                     style = AppTypography.labelSmall,
                     color = DfThemeColors.textSecondary(),
+                    maxLines = 1,
                 )
             }
-            DfBadge(
-                text = "بدون صندلی",
-                color = DfThemeColors.warningContainer(),
-                textColor = DfThemeColors.warning(),
-            )
-            DfSecondaryButton(text = "تخصیص", onClick = onAssign)
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                DfBadge(
+                    text = "بدون صندلی",
+                    color = DfThemeColors.warningContainer(),
+                    textColor = DfThemeColors.warning(),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "تخصیص",
+                        style = AppTypography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = DfThemeColors.primary(),
+                    )
+                    Icon(
+                        DfIcons.ChevronLeft,
+                        contentDescription = null,
+                        tint = DfThemeColors.primary(),
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
         }
     }
 }

@@ -1133,20 +1133,20 @@ fun AgencySeatsScreen(
                 state.assignLicense != null -> {
                     val license = state.assignLicense!!
                     DfSheetScaffold(
-                        title = "انتخاب مشاور",
+                        title = "انتخاب عضو",
                         subtitle = "صندلی ${DateUtils.toPersianDigits(license.sequence.toString())}",
                         onClose = viewModel::dismissAssign,
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                             Text(
-                                "مشاور بدون صندلی را برای این لایسنس انتخاب کنید.",
+                                "عضو واجد شرایط بدون صندلی را برای این لایسنس انتخاب کنید.",
                                 style = ir.divarfiling.mobile.core.design.AppTypography.bodyDescription,
                                 color = DfThemeColors.textSecondary(),
                             )
                             if (unassigned.isEmpty()) {
                                 DfEmptyState(
                                     title = "عضو بدون صندلی نیست",
-                                    subtitle = "ابتدا مشاور جدید دعوت کنید یا صندلی آزاد کنید.",
+                                    subtitle = "ابتدا عضو جدید دعوت کنید یا صندلی دیگری آزاد کنید.",
                                     variant = DfEmptyVariant.Empty,
                                 )
                             } else {
@@ -1208,11 +1208,13 @@ fun AgencySeatsScreen(
                 }
                 when {
                     state.isLoading -> item { DfCardListSkeleton(modifier = Modifier.padding(horizontal = pad)) }
-                    state.payload?.members.isNullOrEmpty() -> item {
+                    state.payload == null -> item {
                         DfEmptyState(
-                            title = "عضوی برای مدیریت صندلی نیست",
-                            subtitle = "ابتدا مشاور را دعوت و فعال کنید.",
-                            variant = DfEmptyVariant.Empty,
+                            title = "اطلاعات صندلی در دسترس نیست",
+                            subtitle = "برای دریافت آخرین وضعیت لایسنس‌ها دوباره تلاش کنید.",
+                            variant = DfEmptyVariant.Error,
+                            actionLabel = "تلاش مجدد",
+                            onAction = { viewModel.refresh() },
                             modifier = Modifier.padding(horizontal = pad),
                         )
                     }
@@ -1223,6 +1225,17 @@ fun AgencySeatsScreen(
                         val unassigned = state.payload?.members.orEmpty()
                             .filter { it.eligibleForSeatAssignment() }
                         val eligibleCount = unassigned.size
+                        val freeLicenses = state.payload?.availableLicenses.orEmpty()
+                        if (assigned.isEmpty() && unassigned.isEmpty() && freeLicenses.isEmpty()) {
+                            item {
+                                DfEmptyState(
+                                    title = "صندلی یا عضوی برای نمایش نیست",
+                                    subtitle = "پس از فعال‌سازی لایسنس یا دعوت عضو، اطلاعات اینجا نمایش داده می‌شود.",
+                                    variant = DfEmptyVariant.Empty,
+                                    modifier = Modifier.padding(horizontal = pad),
+                                )
+                            }
+                        }
                         if (assigned.isNotEmpty()) {
                             item {
                                 TeamSectionLabel(title = "صندلی‌های تخصیص‌یافته", modifier = Modifier.padding(horizontal = pad))
@@ -1235,7 +1248,6 @@ fun AgencySeatsScreen(
                                 )
                             }
                         }
-                        val freeLicenses = state.payload?.availableLicenses.orEmpty()
                         if (freeLicenses.isNotEmpty()) {
                             item {
                                 TeamSectionLabel(
@@ -1255,7 +1267,7 @@ fun AgencySeatsScreen(
                         }
                         if (unassigned.isNotEmpty()) {
                             item {
-                                TeamSectionLabel(title = "اعضا بدون صندلی", modifier = Modifier.padding(horizontal = pad))
+                                TeamSectionLabel(title = "اعضای بدون صندلی", modifier = Modifier.padding(horizontal = pad))
                             }
                             items(unassigned, key = { "no-seat-${it.id}" }) { member ->
                                 AgencyMemberWithoutSeatRow(
