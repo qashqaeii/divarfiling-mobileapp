@@ -337,15 +337,26 @@ private fun DealStageEditorCard(
                         val selected = hex.equals(def.color, ignoreCase = true)
                         Box(
                             modifier = Modifier
-                                .size(28.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
                                 .background(DealUiUtils.hexColor(hex))
-                                .then(
-                                    if (selected) Modifier.border(2.dp, Color.White, CircleShape)
-                                    else Modifier,
+                                .border(
+                                    if (selected) 3.dp else 1.dp,
+                                    if (selected) DfThemeColors.textPrimary() else DfThemeColors.outlineSubtle(),
+                                    CircleShape,
                                 )
                                 .clickableIf(enabled) { onColorChange(hex) },
-                        )
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (selected) {
+                                Icon(
+                                    DfIcons.Check,
+                                    contentDescription = "رنگ انتخاب‌شده",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
                     }
                 }
                 Text("آیکون", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
@@ -355,17 +366,21 @@ private fun DealStageEditorCard(
                         Surface(
                             onClick = { onIconChange(icon) },
                             enabled = enabled,
-                            shape = AppShapes.Chip,
+                            modifier = Modifier.size(48.dp),
+                            shape = AppShapes.CardSmall,
                             color = if (selected) bg else DfThemeColors.surfaceVariant(),
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp, if (selected) accent else DfThemeColors.outlineSubtle(),
+                            ),
                         ) {
-                            Icon(
-                                imageVector = DealUiUtils.stageIconVector(icon),
-                                contentDescription = icon,
-                                tint = if (selected) accent else DfThemeColors.textSecondary(),
-                                modifier = Modifier
-                                    .padding(8.dp)
-                                    .size(18.dp),
-                            )
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = DealUiUtils.stageIconVector(icon),
+                                    contentDescription = "انتخاب آیکون مرحله",
+                                    tint = if (selected) accent else DfThemeColors.textSecondary(),
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
                         }
                     }
                 }
