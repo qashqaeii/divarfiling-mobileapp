@@ -220,14 +220,22 @@ class AgencySpaceListViewModel @Inject constructor(
         refresh(true)
     }
 
-    fun clearSearchAndFilters() {
+    fun clearSearchAndFilters() = resetFilters(resetStatus = false)
+
+    /** One atomic reset for an empty filtered result; avoids two overlapping requests. */
+    fun resetAllFilters() = resetFilters(resetStatus = true)
+
+    private fun resetFilters(resetStatus: Boolean) {
         if (_uiState.value.bulkSubmitting || _uiState.value.isSubmitting) return
         searchJob?.cancel()
         refreshJob?.cancel()
         loadMoreJob?.cancel()
         _uiState.update {
             it.copy(
-                query = "", filters = AgencySpaceFilters(), draftFilters = AgencySpaceFilters(),
+                query = "",
+                filters = AgencySpaceFilters(),
+                draftFilters = AgencySpaceFilters(),
+                publicationStatus = if (resetStatus) "active" else it.publicationStatus,
                 items = emptyList(), page = 1, isLoading = true, isRefreshing = false,
                 isLoadingMore = false, selectMode = false, selectedIds = emptySet(),
             )
@@ -1140,7 +1148,7 @@ fun AgencySpaceListScreen(
                             variant = DfEmptyVariant.Empty,
                             actionLabel = if (hasFilters) "پاک‌کردن جست‌وجو و فیلترها" else null,
                             onAction = if (hasFilters) {
-                                { viewModel.clearSearchAndFilters(); viewModel.setPublicationStatus("active") }
+                                viewModel::resetAllFilters
                             } else null,
                             modifier = Modifier.padding(horizontal = pad),
                         )
