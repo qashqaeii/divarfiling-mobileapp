@@ -39,7 +39,7 @@ import ir.divarfiling.mobile.core.design.components.DfEmptyVariant
 import ir.divarfiling.mobile.core.design.components.DfErrorBanner
 import ir.divarfiling.mobile.core.design.components.DfDetailPageHeader
 import ir.divarfiling.mobile.core.design.components.DfHeaderSections
-import ir.divarfiling.mobile.core.design.components.DfSectionHeader
+import ir.divarfiling.mobile.feature.crm.components.DealsStageSectionHeader
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.core.design.components.DfPullRefresh
 import ir.divarfiling.mobile.feature.crm.components.DealsSolidButton
@@ -330,9 +330,10 @@ fun DealsScreen(
                     if (state.selectedStage != null || groupedDeals.size <= 1) {
                         item {
                             Box(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) {
-                                DfSectionHeader(
-                                    title = state.selectedStage ?: "معاملات",
+                                DealsStageSectionHeader(
+                                    stage = state.selectedStage ?: groupedDeals.firstOrNull()?.first ?: "معاملات",
                                     count = displayedDeals.size,
+                                    definitions = state.stageDefs,
                                 )
                             }
                         }
@@ -348,9 +349,10 @@ fun DealsScreen(
                         groupedDeals.forEach { (stage, deals) ->
                             item(key = "section-$stage") {
                                 Box(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) {
-                                    DfSectionHeader(
-                                        title = stage,
+                                    DealsStageSectionHeader(
+                                        stage = stage,
                                         count = deals.size,
+                                        definitions = state.stageDefs,
                                     )
                                 }
                             }
