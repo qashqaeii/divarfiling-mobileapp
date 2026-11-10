@@ -270,7 +270,8 @@ private fun AgencySpaceContactCard(
                 }
                 if (cust.budgetLabel.isNotBlank()) {
                     Text(cust.budgetLabel, style = AppTypography.labelLarge,
-                        fontWeight = FontWeight.SemiBold, color = DfThemeColors.primary())
+                        fontWeight = FontWeight.Bold, color = DfThemeColors.primary(),
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 if (!compact && cust.hasPhone && cust.phone.isNotBlank()) {
                     Text(cust.phone, style = AppTypography.labelSmall,
@@ -318,8 +319,9 @@ private fun AgencySpaceInventorySurface(
         shadowElevation = if (selected) 3.dp else 1.dp,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            modifier = Modifier.fillMaxWidth()
+                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             content()
         }
@@ -407,6 +409,10 @@ private fun AgencySpaceCardFooter(
     item: AgencySpaceItemDto,
     isProperty: Boolean,
 ) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -449,6 +455,7 @@ private fun AgencySpaceCardFooter(
                 textColor = DfThemeColors.success(),
             )
         }
+    }
     }
 }
 
@@ -685,6 +692,7 @@ fun AgencySpaceInfoTile(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier,
     emphasize: Boolean = false,
+    compact: Boolean = false,
 ) {
     if (value.isBlank()) return
     Surface(
@@ -694,18 +702,22 @@ fun AgencySpaceInfoTile(
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            modifier = Modifier.padding(
+                horizontal = if (compact) AppSpacing.xs else AppSpacing.sm,
+                vertical = AppSpacing.xs,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(if (compact) 28.dp else 32.dp)
                     .clip(AppShapes.IconContainer)
                     .background(DfThemeColors.primary().copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(icon, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
+                Icon(icon, contentDescription = null, tint = DfThemeColors.primary(),
+                    modifier = Modifier.size(if (compact) 15.dp else 16.dp))
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
