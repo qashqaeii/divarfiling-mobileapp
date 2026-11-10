@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -362,15 +363,16 @@ fun AgencySpaceDetailManagement(
  * Keep this local to agency flows to avoid changing Home/Filing visuals.
  */
 @Composable
-private fun AgencySolidPrimaryButton(
+fun AgencySolidPrimaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    loading: Boolean = false,
 ) {
     Button(
         onClick = onClick,
-        enabled = enabled,
+        enabled = enabled && !loading,
         modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
         shape = AppShapes.Button,
         colors = ButtonDefaults.buttonColors(
@@ -381,13 +383,21 @@ private fun AgencySolidPrimaryButton(
         ),
         contentPadding = PaddingValues(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
     ) {
-        Text(
-            text = text,
-            style = AppTypography.button,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (loading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                color = DfThemeColors.primary(),
+                strokeWidth = 2.dp,
+            )
+        } else {
+            Text(
+                text = text,
+                style = AppTypography.button,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
