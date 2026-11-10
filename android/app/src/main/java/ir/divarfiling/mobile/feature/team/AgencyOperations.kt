@@ -564,27 +564,33 @@ class AgencyPerformanceViewModel @Inject constructor(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(AgencyPerformanceUiState())
     val uiState: StateFlow<AgencyPerformanceUiState> = _uiState.asStateFlow()
+    private var refreshJob: Job? = null
 
     init { refresh(initial = true) }
 
     fun setRange(key: String) {
-        _uiState.update { it.copy(rangeKey = key) }
-        refresh()
+        if (key !in setOf("today", "week", "month") || _uiState.value.rangeKey == key) return
+        _uiState.update {
+            it.copy(rangeKey = key, members = emptyList(), totals = emptyMap(), goals = emptyList())
+        }
+        refresh(initial = true)
     }
 
     fun refresh(initial: Boolean = false) {
-        viewModelScope.launch {
-            val days = AgencyPerformanceRange.daysFor(_uiState.value.rangeKey)
+        refreshJob?.cancel()
+        val range = _uiState.value.rangeKey
+        val days = AgencyPerformanceRange.daysFor(range)
+        refreshJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    isLoading = initial && it.members.isEmpty(),
-                    isRefreshing = !initial || it.members.isNotEmpty(),
+                    isLoading = initial || (it.members.isEmpty() && it.totals.isEmpty()),
+                    isRefreshing = !initial && (it.members.isNotEmpty() || it.totals.isNotEmpty()),
                     error = null,
                 )
             }
             when (val result = repository.getAgencyPerformance(days)) {
                 is ApiResult.Success -> _uiState.update {
-                    it.copy(
+                    if (it.rangeKey != range) it else it.copy(
                         members = result.data.members,
                         totals = result.data.totals,
                         goals = result.data.goals,
@@ -593,7 +599,8 @@ class AgencyPerformanceViewModel @Inject constructor(
                     )
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(isLoading = false, isRefreshing = false, error = result.message)
+                    if (it.rangeKey != range) it
+                    else it.copy(isLoading = false, isRefreshing = false, error = result.message)
                 }
             }
         }
