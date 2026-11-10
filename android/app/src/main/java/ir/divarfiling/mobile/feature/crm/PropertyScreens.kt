@@ -1075,13 +1075,44 @@ fun PropertyDetailScreen(
                     .navigationBarsPadding(),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
-                Text("بایگانی فایل", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-                Text(
-                    "این فایل از فهرست جاری خارج می‌شود، اما اطلاعات آن باقی می‌ماند و هر زمان می‌توانید بازیابی‌اش کنید.",
-                    style = AppTypography.bodyDescription,
-                    color = DfThemeColors.textSecondary(),
-                )
-                Text(property.title, style = AppTypography.labelSmall, fontWeight = FontWeight.SemiBold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.Surface(
+                        shape = ir.divarfiling.mobile.core.design.AppShapes.CardSmall,
+                        color = DfThemeColors.primaryContainer(),
+                    ) {
+                        Icon(
+                            DfIcons.Folder,
+                            contentDescription = null,
+                            tint = DfThemeColors.primary(),
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("بایگانی فایل", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
+                        Text(
+                            "فایل محفوظ می‌ماند و هر زمان قابل بازیابی است",
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textMuted(),
+                        )
+                    }
+                }
+                androidx.compose.material3.Surface(
+                    shape = ir.divarfiling.mobile.core.design.AppShapes.CardSmall,
+                    color = DfThemeColors.surfaceVariant(),
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(AppSpacing.md)) {
+                        Text(property.title, style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "پس از تأیید، این فایل فقط از فهرست جاری خارج می‌شود.",
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textSecondary(),
+                        )
+                    }
+                }
                 OutlinedTextField(
                     value = state.archiveReason,
                     onValueChange = viewModel::onArchiveReasonChange,
