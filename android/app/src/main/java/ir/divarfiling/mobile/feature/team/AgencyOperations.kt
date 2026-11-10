@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
@@ -1167,14 +1168,23 @@ fun AgencyPerformanceScreen(
                         "month" -> "این ماه"
                         else -> "این هفته"
                     }
-                    AgencyPerformanceHero(
-                        rangeLabel = rangeLabel,
-                        totals = state.totals,
-                        memberCount = state.members.size,
-                        modifier = Modifier.padding(horizontal = pad),
-                    )
+                    if (!state.isLoading && state.totals.isNotEmpty()) {
+                        AgencyPerformanceHero(
+                            rangeLabel = rangeLabel,
+                            totals = state.totals,
+                            memberCount = state.members.size,
+                            modifier = Modifier.padding(horizontal = pad),
+                        )
+                    }
                 }
-                if (state.members.size >= 2) {
+                if (state.members.size >= 2 && !state.isLoading) {
+                    item {
+                        TeamSectionLabel(
+                            title = "رتبه‌بندی عملکرد",
+                            subtitle = "مقایسهٔ مشاوران در بازهٔ انتخاب‌شده",
+                            modifier = Modifier.padding(horizontal = pad),
+                        )
+                    }
                     item {
                         AgencyPerformanceScoreChart(
                             members = state.members,
@@ -1190,7 +1200,14 @@ fun AgencyPerformanceScreen(
                         )
                     }
                 }
-                if (state.goals.isNotEmpty()) {
+                if (state.goals.isNotEmpty() && !state.isLoading) {
+                    item {
+                        TeamSectionLabel(
+                            title = "اهداف تیم",
+                            subtitle = "پیشرفت نسبت به اهداف ثبت‌شده",
+                            modifier = Modifier.padding(horizontal = pad),
+                        )
+                    }
                     item {
                         AgencyPerformanceGoalsPanel(
                             goals = state.goals,
@@ -1228,7 +1245,10 @@ fun AgencyPerformanceScreen(
                                 color = DfThemeColors.textPrimary(),
                             )
                         }
-                        items(state.members, key = { it.memberId ?: it.name }) { row ->
+                        itemsIndexed(
+                            state.members,
+                            key = { index, row -> "performance-${row.memberId ?: "unknown"}-$index" },
+                        ) { _, row ->
                             AgencyPerformanceMemberCard(
                                 rank = row.rank,
                                 name = row.name,
