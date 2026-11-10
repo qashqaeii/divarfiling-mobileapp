@@ -122,7 +122,7 @@ fun AgencyHubHeader(
                 )
                 if (unreadTotal > 0) {
                     DfBadge(
-                        text = "${ir.divarfiling.mobile.core.util.DateUtils.toPersianDigits(unreadTotal.coerceAtMost(99).toString())}${if (unreadTotal > 99) "+" else ""} جدید",
+                        text = "${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(unreadTotal.coerceAtMost(99).toString())}${if (unreadTotal > 99) "+" else ""} جدید",
                         color = DfThemeColors.errorContainer(),
                         textColor = DfThemeColors.error(),
                     )
