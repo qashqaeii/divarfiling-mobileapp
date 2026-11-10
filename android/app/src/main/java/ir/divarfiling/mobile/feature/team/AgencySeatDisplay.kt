@@ -29,7 +29,7 @@ fun AgencyAdvisorDto.seatAssignmentState(): AgencySeatAssignmentState {
     val assigned = hasSeat || (licenseId != null && licenseId > 0L)
     if (!assigned) return AgencySeatAssignmentState.Unassigned
     return when (normalizeSeatStatus(status)) {
-        "", "active", "valid", "assigned" -> AgencySeatAssignmentState.Active
+        "active", "valid", "assigned" -> AgencySeatAssignmentState.Active
         "expired", "inactive", "cancelled", "canceled", "revoked" -> AgencySeatAssignmentState.Expired
         else -> AgencySeatAssignmentState.Unknown
     }
@@ -38,7 +38,7 @@ fun AgencyAdvisorDto.seatAssignmentState(): AgencySeatAssignmentState {
 fun AgencyAdvisorSeatDto.seatAssignmentState(): AgencySeatAssignmentState {
     if (!resolvedHasSeat()) return AgencySeatAssignmentState.Unassigned
     return when (normalizeSeatStatus(status)) {
-        "", "active", "valid", "assigned" -> AgencySeatAssignmentState.Active
+        "active", "valid", "assigned" -> AgencySeatAssignmentState.Active
         "expired", "inactive", "cancelled", "canceled", "revoked" -> AgencySeatAssignmentState.Expired
         else -> AgencySeatAssignmentState.Unknown
     }
@@ -55,9 +55,10 @@ fun AgencyAdvisorSeatDto.resolvedHasSeat(): Boolean =
 fun AgencyAdvisorDto.hasSeatAssignment(): Boolean =
     seatAssignmentState() != AgencySeatAssignmentState.Unassigned
 
-/** اعضای قابل تخصیص صندلی — هم‌راستا با `assign_seat_to_member` در بک‌اند. */
+/** صندلی مشاور فقط به مشاور فعال دارای شناسه معتبر تخصیص داده می‌شود. */
 fun AgencyAdvisorDto.eligibleForSeatAssignment(): Boolean =
-    isActive && role != "owner" && !hasSeatAssignment()
+    isActive && role.trim().equals(AgencyInviteRole.ADVISOR, ignoreCase = true) &&
+        userId > 0L && !hasSeatAssignment()
 
 fun AgencyAdvisorDto.seatStatusBadgeLabel(): String = when (seatAssignmentState()) {
     AgencySeatAssignmentState.Unassigned -> "بدون صندلی"
