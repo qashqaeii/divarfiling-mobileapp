@@ -12,6 +12,17 @@ class AgencyOperationsTest {
     }
 
     @Test
+    fun invitationActionsOnlyAvailableForPendingAuthorizedManager() {
+        assertEquals(true, canOperateAgencyInvitation("pending", true))
+        assertEquals(true, canOperateAgencyInvitation(" PENDING ", true))
+        assertEquals(false, canOperateAgencyInvitation("pending", false))
+        assertEquals(false, canOperateAgencyInvitation("accepted", true))
+        assertEquals(false, canOperateAgencyInvitation("expired", true))
+        assertEquals(false, canOperateAgencyInvitation("canceled", true))
+        assertEquals(false, canOperateAgencyInvitation("cancelled", true))
+    }
+
+    @Test
     fun performanceRangeDays() {
         assertEquals(1, AgencyPerformanceRange.daysFor("today"))
         assertEquals(7, AgencyPerformanceRange.daysFor("week"))
