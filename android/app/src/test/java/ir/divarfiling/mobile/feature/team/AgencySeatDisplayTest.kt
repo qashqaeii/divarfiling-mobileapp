@@ -30,6 +30,16 @@ class AgencySeatDisplayTest {
     }
 
     @Test
+    fun seatDashboardStatusUsesOnlyKnownServerValues() {
+        assertEquals("فعال", agencyLicenseStatusLabel("active"))
+        assertEquals("فعال", agencyLicenseStatusLabel("valid"))
+        assertEquals("منقضی‌شده", agencyLicenseStatusLabel("expired"))
+        assertEquals("غیرفعال", agencyLicenseStatusLabel("revoked"))
+        assertEquals(null, agencyLicenseStatusLabel(""))
+        assertEquals(null, agencyLicenseStatusLabel("mystery"))
+    }
+
+    @Test
     fun seatStatusMissingIsUnknownNotGreenActive() {
         val advisor = AgencyAdvisorDto(id = 1, hasSeat = true, licenseId = 9L, status = "")
         assertEquals(AgencySeatAssignmentState.Unknown, advisor.seatAssignmentState())
