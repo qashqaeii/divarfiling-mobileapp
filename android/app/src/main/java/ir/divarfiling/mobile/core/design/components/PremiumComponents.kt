@@ -99,102 +99,20 @@ fun DfBottomNavigation(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
-                .padding(horizontal = AppSpacing.xxs, vertical = 2.dp),
+                .height(74.dp)
+                .padding(horizontal = AppSpacing.xxs, vertical = 3.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             items.forEach { item ->
-                if (item.isCenter) {
-                    DfCenterNavItem(
-                        item = item,
-                        isSelected = selectedRoute == item.route,
-                        onClick = { onItemClick(item.route) },
-                    )
-                } else {
-                    DfSideNavItem(
-                        item = item,
-                        isSelected = selectedRoute == item.route,
-                        onClick = { onItemClick(item.route) },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DfCenterNavItem(
-    item: DfNavItem,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-) {
-    val scale by animateFloatAsState(
-        targetValue = if (isSelected) 1.04f else 1f,
-        animationSpec = DfAnimation.springSnappy(),
-        label = "centerNavScale",
-    )
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = Modifier
-            .widthIn(min = 56.dp, max = 72.dp)
-            .defaultMinSize(minHeight = 56.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .scale(scale)
-                .size(DfComponentSpec.MinTouchTargetDp.dp)
-                .semantics {
-                    role = Role.Tab
-                    selected = isSelected
-                    contentDescription = item.label
-                }
-                .shadow(
-                    elevation = if (isSelected) AppElevations.card else AppElevations.subtle,
-                    shape = CircleShape,
-                    ambientColor = DfThemeColors.primary().copy(alpha = 0.12f),
-                )
-                .clip(CircleShape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(AppColors.PurpleGradientStart, AppColors.PurpleGradientEnd),
-                    ),
-                )
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = ripple(color = Color.White),
-                    onClick = onClick,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (item.iconRes != null) {
-                DfDecorImage(
-                    resId = item.iconRes,
-                    size = DfDecorSize.NavCenter,
-                    contentDescription = item.label,
-                )
-            } else {
-                Icon(
-                    imageVector = item.icon!!,
-                    contentDescription = item.label,
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp),
+                DfSideNavItem(
+                    item = item,
+                    isSelected = selectedRoute == item.route,
+                    onClick = { onItemClick(item.route) },
+                    isCenter = item.isCenter,
                 )
             }
         }
-        Text(
-            text = item.label,
-            style = AppTypography.bottomNav,
-            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (isSelected) DfThemeColors.primary() else DfThemeColors.textSecondary(),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .padding(top = 2.dp)
-                .fillMaxWidth(),
-        )
     }
 }
 
@@ -203,6 +121,7 @@ private fun DfSideNavItem(
     item: DfNavItem,
     isSelected: Boolean,
     onClick: () -> Unit,
+    isCenter: Boolean = false,
 ) {
     val tint = if (isSelected) DfThemeColors.primary() else DfThemeColors.textSecondary()
     val tabLabel = item.badge?.takeIf { it > 0 }?.let { count ->
@@ -211,8 +130,8 @@ private fun DfSideNavItem(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .widthIn(min = 52.dp, max = 72.dp)
-            .defaultMinSize(minHeight = DfComponentSpec.MinTouchTargetDp.dp)
+            .widthIn(min = 52.dp, max = 76.dp)
+            .defaultMinSize(minHeight = 60.dp)
             .clip(AppShapes.Chip)
             .semantics {
                 role = Role.Tab
@@ -226,28 +145,22 @@ private fun DfSideNavItem(
             )
             .padding(horizontal = AppSpacing.xxs, vertical = AppSpacing.xxs),
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            if (isSelected) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 40.dp, height = 28.dp)
-                        .clip(AppShapes.Chip)
-                        .background(DfThemeColors.primaryContainer().copy(alpha = 0.85f)),
-                )
-            }
+        // No background plate on Home or More (or the other tabs).
+        // Selection is expressed through label weight/tint, never an icon bubble.
+        Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
             if (item.iconRes != null) {
                 DfDecorImage(
                     resId = item.iconRes,
-                    size = DfDecorSize.NavSide,
-                    contentDescription = item.label,
-                    alpha = if (isSelected) 1f else 0.78f,
+                    size = if (isCenter) DfDecorSize.NavCenter else DfDecorSize.NavSide,
+                    contentDescription = null,
+                    alpha = if (isSelected) 1f else 0.92f,
                 )
             } else {
                 Icon(
                     imageVector = item.icon!!,
-                    contentDescription = item.label,
+                    contentDescription = null,
                     tint = tint,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(if (isCenter) 28.dp else 22.dp),
                 )
             }
             item.badge?.takeIf { it > 0 }?.let { count ->
@@ -279,7 +192,7 @@ private fun DfSideNavItem(
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
             modifier = Modifier
-                .padding(top = AppSpacing.xxs)
+                .padding(top = 1.dp)
                 .fillMaxWidth(),
         )
     }
