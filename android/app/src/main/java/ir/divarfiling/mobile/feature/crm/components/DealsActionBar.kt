@@ -27,10 +27,8 @@ fun DealsActionBar(
             .padding(horizontal = AppSpacing.screenHorizontal),
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
-        DfActionButton(
-            text = "معامله جدید",
-            icon = DfIcons.Plus,
-            filled = true,
+        DealsSolidButton(
+            text = "+ معامله جدید",
             onClick = onNewDeal,
         )
         DfActionButton(
@@ -44,8 +42,8 @@ fun DealsActionBar(
             onClick = onContactsClick,
         )
         DfActionButton(
-            text = "مراحل فروش",
-            icon = DfIcons.Filter,
+            text = "تنظیم قیف",
+            icon = DfIcons.SlidersHorizontal,
             onClick = onSalesStagesClick,
         )
     }
