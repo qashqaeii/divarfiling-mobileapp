@@ -760,23 +760,35 @@ fun TeamAnnouncementListCard(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         color = if (unread) DfThemeColors.primaryContainer().copy(alpha = 0.2f) else DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shape = AppShapes.CardSmall,
+        border = BorderStroke(
+            1.dp,
+            if (unread) DfThemeColors.primary().copy(alpha = 0.18f) else DfThemeColors.outlineSubtle(),
+        ),
+        shadowElevation = if (unread) 2.dp else 1.dp,
+        shape = AppShapes.Card,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
+                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.md),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .width(4.dp)
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(accent),
-            )
+            Surface(
+                modifier = Modifier.size(44.dp),
+                shape = AppShapes.IconContainer,
+                color = accent.copy(alpha = if (DfThemeColors.isDark()) 0.2f else 0.09f),
+                border = BorderStroke(1.dp, accent.copy(alpha = 0.12f)),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        if (important) DfIcons.Bell else DfIcons.MessageSquare,
+                        contentDescription = null,
+                        tint = if (important) DfThemeColors.error() else DfThemeColors.primary(),
+                        modifier = Modifier.size(21.dp),
+                    )
+                }
+            }
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -788,7 +800,7 @@ fun TeamAnnouncementListCard(
                 ) {
                     Text(
                         item.title,
-                        style = AppTypography.labelLarge,
+                        style = AppTypography.cardTitle,
                         fontWeight = if (unread) FontWeight.Bold else FontWeight.SemiBold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
