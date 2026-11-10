@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import ir.divarfiling.mobile.core.design.components.showDfMessage
 import ir.divarfiling.mobile.core.design.components.DfConfirmBottomSheet
@@ -1544,12 +1545,17 @@ fun AgencyAdvancedSettingsScreen(
     viewModel: AgencyAdvancedSettingsViewModel = hiltViewModel(),
 ) {
     val pad = teamHorizontalPadding()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     val webRows = listOf(
         Triple("اتصال وب‌هوک", "تنظیم آدرس و کلید امنیتی", AppLinks.WORKSPACE_AGENCY_WEBHOOKS),
         Triple("همگام‌سازی داده", "انتقال و یکپارچه‌سازی CRM", AppLinks.WORKSPACE_AGENCY_SYNC),
         Triple("تابلوی نمایش", "نمای زنده عملکرد آژانس", "/workspace/crm/team/tv/"),
     )
-    Scaffold(containerColor = DfScreenContainerColor) { padding ->
+    Scaffold(
+        containerColor = DfScreenContainerColor,
+        snackbarHost = { TeamAgencySnackbarHost(snackbar) },
+    ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             TeamAmbientBackground()
         LazyColumn(
@@ -1572,7 +1578,7 @@ fun AgencyAdvancedSettingsScreen(
             item {
                 TeamSettingsNavRow(
                     title = "فعالیت آژانس",
-                    subtitle = "Timeline رویدادها و فیلتر مشاور",
+                    subtitle = "تاریخچهٔ رویدادها و فیلتر مشاور",
                     icon = DfIcons.Clock,
                     onClick = onOpenActivity,
                     modifier = Modifier.padding(horizontal = pad),
@@ -1597,7 +1603,11 @@ fun AgencyAdvancedSettingsScreen(
                 )
             }
             item {
-                TeamSectionLabel(title = "ادامه در میزکار", modifier = Modifier.padding(horizontal = pad))
+                TeamSectionLabel(
+                    title = "تنظیمات پیشرفته",
+                    subtitle = "برای این قابلیت‌ها صفحهٔ امن میزکار باز می‌شود",
+                    modifier = Modifier.padding(horizontal = pad),
+                )
             }
             items(webRows.size) { index ->
                 val (title, subtitle, path) = webRows[index]
@@ -1605,7 +1615,11 @@ fun AgencyAdvancedSettingsScreen(
                     title = title,
                     subtitle = subtitle,
                     icon = DfIcons.ExternalLink,
-                    onClick = { viewModel.openWorkspace(path, onOpenBridge) { } },
+                    onClick = {
+                        viewModel.openWorkspace(path, onOpenBridge) { error ->
+                            scope.launch { snackbar.showDfMessage(error) }
+                        }
+                    },
                     modifier = Modifier.padding(horizontal = pad),
                 )
             }
