@@ -1598,6 +1598,13 @@ private fun detailRow(label: String, value: String) {
 }
 
 
+/** Fraction of active shared publications that are properties, based on server counts. */
+internal fun agencySpaceFileSharePercent(properties: Int, contacts: Int): Int {
+    val p = properties.coerceAtLeast(0).toLong()
+    val c = contacts.coerceAtLeast(0).toLong()
+    return if (p + c == 0L) 0 else ((p * 100L) / (p + c)).toInt()
+}
+
 /** Server-grounded publication mix: active files vs contacts (not a historical growth chart). */
 @Composable
 fun AgencySpaceAnalyticsPanel(
@@ -1608,7 +1615,7 @@ fun AgencySpaceAnalyticsPanel(
     val properties = kpis.activeProperties.coerceAtLeast(0)
     val contacts = kpis.activeContacts.coerceAtLeast(0)
     val total = properties.toLong() + contacts.toLong()
-    val share = if (total > 0L) (properties * 100L / total).toInt() else 0
+    val share = agencySpaceFileSharePercent(properties, contacts)
     val fileTint = DfThemeColors.info()
     val contactTint = DfThemeColors.success()
     val track = DfThemeColors.surfaceVariant()
