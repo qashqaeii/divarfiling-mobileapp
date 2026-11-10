@@ -295,6 +295,7 @@ private fun AgencySpaceContactCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AgencySpaceInventorySurface(
     item: AgencySpaceItemDto,
@@ -356,7 +357,7 @@ private fun AgencySpaceInventoryActions(
                 modifier = Modifier.weight(1f),
             )
         } else if (item.alreadyCopied && item.copyTargetId != null && item.copyTargetId > 0L) {
-            val targetId = item.copyTargetId
+            val targetId = item.copyTargetId ?: return
             DfSecondaryButton(
                 text = "کپی موجود",
                 onClick = { onViewCopied(item.sourceKind, targetId) },
