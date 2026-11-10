@@ -22,6 +22,7 @@ data class TeamThreadUiState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val isSubmitting: Boolean = false,
+    val isStarSubmitting: Boolean = false,
     val error: String? = null,
     val successMessage: String? = null,
 )
@@ -69,14 +70,14 @@ class TeamThreadDetailViewModel @Inject constructor(
     fun onReplyChange(value: String) = _uiState.update { it.copy(replyBody = value) }
 
     fun sendReply() {
-        if (_uiState.value.isSubmitting) return
+        if (_uiState.value.isSubmitting || _uiState.value.thread == null || threadId <= 0L) return
         val body = _uiState.value.replyBody.trim()
         if (body.isBlank()) {
             _uiState.update { it.copy(error = "متن پاسخ خالی است") }
             return
         }
+        _uiState.update { it.copy(isSubmitting = true, error = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, error = null) }
             when (val result = repository.reply(threadId, body)) {
                 is ApiResult.Success -> _uiState.update {
                     it.copy(
@@ -95,11 +96,19 @@ class TeamThreadDetailViewModel @Inject constructor(
     }
 
     fun toggleStar() {
-        val starred = !(_uiState.value.thread?.isStarred ?: false)
+        val state = _uiState.value
+        if (state.thread == null || threadId <= 0L || state.isStarSubmitting) return
+        val starred = !state.thread.isStarred
+        _uiState.update { it.copy(isStarSubmitting = true) }
         viewModelScope.launch {
-            when (repository.patchThread(threadId, isStarred = starred)) {
-                is ApiResult.Success -> refresh()
-                is ApiResult.Error -> Unit
+            when (val result = repository.patchThread(threadId, isStarred = starred)) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(isStarSubmitting = false) }
+                    refresh()
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(isStarSubmitting = false, error = result.message)
+                }
             }
         }
     }
