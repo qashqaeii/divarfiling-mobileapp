@@ -226,7 +226,7 @@ private fun TextSheet(
     onResetTextStyle: () -> Unit,
 ) {
     Column(Modifier.padding(AppSpacing.screenHorizontal).padding(bottom = AppSpacing.lg)) {
-        Text("ویرایش متن")
+        Text("محتوای نوشتاری", style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
         OutlinedTextField(
             value = headline,
             onValueChange = { if (canEdit) onHeadlineChange(it) },
@@ -252,7 +252,7 @@ private fun TextSheet(
                 enabled = canEdit,
             )
             Text(
-                "حالت اتصال: ${layer.binding?.mode ?: "linked"}",
+                if (layer.binding?.mode == "linked" || layer.binding?.mode == null) "این متن به اطلاعات فایل متصل است" else "متن به‌صورت دستی ویرایش شده است",
                 modifier = Modifier.padding(top = AppSpacing.xs),
             )
             DfSecondaryButton(
@@ -263,7 +263,7 @@ private fun TextSheet(
             )
             val style = layer.style
             var fontSize by remember(layer.id) { mutableFloatStateOf(style?.fontSize ?: 32f) }
-            Text("اندازه فونت: ${fontSize.toInt()}")
+            Text("اندازه نوشته: ${fontSize.toInt()}", style = AppTypography.labelLarge)
             Slider(
                 value = fontSize,
                 onValueChange = {
@@ -297,7 +297,7 @@ private fun TextSheet(
                 enabled = canEdit,
             )
             var lineH by remember(layer.id) { mutableFloatStateOf(style?.lineHeight ?: 1.2f) }
-            Text("Line height")
+            Text("فاصله بین خطوط")
             Slider(
                 value = lineH,
                 onValueChange = {
@@ -503,7 +503,7 @@ private fun LayersSheet(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("لایه‌ها")
             Row {
-                Text("Snap")
+                Text("چسبندگی هوشمند")
                 Switch(checked = snapEnabled, onCheckedChange = { onToggleSnap() })
             }
         }
