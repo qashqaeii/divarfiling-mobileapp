@@ -52,6 +52,7 @@ import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.network.AgencyInvitePreviewPayload
 import ir.divarfiling.mobile.data.repository.ApiResult
 import ir.divarfiling.mobile.data.repository.TeamRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -75,6 +76,7 @@ class AgencyInviteViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(AgencyInviteUiState())
     val uiState: StateFlow<AgencyInviteUiState> = _uiState.asStateFlow()
     private var token: String = ""
+    private var loadJob: Job? = null
 
     fun bind(token: String) {
         if (this.token == token && _uiState.value.preview != null) return
@@ -84,42 +86,63 @@ class AgencyInviteViewModel @Inject constructor(
     }
 
     fun load() {
-        viewModelScope.launch {
+        if (token.isBlank() || _uiState.value.isSubmitting) return
+        loadJob?.cancel()
+        val requestedToken = token
+        loadJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = it.preview == null, error = null) }
-            when (val result = repository.getAgencyInvitePreview(token)) {
+            when (val result = repository.getAgencyInvitePreview(requestedToken)) {
                 is ApiResult.Success -> _uiState.update {
-                    it.copy(preview = result.data, isLoading = false)
+                    if (token != requestedToken) it
+                    else it.copy(preview = result.data, isLoading = false)
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(isLoading = false, error = result.message)
+                    if (token != requestedToken) it
+                    else it.copy(isLoading = false, error = result.message)
                 }
             }
         }
     }
 
     fun accept(consent: Boolean) {
+        val state = _uiState.value
+        val preview = state.preview ?: return
+        if (state.isSubmitting || state.accepted || state.declined) return
+        if (!preview.valid || !preview.canAccept || !preview.userPhoneMatches || !consent) {
+            _uiState.update { it.copy(error = "برای پذیرش، حساب صحیح و رضایت‌نامهٔ همکاری الزامی است") }
+            return
+        }
+        _uiState.update { it.copy(isSubmitting = true, error = null) }
+        val requestedToken = token
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, error = null) }
-            when (val result = repository.respondAgencyInvite(token, "accept", consent)) {
+            when (val result = repository.respondAgencyInvite(requestedToken, "accept", true)) {
                 is ApiResult.Success -> _uiState.update {
-                    it.copy(isSubmitting = false, accepted = true)
+                    if (token != requestedToken) it else it.copy(isSubmitting = false, accepted = true)
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(isSubmitting = false, error = result.message)
+                    if (token != requestedToken) it
+                    else it.copy(isSubmitting = false, error = result.message)
                 }
             }
         }
     }
 
     fun decline() {
+        val state = _uiState.value
+        val preview = state.preview ?: return
+        if (state.isSubmitting || state.accepted || state.declined ||
+            !preview.valid || !preview.canAccept
+        ) return
+        _uiState.update { it.copy(isSubmitting = true, error = null) }
+        val requestedToken = token
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true) }
-            when (val result = repository.respondAgencyInvite(token, "decline")) {
+            when (val result = repository.respondAgencyInvite(requestedToken, "decline")) {
                 is ApiResult.Success -> _uiState.update {
-                    it.copy(isSubmitting = false, declined = true)
+                    if (token != requestedToken) it else it.copy(isSubmitting = false, declined = true)
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(isSubmitting = false, error = result.message)
+                    if (token != requestedToken) it
+                    else it.copy(isSubmitting = false, error = result.message)
                 }
             }
         }
