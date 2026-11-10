@@ -125,6 +125,8 @@ class AgencySpaceListViewModel @Inject constructor(
     )
     val uiState: StateFlow<AgencySpaceListUiState> = _uiState.asStateFlow()
     private var searchJob: Job? = null
+    private var refreshJob: Job? = null
+    private var loadMoreJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -163,17 +165,19 @@ class AgencySpaceListViewModel @Inject constructor(
     }
 
     fun setTab(tab: String) {
-        _uiState.update { it.copy(tab = tab, page = 1) }
+        if (_uiState.value.tab == tab || _uiState.value.bulkSubmitting) return
+        _uiState.update { it.copy(tab = tab, page = 1, selectMode = false, selectedIds = emptySet()) }
         refresh(true)
     }
 
     fun setPublicationStatus(status: String) {
-        _uiState.update { it.copy(publicationStatus = status, page = 1) }
+        if (_uiState.value.publicationStatus == status || _uiState.value.bulkSubmitting) return
+        _uiState.update { it.copy(publicationStatus = status, page = 1, selectMode = false, selectedIds = emptySet()) }
         refresh(true)
     }
 
     fun setQuery(q: String) {
-        _uiState.update { it.copy(query = q) }
+        _uiState.update { it.copy(query = q, selectMode = false, selectedIds = emptySet()) }
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             delay(350)
@@ -199,6 +203,8 @@ class AgencySpaceListViewModel @Inject constructor(
                 filters = it.draftFilters,
                 showFilterSheet = false,
                 page = 1,
+                selectMode = false,
+                selectedIds = emptySet(),
             )
         }
         refresh(true)
@@ -210,6 +216,8 @@ class AgencySpaceListViewModel @Inject constructor(
                 filters = AgencySpaceFilters(),
                 draftFilters = AgencySpaceFilters(),
                 page = 1,
+                selectMode = false,
+                selectedIds = emptySet(),
             )
         }
         refresh(true)
@@ -227,38 +235,42 @@ class AgencySpaceListViewModel @Inject constructor(
         }
 
     fun refresh(initial: Boolean = false) {
-        viewModelScope.launch {
-            if (initial) {
-                _uiState.update { it.copy(page = 1) }
-            }
-            val state = _uiState.value
+        if (_uiState.value.bulkSubmitting || _uiState.value.isSubmitting) return
+        refreshJob?.cancel()
+        loadMoreJob?.cancel()
+        val requested = _uiState.value
+        val page = if (initial) 1 else requested.page
+        val params = queryParamsFor(requested, page)
+        refreshJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
+                    page = page,
                     isLoading = initial && it.items.isEmpty(),
                     isRefreshing = !initial || it.items.isNotEmpty(),
+                    isLoadingMore = false,
                     error = null,
                 )
             }
-            val params = queryParamsFor(state, state.page)
             when (val result = repository.getAgencySpaceItems(params)) {
                 is ApiResult.Success -> _uiState.update {
-                    it.copy(
-                        items = result.data.items,
-                        total = result.data.total,
-                        page = result.data.page,
-                        numPages = result.data.numPages,
-                        isLoading = false,
-                        isRefreshing = false,
-                        isLoadingMore = false,
-                    )
+                    if (queryParamsFor(it, page) != params) it
+                    else {
+                        val allowed = result.data.items.filter { item -> item.canModerate }.map { item -> item.id }.toSet()
+                        it.copy(
+                            items = result.data.items,
+                            selectedIds = it.selectedIds.intersect(allowed),
+                            total = result.data.total,
+                            page = result.data.page,
+                            numPages = result.data.numPages,
+                            isLoading = false,
+                            isRefreshing = false,
+                            isLoadingMore = false,
+                        )
+                    }
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        isRefreshing = false,
-                        isLoadingMore = false,
-                        error = result.message,
-                    )
+                    if (queryParamsFor(it, page) != params) it
+                    else it.copy(isLoading = false, isRefreshing = false, isLoadingMore = false, error = result.message)
                 }
             }
         }
@@ -266,17 +278,18 @@ class AgencySpaceListViewModel @Inject constructor(
 
     fun loadMore() {
         val state = _uiState.value
-        if (state.isLoading || state.isRefreshing || state.isLoadingMore || state.page >= state.numPages) {
-            return
-        }
-        viewModelScope.launch {
-            val nextPage = state.page + 1
-            _uiState.update { it.copy(isLoadingMore = true, error = null) }
-            val params = queryParamsFor(state, nextPage)
+        if (state.isLoading || state.isRefreshing || state.isLoadingMore ||
+            state.bulkSubmitting || state.page >= state.numPages
+        ) return
+        val nextPage = state.page + 1
+        val params = queryParamsFor(state, nextPage)
+        _uiState.update { it.copy(isLoadingMore = true, error = null) }
+        loadMoreJob = viewModelScope.launch {
             when (val result = repository.getAgencySpaceItems(params)) {
                 is ApiResult.Success -> _uiState.update {
-                    it.copy(
-                        items = it.items + result.data.items,
+                    if (queryParamsFor(it, nextPage) != params || it.page + 1 != nextPage) it
+                    else it.copy(
+                        items = (it.items + result.data.items).distinctBy { item -> item.id },
                         total = result.data.total,
                         page = result.data.page,
                         numPages = result.data.numPages,
@@ -284,7 +297,8 @@ class AgencySpaceListViewModel @Inject constructor(
                     )
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(isLoadingMore = false, error = result.message)
+                    if (queryParamsFor(it, nextPage) != params) it
+                    else it.copy(isLoadingMore = false, error = result.message)
                 }
             }
         }
