@@ -724,8 +724,10 @@ class AgencySpaceDetailViewModel @Inject constructor(
     }
 
     fun copy(onCopied: (kind: String, targetId: Long) -> Unit) {
+        val state = _uiState.value
+        if (state.isSubmitting || state.item?.canCopy != true || state.item.alreadyCopied) return
+        _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true) }
             when (val result = repository.copyAgencySpaceItem(itemId)) {
                 is ApiResult.Success -> {
                     _uiState.update { it.copy(isSubmitting = false, successMessage = "کپی شد") }
@@ -740,38 +742,50 @@ class AgencySpaceDetailViewModel @Inject constructor(
     }
 
     fun unpublish() {
+        val state = _uiState.value
+        if (state.isSubmitting || state.item?.canUnpublish != true) return
+        _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true) }
             when (val result = repository.unpublishAgencySpaceItem(itemId)) {
-                is ApiResult.Success -> _uiState.update {
-                    it.copy(isSubmitting = false, successMessage = "انتشار لغو شد")
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(isSubmitting = false, successMessage = "انتشار لغو شد") }
+                    load()
                 }
                 is ApiResult.Error -> _uiState.update {
                     it.copy(isSubmitting = false, error = result.message)
                 }
             }
-            load()
         }
     }
 
     fun moderate(action: String, reason: String = "") {
+        val state = _uiState.value
+        if (state.isSubmitting || state.item?.canModerate != true ||
+            action !in setOf("hide", "restore")
+        ) return
+        _uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true) }
             when (val result = repository.moderateAgencySpaceItem(itemId, action, reason)) {
-                is ApiResult.Success -> _uiState.update {
-                    it.copy(isSubmitting = false, successMessage = if (action == "hide") "مورد مخفی شد" else "بازگردانی شد")
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(isSubmitting = false, successMessage = if (action == "hide") "مورد مخفی شد" else "بازگردانی شد")
+                    }
+                    load()
                 }
                 is ApiResult.Error -> _uiState.update {
                     it.copy(isSubmitting = false, error = result.message)
                 }
             }
-            load()
         }
     }
 
-    fun openEditSheet() = _uiState.update { it.copy(showEditSheet = true) }
+    fun openEditSheet() = _uiState.update {
+        if (it.isSubmitting || it.item?.canEdit != true) it else it.copy(showEditSheet = true)
+    }
 
-    fun dismissEditSheet() = _uiState.update { it.copy(showEditSheet = false) }
+    fun dismissEditSheet() = _uiState.update {
+        if (it.isSubmitting) it else it.copy(showEditSheet = false)
+    }
 
     fun saveAccessEdit(
         visibility: String,
@@ -779,9 +793,11 @@ class AgencySpaceDetailViewModel @Inject constructor(
         memberIds: List<Long>,
         note: String,
     ) {
+        val state = _uiState.value
+        if (state.isSubmitting || state.item?.canEdit != true) return
+        _uiState.update { it.copy(isSubmitting = true, error = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, error = null) }
-            val isCustomer = _uiState.value.item?.customer != null
+            val isCustomer = state.item.customer != null
             val request = AgencySpaceUpdateRequest(
                 visibility = visibility,
                 contactShareLevel = contactShareLevel.takeIf { isCustomer },
