@@ -1,6 +1,7 @@
 package ir.divarfiling.mobile.feature.team
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -969,7 +970,7 @@ fun AgencyAdvisorDetailScreen(
         state.error?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
     }
     val pad = teamHorizontalPadding()
-    Scaffold(
+    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), 
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
@@ -1268,7 +1269,7 @@ fun AgencyPerformanceScreen(
     val sortedMembers = remember(state.members, sortKey) {
         sortAgencyPerformanceMembers(state.members, sortKey)
     }
-    Scaffold(containerColor = DfScreenContainerColor) { padding ->
+    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), containerColor = DfScreenContainerColor) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             TeamAmbientBackground()
             DfPullRefresh(
@@ -1598,7 +1599,7 @@ fun AgencySeatsScreen(
         )
     }
 
-    Scaffold(
+    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), 
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
@@ -1739,7 +1740,7 @@ fun AgencyAdvancedSettingsScreen(
         Triple("همگام‌سازی داده", "انتقال و یکپارچه‌سازی CRM", AppLinks.WORKSPACE_AGENCY_SYNC),
         Triple("تابلوی نمایش", "نمای زنده عملکرد آژانس", "/workspace/crm/team/tv/"),
     )
-    Scaffold(
+    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), 
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
