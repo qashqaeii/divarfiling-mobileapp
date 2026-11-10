@@ -663,7 +663,7 @@ class AgencySeatsViewModel @Inject constructor(
         when {
             current == null || !current.eligibleForSeatAssignment() ->
                 _uiState.update { it.copy(error = "این مشاور دیگر برای تخصیص صندلی واجد شرایط نیست") }
-            state.payload.availableLicenses.isEmpty() ->
+            state.payload?.availableLicenses?.isEmpty() != false ->
                 _uiState.update { it.copy(error = "صندلی آزادی برای تخصیص وجود ندارد") }
             else -> _uiState.update {
                 it.copy(showAssign = true, assignMember = current, assignLicense = null)
@@ -677,7 +677,7 @@ class AgencySeatsViewModel @Inject constructor(
         val current = state.payload?.availableLicenses?.firstOrNull { it.id == license.id }
         when {
             current == null -> _uiState.update { it.copy(error = "این صندلی دیگر آزاد نیست") }
-            state.payload.members.none { it.eligibleForSeatAssignment() } ->
+            state.payload?.members?.none { it.eligibleForSeatAssignment() } != false ->
                 _uiState.update { it.copy(error = "مشاور واجد شرایطی برای تخصیص وجود ندارد") }
             else -> _uiState.update {
                 it.copy(showAssign = true, assignLicense = current, assignMember = null)
