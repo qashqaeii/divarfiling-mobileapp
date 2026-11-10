@@ -384,7 +384,7 @@ class AgencySpaceListViewModel @Inject constructor(
 
     fun toggleSelected(itemId: Long) = _uiState.update { state ->
         if (!state.canModerateSpace || !state.selectMode || state.bulkSubmitting ||
-            state.items.none { it.id == itemId && it.canModerate }
+            state.items.none { it.id == itemId && (it.canModerate || it.canRestore) }
         ) state
         else {
             val next = if (itemId in state.selectedIds) state.selectedIds - itemId else state.selectedIds + itemId
@@ -408,7 +408,9 @@ class AgencySpaceListViewModel @Inject constructor(
         if (!state.canModerateSpace || state.bulkSubmitting || state.isSubmitting ||
             action !in setOf("hide", "restore") || state.selectedIds.isEmpty()
         ) return
-        val allowed = state.items.filter { it.canModerate }.map { it.id }.toSet()
+        val allowed = state.items.filter {
+            if (action == "hide") it.canModerate else it.canRestore
+        }.map { it.id }.toSet()
         if (!allowed.containsAll(state.selectedIds)) {
             _uiState.update { it.copy(error = "بعضی موارد دیگر قابل مدیریت نیستند. فهرست را تازه‌سازی کنید.") }
             return
@@ -790,8 +792,9 @@ class AgencySpaceDetailViewModel @Inject constructor(
     fun moderate(action: String, reason: String = "") {
         val state = _uiState.value
         val current = state.item ?: return
-        if (itemId != current.id || state.isSubmitting || !current.canModerate ||
-            action !in setOf("hide", "restore")
+        if (itemId != current.id || state.isSubmitting ||
+            !((action == "hide" && current.canModerate) ||
+              (action == "restore" && current.canRestore))
         ) return
         val targetId = current.id
         _uiState.update { it.copy(isSubmitting = true) }
@@ -1066,7 +1069,7 @@ fun AgencySpaceListScreen(
                                 selected = item.id in state.selectedIds,
                                 onOpen = {
                                     if (state.selectMode) {
-                                        if (item.canModerate) viewModel.toggleSelected(item.id)
+                                        if (item.canModerate || item.canRestore) viewModel.toggleSelected(item.id)
                                     } else onOpenItem(item.id)
                                 },
                                 onCopy = {
@@ -1357,8 +1360,10 @@ fun AgencySpaceDetailScreen(
                                         enabled = !state.isSubmitting,
                                         modifier = Modifier.fillMaxWidth(),
                                     )
-                                    DfSecondaryButton(
-                                        text = "بازگردانی انتشار",
+                                }
+                                if (item.canRestore) {
+                                    DfPrimaryButton(
+                                        text = "بازگردانی به فضای آژانس",
                                         onClick = { pendingManagementAction = "restore" },
                                         enabled = !state.isSubmitting,
                                         modifier = Modifier.fillMaxWidth(),
