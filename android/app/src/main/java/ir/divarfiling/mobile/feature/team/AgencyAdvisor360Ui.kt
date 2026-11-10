@@ -893,20 +893,73 @@ fun AgencyAdvisorRoleChoice(
 }
 
 @Composable
+private fun Advisor360EntityIcon(icon: ImageVector, tint: Color) {
+    Surface(
+        shape = AppShapes.IconContainer,
+        color = tint.copy(alpha = if (DfThemeColors.isDark()) 0.16f else 0.09f),
+        modifier = Modifier.size(42.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 private fun Advisor360ContactCard(
     item: AgencyAdvisorWorkspaceItemDto,
     onClick: () -> Unit,
 ) {
     DfCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(AppSpacing.cardPadding), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-            TeamAvatar(name = item.name, size = 44.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(item.name.ifBlank { "—" }, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (item.phone.isNotBlank()) Text(item.phone, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                    if (item.status.isNotBlank()) DfBadge(text = item.status, color = DfThemeColors.infoContainer(), textColor = DfThemeColors.info())
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TeamAvatar(name = item.name.ifBlank { "مخاطب" }, size = 44.dp)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        item.name.ifBlank { "مخاطب بدون نام" },
+                        style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (item.phone.isNotBlank()) {
+                        Text(
+                            item.phone,
+                            style = AppTypography.labelSmall.copy(textDirection = TextDirection.Ltr),
+                            color = DfThemeColors.textSecondary(),
+                            maxLines = 1,
+                        )
+                    }
+                }
+                Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(18.dp))
+            }
+            if (item.status.isNotBlank() || item.nextFollowUpDisplay.isNotBlank()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    if (item.status.isNotBlank()) {
+                        DfBadge(
+                            text = item.status,
+                            color = DfThemeColors.infoContainer(),
+                            textColor = DfThemeColors.info(),
+                        )
+                    }
                     if (item.nextFollowUpDisplay.isNotBlank()) {
-                        DfBadge(text = "پیگیری ${item.nextFollowUpDisplay}", color = DfThemeColors.warningContainer(), textColor = DfThemeColors.warning())
+                        DfBadge(
+                            text = "پیگیری ${item.nextFollowUpDisplay}",
+                            color = DfThemeColors.warningContainer(),
+                            textColor = DfThemeColors.warning(),
+                        )
                     }
                 }
             }
@@ -914,18 +967,64 @@ private fun Advisor360ContactCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Advisor360PropertyCard(
     item: AgencyAdvisorWorkspaceItemDto,
     onClick: () -> Unit,
 ) {
     DfCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(item.title.ifBlank { "—" }, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (item.region.isNotBlank()) Text(item.region, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
-            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                if (item.dealMode.isNotBlank()) DfBadge(text = item.dealMode, color = DfThemeColors.primaryContainer(), textColor = DfThemeColors.primary())
-                if (item.transactionStatus.isNotBlank()) DfBadge(text = item.transactionStatus, color = DfThemeColors.surfaceVariant(), textColor = DfThemeColors.textSecondary())
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Advisor360EntityIcon(DfIcons.Building, DfThemeColors.primary())
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        item.title.ifBlank { "فایل بدون عنوان" },
+                        style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (item.region.isNotBlank()) {
+                        Text(
+                            item.region,
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textSecondary(),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(18.dp))
+            }
+            if (item.dealMode.isNotBlank() || item.transactionStatus.isNotBlank()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    if (item.dealMode.isNotBlank()) {
+                        DfBadge(
+                            text = item.dealMode,
+                            color = DfThemeColors.primaryContainer(),
+                            textColor = DfThemeColors.primary(),
+                        )
+                    }
+                    if (item.transactionStatus.isNotBlank()) {
+                        DfBadge(
+                            text = item.transactionStatus,
+                            color = DfThemeColors.surfaceVariant(),
+                            textColor = DfThemeColors.textSecondary(),
+                        )
+                    }
+                }
             }
         }
     }
@@ -937,11 +1036,52 @@ private fun Advisor360DealCard(
     onClick: () -> Unit,
 ) {
     DfCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(item.title.ifBlank { "—" }, fontWeight = FontWeight.Bold)
-            if (item.stage.isNotBlank()) DfBadge(text = item.stage, color = DfThemeColors.primaryContainer(), textColor = DfThemeColors.primary())
-            if (item.customerName.isNotBlank()) Text("مشتری: ${item.customerName}", style = AppTypography.labelSmall)
-            if (item.propertyTitle.isNotBlank()) Text("ملک: ${item.propertyTitle}", style = AppTypography.labelSmall)
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Advisor360EntityIcon(DfIcons.Handshake, DfThemeColors.primary())
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        item.title.ifBlank { "معامله بدون عنوان" },
+                        style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (item.stage.isNotBlank()) {
+                        DfBadge(
+                            text = item.stage,
+                            color = DfThemeColors.primaryContainer(),
+                            textColor = DfThemeColors.primary(),
+                        )
+                    }
+                }
+                Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(18.dp))
+            }
+            if (item.customerName.isNotBlank()) {
+                Text(
+                    "مشتری: ${item.customerName}",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (item.propertyTitle.isNotBlank()) {
+                Text(
+                    "ملک: ${item.propertyTitle}",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary(),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -965,13 +1105,23 @@ private fun Advisor360ContractCard(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Advisor360DatasetCard(dataset: AgencyAdvisorWorkspaceDatasetDto, onClick: () -> Unit) {
     DfCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(AppSpacing.cardPadding), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(dataset.name.ifBlank { "دیتاست" }, fontWeight = FontWeight.Bold)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Advisor360EntityIcon(DfIcons.Layers, DfThemeColors.primary())
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    dataset.name.ifBlank { "دیتاست" },
+                    style = AppTypography.cardTitle,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     "${DateUtils.toPersianDigits(dataset.listingCount.toString())} آگهی",
                     style = AppTypography.labelSmall,
@@ -989,10 +1139,41 @@ private fun Advisor360ListingCard(
     onClick: () -> Unit,
 ) {
     DfCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(row.title.ifBlank { row.token }.ifBlank { "آگهی" }, fontWeight = FontWeight.SemiBold, maxLines = 2)
-            if (row.priceLabel.isNotBlank()) Text(row.priceLabel, color = DfThemeColors.primary(), fontWeight = FontWeight.Medium)
-            if (row.district.isNotBlank()) Text(row.district, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Advisor360EntityIcon(DfIcons.File, DfThemeColors.primary())
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(
+                    row.title.ifBlank { "آگهی" },
+                    style = AppTypography.cardTitle,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (row.priceLabel.isNotBlank()) {
+                    Text(
+                        row.priceLabel,
+                        style = AppTypography.labelLarge,
+                        color = DfThemeColors.primary(),
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (row.district.isNotBlank()) {
+                    Text(
+                        row.district,
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textMuted(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(18.dp))
         }
     }
 }
