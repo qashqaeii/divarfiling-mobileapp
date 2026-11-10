@@ -65,7 +65,10 @@ fun TeamMessagesScreen(
     }
 
     if (state.showCompose) {
-        DfModalBottomSheet(onDismissRequest = { viewModel.toggleCompose(false) }) {
+        DfModalBottomSheet(
+            onDismissRequest = { viewModel.toggleCompose(false) },
+            dismissOnScrimOrSwipe = false,
+        ) {
             DfSheetScaffold(
                 modifier = Modifier.navigationBarsPadding().imePadding(),
                 bodyHeightFraction = 0.88f,
