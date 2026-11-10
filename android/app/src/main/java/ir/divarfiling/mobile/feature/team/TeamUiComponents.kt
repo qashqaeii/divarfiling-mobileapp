@@ -1474,7 +1474,14 @@ fun TeamAdvisorCompactCard(
     modifier: Modifier = Modifier,
 ) {
     val displayName = PresentationLabels.memberDisplayName(advisor.name, advisor.phone)
-    val role = advisor.roleLabel.ifBlank { advisor.role.ifBlank { "عضو" } }
+    val role = advisor.roleLabel.ifBlank {
+        when (advisor.role.trim().lowercase()) {
+            AgencyInviteRole.SECRETARY -> "منشی آژانس"
+            AgencyInviteRole.ADVISOR -> "مشاور آژانس"
+            "owner" -> "مدیر آژانس"
+            else -> "عضو آژانس"
+        }
+    }
     val accent = roleAccent(advisor.role)
     val active = advisor.isActive
     val (seatBg, seatFg) = when (advisor.seatAssignmentState()) {
@@ -1542,7 +1549,7 @@ fun TeamAdvisorCompactCard(
                     textColor = if (active) DfThemeColors.success() else DfThemeColors.error(),
                 )
                 // Secretary memberships do not consume advisor license seats.
-                if (!advisor.role.equals(AgencyInviteRole.SECRETARY, ignoreCase = true)) {
+                if (advisor.role.equals(AgencyInviteRole.ADVISOR, ignoreCase = true)) {
                     DfBadge(
                         text = advisor.seatStatusBadgeLabel(),
                         color = seatBg,
