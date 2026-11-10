@@ -63,6 +63,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+internal fun canAcceptAgencyInvite(preview: AgencyInvitePreviewPayload?, consent: Boolean): Boolean =
+    preview?.valid == true && preview.canAccept && preview.userPhoneMatches && consent
+
 data class AgencyInviteUiState(
     val preview: AgencyInvitePreviewPayload? = null,
     val isLoading: Boolean = true,
@@ -111,7 +114,7 @@ class AgencyInviteViewModel @Inject constructor(
         val state = _uiState.value
         val preview = state.preview ?: return
         if (state.isSubmitting || state.accepted || state.declined) return
-        if (!preview.valid || !preview.canAccept || !preview.userPhoneMatches || !consent) {
+        if (!canAcceptAgencyInvite(preview, consent)) {
             _uiState.update { it.copy(error = "برای پذیرش، حساب صحیح و رضایت‌نامهٔ همکاری الزامی است") }
             return
         }
@@ -320,7 +323,7 @@ fun AgencyInviteAcceptScreen(
                                 DfPrimaryButton(
                                     text = if (state.isSubmitting) "در حال ثبت…" else "پذیرش و ورود به آژانس",
                                     onClick = { viewModel.accept(consent) },
-                                    enabled = consent && preview.userPhoneMatches && !state.isSubmitting,
+                                    enabled = canAcceptAgencyInvite(preview, consent) && !state.isSubmitting,
                                     modifier = Modifier.padding(horizontal = pad),
                                 )
                                 DfSecondaryButton(
