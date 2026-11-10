@@ -189,10 +189,22 @@ fun AgencySpacePublicationRecord(
             name = item.publisher.name,
             roleLabel = item.publisher.roleLabel.ifBlank { "منتشرکننده" },
         )
-        if (item.publishedAtDisplay.isNotBlank()) {
+        if (item.publishedAtDisplay.isNotBlank() && item.updatedAtDisplay.isNotBlank()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            ) {
+                AgencySpaceInfoTile(
+                    "تاریخ انتشار", item.publishedAtDisplay, DfIcons.Clock,
+                    modifier = Modifier.weight(1f), compact = true,
+                )
+                AgencySpaceInfoTile(
+                    "آخرین به‌روزرسانی", item.updatedAtDisplay, DfIcons.Clock,
+                    modifier = Modifier.weight(1f), compact = true,
+                )
+            }
+        } else {
             AgencySpaceInfoTile("تاریخ انتشار", item.publishedAtDisplay, DfIcons.Clock)
-        }
-        if (item.updatedAtDisplay.isNotBlank()) {
             AgencySpaceInfoTile("آخرین به‌روزرسانی", item.updatedAtDisplay, DfIcons.Clock)
         }
         if (item.archivedAtDisplay.isNotBlank()) {
@@ -385,7 +397,7 @@ fun AgencySolidPrimaryButton(
         if (loading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(20.dp),
-                color = DfThemeColors.primary(),
+                color = Color.White,
                 strokeWidth = 2.dp,
             )
         } else {
@@ -411,7 +423,8 @@ fun AgencySpaceCopyActionBar(
     // "نسخهٔ شخصی شما" section provides the link. Avoid a duplicate sticky CTA.
     if (!item.canCopy || item.alreadyCopied || item.ownsSourceInCrm) return
     Surface(
-        modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
+        // Paint the whole navigation inset; only the content moves above the gesture bar.
+        modifier = Modifier.fillMaxWidth(),
         color = DfThemeColors.surface(),
         shadowElevation = 9.dp,
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
@@ -419,7 +432,8 @@ fun AgencySpaceCopyActionBar(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.md),
+                .navigationBarsPadding()
+                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
         ) {
             AgencySolidPrimaryButton(
                 text = if (item.property != null) "ذخیره در فایل‌های شخصی" else "ذخیره در مخاطبین من",
@@ -454,6 +468,7 @@ fun AgencySpaceMapAction(
             }
         },
         modifier = modifier.fillMaxWidth(),
+        compact = true,
     )
 }
 
@@ -480,6 +495,7 @@ fun AgencySpaceSourceAction(
             }
         },
         modifier = modifier.fillMaxWidth(),
+        compact = true,
     )
 }
 
