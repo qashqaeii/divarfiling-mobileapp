@@ -170,13 +170,13 @@ class AgencySpaceListViewModel @Inject constructor(
 
     fun setTab(tab: String) {
         if (_uiState.value.tab == tab || _uiState.value.bulkSubmitting) return
-        _uiState.update { it.copy(tab = tab, page = 1, selectMode = false, selectedIds = emptySet()) }
+        _uiState.update { it.copy(tab = tab, items = emptyList(), page = 1, selectMode = false, selectedIds = emptySet()) }
         refresh(true)
     }
 
     fun setPublicationStatus(status: String) {
         if (_uiState.value.publicationStatus == status || _uiState.value.bulkSubmitting) return
-        _uiState.update { it.copy(publicationStatus = status, page = 1, selectMode = false, selectedIds = emptySet()) }
+        _uiState.update { it.copy(publicationStatus = status, items = emptyList(), page = 1, selectMode = false, selectedIds = emptySet()) }
         refresh(true)
     }
 
@@ -206,6 +206,7 @@ class AgencySpaceListViewModel @Inject constructor(
             it.copy(
                 filters = it.draftFilters,
                 showFilterSheet = false,
+                items = emptyList(),
                 page = 1,
                 selectMode = false,
                 selectedIds = emptySet(),
@@ -219,6 +220,7 @@ class AgencySpaceListViewModel @Inject constructor(
             it.copy(
                 filters = AgencySpaceFilters(),
                 draftFilters = AgencySpaceFilters(),
+                items = emptyList(),
                 page = 1,
                 selectMode = false,
                 selectedIds = emptySet(),
@@ -243,7 +245,8 @@ class AgencySpaceListViewModel @Inject constructor(
         refreshJob?.cancel()
         loadMoreJob?.cancel()
         val requested = _uiState.value
-        val page = if (initial) 1 else requested.page
+        // Refresh always restarts at page one; loadMore handles later pages.
+        val page = 1
         val params = queryParamsFor(requested, page)
         refreshJob = viewModelScope.launch {
             _uiState.update {
