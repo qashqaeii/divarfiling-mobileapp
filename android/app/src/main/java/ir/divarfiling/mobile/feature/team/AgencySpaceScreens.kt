@@ -1128,11 +1128,20 @@ fun AgencySpaceListScreen(
                 when {
                     state.isLoading -> item { DfCardListSkeleton(modifier = Modifier.padding(horizontal = pad)) }
                     state.items.isEmpty() && state.error == null -> item {
-                        val (title, desc) = agencySpaceEmptyCopy(state.tab)
+                        val hasFilters = state.query.isNotBlank() ||
+                            state.filters.activeCount() > 0 ||
+                            state.publicationStatus != "active"
+                        val (title, desc) = if (hasFilters) {
+                            "نتیجه‌ای پیدا نشد" to "جست‌وجو یا فیلترها را تغییر دهید تا انتشارهای بیشتری ببینید."
+                        } else agencySpaceEmptyCopy(state.tab)
                         DfEmptyState(
                             title = title,
                             subtitle = desc,
                             variant = DfEmptyVariant.Empty,
+                            actionLabel = if (hasFilters) "پاک‌کردن جست‌وجو و فیلترها" else null,
+                            onAction = if (hasFilters) {
+                                { viewModel.clearSearchAndFilters(); viewModel.setPublicationStatus("active") }
+                            } else null,
                             modifier = Modifier.padding(horizontal = pad),
                         )
                     }
