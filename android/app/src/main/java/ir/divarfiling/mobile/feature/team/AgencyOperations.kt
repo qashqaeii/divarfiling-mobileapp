@@ -1411,8 +1411,11 @@ fun AgencyPerformanceScreen(
                                 calls = row.calls,
                                 visits = row.visits,
                                 activeDeals = row.activeDeals,
+                                contacts = row.contacts,
+                                dealsClosed = row.dealsClosed,
+                                role = row.role,
                                 modifier = Modifier.padding(horizontal = pad),
-                                onClick = if (row.memberId != null) ({ onAdvisorClick(row.memberId) }) else null,
+                                onClick = row.memberId?.let { id -> { onAdvisorClick(id) } },
                             )
                         }
                     }
