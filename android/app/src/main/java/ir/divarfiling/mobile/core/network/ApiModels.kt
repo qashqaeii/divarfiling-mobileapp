@@ -1133,7 +1133,7 @@ data class PropertyDto(
     val deposit: Long? = null,
     val area: Double? = null,
     @SerialName("land_area") val landArea: Double? = null,
-    @SerialName("frontage_width") val frontageWidth: Double? = null,
+    @SerialName("frontage_width") val frontageWidth: JsonElement? = null,
     @SerialName("postal_code") val postalCode: String? = null,
     val rooms: String? = null,
     val floor: Int? = null,
