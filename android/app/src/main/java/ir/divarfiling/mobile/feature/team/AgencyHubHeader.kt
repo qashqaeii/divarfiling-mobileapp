@@ -41,28 +41,32 @@ fun AgencyHubHeader(
     modifier: Modifier = Modifier,
 ) {
     val accent = teamAccentFor(agencyName)
+    val role = roleLabel.trim().ifBlank { "عضو آژانس" }
+    val isManager = role.contains("مدیر") || role.contains("مالک") || role.contains("admin", ignoreCase = true) || role.contains("owner", ignoreCase = true)
+    val roleContext = if (isManager) "مدیریت و هماهنگی تیم" else "فضای همکاری آژانس"
     Column(
         modifier = modifier
             .fillMaxWidth()
             .statusBarsPadding()
             .padding(horizontal = teamHorizontalPadding())
-            .padding(top = AppSpacing.xs, bottom = AppSpacing.sm),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            .padding(top = AppSpacing.xs, bottom = AppSpacing.xs),
     ) {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(AppShapes.Hero)
                 .background(
                     Brush.linearGradient(
                         listOf(
-                            accent.copy(alpha = 0.16f),
+                            accent.copy(alpha = 0.13f),
                             DfThemeColors.surface().copy(alpha = 0.98f),
+                            DfThemeColors.surface(),
                         ),
                     ),
                 )
-                .border(BorderStroke(1.dp, DfThemeColors.outlineSubtle()), AppShapes.Hero)
+                .border(BorderStroke(1.dp, accent.copy(alpha = 0.15f)), AppShapes.Hero)
                 .padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -75,42 +79,53 @@ fun AgencyHubHeader(
                 TeamAgencyLogo(
                     agencyName = agencyName,
                     logoUrl = logoUrl,
-                    size = 56.dp,
+                    size = 52.dp,
                     accent = accent,
                 )
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Text(
-                        agencyName,
+                        text = "فضای آژانس",
+                        style = AppTypography.labelSmall,
+                        color = accent,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = agencyName,
                         style = AppTypography.pageTitle,
                         fontWeight = FontWeight.Bold,
                         color = DfThemeColors.textPrimary(),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
-                        roleLabel.ifBlank { "عضو آژانس" },
-                        style = AppTypography.bodyDescription,
-                        color = DfThemeColors.textSecondary(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DfBadge(
+                    text = role,
+                    color = accent.copy(alpha = 0.13f),
+                    textColor = accent,
+                )
+                Text(
+                    text = roleContext,
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary(),
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (unreadTotal > 0) {
+                    DfBadge(
+                        text = "${ir.divarfiling.mobile.core.util.DateUtils.toPersianDigits(unreadTotal.coerceAtMost(99).toString())}${if (unreadTotal > 99) "+" else ""} جدید",
+                        color = DfThemeColors.errorContainer(),
+                        textColor = DfThemeColors.error(),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                        DfBadge(
-                            text = roleLabel.ifBlank { "عضو" },
-                            color = accent.copy(alpha = 0.14f),
-                            textColor = accent,
-                        )
-                        if (unreadTotal > 0) {
-                            DfBadge(
-                                text = "$unreadTotal اعلان",
-                                color = DfThemeColors.errorContainer(),
-                                textColor = DfThemeColors.error(),
-                            )
-                        }
-                    }
                 }
             }
         }
