@@ -1334,7 +1334,7 @@ fun AgencySeatsScreen(
             TeamAmbientBackground()
             DfPullRefresh(
                 isRefreshing = state.isRefreshing,
-                onRefresh = viewModel::refresh,
+                onRefresh = { viewModel.refresh() },
                 modifier = Modifier.fillMaxSize(),
             ) {
                 LazyColumn(
@@ -1360,7 +1360,7 @@ fun AgencySeatsScreen(
                                 subtitle = state.error ?: "برای بررسی وضعیت لایسنس‌ها دوباره تلاش کنید.",
                                 variant = DfEmptyVariant.Error,
                                 actionLabel = "تلاش مجدد",
-                                onAction = viewModel::refresh,
+                                onAction = { viewModel.refresh() },
                                 modifier = Modifier.padding(horizontal = pad),
                             )
                         }
