@@ -1,6 +1,10 @@
 package ir.divarfiling.mobile.feature.team
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import ir.divarfiling.mobile.core.network.TeamLeadDto
+import ir.divarfiling.mobile.core.network.TeamMemberDto
 import org.junit.Test
 
 class AgencyOperationsTest {
@@ -20,6 +24,18 @@ class AgencyOperationsTest {
         assertEquals(false, canOperateAgencyInvitation("expired", true))
         assertEquals(false, canOperateAgencyInvitation("canceled", true))
         assertEquals(false, canOperateAgencyInvitation("cancelled", true))
+    }
+
+    @Test
+    fun inboxLeadSelectionExcludesAlreadyAssignedContacts() {
+        assertTrue(canAssignInboxLead(TeamLeadDto(id = 5L)))
+        assertFalse(canAssignInboxLead(TeamLeadDto(id = 6L, assignedTo = 10L)))
+    }
+
+    @Test
+    fun inboxAssigneeSelectionExcludesInactiveMembers() {
+        assertTrue(canReceiveInboxLead(TeamMemberDto(id = 1L, role = "advisor", isActive = true)))
+        assertFalse(canReceiveInboxLead(TeamMemberDto(id = 2L, role = "advisor", isActive = false)))
     }
 
     @Test
