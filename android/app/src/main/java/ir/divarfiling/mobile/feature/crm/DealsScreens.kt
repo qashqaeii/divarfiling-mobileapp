@@ -12,9 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -62,6 +60,10 @@ import ir.divarfiling.mobile.feature.crm.components.DealsHeader
 import ir.divarfiling.mobile.feature.crm.components.DealsStatsRow
 import ir.divarfiling.mobile.core.design.components.DfConfirmBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
+import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
+import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfTextField
+import ir.divarfiling.mobile.feature.crm.components.DealsSheetActions
 import ir.divarfiling.mobile.feature.crm.components.DealsPipelineBar
 import ir.divarfiling.mobile.feature.crm.components.DealsSortOrder
 import ir.divarfiling.mobile.feature.crm.components.DealsActionBar
@@ -144,25 +146,37 @@ fun DealsScreen(
     }
 
     if (state.showSaveFilterDialog) {
-        AlertDialog(
+        DfModalBottomSheet(
             onDismissRequest = viewModel::dismissSaveFilterDialog,
-            title = { Text("ذخیره فیلتر معاملات") },
-            text = {
-                OutlinedTextField(
-                    value = state.saveFilterName,
-                    onValueChange = viewModel::onSaveFilterNameChange,
-                    label = { Text("نام فیلتر") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = viewModel::saveCurrentFilter) { Text("ذخیره") }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::dismissSaveFilterDialog) { Text("انصراف") }
-            },
-        )
+            dismissOnScrimOrSwipe = false,
+        ) {
+            DfSheetScaffold(
+                title = "ذخیره فیلتر معاملات",
+                subtitle = "این ترکیب جست‌وجو و مرحله را برای استفاده بعدی نگه دارید.",
+                sectionLabel = "معاملات",
+                icon = DfIcons.Bookmark,
+                onClose = viewModel::dismissSaveFilterDialog,
+                bodyHeightFraction = 0.42f,
+                footer = {
+                    DealsSheetActions(
+                        primaryText = "ذخیره فیلتر",
+                        onPrimary = viewModel::saveCurrentFilter,
+                        primaryEnabled = state.saveFilterName.trim().isNotEmpty(),
+                        onSecondary = viewModel::dismissSaveFilterDialog,
+                    )
+                },
+            ) {
+                DfSheetSection(title = "نام فیلتر") {
+                    DfTextField(
+                        value = state.saveFilterName,
+                        onValueChange = viewModel::onSaveFilterNameChange,
+                        label = "نام دلخواه",
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
     }
 
     Scaffold(
