@@ -1,6 +1,7 @@
 package ir.divarfiling.mobile.feature.team
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHostState
 import ir.divarfiling.mobile.core.design.components.showDfMessage
 import androidx.compose.material3.Text
@@ -37,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.divarfiling.mobile.core.design.AppSpacing
+import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
@@ -50,6 +53,7 @@ import ir.divarfiling.mobile.core.design.components.DfEmptyVariant
 import ir.divarfiling.mobile.core.design.components.DfFilterChipRow
 import ir.divarfiling.mobile.core.design.components.DfFilterOption
 import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
+import ir.divarfiling.mobile.core.design.components.DfConfirmBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfPullRefresh
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
@@ -260,6 +264,7 @@ fun TeamAnnouncementsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var filter by remember { mutableStateOf(AnnouncementFilter.All) }
+    var showPublishConfirm by remember { mutableStateOf(false) }
     val pad = teamHorizontalPadding()
 
     LaunchedEffect(state.error, state.successMessage) {
@@ -272,6 +277,7 @@ fun TeamAnnouncementsScreen(
             DfSheetScaffold(
                 title = detail.title,
                 subtitle = detail.createdBy.ifBlank { "اعلامیه آژانس" },
+                sectionLabel = "آژانس",
                 icon = DfIcons.Sparkles,
                 iconContainerColor = DfThemeColors.warningContainer(),
                 iconTint = DfThemeColors.warning(),
@@ -313,8 +319,28 @@ fun TeamAnnouncementsScreen(
     }
 
     if (state.showCreate) {
-        BackHandler { viewModel.toggleCreate(false) }
+        BackHandler(enabled = !state.isCreating) { 
+            if (showPublishConfirm) showPublishConfirm = false
+            else viewModel.toggleCreate(false)
+        }
         val canSubmit = state.createTitle.isNotBlank() && state.createBody.isNotBlank()
+        if (showPublishConfirm) {
+            DfConfirmBottomSheet(
+                title = "تأیید انتشار اطلاعیه",
+                message = "اطلاعیهٔ «${state.createTitle.trim()}» برای اعضای آژانس منتشر شود؟" +
+                    if (state.createImportant) " این اطلاعیه با اولویت مهم ثبت می‌شود." else "",
+                sectionLabel = "آژانس",
+                icon = DfIcons.Send,
+                confirmText = "انتشار اطلاعیه",
+                onConfirm = {
+                    showPublishConfirm = false
+                    viewModel.submitCreate()
+                },
+                onDismiss = { if (!state.isCreating) showPublishConfirm = false },
+                dismissOnScrimOrSwipe = false,
+                isSubmitting = state.isCreating,
+            )
+        }
         Scaffold(
             containerColor = DfScreenContainerColor,
             snackbarHost = { TeamAgencySnackbarHost(snackbar) },
@@ -336,8 +362,8 @@ fun TeamAnnouncementsScreen(
                         )
                     }
                     DfPrimaryButton(
-                        text = "ثبت اطلاعیه",
-                        onClick = viewModel::submitCreate,
+                        text = "بررسی و انتشار",
+                        onClick = { showPublishConfirm = true },
                         enabled = canSubmit && !state.isCreating,
                         loading = state.isCreating,
                         modifier = Modifier.fillMaxWidth(),
@@ -380,19 +406,43 @@ fun TeamAnnouncementsScreen(
                         maxLines = 16,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    Surface(
+                        shape = AppShapes.Card,
+                        color = if (state.createImportant) DfThemeColors.warningContainer()
+                            else DfThemeColors.surface(),
+                        border = BorderStroke(
+                            1.dp,
+                            if (state.createImportant) DfThemeColors.warning().copy(alpha = 0.28f)
+                            else DfThemeColors.outlineSubtle(),
+                        ),
+                        onClick = { viewModel.onCreateImportantChange(!state.createImportant) },
+                        enabled = !state.isCreating,
                     ) {
-                        Checkbox(
-                            checked = state.createImportant,
-                            onCheckedChange = viewModel::onCreateImportantChange,
-                        )
-                        Text(
-                            "اولویت مهم",
-                            style = AppTypography.bodyDescription,
-                            color = DfThemeColors.textPrimary(),
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        ) {
+                            Icon(DfIcons.Bell, contentDescription = null, tint = DfThemeColors.warning())
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    "اولویت مهم",
+                                    style = AppTypography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = DfThemeColors.textPrimary(),
+                                )
+                                Text(
+                                    "اطلاعیه‌های حساس و ضروری برای تیم",
+                                    style = AppTypography.labelSmall,
+                                    color = DfThemeColors.textSecondary(),
+                                )
+                            }
+                            Checkbox(
+                                checked = state.createImportant,
+                                onCheckedChange = viewModel::onCreateImportantChange,
+                                enabled = !state.isCreating,
+                            )
+                        }
                     }
                 }
             }
@@ -427,16 +477,6 @@ fun TeamAnnouncementsScreen(
                             accent = AgencyHeaderAccent.Management,
                             onBack = onBack,
                             actions = {
-                                if (state.canCreate) {
-                                    androidx.compose.material3.TextButton(onClick = { viewModel.toggleCreate(true) }) {
-                                        Text(
-                                            "اطلاعیه جدید",
-                                            style = AppTypography.labelSmall,
-                                            color = DfThemeColors.primary(),
-                                            fontWeight = FontWeight.SemiBold,
-                                        )
-                                    }
-                                }
                                 if (state.unread > 0) {
                                     androidx.compose.material3.TextButton(
                                         onClick = viewModel::markAllRead,
@@ -451,6 +491,67 @@ fun TeamAnnouncementsScreen(
                                 }
                             },
                         )
+                    }
+                    if (state.canCreate) {
+                        item(key = "create-announcement") {
+                            Surface(
+                                onClick = { viewModel.toggleCreate(true) },
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
+                                shape = AppShapes.Card,
+                                color = DfThemeColors.primaryContainer(),
+                                border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.22f)),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                                ) {
+                                    Icon(DfIcons.Plus, contentDescription = null, tint = DfThemeColors.primary())
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            "انتشار اطلاعیه جدید",
+                                            style = AppTypography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = DfThemeColors.primary(),
+                                        )
+                                        Text(
+                                            "ارسال پیام مدیریتی برای تیم",
+                                            style = AppTypography.labelSmall,
+                                            color = DfThemeColors.textSecondary(),
+                                        )
+                                    }
+                                    Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.primary())
+                                }
+                            }
+                        }
+                    }
+                    if (!state.isLoading) {
+                        item(key = "announcement-summary") {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
+                                shape = AppShapes.CardSmall,
+                                color = DfThemeColors.surface(),
+                                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        "${DateUtils.toPersianDigits(state.items.size.toString())} اطلاعیه در این نما",
+                                        style = AppTypography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = DfThemeColors.textPrimary(),
+                                    )
+                                    DfBadge(
+                                        text = "${DateUtils.toPersianDigits(state.unread.toString())} خوانده‌نشده",
+                                        color = DfThemeColors.primaryContainer(),
+                                        textColor = DfThemeColors.primary(),
+                                    )
+                                }
+                            }
+                        }
                     }
                     item {
                         DfFilterChipRow(
