@@ -129,6 +129,7 @@ fun CrmPropertyMapScreen(
                             modifier = Modifier.fillMaxSize(),
                             autoFitMarkers = state.mapViewport == null && markers.isNotEmpty(),
                             restrictToMarkerRegion = false,
+                            fallbackToIran = true,
                             visibleMarkerTokens = shownMarkers.mapNotNull { it.token }.toSet(),
                             tileSource = when (mapLayer) {
                                 1 -> TileSourceFactory.OpenTopo
