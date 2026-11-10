@@ -110,6 +110,8 @@ fun TeamMembersScreen(
             destructive = true,
             isSubmitting = state.cancelInvitationSubmitting,
             confirmText = "لغو دعوت",
+            sectionLabel = "آژانس",
+            dismissOnScrimOrSwipe = false,
         )
     }
 
@@ -120,6 +122,7 @@ fun TeamMembersScreen(
                 bodyHeightFraction = 0.68f,
                 title = "دعوت عضو جدید",
                 subtitle = "نقش همکاری و شماره موبایل را مشخص کنید",
+                sectionLabel = "آژانس",
                 icon = DfIcons.UserPlus,
                 iconContainerColor = DfThemeColors.primaryContainer(),
                 iconTint = DfThemeColors.primary(),
