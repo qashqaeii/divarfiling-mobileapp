@@ -354,6 +354,28 @@ private fun FeatureQuietCard(
     )
 }
 
+/** Keep feature icons driven by labels, not server group ordering. */
+private fun featureSpecIcon(label: String): ImageVector = when {
+    "پارکینگ" in label -> DfIcons.Car
+    "آسانسور" in label -> DfIcons.Building
+    "انباری" in label -> DfIcons.Folder
+    "بالکن" in label || "تراس" in label -> DfIcons.Home
+    "سند" in label || "مجوز" in label -> DfIcons.File
+    "کف" in label || "کاشی" in label || "سرامیک" in label -> DfIcons.Layers
+    "سرویس" in label || "حمام" in label -> DfIcons.Bath
+    "گرمایش" in label || "سرمایش" in label || "آب گرم" in label -> DfIcons.Wrench
+    "آشپزخانه" in label || "کابینت" in label -> DfIcons.LayoutGrid
+    "اتاق" in label || "خواب" in label -> DfIcons.Bed
+    "طبقه" in label || "واحد" in label -> DfIcons.Building
+    "متراژ" in label || "مساحت" in label || "ابعاد" in label -> DfIcons.Ruler
+    "سال ساخت" in label || "سن بنا" in label -> DfIcons.Calendar
+    "سونا" in label || "جکوزی" in label || "استخر" in label -> DfIcons.Sparkles
+    "نما" in label || "پنجره" in label -> DfIcons.Home
+    "تعداد" in label || "ظرفیت" in label -> DfIcons.List
+    "تخلیه" in label || "سکونت" in label -> DfIcons.KeyRound
+    else -> DfIcons.Info
+}
+
 @Composable
 private fun FeatureSpecRow(
     label: String,
@@ -361,33 +383,46 @@ private fun FeatureSpecRow(
     state: String? = null,
     modifier: Modifier = Modifier,
 ) {
-    val stateColor = when (state) {
-        "yes" -> DfThemeColors.success()
-        "no" -> DfThemeColors.error()
+    val negative = state == "no" || value.trim() in setOf("ندارد", "خیر", "نیست")
+    val positive = state == "yes" || value.trim() in setOf("دارد", "بله")
+    val valueColor = when {
+        negative -> DfThemeColors.error()
+        positive -> DfThemeColors.success()
         else -> DfThemeColors.textPrimary()
     }
-
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = modifier.fillMaxWidth().padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Surface(
+            shape = AppShapes.IconContainer,
+            color = DfThemeColors.primaryContainer().copy(alpha = 0.45f),
+            modifier = Modifier.size(34.dp),
+        ) {
+            androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = featureSpecIcon(label),
+                    contentDescription = null,
+                    tint = DfThemeColors.primary(),
+                    modifier = Modifier.size(17.dp),
+                )
+            }
+        }
         Text(
             text = label,
             style = AppTypography.labelSmall,
-            color = DfThemeColors.textMuted(),
-            modifier = Modifier.weight(0.42f),
+            color = DfThemeColors.textSecondary(),
+            modifier = Modifier.weight(0.43f),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = value,
             style = AppTypography.labelLarge,
-            fontWeight = FontWeight.Medium,
-            color = stateColor,
-            modifier = Modifier.weight(0.58f),
+            fontWeight = FontWeight.SemiBold,
+            color = valueColor,
+            modifier = Modifier.weight(0.57f),
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
         )
