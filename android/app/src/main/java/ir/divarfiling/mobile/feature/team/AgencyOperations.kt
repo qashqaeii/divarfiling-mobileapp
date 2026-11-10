@@ -555,16 +555,31 @@ class AgencyAdvisorDetailViewModel @Inject constructor(
 
     fun retryWorkspace() = loadWorkspace(_uiState.value.memberId, reset = true)
 
-    fun openRoleSheet() = _uiState.update { it.copy(showRoleSheet = true, pendingRole = null) }
+    fun openRoleSheet() = _uiState.update {
+        if (it.isSubmitting || it.detail?.permissions?.canSetRole != true) it
+        else it.copy(showRoleSheet = true, pendingRole = null)
+    }
 
-    fun dismissRoleSheet() = _uiState.update { it.copy(showRoleSheet = false, pendingRole = null) }
+    fun dismissRoleSheet() = _uiState.update {
+        if (it.isSubmitting) it else it.copy(showRoleSheet = false, pendingRole = null)
+    }
 
-    fun selectPendingRole(role: String) = _uiState.update { it.copy(pendingRole = role) }
+    fun selectPendingRole(role: String) = _uiState.update {
+        if (it.isSubmitting || it.detail?.assignableRoles?.none { option -> option.value == role } != false) it
+        else it.copy(pendingRole = role)
+    }
 
     fun confirmSetRole(memberId: Long) {
-        val role = _uiState.value.pendingRole ?: return
+        val state = _uiState.value
+        val role = state.pendingRole ?: return
+        val current = state.detail ?: return
+        if (state.isSubmitting || !state.showRoleSheet ||
+            state.memberId != memberId || current.member.id != memberId ||
+            !current.permissions.canSetRole ||
+            current.assignableRoles.none { it.value == role }
+        ) return
+        _uiState.update { it.copy(isSubmitting = true, error = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, error = null) }
             when (val result = repository.advisorAction(memberId, "set_role", role)) {
                 is ApiResult.Success -> {
                     _uiState.update {
@@ -575,8 +590,8 @@ class AgencyAdvisorDetailViewModel @Inject constructor(
                             successMessage = "نقش به‌روزرسانی شد",
                         )
                     }
-                    load(memberId)
                     repository.invalidateAgencyRoster()
+                    load(memberId)
                 }
                 is ApiResult.Error -> _uiState.update {
                     it.copy(isSubmitting = false, error = result.message)
@@ -585,20 +600,39 @@ class AgencyAdvisorDetailViewModel @Inject constructor(
         }
     }
 
-    fun openDeactivateConfirm() = _uiState.update { it.copy(showDeactivateConfirm = true) }
+    fun openDeactivateConfirm() = _uiState.update {
+        if (it.isSubmitting || it.detail?.permissions?.canManageMember != true ||
+            it.detail.member.isActive != true
+        ) it else it.copy(showDeactivateConfirm = true)
+    }
 
-    fun dismissDeactivateConfirm() = _uiState.update { it.copy(showDeactivateConfirm = false) }
+    fun dismissDeactivateConfirm() = _uiState.update {
+        if (it.isSubmitting) it else it.copy(showDeactivateConfirm = false)
+    }
 
     fun deactivateMember(memberId: Long) {
+        val state = _uiState.value
+        val current = state.detail ?: return
+        if (state.isSubmitting || !state.showDeactivateConfirm ||
+            state.memberId != memberId || current.member.id != memberId ||
+            !current.permissions.canManageMember || !current.member.isActive
+        ) return
+        _uiState.update { it.copy(isSubmitting = true, error = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, showDeactivateConfirm = false) }
             when (val result = repository.advisorAction(memberId, "deactivate")) {
                 is ApiResult.Success -> {
-                    _uiState.update { it.copy(isSubmitting = false, successMessage = "عضو غیرفعال شد") }
-                    load(memberId)
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            showDeactivateConfirm = false,
+                            successMessage = "عضو غیرفعال شد",
+                        )
+                    }
                     repository.invalidateAgencyRoster()
+                    load(memberId)
                 }
                 is ApiResult.Error -> _uiState.update {
+                    // Keep confirmation open on failure so management can retry or cancel.
                     it.copy(isSubmitting = false, error = result.message)
                 }
             }
@@ -607,7 +641,12 @@ class AgencyAdvisorDetailViewModel @Inject constructor(
 
     fun clearMessage() = _uiState.update { it.copy(error = null, successMessage = null) }
 
-    fun openManageActions() = _uiState.update { it.copy(showManageActions = true) }
+    fun openManageActions() = _uiState.update {
+        val permissions = it.detail?.permissions
+        if (it.isSubmitting || permissions == null ||
+            !(permissions.canManageMember || permissions.canSetRole || permissions.canManageSeat)
+        ) it else it.copy(showManageActions = true)
+    }
 
     fun dismissManageActions() = _uiState.update { it.copy(showManageActions = false) }
 }
