@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 import ir.divarfiling.mobile.core.design.AppSpacing
+import ir.divarfiling.mobile.core.design.DateUtils
 
 import ir.divarfiling.mobile.core.design.AppTypography
 
@@ -375,7 +376,7 @@ fun AgencySpacePublishSheet(
 
                     selected = visibility == "agency_public",
 
-                    onClick = { visibility = "agency_public" },
+                    onClick = { if (!isSubmitting) visibility = "agency_public" },
 
                 )
 
@@ -385,7 +386,7 @@ fun AgencySpacePublishSheet(
 
                     selected = visibility == "selected_members",
 
-                    onClick = { visibility = "selected_members" },
+                    onClick = { if (!isSubmitting) visibility = "selected_members" },
 
                 )
 
@@ -417,7 +418,7 @@ fun AgencySpacePublishSheet(
 
                         selected = shareLevel == "summary",
 
-                        onClick = { shareLevel = "summary" },
+                        onClick = { if (!isSubmitting) shareLevel = "summary" },
 
                     )
 
@@ -427,7 +428,7 @@ fun AgencySpacePublishSheet(
 
                         selected = shareLevel == "full",
 
-                        onClick = { shareLevel = "full" },
+                        onClick = { if (!isSubmitting) shareLevel = "full" },
 
                     )
 
@@ -435,7 +436,11 @@ fun AgencySpacePublishSheet(
 
                 Text(
 
-                    "شماره و راه‌های تماس فقط در حالت دوم در فضای آژانس دیده می‌شود.",
+                    if (shareLevel == "full") {
+                        "با این انتخاب، اطلاعات تماس برای اعضای دارای دسترسی به این انتشار قابل مشاهده می‌شود."
+                    } else {
+                        "در حالت فقط اطلاعات کاری، شماره و راه‌های تماس به اشتراک گذاشته نمی‌شود."
+                    },
 
                     style = AppTypography.labelSmall,
 
@@ -477,6 +482,7 @@ fun AgencySpacePublishSheet(
                         AgencySpaceMemberRow(
                             member = member,
                             selected = member.id in selectedMembers,
+                            enabled = !isSubmitting,
                             onToggle = {
                                 selectedMembers = if (member.id in selectedMembers) {
                                     selectedMembers - member.id
@@ -490,7 +496,7 @@ fun AgencySpacePublishSheet(
 
                 Text(
 
-                    "${selectedMembers.size} نفر انتخاب شده‌اند",
+                    "${DateUtils.toPersianDigits(selectedMembers.size.toString())} عضو انتخاب شده‌اند",
 
                     style = AppTypography.labelSmall,
 
@@ -510,7 +516,7 @@ fun AgencySpacePublishSheet(
 
                 value = note,
 
-                onValueChange = { note = it },
+                onValueChange = { if (!isSubmitting) note = it },
 
                 modifier = Modifier.fillMaxWidth(),
 
@@ -602,7 +608,12 @@ fun AgencySpaceEditAccessSheet(
 
     DfSheetScaffold(
         title = "ویرایش دسترسی انتشار",
-        subtitle = "محدوده دید و اشتراک اطلاعات",
+        subtitle = "تنظیم دقیق اعضای مجاز و اطلاعات مشترک",
+        sectionLabel = "آژانس",
+        icon = DfIcons.Lock,
+        iconContainerColor = DfThemeColors.primaryContainer(),
+        iconTint = DfThemeColors.primary(),
+        bodyHeightFraction = 0.84f,
         onClose = onDismiss,
         footer = {
             DfSheetActions(
@@ -718,6 +729,8 @@ private fun AgencySpaceMemberRow(
 
     selected: Boolean,
 
+    enabled: Boolean,
+
     onToggle: () -> Unit,
 
 ) {
@@ -758,7 +771,11 @@ private fun AgencySpaceMemberRow(
 
         }
 
-        Checkbox(checked = selected, onCheckedChange = { onToggle() })
+        Checkbox(
+            checked = selected,
+            onCheckedChange = { if (enabled) onToggle() },
+            enabled = enabled,
+        )
 
     }
 
