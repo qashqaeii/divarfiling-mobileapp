@@ -350,6 +350,7 @@ private fun AgencySpaceInventoryActions(
             text = if (item.canEdit) "جزئیات و دسترسی" else "مشاهده جزئیات",
             onClick = onOpen,
             modifier = Modifier.weight(1f),
+            compact = true,
         )
         if (item.canCopy && !item.alreadyCopied) {
             DfSecondaryButton(
@@ -357,6 +358,7 @@ private fun AgencySpaceInventoryActions(
                 onClick = onCopy,
                 enabled = !isSubmitting,
                 modifier = Modifier.weight(1f),
+            compact = true,
             )
         } else if (item.alreadyCopied) {
             item.copyTargetId?.takeIf { it > 0L }?.let { targetId ->
@@ -364,6 +366,7 @@ private fun AgencySpaceInventoryActions(
                     text = "کپی موجود",
                     onClick = { onViewCopied(item.sourceKind, targetId) },
                     modifier = Modifier.weight(1f),
+            compact = true,
                 )
             }
         }
