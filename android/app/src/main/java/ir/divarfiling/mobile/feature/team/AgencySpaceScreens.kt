@@ -1489,10 +1489,37 @@ private fun AgencySpaceContactSpecsBlock(
     customer: ir.divarfiling.mobile.core.network.AgencySpaceCustomerPreviewDto,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-        AgencySpaceInfoTile("نوع مشتری", customer.customerType, DfIcons.Users)
-        AgencySpaceInfoTile("منبع مخاطب", customer.source, DfIcons.File)
-        AgencySpaceInfoTile("وضعیت", customer.status, DfIcons.Sparkles)
-        AgencySpaceInfoTile("اولویت", customer.priority, DfIcons.Sparkles)
+        // Short metadata reads as a two-column summary; long preferences stay full width.
+        if (customer.customerType.isNotBlank() || customer.source.isNotBlank()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            ) {
+                if (customer.customerType.isNotBlank()) {
+                    AgencySpaceInfoTile("نوع مشتری", customer.customerType, DfIcons.Users,
+                        modifier = Modifier.weight(1f), compact = true)
+                }
+                if (customer.source.isNotBlank()) {
+                    AgencySpaceInfoTile("منبع مخاطب", customer.source, DfIcons.File,
+                        modifier = Modifier.weight(1f), compact = true)
+                }
+            }
+        }
+        if (customer.status.isNotBlank() || customer.priority.isNotBlank()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            ) {
+                if (customer.status.isNotBlank()) {
+                    AgencySpaceInfoTile("وضعیت", customer.status, DfIcons.Sparkles,
+                        modifier = Modifier.weight(1f), compact = true)
+                }
+                if (customer.priority.isNotBlank()) {
+                    AgencySpaceInfoTile("اولویت", customer.priority, DfIcons.Sparkles,
+                        modifier = Modifier.weight(1f), compact = true)
+                }
+            }
+        }
         AgencySpaceInfoTile("نیاز", customer.needSummary, DfIcons.File, emphasize = true)
         customer.budgetRows.forEach { row ->
             AgencySpaceInfoTile(row.label, row.value, DfIcons.Calculator)
