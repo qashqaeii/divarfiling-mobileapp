@@ -446,6 +446,8 @@ class AgencySpaceListViewModel @Inject constructor(
 
 data class AgencySpaceHubUiState(
     val home: AgencyHomeDto? = null,
+    val analytics: ir.divarfiling.mobile.core.network.AgencySpaceAnalyticsDto? = null,
+    val analyticsError: String? = null,
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val error: String? = null,
@@ -457,23 +459,46 @@ class AgencySpaceHubViewModel @Inject constructor(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(AgencySpaceHubUiState())
     val uiState: StateFlow<AgencySpaceHubUiState> = _uiState.asStateFlow()
+    private var refreshJob: Job? = null
 
-    init {
-        refresh(initial = true)
-    }
+    init { refresh(initial = true) }
 
     fun refresh(initial: Boolean = false) {
-        viewModelScope.launch {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     isLoading = initial && it.home == null,
                     isRefreshing = !initial || it.home != null,
                     error = null,
+                    analyticsError = null,
                 )
             }
             when (val result = repository.getAgencyHome()) {
-                is ApiResult.Success -> _uiState.update {
-                    it.copy(home = result.data, isLoading = false, isRefreshing = false)
+                is ApiResult.Success -> {
+                    val home = result.data
+                    _uiState.update {
+                        it.copy(
+                            home = home,
+                            analytics = if (home.capabilities.canViewSpaceAnalytics) it.analytics else null,
+                            isLoading = false,
+                            isRefreshing = home.capabilities.canViewSpaceAnalytics,
+                        )
+                    }
+                    if (home.capabilities.canViewSpaceAnalytics) {
+                        when (val analytics = repository.getAgencySpaceAnalytics()) {
+                            is ApiResult.Success -> _uiState.update {
+                                it.copy(
+                                    analytics = analytics.data.analytics,
+                                    analyticsError = null,
+                                    isRefreshing = false,
+                                )
+                            }
+                            is ApiResult.Error -> _uiState.update {
+                                it.copy(analyticsError = analytics.message, isRefreshing = false)
+                            }
+                        }
+                    }
                 }
                 is ApiResult.Error -> _uiState.update {
                     it.copy(isLoading = false, isRefreshing = false, error = result.message)
