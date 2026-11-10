@@ -5,6 +5,13 @@ import org.junit.Test
 
 class AgencyOperationsTest {
     @Test
+    fun agencyInvitationRolesFollowApiContract() {
+        assertEquals(true, AgencyInviteRole.isSupported(AgencyInviteRole.ADVISOR))
+        assertEquals(true, AgencyInviteRole.isSupported(AgencyInviteRole.SECRETARY))
+        assertEquals(false, AgencyInviteRole.isSupported("owner"))
+    }
+
+    @Test
     fun performanceRangeDays() {
         assertEquals(1, AgencyPerformanceRange.daysFor("today"))
         assertEquals(7, AgencyPerformanceRange.daysFor("week"))

@@ -1542,7 +1542,13 @@ fun TeamInvitationCompactCard(
                         color = DfThemeColors.textPrimary(),
                     )
                     Text(
-                        "دعوت به آژانس",
+                        invitation.roleLabel.ifBlank {
+                            when (invitation.role) {
+                                AgencyInviteRole.SECRETARY -> "منشی آژانس"
+                                AgencyInviteRole.ADVISOR -> "مشاور آژانس"
+                                else -> "دعوت به آژانس"
+                            }
+                        },
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textMuted(),
                     )

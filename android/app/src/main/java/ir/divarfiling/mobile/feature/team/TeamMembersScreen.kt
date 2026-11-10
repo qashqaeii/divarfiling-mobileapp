@@ -113,9 +113,9 @@ fun TeamMembersScreen(
         DfModalBottomSheet(onDismissRequest = viewModel::dismissInvite) {
             DfSheetScaffold(
                 modifier = Modifier.navigationBarsPadding().imePadding(),
-                bodyHeightFraction = 0.4f,
-                title = "دعوت مشاور",
-                subtitle = "شماره موبایل مشاور را وارد کنید",
+                bodyHeightFraction = 0.56f,
+                title = "دعوت عضو جدید",
+                subtitle = "نقش همکاری و شماره موبایل را مشخص کنید",
                 icon = DfIcons.UserPlus,
                 iconContainerColor = DfThemeColors.primaryContainer(),
                 iconTint = DfThemeColors.primary(),
@@ -131,16 +131,39 @@ fun TeamMembersScreen(
                     )
                 },
             ) {
-                Text(
-                    "پس از پذیرش دعوت، مشاور در فهرست اعضای فعال ظاهر می‌شود.",
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                    Text(
+                        "نقش عضو در آژانس",
+                        style = AppTypography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = DfThemeColors.textPrimary(),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                        listOf(
+                            AgencyInviteRole.ADVISOR to "مشاور",
+                            AgencyInviteRole.SECRETARY to "منشی",
+                        ).forEach { (role, label) ->
+                            DfSoftChip(
+                                text = label,
+                                selected = state.inviteRole == role,
+                                onClick = { viewModel.onInviteRoleChange(role) },
+                            )
+                        }
+                    }
+                    Text(
+                        if (state.inviteRole == AgencyInviteRole.SECRETARY)
+                            "منشی برای هماهنگی و کارهای تیمی دعوت می‌شود؛ دسترسی‌ها طبق مجوز آژانس تعیین می‌شوند."
+                        else
+                            "مشاور پس از پذیرش دعوت به فهرست اعضای تیم اضافه می‌شود.",
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textSecondary(),
+                    )
+                }
                 DfTextField(
                     value = state.invitePhone,
                     onValueChange = viewModel::onInvitePhoneChange,
                     modifier = Modifier.fillMaxWidth(),
-                    label = "موبایل مشاور",
+                    label = "موبایل عضو",
                     placeholder = "مثلاً ۰۹۱۲۱۲۳۴۵۶۷",
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -421,7 +444,7 @@ private fun TeamRosterInviteButton(onClick: () -> Unit) {
                 modifier = Modifier.size(16.dp),
             )
             Text(
-                "دعوت مشاور",
+                "دعوت عضو",
                 style = AppTypography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = DfThemeColors.primary(),

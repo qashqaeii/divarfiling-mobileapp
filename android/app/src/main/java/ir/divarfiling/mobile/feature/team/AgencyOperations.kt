@@ -72,6 +72,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** Public role values accepted by the agency invitation API. */
+object AgencyInviteRole {
+    const val ADVISOR = "advisor"
+    const val SECRETARY = "secretary"
+    fun isSupported(role: String) = role == ADVISOR || role == SECRETARY
+}
+
 object AgencyAdvisorFilter {
     const val ALL = ""
     const val ACTIVE = "active"
@@ -104,6 +111,7 @@ data class AgencyAdvisorsUiState(
     val error: String? = null,
     val showInvite: Boolean = false,
     val invitePhone: String = "",
+    val inviteRole: String = AgencyInviteRole.ADVISOR,
     val canInvite: Boolean = false,
     val inviteSubmitting: Boolean = false,
     val successMessage: String? = null,
@@ -182,9 +190,16 @@ class AgencyAdvisorsViewModel @Inject constructor(
         load()
     }
 
-    fun openInvite() = _uiState.update { it.copy(showInvite = true, invitePhone = "") }
+    fun openInvite() = _uiState.update {
+        it.copy(showInvite = true, invitePhone = "", inviteRole = AgencyInviteRole.ADVISOR)
+    }
     fun dismissInvite() = _uiState.update { it.copy(showInvite = false) }
     fun onInvitePhoneChange(v: String) = _uiState.update { it.copy(invitePhone = v) }
+    fun onInviteRoleChange(role: String) {
+        if (AgencyInviteRole.isSupported(role)) {
+            _uiState.update { it.copy(inviteRole = role) }
+        }
+    }
 
     fun submitInvite() {
         if (_uiState.value.inviteSubmitting) return
@@ -195,7 +210,7 @@ class AgencyAdvisorsViewModel @Inject constructor(
         }
         viewModelScope.launch {
             _uiState.update { it.copy(inviteSubmitting = true) }
-            when (val result = repository.createInvitation(phone)) {
+            when (val result = repository.createInvitation(phone, _uiState.value.inviteRole)) {
                 is ApiResult.Success -> _uiState.update {
                     it.copy(
                         inviteSubmitting = false,
