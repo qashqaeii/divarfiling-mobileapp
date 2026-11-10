@@ -557,14 +557,14 @@ fun AgencySpaceHubScreen(
                                         metrics = listOf(
                                             TeamMetric(
                                                 "فایل‌های فعال",
-                                                kpis.activeProperties.toString(),
+                                                DateUtils.toPersianDigits(kpis.activeProperties.toString()),
                                                 DfThemeColors.info(),
                                                 DfIcons.Building,
                                                 onClick = { onOpenBrowse(AgencySpaceTab.PROPERTIES) },
                                             ),
                                             TeamMetric(
                                                 "مخاطبین فعال",
-                                                kpis.activeContacts.toString(),
+                                                DateUtils.toPersianDigits(kpis.activeContacts.toString()),
                                                 DfThemeColors.success(),
                                                 DfIcons.Users,
                                                 onClick = { onOpenBrowse(AgencySpaceTab.CONTACTS) },
@@ -1124,9 +1124,9 @@ private fun AgencySpaceKpiRow(
 ) {
     TeamMetricsRow(
         metrics = listOf(
-            TeamMetric("فایل‌ها", kpis.activeProperties.toString(), DfThemeColors.info(), DfIcons.Building),
-            TeamMetric("مخاطبین", kpis.activeContacts.toString(), DfThemeColors.success(), DfIcons.Users),
-            TeamMetric("ذخیره‌ها", kpis.totalCopies.toString(), DfThemeColors.warning(), DfIcons.Sparkles),
+            TeamMetric("فایل‌ها", DateUtils.toPersianDigits(kpis.activeProperties.toString()), DfThemeColors.info(), DfIcons.Building),
+            TeamMetric("مخاطبین", DateUtils.toPersianDigits(kpis.activeContacts.toString()), DfThemeColors.success(), DfIcons.Users),
+            TeamMetric("ذخیره‌ها", DateUtils.toPersianDigits(kpis.totalCopies.toString()), DfThemeColors.warning(), DfIcons.Sparkles),
         ),
         modifier = modifier,
     )
@@ -1511,9 +1511,9 @@ private fun AgencySpacePropertySpecsBlock(
         AgencySpaceInfoTile("متراژ", prop.areaLabel, DfIcons.Building)
         AgencySpaceInfoTile("زمین", prop.landAreaLabel, DfIcons.MapPin)
         AgencySpaceInfoTile("خواب", prop.rooms, DfIcons.Users)
-        prop.floor?.let { AgencySpaceInfoTile("طبقه", it.toString(), DfIcons.Layers) }
-        prop.totalFloors?.let { AgencySpaceInfoTile("تعداد طبقات", it.toString(), DfIcons.Layers) }
-        prop.buildYear?.let { AgencySpaceInfoTile("سال ساخت", it.toString(), DfIcons.Clock) }
+        prop.floor?.let { AgencySpaceInfoTile("طبقه", DateUtils.toPersianDigits(it.toString()), DfIcons.Layers) }
+        prop.totalFloors?.let { AgencySpaceInfoTile("تعداد طبقات", DateUtils.toPersianDigits(it.toString()), DfIcons.Layers) }
+        prop.buildYear?.let { AgencySpaceInfoTile("سال ساخت", DateUtils.toPersianDigits(it.toString()), DfIcons.Clock) }
         AgencySpaceInfoTile("منطقه", prop.region, DfIcons.MapPin)
         AgencySpaceInfoTile("نوع ملک", prop.propertyType, DfIcons.Building)
         AgencySpaceInfoTile("معامله", prop.dealMode, DfIcons.Handshake)
