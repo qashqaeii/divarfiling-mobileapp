@@ -5,6 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.Alignment
+import ir.divarfiling.mobile.core.design.DfIcons
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -114,14 +121,42 @@ fun PcsStudioToolSheets(
             PcsStudioToolTab.Ai -> "دستیار هوشمند محتوا"
             else -> "ابزارهای استودیو"
         }
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = toolTitle,
-                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.sm),
-                style = AppTypography.sectionTitle,
-                color = DfThemeColors.textPrimary(),
-            )
+        Column(modifier = Modifier.fillMaxWidth().heightIn(max = 690.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = toolTitle,
+                        style = AppTypography.sectionTitle,
+                        color = DfThemeColors.textPrimary(),
+                    )
+                    Text(
+                        text = when (activeTool) {
+                            PcsStudioToolTab.Images -> "انتخاب تصویر، تنظیم قاب و برش"
+                            PcsStudioToolTab.Text -> "متن را انتخاب و ظاهرش را تنظیم کنید"
+                            PcsStudioToolTab.Layers -> "ترتیب، نمایش و قفل لایه‌ها"
+                            PcsStudioToolTab.Brand -> "اطلاعات تماس و هویت بصری پوستر"
+                            PcsStudioToolTab.Ai -> "ایده و متن پیشنهادی برای پوستر"
+                            else -> "",
+                        },
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textMuted(),
+                    )
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(DfIcons.X, contentDescription = "بستن ابزار", tint = DfThemeColors.textSecondary())
+                }
+            }
             HorizontalDivider(color = DfThemeColors.outlineSubtle())
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
+            ) {
             when (activeTool) {
             PcsStudioToolTab.Images -> ImageSheet(
                 property = property,
@@ -171,6 +206,7 @@ fun PcsStudioToolSheets(
             )
             PcsStudioToolTab.Ai -> AiSheet(aiLoading, aiSuggestions, canEdit, onRunAi, onRunAiAction, onApplyAi)
             else -> Unit
+            }
             }
         }
     }
