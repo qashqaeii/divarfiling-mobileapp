@@ -138,7 +138,7 @@ class TeamInboxViewModel @Inject constructor(
     fun setFilter(filter: String) {
         if (_uiState.value.filter == filter || _uiState.value.isSubmitting) return
         refreshJob?.cancel()
-        _uiState.update { it.copy(filter = filter, selectedIds = emptySet(), selectMode = false) }
+        _uiState.update { it.copy(filter = filter, leads = emptyList(), selectedIds = emptySet(), selectMode = false) }
         refresh(true)
     }
 
