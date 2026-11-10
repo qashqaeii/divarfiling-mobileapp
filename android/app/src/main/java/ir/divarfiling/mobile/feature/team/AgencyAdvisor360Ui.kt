@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.CircularProgressIndicator
 import ir.divarfiling.mobile.core.design.AppElevations
@@ -246,6 +247,7 @@ private fun Advisor360HeroMiniStat(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AgencyAdvisorWorkspaceSnapshot(
     sectionCounts: AgencyAdvisorSectionCountsDto,
@@ -263,23 +265,26 @@ fun AgencyAdvisorWorkspaceSnapshot(
             modifier = Modifier.padding(AppSpacing.md),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            Text("نمای پرونده", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                item {
-                    Advisor360SnapshotChip("مخاطب", sectionCounts.contacts, DfIcons.Users, DfThemeColors.info())
-                }
-                item {
-                    Advisor360SnapshotChip("فایل", sectionCounts.properties, DfIcons.Building, Color(0xFF0F766E))
-                }
-                item {
-                    Advisor360SnapshotChip("فایلینگ", sectionCounts.datasets, DfIcons.Layers, DfThemeColors.primary())
-                }
-                item {
-                    Advisor360SnapshotChip("معامله", sectionCounts.deals, DfIcons.Handshake, DfThemeColors.warning())
-                }
-                item {
-                    Advisor360SnapshotChip("قرارداد", sectionCounts.contracts, DfIcons.File, DfThemeColors.success())
-                }
+            Text(
+                "پرونده در یک نگاه",
+                style = AppTypography.cardTitle,
+                fontWeight = FontWeight.Bold,
+                color = DfThemeColors.textPrimary(),
+            )
+            Text(
+                "خلاصه اطلاعات کاری ثبت‌شده",
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textMuted(),
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            ) {
+                Advisor360SnapshotChip("مخاطب", sectionCounts.contacts, DfIcons.Users, DfThemeColors.info())
+                Advisor360SnapshotChip("فایل", sectionCounts.properties, DfIcons.Building, Color(0xFF0F766E))
+                Advisor360SnapshotChip("فایلینگ", sectionCounts.datasets, DfIcons.Layers, DfThemeColors.primary())
+                Advisor360SnapshotChip("معامله", sectionCounts.deals, DfIcons.Handshake, DfThemeColors.warning())
+                Advisor360SnapshotChip("قرارداد", sectionCounts.contracts, DfIcons.File, DfThemeColors.success())
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -328,6 +333,7 @@ enum class Advisor360Tab(val apiValue: String, val label: String) {
     ACTIVITIES("activities", "فعالیت"),
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AgencyAdvisor360Tabs(
     selected: Advisor360Tab,
@@ -774,6 +780,114 @@ private fun Advisor360StatTile(
                 Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
             }
             Text(value, style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AgencyAdvisorManagementAction(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    destructive: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    val tint = if (destructive) DfThemeColors.error() else DfThemeColors.primary()
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth(),
+        shape = AppShapes.CardSmall,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                shape = AppShapes.IconContainer,
+                color = if (destructive) DfThemeColors.errorContainer() else DfThemeColors.primaryContainer(),
+            ) {
+                Box(modifier = Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+                }
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    title,
+                    style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (destructive) tint else DfThemeColors.textPrimary(),
+                )
+                Text(
+                    subtitle,
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary(),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(
+                DfIcons.ChevronLeft,
+                contentDescription = null,
+                tint = DfThemeColors.textMuted(),
+                modifier = Modifier.size(17.dp),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AgencyAdvisorRoleChoice(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    enabled: Boolean,
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth(),
+        shape = AppShapes.CardSmall,
+        color = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
+        border = BorderStroke(
+            1.dp,
+            if (selected) DfThemeColors.primary().copy(alpha = 0.38f)
+            else DfThemeColors.outlineSubtle(),
+        ),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.md, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
+            Icon(
+                if (selected) DfIcons.CircleCheck else DfIcons.User,
+                contentDescription = null,
+                tint = if (selected) DfThemeColors.primary() else DfThemeColors.textMuted(),
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                title,
+                style = AppTypography.labelLarge,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = DfThemeColors.textPrimary(),
+                modifier = Modifier.weight(1f),
+            )
+            if (selected) {
+                Text(
+                    "انتخاب‌شده",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.primary(),
+                )
+            }
         }
     }
 }
