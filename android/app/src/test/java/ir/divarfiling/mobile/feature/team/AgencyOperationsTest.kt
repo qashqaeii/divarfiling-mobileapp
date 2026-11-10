@@ -2,6 +2,7 @@ package ir.divarfiling.mobile.feature.team
 
 import org.junit.Assert.assertEquals
 import ir.divarfiling.mobile.core.network.AgencyInvitePreviewPayload
+import ir.divarfiling.mobile.core.network.AgencyPerformanceMemberDto
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import ir.divarfiling.mobile.core.network.TeamLeadDto
@@ -52,6 +53,48 @@ class AgencyOperationsTest {
         assertFalse(canAcceptAgencyInvite(valid.copy(canAccept = false), true))
         assertFalse(canAcceptAgencyInvite(valid.copy(userPhoneMatches = false), true))
         assertFalse(canAcceptAgencyInvite(null, true))
+    }
+
+    @Test
+    fun performanceSortUsesServerMetricsWithoutChangingScoreRank() {
+        val members = listOf(
+            AgencyPerformanceMemberDto(memberId = 1L, name = "الف", scorePct = 80, calls = 3, dealsClosed = 1),
+            AgencyPerformanceMemberDto(memberId = 2L, name = "ب", scorePct = 50, calls = 10, dealsClosed = 5),
+        )
+        assertEquals(listOf(1L, 2L), sortAgencyPerformanceMembers(members, "score").map { it.memberId })
+        assertEquals(listOf(2L, 1L), sortAgencyPerformanceMembers(members, "calls").map { it.memberId })
+        assertEquals(listOf(2L, 1L), sortAgencyPerformanceMembers(members, "closed").map { it.memberId })
+        assertEquals(listOf(1L, 2L), sortAgencyPerformanceMembers(members, "unknown").map { it.memberId })
+    }
+
+    @Test
+    fun agencySpaceAnalyticsShareHasSafeZeroAndLargeValueBehavior() {
+        assertEquals(0, agencySpaceFileSharePercent(0, 0))
+        assertEquals(40, agencySpaceFileSharePercent(4, 6))
+        assertEquals(100, agencySpaceFileSharePercent(13, 0))
+        assertEquals(0, agencySpaceFileSharePercent(-4, 8))
+        assertEquals(50, agencySpaceFileSharePercent(Int.MAX_VALUE, Int.MAX_VALUE))
+    }
+
+    @Test
+    fun sharedSpaceSortFilterRespectsBackendQueryContract() {
+        val filters = AgencySpaceFilters(
+            ordering = "most_copied",
+            dealMode = "sale",
+            customerType = "buyer",
+            visibility = "selected_members",
+        )
+        val propertyParams = mutableMapOf<String, String>()
+        filters.appendQueryParams(AgencySpaceTab.PROPERTIES, propertyParams)
+        assertEquals("most_copied", propertyParams["ordering"])
+        assertEquals("sale", propertyParams["deal_mode"])
+        assertEquals(null, propertyParams["customer_type"])
+        assertEquals("selected_members", propertyParams["visibility"])
+
+        val contactParams = mutableMapOf<String, String>()
+        filters.appendQueryParams(AgencySpaceTab.CONTACTS, contactParams)
+        assertEquals(null, contactParams["deal_mode"])
+        assertEquals("buyer", contactParams["customer_type"])
     }
 
     @Test
