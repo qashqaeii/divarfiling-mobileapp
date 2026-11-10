@@ -395,44 +395,7 @@ class AgencySpaceListViewModel @Inject constructor(
 
     fun clearMessage() = _uiState.update { it.copy(error = null, successMessage = null) }
 
-    fun toggleSelectMode() = _uiState.update {
-        it.copy(selectMode = !it.selectMode, selectedIds = emptySet(), pendingBulkAction = null)
-    }
 
-    fun toggleSelected(itemId: Long) = _uiState.update { state ->
-        val next = if (itemId in state.selectedIds) state.selectedIds - itemId else state.selectedIds + itemId
-        state.copy(selectedIds = next)
-    }
-
-    fun requestBulkAction(action: String) = _uiState.update { it.copy(pendingBulkAction = action) }
-
-    fun dismissBulkConfirm() = _uiState.update { it.copy(pendingBulkAction = null) }
-
-    fun confirmBulkModerate() {
-        val action = _uiState.value.pendingBulkAction ?: return
-        val ids = _uiState.value.selectedIds.toList()
-        if (ids.isEmpty()) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(bulkSubmitting = true, pendingBulkAction = null) }
-            when (val result = repository.bulkModerateAgencySpace(action, ids)) {
-                is ApiResult.Success -> {
-                    val msg = "${result.data.succeeded} موفق · ${result.data.failed} ناموفق"
-                    _uiState.update {
-                        it.copy(
-                            bulkSubmitting = false,
-                            selectMode = false,
-                            selectedIds = emptySet(),
-                            successMessage = msg,
-                        )
-                    }
-                    refresh(true)
-                }
-                is ApiResult.Error -> _uiState.update {
-                    it.copy(bulkSubmitting = false, error = result.message)
-                }
-            }
-        }
-    }
 }
 
 data class AgencySpaceHubUiState(
