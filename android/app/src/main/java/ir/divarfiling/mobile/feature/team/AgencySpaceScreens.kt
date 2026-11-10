@@ -35,6 +35,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -1123,6 +1125,8 @@ fun AgencySpaceDetailScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val pad = teamHorizontalPadding()
+    var firstResumeHandled by remember(itemId) { mutableStateOf(false) }
+    var pendingManagementAction by remember(itemId) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(itemId) { viewModel.bind(itemId) }
     LaunchedEffect(state.successMessage, state.error) {
@@ -1131,7 +1135,8 @@ fun AgencySpaceDetailScreen(
     }
 
     LifecycleResumeEffect(itemId) {
-        viewModel.load()
+        // The first load is performed by bind(), refresh only when returning.
+        if (firstResumeHandled) viewModel.load() else firstResumeHandled = true
         onPauseOrDispose { }
     }
 
@@ -1304,7 +1309,7 @@ fun AgencySpaceDetailScreen(
                                 if (item.canUnpublish) {
                                     DfSecondaryButton(
                                         text = "لغو انتشار",
-                                        onClick = viewModel::unpublish,
+                                        onClick = { pendingManagementAction = "unpublish" },
                                         enabled = !state.isSubmitting,
                                         modifier = Modifier.fillMaxWidth(),
                                     )
@@ -1312,13 +1317,13 @@ fun AgencySpaceDetailScreen(
                                 if (item.canModerate) {
                                     DfSecondaryButton(
                                         text = "مخفی‌سازی (مدیریت)",
-                                        onClick = { viewModel.moderate("hide") },
+                                        onClick = { pendingManagementAction = "hide" },
                                         enabled = !state.isSubmitting,
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                     DfSecondaryButton(
                                         text = "بازگردانی انتشار",
-                                        onClick = { viewModel.moderate("restore") },
+                                        onClick = { pendingManagementAction = "restore" },
                                         enabled = !state.isSubmitting,
                                         modifier = Modifier.fillMaxWidth(),
                                     )
@@ -1329,6 +1334,43 @@ fun AgencySpaceDetailScreen(
                 }
             }
             }
+        }
+    }
+
+    val currentItem = state.item
+    pendingManagementAction?.let { action ->
+        val title = when (action) {
+            "unpublish" -> "تأیید لغو انتشار"
+            "hide" -> "تأیید مخفی‌سازی"
+            else -> "تأیید بازگردانی انتشار"
+        }
+        val detail = when (action) {
+            "unpublish" -> "این مورد از فضای مشترک خارج می‌شود و دیگر برای اعضا نمایش داده نخواهد شد."
+            "hide" -> "انتشار از فهرست عمومی آژانس مخفی می‌شود."
+            else -> "انتشار دوباره در فضای اشتراکی قابل مشاهده می‌شود."
+        }
+        if (currentItem != null) {
+            DfConfirmBottomSheet(
+                title = title,
+                message = detail,
+                sectionLabel = "آژانس",
+                destructive = action == "hide" || action == "unpublish",
+                confirmText = when (action) {
+                    "unpublish" -> "لغو انتشار"
+                    "hide" -> "مخفی‌سازی"
+                    else -> "بازگردانی"
+                },
+                dismissOnScrimOrSwipe = false,
+                isSubmitting = state.isSubmitting,
+                onDismiss = { if (!state.isSubmitting) pendingManagementAction = null },
+                onConfirm = {
+                    if (!state.isSubmitting) {
+                        pendingManagementAction = null
+                        if (action == "unpublish") viewModel.unpublish()
+                        else viewModel.moderate(action)
+                    }
+                },
+            )
         }
     }
 
