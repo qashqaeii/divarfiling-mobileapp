@@ -118,6 +118,7 @@ fun HomeScreen(
                 HomeHeader(
                     userName = state.userName,
                     agencyName = state.agencyName,
+                    onAgencyClick = onNavigateTeam,
                     avatarUrl = state.avatarUrl,
                     avatarKey = state.avatarKey,
                     hasCustomAvatar = state.hasCustomAvatar,
