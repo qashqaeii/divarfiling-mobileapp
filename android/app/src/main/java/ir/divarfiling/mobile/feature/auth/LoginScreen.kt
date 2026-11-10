@@ -60,6 +60,7 @@ import ir.divarfiling.mobile.R
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfHaptics
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
@@ -67,7 +68,6 @@ import ir.divarfiling.mobile.core.design.components.DfCard
 import ir.divarfiling.mobile.core.design.components.DfScreenBackground
 import ir.divarfiling.mobile.core.design.components.DfStatusBanner
 import ir.divarfiling.mobile.core.design.components.DfStatusTone
-import ir.divarfiling.mobile.core.design.components.DfTextButton
 import ir.divarfiling.mobile.core.design.components.DfTextField
 
 @Composable
@@ -232,13 +232,33 @@ fun LoginScreen(
                             }),
                         )
                         val resendLabel = if (state.resendIn > 0) {
-                            "ارسال مجدد (${state.resendIn})"
+                            "ارسال مجدد تا ${DateUtils.toPersianDigits(state.resendIn.toString())} ثانیه"
                         } else {
                             "ارسال مجدد کد"
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                            DfTextButton(text = resendLabel, onClick = viewModel::resendOtp)
-                            DfTextButton(text = "تغییر شماره", onClick = viewModel::changePhone)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TextButton(
+                                onClick = viewModel::resendOtp,
+                                enabled = state.resendIn <= 0 && !state.isLoading,
+                            ) {
+                                Text(
+                                    resendLabel,
+                                    style = AppTypography.labelSmall,
+                                    color = if (state.resendIn <= 0 && !state.isLoading)
+                                        DfThemeColors.primary() else DfThemeColors.textMuted(),
+                                )
+                            }
+                            TextButton(onClick = viewModel::changePhone, enabled = !state.isLoading) {
+                                Text(
+                                    "تغییر شماره",
+                                    style = AppTypography.labelSmall,
+                                    color = DfThemeColors.primary(),
+                                )
+                            }
                         }
                     }
 
