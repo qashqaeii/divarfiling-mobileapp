@@ -1266,12 +1266,7 @@ fun AgencyPerformanceScreen(
     val pad = teamHorizontalPadding()
     var sortKey by remember { mutableStateOf("score") }
     val sortedMembers = remember(state.members, sortKey) {
-        when (sortKey) {
-            "closed" -> state.members.sortedByDescending { it.dealsClosed }
-            "calls" -> state.members.sortedByDescending { it.calls }
-            "visits" -> state.members.sortedByDescending { it.visits }
-            else -> state.members.sortedByDescending { it.scorePct }
-        }
+        sortAgencyPerformanceMembers(state.members, sortKey)
     }
     Scaffold(containerColor = DfScreenContainerColor) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
