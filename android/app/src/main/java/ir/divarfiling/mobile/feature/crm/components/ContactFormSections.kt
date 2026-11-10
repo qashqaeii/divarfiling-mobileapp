@@ -263,10 +263,9 @@ fun ContactPropertyPrefsFormSection(
         ContactPropertyTypesMultiSelect(
             selected = selectedTypes,
             enabled = enabled,
-            onChange = { next ->
-                onPropertyTypesChange(next)
-                onPropertyTypeChange(next.singleOrNull().orEmpty())
-            },
+            // The multi-select callback is the single source of truth. The legacy
+            // single-value callback would clear the list when 2+ types are selected.
+            onChange = onPropertyTypesChange,
         )
 
         // ترتیب دقیقاً مطابق Django: اتاق → متراژ → سال ساخت → طبقه → محله → خیابان
