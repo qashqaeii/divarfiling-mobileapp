@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -41,7 +42,7 @@ import ir.divarfiling.mobile.core.design.components.DfHeaderSections
 import ir.divarfiling.mobile.core.design.components.DfSectionHeader
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.core.design.components.DfPullRefresh
-import ir.divarfiling.mobile.core.design.components.DfExtendedFab
+import ir.divarfiling.mobile.feature.crm.components.DealsSolidButton
 import ir.divarfiling.mobile.feature.crm.components.DealChecklistSection
 import ir.divarfiling.mobile.feature.crm.components.DealCreateSheet
 import ir.divarfiling.mobile.feature.crm.components.DealEditSheet
@@ -184,10 +185,10 @@ fun DealsScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
+        floatingActionButtonPosition = FabPosition.Center,
         floatingActionButton = {
-            DfExtendedFab(
-                text = "معامله جدید",
-                icon = DfIcons.Plus,
+            DealsSolidButton(
+                text = "+ معامله جدید",
                 onClick = { viewModel.toggleCreate(true) },
                 modifier = Modifier.navigationBarsPadding().padding(bottom = AppSpacing.sm),
             )
