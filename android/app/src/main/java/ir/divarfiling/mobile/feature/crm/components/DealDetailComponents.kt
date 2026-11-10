@@ -59,7 +59,7 @@ fun DealDetailHeroCard(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
+        shape = AppShapes.Hero,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = AppElevations.subtle,
@@ -81,7 +81,7 @@ fun DealDetailHeroCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
+                    .padding(AppSpacing.md),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
                 Row(
@@ -123,7 +123,7 @@ fun DealDetailHeroCard(
                     }
                     Box(contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(
-                            progress = { progress / 100f },
+                            progress = { progress.coerceIn(0, 100) / 100f },
                             modifier = Modifier.size(52.dp),
                             color = stageColors.first,
                             trackColor = DfThemeColors.surfaceVariant(),
@@ -131,7 +131,7 @@ fun DealDetailHeroCard(
                             strokeCap = StrokeCap.Round,
                         )
                         Text(
-                            text = "$progress٪",
+                            text = ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(progress.toString()) + "٪",
                             style = AppTypography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = stageColors.first,
@@ -144,7 +144,7 @@ fun DealDetailHeroCard(
                 if (deal.isStale) {
                     Surface(shape = AppShapes.Chip, color = DfThemeColors.warningContainer()) {
                         Text(
-                            text = "این معامله ${deal.daysInStage} روز در این مرحله مانده و نیاز به پیگیری دارد",
+                            text = "نیاز به پیگیری · " + ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(deal.daysInStage.toString()) + " روز در این مرحله",
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             style = AppTypography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
@@ -301,6 +301,7 @@ private fun DealHeroMetricCell(
         modifier = modifier,
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Column(
             modifier = Modifier
@@ -314,7 +315,7 @@ private fun DealHeroMetricCell(
                 style = AppTypography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = valueColor,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
