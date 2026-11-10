@@ -83,6 +83,10 @@ object AgencyInviteRole {
 internal fun canOperateAgencyInvitation(status: String, canInvite: Boolean): Boolean =
     canInvite && status.trim().equals("pending", ignoreCase = true)
 
+/** Secretary access does not imply an advisor license seat. */
+internal fun showAgencyAdvisorSeat(role: String): Boolean =
+    !role.trim().equals(AgencyInviteRole.SECRETARY, ignoreCase = true)
+
 object AgencyAdvisorFilter {
     const val ALL = ""
     const val ACTIVE = "active"
@@ -788,7 +792,8 @@ fun AgencyAdvisorDetailScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(memberId) { viewModel.load(memberId) }
+    // LifecycleResumeEffect handles both first display and return navigation.
+    // Avoid issuing two simultaneous detail requests on initial composition.
     LifecycleResumeEffect(memberId) {
         viewModel.load(memberId)
         onPauseOrDispose { }
@@ -856,7 +861,7 @@ fun AgencyAdvisorDetailScreen(
                             activeLeads = d.stats.activeLeads,
                             activeDeals = d.stats.activeDeals,
                             showPerformance = d.canViewWorkspace,
-                            showSeat = d.member.role != AgencyInviteRole.SECRETARY,
+                            showSeat = showAgencyAdvisorSeat(d.member.role),
                             modifier = Modifier.padding(horizontal = pad),
                         )
                     }
