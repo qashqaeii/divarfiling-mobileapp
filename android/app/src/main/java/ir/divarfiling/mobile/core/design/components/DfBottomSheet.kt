@@ -596,8 +596,14 @@ fun DfConfirmBottomSheet(
     isSubmitting: Boolean = false,
     sectionLabel: String? = "فایلینگ",
     icon: ImageVector? = if (destructive) DfIcons.X else DfIcons.CircleCheck,
+    /** Allows critical confirmations to require an explicit cancel action. */
+    dismissOnScrimOrSwipe: Boolean = true,
 ) {
-    DfModalBottomSheet(onDismissRequest = onDismiss, modifier = modifier) {
+    DfModalBottomSheet(
+        onDismissRequest = onDismiss,
+        modifier = modifier,
+        dismissOnScrimOrSwipe = dismissOnScrimOrSwipe,
+    ) {
         DfSheetScaffold(
             title = title,
             subtitle = if (destructive) "این عملیات را با دقت تأیید کنید" else "تأیید برای ادامه",
