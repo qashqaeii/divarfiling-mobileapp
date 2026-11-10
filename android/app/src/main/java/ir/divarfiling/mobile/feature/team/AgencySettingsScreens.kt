@@ -247,7 +247,7 @@ fun AgencyProfileScreen(
                                 modifier = Modifier.padding(horizontal = pad),
                             )
                         } else {
-                            DfPrimaryButton(
+                            AgencySolidPrimaryButton(
                                 text = if (state.isSaving) "در حال ذخیره…" else "ذخیره تغییرات",
                                 onClick = { viewModel.save(name, routing) },
                                 enabled = !state.isSaving && name.isNotBlank() &&
