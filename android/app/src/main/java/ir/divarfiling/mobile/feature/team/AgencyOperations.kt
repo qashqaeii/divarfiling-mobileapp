@@ -379,36 +379,67 @@ class AgencyAdvisorDetailViewModel @Inject constructor(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(AgencyAdvisorDetailUiState())
     val uiState: StateFlow<AgencyAdvisorDetailUiState> = _uiState.asStateFlow()
-    private var workspaceSearchJob: kotlinx.coroutines.Job? = null
+    private var workspaceSearchJob: Job? = null
+    private var detailJob: Job? = null
+    private var workspaceJob: Job? = null
 
     fun load(memberId: Long) {
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isLoading = it.detail == null,
-                    detailError = null,
-                    workspaceError = null,
-                    workspaceForbidden = false,
-                    memberId = memberId,
-                    workspacePage = 1,
-                    workspaceTab = Advisor360Tab.OVERVIEW,
-                    filingDatasetId = null,
-                    workspace = null,
-                )
-            }
+        if (memberId <= 0L) return
+        detailJob?.cancel()
+        val memberChanged = _uiState.value.memberId != memberId
+        if (memberChanged) {
+            workspaceSearchJob?.cancel()
+            workspaceJob?.cancel()
+        }
+        _uiState.update {
+            it.copy(
+                isLoading = memberChanged || it.detail == null,
+                detail = if (memberChanged) null else it.detail,
+                detailError = null,
+                workspaceError = if (memberChanged) null else it.workspaceError,
+                workspaceForbidden = if (memberChanged) false else it.workspaceForbidden,
+                memberId = memberId,
+                workspacePage = if (memberChanged) 1 else it.workspacePage,
+                workspaceTab = if (memberChanged) Advisor360Tab.OVERVIEW else it.workspaceTab,
+                filingDatasetId = if (memberChanged) null else it.filingDatasetId,
+                workspace = if (memberChanged) null else it.workspace,
+                workspaceLoading = if (memberChanged) false else it.workspaceLoading,
+            )
+        }
+        detailJob = viewModelScope.launch {
             when (val result = repository.getAgencyAdvisorDetail(memberId)) {
-                is ApiResult.Success -> _uiState.update {
-                    it.copy(detail = result.data, isLoading = false, detailError = null)
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        if (it.memberId != memberId) it else it.copy(
+                            detail = result.data,
+                            isLoading = false,
+                            detailError = null,
+                        )
+                    }
+                    if (_uiState.value.memberId == memberId && result.data.canViewWorkspace) {
+                        loadWorkspace(memberId, reset = true)
+                    } else if (_uiState.value.memberId == memberId) {
+                        workspaceJob?.cancel()
+                        _uiState.update {
+                            it.copy(workspace = null, workspaceLoading = false, workspaceForbidden = true)
+                        }
+                    }
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(isLoading = false, detailError = result.message)
+                    if (it.memberId != memberId) it
+                    else it.copy(
+                        isLoading = false,
+                        detailError = result.message,
+                        workspaceLoading = false,
+                    )
                 }
             }
-            loadWorkspace(memberId, reset = true)
         }
     }
 
     fun selectWorkspaceTab(tab: Advisor360Tab) {
+        if (_uiState.value.workspaceTab == tab) return
+        workspaceSearchJob?.cancel()
         _uiState.update {
             it.copy(
                 workspaceTab = tab,
@@ -429,6 +460,7 @@ class AgencyAdvisorDetailViewModel @Inject constructor(
     }
 
     fun setPeriodDays(days: Int) {
+        if (days !in setOf(7, 30, 90) || _uiState.value.periodDays == days) return
         _uiState.update { it.copy(periodDays = days, workspacePage = 1) }
         loadWorkspace(_uiState.value.memberId, reset = true)
     }
@@ -448,15 +480,30 @@ class AgencyAdvisorDetailViewModel @Inject constructor(
 
     fun loadMoreWorkspace() {
         val state = _uiState.value
-        if (state.workspacePage >= (state.workspace?.numPages ?: 1)) return
+        if (state.workspaceLoading || state.workspace == null ||
+            state.workspacePage >= state.workspace.numPages
+        ) return
         _uiState.update { it.copy(workspacePage = it.workspacePage + 1) }
         loadWorkspace(state.memberId, reset = false)
     }
 
+    private fun paramsForWorkspace(state: AgencyAdvisorDetailUiState): Map<String, String> = buildMap {
+        put("tab", state.workspaceTab.apiValue)
+        put("page", state.workspacePage.coerceAtLeast(1).toString())
+        put("period", state.periodDays.toString())
+        if (state.workspaceQuery.isNotBlank()) put("q", state.workspaceQuery.trim())
+        state.filingDatasetId?.let { put("dataset_id", it) }
+    }
+
     private fun loadWorkspace(memberId: Long, reset: Boolean) {
         val state = _uiState.value
-        if (state.detail?.canViewWorkspace != true) return
-        viewModelScope.launch {
+        if (memberId <= 0L || state.memberId != memberId ||
+            state.detail?.canViewWorkspace != true
+        ) return
+        workspaceJob?.cancel()
+        val params = paramsForWorkspace(state)
+        val oldWorkspace = if (reset) null else state.workspace
+        workspaceJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     workspaceLoading = true,
@@ -465,52 +512,40 @@ class AgencyAdvisorDetailViewModel @Inject constructor(
                     workspaceForbidden = false,
                 )
             }
-            val params = buildMap {
-                put("tab", state.workspaceTab.apiValue)
-                put("page", state.workspacePage.coerceAtLeast(1).toString())
-                put("period", state.periodDays.toString())
-                if (state.workspaceQuery.isNotBlank()) put("q", state.workspaceQuery.trim())
-                state.filingDatasetId?.let { put("dataset_id", it) }
-            }
             when (val result = repository.getAgencyAdvisorWorkspace(memberId, params)) {
                 is ApiResult.Success -> {
-                    val merged = if (reset || state.workspace == null) {
-                        result.data
-                    } else {
-                        result.data.copy(
-                            items = state.workspace.items + result.data.items,
-                            datasets = state.workspace.datasets + result.data.datasets,
-                            listings = state.workspace.listings + result.data.listings,
-                        )
-                    }
                     _uiState.update {
-                        it.copy(
-                            workspace = merged,
-                            workspaceLoading = false,
-                            workspaceError = null,
-                            workspaceForbidden = false,
-                        )
+                        if (it.memberId != memberId || paramsForWorkspace(it) != params ||
+                            it.detail?.canViewWorkspace != true
+                        ) it else {
+                            val merged = if (oldWorkspace == null) result.data else result.data.copy(
+                                items = oldWorkspace.items + result.data.items,
+                                datasets = oldWorkspace.datasets + result.data.datasets,
+                                listings = oldWorkspace.listings + result.data.listings,
+                            )
+                            it.copy(
+                                workspace = merged,
+                                workspaceLoading = false,
+                                workspaceError = null,
+                                workspaceForbidden = false,
+                            )
+                        }
                     }
                 }
                 is ApiResult.Error -> {
                     val forbidden = result.code == "FORBIDDEN" ||
-                        (
-                            result.code != "PARSE_ERROR" &&
-                                result.code != "NETWORK_ERROR" &&
-                                result.message.contains("مجاز نیست")
-                            )
-                    val message = if (forbidden) {
-                        result.message.ifBlank {
-                            "دسترسی به داده این مشاور مجاز نیست. رضایت‌نامه دیداری داده یا اشتراک آژانس را بررسی کنید."
-                        }
-                    } else {
-                        result.message
-                    }
+                        (result.code != "PARSE_ERROR" && result.code != "NETWORK_ERROR" &&
+                            result.message.contains("مجاز نیست"))
+                    val message = if (forbidden) result.message.ifBlank {
+                        "دسترسی به داده این مشاور مجاز نیست. رضایت‌نامه دیداری داده یا اشتراک آژانس را بررسی کنید."
+                    } else result.message
                     _uiState.update {
-                        it.copy(
+                        if (it.memberId != memberId || paramsForWorkspace(it) != params) it
+                        else it.copy(
                             workspaceLoading = false,
                             workspaceError = message,
                             workspaceForbidden = forbidden,
+                            workspacePage = if (reset) 1 else (it.workspacePage - 1).coerceAtLeast(1),
                         )
                     }
                 }
