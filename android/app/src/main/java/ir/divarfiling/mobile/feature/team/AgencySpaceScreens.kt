@@ -1300,6 +1300,7 @@ fun AgencySpaceDetailScreen(
                                     current.property?.let { property ->
                                         AgencySpacePropertySpecsBlock(prop = property)
                                         AgencySpaceMapAction(property = property)
+                                        AgencySpaceSourceAction(property = property)
                                     }
                                     current.customer?.let { customer ->
                                         AgencySpaceContactSpecsBlock(customer = customer)
