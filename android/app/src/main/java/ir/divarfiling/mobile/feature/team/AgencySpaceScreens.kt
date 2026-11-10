@@ -1489,6 +1489,54 @@ fun AgencySpaceDetailScreen(
     }
 }
 
+/**
+ * Show two short property/contact facts on one row, but give a lone or long
+ * value the full width. No presentation-only placeholders or fabricated data.
+ */
+@Composable
+private fun AgencySpaceSpecPair(
+    firstLabel: String,
+    firstValue: String,
+    firstIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    secondLabel: String,
+    secondValue: String,
+    secondIcon: androidx.compose.ui.graphics.vector.ImageVector,
+) {
+    val first = firstValue.isNotBlank()
+    val second = secondValue.isNotBlank()
+    if (!first && !second) return
+    if (first && second) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        ) {
+            AgencySpaceInfoTile(
+                firstLabel, firstValue, firstIcon,
+                modifier = Modifier.weight(1f), compact = true,
+            )
+            AgencySpaceInfoTile(
+                secondLabel, secondValue, secondIcon,
+                modifier = Modifier.weight(1f), compact = true,
+            )
+        }
+    } else if (first) {
+        AgencySpaceInfoTile(firstLabel, firstValue, firstIcon)
+    } else {
+        AgencySpaceInfoTile(secondLabel, secondValue, secondIcon)
+    }
+}
+
+@Composable
+private fun AgencySpaceSpecsGroupTitle(title: String) {
+    Text(
+        title,
+        style = AppTypography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
+        color = DfThemeColors.textSecondary(),
+        modifier = Modifier.padding(top = AppSpacing.xs),
+    )
+}
+
 @Composable
 private fun AgencySpacePropertySpecsBlock(
     prop: ir.divarfiling.mobile.core.network.AgencySpacePropertyPreviewDto,
@@ -1499,19 +1547,41 @@ private fun AgencySpacePropertySpecsBlock(
         prop.priceRows.drop(1).forEach { row ->
             AgencySpaceInfoTile(row.label, row.value, DfIcons.Calculator)
         }
-        AgencySpaceInfoTile("متراژ", prop.areaLabel, DfIcons.Building)
-        AgencySpaceInfoTile("زمین", prop.landAreaLabel, DfIcons.MapPin)
-        AgencySpaceInfoTile("خواب", prop.rooms, DfIcons.Users)
-        prop.floor?.let { AgencySpaceInfoTile("طبقه", DateUtils.toPersianDigits(it.toString()), DfIcons.Layers) }
-        prop.totalFloors?.let { AgencySpaceInfoTile("تعداد طبقات", DateUtils.toPersianDigits(it.toString()), DfIcons.Layers) }
-        prop.buildYear?.let { AgencySpaceInfoTile("سال ساخت", DateUtils.toPersianDigits(it.toString()), DfIcons.Clock) }
-        AgencySpaceInfoTile("منطقه", prop.region, DfIcons.MapPin)
-        AgencySpaceInfoTile("نوع ملک", prop.propertyType, DfIcons.Building)
-        AgencySpaceInfoTile("معامله", prop.dealMode, DfIcons.Handshake)
-        AgencySpaceInfoTile("وضعیت", prop.transactionStatus, DfIcons.Sparkles)
+
+        val floorLabel = prop.floor?.let { DateUtils.toPersianDigits(it.toString()) }.orEmpty()
+        val totalFloorsLabel = prop.totalFloors?.let { DateUtils.toPersianDigits(it.toString()) }.orEmpty()
+        val yearLabel = prop.buildYear?.let { DateUtils.toPersianDigits(it.toString()) }.orEmpty()
+        val hasCoreFacts = listOf(prop.areaLabel, prop.rooms, floorLabel, totalFloorsLabel,
+            yearLabel, prop.propertyType, prop.dealMode, prop.region, prop.transactionStatus,
+            prop.landAreaLabel, prop.pricePerMeterLabel).any { it.isNotBlank() }
+        if (hasCoreFacts) AgencySpaceSpecsGroupTitle("مشخصات اصلی")
+        AgencySpaceSpecPair("متراژ", prop.areaLabel, DfIcons.Building,
+            "خواب", prop.rooms, DfIcons.Users)
+        AgencySpaceSpecPair("طبقه", floorLabel, DfIcons.Layers,
+            "تعداد طبقات", totalFloorsLabel, DfIcons.Layers)
+        AgencySpaceSpecPair("سال ساخت", yearLabel, DfIcons.Clock,
+            "نوع ملک", prop.propertyType, DfIcons.Building)
+        AgencySpaceSpecPair("معامله", prop.dealMode, DfIcons.Handshake,
+            "وضعیت", prop.transactionStatus, DfIcons.Sparkles)
+        AgencySpaceSpecPair("منطقه", prop.region, DfIcons.MapPin,
+            "زمین", prop.landAreaLabel, DfIcons.Building)
         AgencySpaceInfoTile("قیمت هر متر", prop.pricePerMeterLabel, DfIcons.Calculator)
-        prop.featureDataRows.forEach { row ->
-            AgencySpaceInfoTile(row.label, row.value, DfIcons.Layers)
+
+        if (prop.featureDataRows.isNotEmpty() || prop.amenityFlags.isNotEmpty() ||
+            prop.amenities.isNotBlank() || prop.frontageWidth != null ||
+            prop.businessType.isNotBlank()
+        ) {
+            AgencySpaceSpecsGroupTitle("ویژگی‌ها و امکانات")
+        }
+        prop.featureDataRows.chunked(2).forEach { pair ->
+            val first = pair.first()
+            val second = pair.getOrNull(1)
+            if (second == null) {
+                AgencySpaceInfoTile(first.label, first.value, DfIcons.Layers)
+            } else {
+                AgencySpaceSpecPair(first.label, first.value, DfIcons.Layers,
+                    second.label, second.value, DfIcons.Layers)
+            }
         }
         if (prop.amenityFlags.isNotEmpty()) {
             AgencySpaceInfoTile(
@@ -1519,21 +1589,31 @@ private fun AgencySpacePropertySpecsBlock(
                 prop.amenityFlags.map { it.label }.filter { it.isNotBlank() }.joinToString(" · "),
                 DfIcons.Check,
             )
+        } else {
+            AgencySpaceInfoTile("توضیحات امکانات", prop.amenities, DfIcons.Check)
+        }
+        prop.frontageWidth?.toString()?.trim('"')?.takeIf {
+            it.isNotBlank() && it != "null"
+        }?.let { AgencySpaceInfoTile("عرض بر ملک", it, DfIcons.Building) }
+        AgencySpaceInfoTile("کاربری", prop.businessType, DfIcons.Building)
+
+        if (listOf(prop.address, prop.street, prop.postalCode).any { it.isNotBlank() }) {
+            AgencySpaceSpecsGroupTitle("موقعیت")
         }
         AgencySpaceInfoTile("آدرس", prop.address, DfIcons.MapPin)
-        AgencySpaceInfoTile("خیابان", prop.street, DfIcons.MapPin)
-        AgencySpaceInfoTile("کد پستی", prop.postalCode, DfIcons.File)
-        prop.frontageWidth?.toString()?.trim('"')?.takeIf { it.isNotBlank() && it != "null" }
-            ?.let { AgencySpaceInfoTile("عرض بر ملک", it, DfIcons.Building) }
-        AgencySpaceInfoTile("کاربری", prop.businessType, DfIcons.Building)
-        AgencySpaceInfoTile("منبع فایل", prop.sourcePlatform, DfIcons.File)
-        AgencySpaceInfoTile("وضعیت انتشار منبع", prop.publishStatus, DfIcons.Clock)
+        AgencySpaceSpecPair("خیابان", prop.street, DfIcons.MapPin,
+            "کد پستی", prop.postalCode, DfIcons.File)
+
+        if (listOf(prop.sourcePlatform, prop.publishStatus, prop.ownerName,
+                prop.phone, prop.tenantPhone, prop.notes).any { it.isNotBlank() }
+        ) {
+            AgencySpaceSpecsGroupTitle("منبع و اطلاعات تکمیلی")
+        }
+        AgencySpaceSpecPair("منبع فایل", prop.sourcePlatform, DfIcons.File,
+            "وضعیت انتشار منبع", prop.publishStatus, DfIcons.Clock)
         AgencySpaceInfoTile("مالک", prop.ownerName, DfIcons.User)
         AgencySpaceInfoTile("تماس مالک", prop.phone, DfIcons.Phone)
         AgencySpaceInfoTile("تماس مستأجر", prop.tenantPhone, DfIcons.Phone)
-        if (prop.amenityFlags.isEmpty()) {
-            AgencySpaceInfoTile("توضیحات امکانات", prop.amenities, DfIcons.Check)
-        }
         AgencySpaceInfoTile("یادداشت فایل", prop.notes, DfIcons.File)
     }
 }
@@ -1543,86 +1623,45 @@ private fun AgencySpaceContactSpecsBlock(
     customer: ir.divarfiling.mobile.core.network.AgencySpaceCustomerPreviewDto,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-        // Short metadata reads as a two-column summary; long preferences stay full width.
-        if (customer.customerType.isNotBlank() || customer.source.isNotBlank()) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            ) {
-                if (customer.customerType.isNotBlank()) {
-                    AgencySpaceInfoTile("نوع مشتری", customer.customerType, DfIcons.Users,
-                        modifier = Modifier.weight(1f), compact = true)
-                }
-                if (customer.source.isNotBlank()) {
-                    AgencySpaceInfoTile("منبع مخاطب", customer.source, DfIcons.File,
-                        modifier = Modifier.weight(1f), compact = true)
-                }
-            }
-        }
-        if (customer.status.isNotBlank() || customer.priority.isNotBlank()) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            ) {
-                if (customer.status.isNotBlank()) {
-                    AgencySpaceInfoTile("وضعیت", customer.status, DfIcons.CircleCheck,
-                        modifier = Modifier.weight(1f), compact = true)
-                }
-                if (customer.priority.isNotBlank()) {
-                    AgencySpaceInfoTile("اولویت", customer.priority, DfIcons.Flag,
-                        modifier = Modifier.weight(1f), compact = true)
-                }
-            }
-        }
+        AgencySpaceSpecPair("نوع مشتری", customer.customerType, DfIcons.Users,
+            "منبع مخاطب", customer.source, DfIcons.File)
+        AgencySpaceSpecPair("وضعیت", customer.status, DfIcons.CircleCheck,
+            "اولویت", customer.priority, DfIcons.Flag)
+
         if (customer.needSummary.isNotBlank() || customer.budgetRows.isNotEmpty() ||
-            customer.budgetLabel.isNotBlank()
+            customer.budgetLabel.isNotBlank() || customer.rentDepositLabel.isNotBlank()
         ) {
-            Text(
-                "نیاز و بودجه",
-                style = AppTypography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.textSecondary(),
-                modifier = Modifier.padding(top = AppSpacing.sm),
-            )
+            AgencySpaceSpecsGroupTitle("نیاز و بودجه")
         }
         AgencySpaceInfoTile("نیاز", customer.needSummary, DfIcons.File, emphasize = true)
         customer.budgetRows.forEach { row ->
-            AgencySpaceInfoTile(row.label, row.value, DfIcons.Calculator)
+            AgencySpaceInfoTile(row.label, row.value, DfIcons.Calculator,
+                emphasize = true)
         }
         if (customer.budgetLabel.isNotBlank() && customer.budgetRows.isEmpty()) {
             AgencySpaceInfoTile("بودجه", customer.budgetLabel, DfIcons.Calculator, emphasize = true)
         }
         AgencySpaceInfoTile("رهن و اجاره", customer.rentDepositLabel, DfIcons.Handshake)
+
         if (listOf(customer.areaLabel, customer.roomsLabel, customer.propertyType,
                 customer.region, customer.areasDisplay).any { it.isNotBlank() } ||
             customer.amenityTags.isNotEmpty()
         ) {
-            Text(
-                "ترجیحات و محدوده",
-                style = AppTypography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.textSecondary(),
-                modifier = Modifier.padding(top = AppSpacing.sm),
-            )
+            AgencySpaceSpecsGroupTitle("ترجیحات و محدوده")
         }
-        AgencySpaceInfoTile("متراژ", customer.areaLabel, DfIcons.Ruler)
-        AgencySpaceInfoTile("خواب", customer.roomsLabel, DfIcons.Bed)
-        AgencySpaceInfoTile("نوع ملک", customer.propertyType, DfIcons.Building)
-        AgencySpaceInfoTile("محدوده", customer.region, DfIcons.MapPin)
-        AgencySpaceInfoTile("مناطق", customer.areasDisplay, DfIcons.MapPin)
+        AgencySpaceSpecPair("متراژ", customer.areaLabel, DfIcons.Ruler,
+            "خواب", customer.roomsLabel, DfIcons.Bed)
+        AgencySpaceSpecPair("نوع ملک", customer.propertyType, DfIcons.Building,
+            "محدوده", customer.region, DfIcons.MapPin)
+        AgencySpaceInfoTile("مناطق موردنظر", customer.areasDisplay, DfIcons.MapPin)
         if (customer.amenityTags.isNotEmpty()) {
             AgencySpaceInfoTile("امکانات", customer.amenityTags.joinToString(" · "), DfIcons.Check)
         }
+
         if (customer.phone.isNotBlank() || customer.phoneAlt.isNotBlank() ||
-            customer.email.isNotBlank()
+            customer.email.isNotBlank() || customer.notes.isNotBlank()
         ) {
-            Text(
-                "راه‌های ارتباط",
-                style = AppTypography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.textSecondary(),
-                modifier = Modifier.padding(top = AppSpacing.sm),
-            )
+            AgencySpaceSpecsGroupTitle("ارتباط و یادداشت")
         }
         AgencySpaceInfoTile("تماس", customer.phone, DfIcons.Phone)
         AgencySpaceInfoTile("تماس دوم", customer.phoneAlt, DfIcons.Phone)
