@@ -184,12 +184,52 @@ class AgencySpaceListViewModel @Inject constructor(
     }
 
     fun setQuery(q: String) {
-        _uiState.update { it.copy(query = q, selectMode = false, selectedIds = emptySet()) }
+        if (_uiState.value.query == q || _uiState.value.bulkSubmitting || _uiState.value.isSubmitting) return
         searchJob?.cancel()
+        refreshJob?.cancel()
+        loadMoreJob?.cancel()
+        _uiState.update {
+            it.copy(
+                query = q, items = emptyList(), page = 1, isLoading = true,
+                isRefreshing = false, isLoadingMore = false,
+                selectMode = false, selectedIds = emptySet(),
+            )
+        }
         searchJob = viewModelScope.launch {
             delay(350)
             refresh(true)
         }
+    }
+
+    fun setQuickOrdering(ordering: String) {
+        if (ordering !in setOf("newest", "oldest", "most_copied") ||
+            _uiState.value.filters.ordering == ordering || _uiState.value.bulkSubmitting
+        ) return
+        searchJob?.cancel()
+        _uiState.update {
+            val next = it.filters.copy(ordering = ordering)
+            it.copy(
+                filters = next, draftFilters = next, items = emptyList(),
+                page = 1, isLoading = true,
+                selectMode = false, selectedIds = emptySet(),
+            )
+        }
+        refresh(true)
+    }
+
+    fun clearSearchAndFilters() {
+        if (_uiState.value.bulkSubmitting || _uiState.value.isSubmitting) return
+        searchJob?.cancel()
+        refreshJob?.cancel()
+        loadMoreJob?.cancel()
+        _uiState.update {
+            it.copy(
+                query = "", filters = AgencySpaceFilters(), draftFilters = AgencySpaceFilters(),
+                items = emptyList(), page = 1, isLoading = true, isRefreshing = false,
+                isLoadingMore = false, selectMode = false, selectedIds = emptySet(),
+            )
+        }
+        refresh(true)
     }
 
     fun openFilters() {
