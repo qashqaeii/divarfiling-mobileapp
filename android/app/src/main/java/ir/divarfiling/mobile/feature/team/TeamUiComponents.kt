@@ -124,6 +124,7 @@ fun TeamAgencyScreenHeader(
     subtitle: String? = null,
     icon: ImageVector = DfIcons.Users,
     accent: AgencyHeaderAccent = AgencyHeaderAccent.Management,
+    dense: Boolean = false,
     actions: @Composable () -> Unit = {},
 ) {
     AgencyManagementHeader(
@@ -133,6 +134,7 @@ fun TeamAgencyScreenHeader(
         modifier = modifier,
         icon = icon,
         accent = accent,
+        dense = dense,
         actions = actions,
     )
 }
