@@ -1406,22 +1406,43 @@ fun PropertyArchiveActionsSection(
     onRestore: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    when {
-        isArchived && onRestore != null -> {
-            DfSecondaryButton(
-                text = if (isSubmitting) "در حال بازیابی…" else "بازیابی فایل",
-                onClick = onRestore,
-                enabled = !isSubmitting,
-                modifier = modifier.fillMaxWidth(),
-            )
-        }
-        !isArchived && onArchive != null -> {
-            DfSecondaryButton(
-                text = "انتقال به بایگانی",
-                onClick = onArchive,
-                enabled = !isSubmitting,
-                modifier = modifier.fillMaxWidth(),
-            )
+    val action = if (isArchived) onRestore else onArchive
+    if (action == null) return
+    Surface(
+        onClick = action,
+        enabled = !isSubmitting,
+        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp),
+        shape = AppShapes.Card,
+        color = DfThemeColors.surface().copy(alpha = 0.9f),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.md, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surfaceVariant()) {
+                Icon(
+                    if (isArchived) DfIcons.RotateCcw else DfIcons.Folder,
+                    contentDescription = null,
+                    tint = DfThemeColors.textSecondary(),
+                    modifier = Modifier.padding(9.dp).size(20.dp),
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    if (isSubmitting) "در حال پردازش…" else if (isArchived) "بازیابی فایل" else "انتقال به بایگانی",
+                    style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textPrimary(),
+                )
+                Text(
+                    if (isArchived) "بازگشت فایل به فهرست جاری" else "نگهداری امن فایل خارج از فهرست جاری",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textMuted(),
+                )
+            }
+            Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(18.dp))
         }
     }
 }
