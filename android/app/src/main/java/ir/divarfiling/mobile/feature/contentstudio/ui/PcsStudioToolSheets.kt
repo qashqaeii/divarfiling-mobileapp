@@ -140,7 +140,7 @@ fun PcsStudioToolSheets(
                             PcsStudioToolTab.Layers -> "ترتیب، نمایش و قفل لایه‌ها"
                             PcsStudioToolTab.Brand -> "اطلاعات تماس و هویت بصری پوستر"
                             PcsStudioToolTab.Ai -> "ایده و متن پیشنهادی برای پوستر"
-                            else -> "",
+                            else -> ""
                         },
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textMuted(),
