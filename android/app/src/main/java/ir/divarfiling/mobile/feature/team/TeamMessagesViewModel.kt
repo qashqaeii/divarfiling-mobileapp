@@ -78,7 +78,7 @@ class TeamMessagesViewModel @Inject constructor(
 
     fun setFolder(folder: TeamMessageFolder) {
         if (folder == _uiState.value.folder) return
-        _uiState.update { it.copy(folder = folder) }
+        _uiState.update { it.copy(folder = folder, threads = emptyList()) }
         refresh(initial = true)
     }
 
