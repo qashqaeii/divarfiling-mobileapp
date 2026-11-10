@@ -83,7 +83,7 @@ fun AgencyAdvisorProfileHero(
     modifier: Modifier = Modifier,
 ) {
     val displayName = PresentationLabels.memberDisplayName(name, phone)
-    val accent = DfThemeColors.primary()
+    val accent = teamAccentFor(displayName)
     val score = if (showPerformance) scorePct.coerceIn(0, 100) else 0
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -97,7 +97,7 @@ fun AgencyAdvisorProfileHero(
                 .fillMaxWidth()
                 .background(
                     Brush.verticalGradient(
-                        listOf(accent.copy(alpha = 0.07f), Color.Transparent),
+                        listOf(accent.copy(alpha = 0.15f), accent.copy(alpha = 0.035f), Color.Transparent),
                     ),
                 )
                 .padding(AppSpacing.md),
@@ -107,14 +107,14 @@ fun AgencyAdvisorProfileHero(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TeamAvatar(name = displayName, size = 52.dp, accent = accent)
+                TeamAvatar(name = displayName, size = 60.dp, accent = accent)
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
                         displayName,
-                        style = AppTypography.sectionTitle,
+                        style = AppTypography.pageTitle,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -135,12 +135,19 @@ fun AgencyAdvisorProfileHero(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                rank?.takeIf { showPerformance }?.let {
-                    DfBadge(
-                        text = "رتبه ${DateUtils.toPersianDigits(it.toString())}",
-                        color = DfThemeColors.primaryContainer(),
-                        textColor = accent,
-                    )
+                if (showPerformance) {
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Text(
+                            "${DateUtils.toPersianDigits(score.toString())}٪",
+                            style = AppTypography.sectionTitle,
+                            fontWeight = FontWeight.Bold,
+                            color = accent,
+                        )
+                        Text("امتیاز", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                    }
                 }
             }
             if (showPerformance) {
@@ -183,6 +190,12 @@ fun AgencyAdvisorProfileHero(
                     Advisor360HeroMiniStat("معامله فعال", activeDeals, DfIcons.Handshake, Modifier.weight(1f))
                 }
             }
+            Text(
+                "وضعیت همکاری و دسترسی",
+                style = AppTypography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.textSecondary(),
+            )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -192,6 +205,13 @@ fun AgencyAdvisorProfileHero(
                     color = if (isActive) DfThemeColors.successContainer() else DfThemeColors.errorContainer(),
                     textColor = if (isActive) DfThemeColors.success() else DfThemeColors.error(),
                 )
+                if (rank != null && showPerformance) {
+                    DfBadge(
+                        text = "رتبهٔ ${DateUtils.toPersianDigits(rank.toString())} تیم",
+                        color = accent.copy(alpha = 0.12f),
+                        textColor = accent,
+                    )
+                }
                 if (showSeat && seatSummary.isNotBlank()) {
                     DfBadge(
                         text = seatSummary,
