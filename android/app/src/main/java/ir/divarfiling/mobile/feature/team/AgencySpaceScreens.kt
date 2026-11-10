@@ -1004,6 +1004,7 @@ fun AgencySpaceListScreen(
                         subtitle = "فایل‌ها و مخاطبین مشترک تیم",
                         icon = DfIcons.Layers,
                         accent = AgencyHeaderAccent.Management,
+                        dense = true,
                         onBack = onBack,
                     )
                 }
@@ -1300,6 +1301,7 @@ fun AgencySpaceDetailScreen(
                         ?: "اطلاعات انتشار و دسترسی‌های تیم",
                     icon = if (state.item?.property != null) DfIcons.Building else DfIcons.Users,
                     accent = AgencyHeaderAccent.Detail,
+                    dense = true,
                     onBack = onBack,
                 )
                 when {
