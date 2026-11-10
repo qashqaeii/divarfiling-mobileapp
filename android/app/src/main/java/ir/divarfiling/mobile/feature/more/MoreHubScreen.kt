@@ -3,6 +3,7 @@ package ir.divarfiling.mobile.feature.more
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,20 +13,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,7 +54,7 @@ import ir.divarfiling.mobile.core.design.components.DfHeaderSections
 import ir.divarfiling.mobile.core.design.components.DfHubPageHeader
 import ir.divarfiling.mobile.core.design.components.DfPullRefresh
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
-import ir.divarfiling.mobile.core.design.components.DfSectionHeader
+import ir.divarfiling.mobile.core.design.components.DfPanelSearchField
 import ir.divarfiling.mobile.core.update.UpdateDistribution
 import ir.divarfiling.mobile.feature.update.AppUpdateViewModel
 import ir.divarfiling.mobile.feature.update.AppUpdateInlineBanner
@@ -110,6 +114,7 @@ fun MoreHubScreen(
     val updateState by updateViewModel.uiState.collectAsStateWithLifecycle()
     val usesInAppApkUpdate = UpdateDistribution.usesInAppApkUpdate
     var showLogoutConfirm by remember { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
 
     val agencyToolsItems = buildList {
         if (state.showAgencyInToolsSection) {
@@ -192,6 +197,25 @@ fun MoreHubScreen(
         ),
     )
 
+    // These high-frequency paths stay visible without a long scroll.
+    val quickNames = listOf("معاملات", "استخراج حرفه‌ای", "ابزارها", "دستیار AI")
+    val quickItems = quickNames.mapNotNull { name ->
+        sections.asSequence().flatMap { it.items.asSequence() }.firstOrNull { it.title == name }
+    }
+    val normalizedQuery = searchQuery.trim()
+    val visibleSections = sections.mapNotNull { section ->
+        val available = if (normalizedQuery.isNotBlank()) {
+            section.items.filter { item ->
+                section.title.contains(normalizedQuery, ignoreCase = true) ||
+                    item.title.contains(normalizedQuery, ignoreCase = true) ||
+                    item.subtitle.contains(normalizedQuery, ignoreCase = true)
+            }
+        } else {
+            section.items.filterNot { item -> item.title in quickNames }
+        }
+        if (available.isEmpty()) null else section.copy(items = available)
+    }
+
     fun handleItem(item: MoreHubItem) {
         when (val action = item.action) {
             is MoreHubAction.External -> {
@@ -239,9 +263,9 @@ fun MoreHubScreen(
                 item {
                     DfHubPageHeader(
                         title = "بیشتر",
-                        subtitle = "ابزارها، آژانس و میانبرهای کم‌استفاده",
+                        subtitle = "امکانات حرفه‌ای، خدمات و تنظیمات شما",
                         sectionLabel = DfHeaderSections.MORE,
-                        titleIcon = DfIcons.Layers,
+                        titleIcon = DfIcons.LayoutGrid,
                         userName = state.userName,
                         notificationCount = state.notificationBadgeCount,
                         onNotificationsClick = onNavigateNotifications,
@@ -285,18 +309,81 @@ fun MoreHubScreen(
                         )
                     }
                 }
-                sections.forEach { section ->
-                    item {
-                        Box(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) {
-                            DfSectionHeader(title = section.title)
+                item(key = "more-search") {
+                    Column(
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
+                    ) {
+                        DfPanelSearchField(
+                            query = searchQuery,
+                            onQueryChange = { searchQuery = it },
+                            placeholder = "جست‌وجو در امکانات و خدمات...",
+                        )
+                        if (searchQuery.isNotBlank()) {
+                            TextButton(
+                                onClick = { searchQuery = "" },
+                                modifier = Modifier.align(Alignment.Start),
+                            ) {
+                                Text(
+                                    "پاک‌کردن جست‌وجو",
+                                    style = AppTypography.labelSmall,
+                                    color = DfThemeColors.primary(),
+                                )
+                            }
                         }
                     }
-                    items(section.items, key = { it.title }) { item ->
-                        MoreHubRow(
-                            item = item,
-                            onClick = { handleItem(item) },
+                }
+                if (searchQuery.isBlank() && quickItems.isNotEmpty()) {
+                    item(key = "more-quick") {
+                        MoreHubQuickSection(
+                            items = quickItems,
+                            onItemClick = ::handleItem,
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                         )
+                    }
+                }
+                visibleSections.forEach { section ->
+                    item(key = "section-${section.title}") {
+                        MoreHubSectionBlock(
+                            section = section,
+                            onItemClick = ::handleItem,
+                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                        )
+                    }
+                }
+                if (visibleSections.isEmpty()) {
+                    item(key = "more-no-results") {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth()
+                                .padding(horizontal = AppSpacing.screenHorizontal),
+                            shape = AppShapes.Card,
+                            color = DfThemeColors.surface(),
+                            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(AppSpacing.lg),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                            ) {
+                                Icon(
+                                    DfIcons.SearchX,
+                                    contentDescription = null,
+                                    tint = DfThemeColors.textMuted(),
+                                    modifier = Modifier.size(30.dp),
+                                )
+                                Text(
+                                    "موردی پیدا نشد",
+                                    style = AppTypography.cardTitle,
+                                    color = DfThemeColors.textPrimary(),
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    "عبارت دیگری جست‌وجو کنید.",
+                                    style = AppTypography.labelSmall,
+                                    color = DfThemeColors.textSecondary(),
+                                )
+                            }
+                        }
                     }
                 }
             }
