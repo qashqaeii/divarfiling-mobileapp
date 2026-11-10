@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,55 +47,84 @@ fun TemplatePickerSheet(
             icon = DfIcons.LayoutGrid,
             onClose = onDismiss,
         ) {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                contentPadding = PaddingValues(
-                    horizontal = AppSpacing.screenHorizontal,
-                    vertical = AppSpacing.sm,
-                ),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                items(templates, key = { it.templateId }) { item ->
-                    val selected = item.templateId == selectedTemplateId
-                    DfPremiumCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(
-                                if (selected) {
-                                    Modifier.border(2.dp, DfThemeColors.primary(), AppShapes.Card)
-                                } else {
-                                    Modifier
-                                },
-                            ),
-                        onClick = {
-                            onSelect(item.templateId)
-                            onDismiss()
-                        },
-                    ) {
-                        Column(modifier = Modifier.padding(AppSpacing.sm)) {
-                            AsyncImage(
-                                model = item.overlayUrl,
-                                contentDescription = item.label,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(132.dp)
-                                    .padding(bottom = AppSpacing.xs),
-                            )
-                            Text(
-                                item.label.ifBlank { item.templateId },
-                                style = AppTypography.labelLarge,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            )
-                            if (item.description.isNotBlank()) {
-                                Text(
-                                    item.description,
-                                    style = AppTypography.meta,
-                                    color = DfThemeColors.textSecondary(),
-                                    maxLines = 2,
-                                )
+            if (templates.isEmpty()) {
+                Text(
+                    "فعلاً قالبی برای نمایش وجود ندارد.",
+                    modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                    style = AppTypography.labelLarge,
+                    color = DfThemeColors.textSecondary(),
+                )
+            } else {
+                // DfSheetScaffold already owns vertical scrolling. A nested lazy grid
+                // receives unbounded height and crashes Compose measurement on Android.
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                ) {
+                    templates.chunked(2).forEach { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                        ) {
+                            pair.forEach { item ->
+                                val selected = item.templateId == selectedTemplateId
+                                DfPremiumCard(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .then(
+                                            if (selected) Modifier.border(2.dp, DfThemeColors.primary(), AppShapes.Card)
+                                            else Modifier,
+                                        ),
+                                    onClick = {
+                                        onSelect(item.templateId)
+                                        onDismiss()
+                                    },
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(AppSpacing.sm),
+                                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                                    ) {
+                                        Box {
+                                            AsyncImage(
+                                                model = item.overlayUrl,
+                                                contentDescription = item.label,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxWidth().height(142.dp),
+                                            )
+                                            if (selected) {
+                                                Surface(
+                                                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
+                                                    shape = AppShapes.Chip,
+                                                    color = DfThemeColors.primary(),
+                                                ) {
+                                                    Icon(
+                                                        DfIcons.Check,
+                                                        contentDescription = "قالب انتخاب‌شده",
+                                                        tint = androidx.compose.ui.graphics.Color.White,
+                                                        modifier = Modifier.padding(5.dp),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Text(
+                                            item.label.ifBlank { item.templateId },
+                                            style = AppTypography.labelLarge,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            maxLines = 2,
+                                        )
+                                        if (item.description.isNotBlank()) {
+                                            Text(
+                                                item.description,
+                                                style = AppTypography.meta,
+                                                color = DfThemeColors.textSecondary(),
+                                                maxLines = 2,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            if (pair.size == 1) {
+                                Box(modifier = Modifier.weight(1f))
                             }
                         }
                     }
