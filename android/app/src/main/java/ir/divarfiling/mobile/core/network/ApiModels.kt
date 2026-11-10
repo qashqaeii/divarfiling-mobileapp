@@ -3814,6 +3814,7 @@ data class AgencySpaceItemDto(
     @SerialName("can_unpublish") val canUnpublish: Boolean = false,
     @SerialName("can_copy") val canCopy: Boolean = false,
     @SerialName("can_moderate") val canModerate: Boolean = false,
+    @SerialName("can_restore") val canRestore: Boolean = false,
     @SerialName("already_copied") val alreadyCopied: Boolean = false,
     @SerialName("copy_target_id") val copyTargetId: Long? = null,
     @SerialName("copy_created_at_display") val copyCreatedAtDisplay: String = "",
