@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
@@ -19,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -242,7 +244,7 @@ private fun FeatureGroupPanel(
     initiallyExpanded: Boolean = true,
 ) {
     if (items.isEmpty()) return
-    var expanded by remember(title) { mutableStateOf(initiallyExpanded) }
+    var expanded by rememberSaveable(title) { mutableStateOf(initiallyExpanded) }
     val resolvedAccent = if (accent == Color.Unspecified) DfThemeColors.primary() else accent
 
     FeatureQuietCard(modifier = modifier) {
@@ -253,7 +255,8 @@ private fun FeatureGroupPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { expanded = !expanded }
-                    .padding(vertical = 7.dp),
+                    .defaultMinSize(minHeight = 52.dp)
+                    .padding(vertical = 9.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -275,7 +278,7 @@ private fun FeatureGroupPanel(
                 )
                 if (!expanded) {
                     Text(
-                        items.take(2).joinToString(" · ") { it.value }.take(32),
+                        "${items.size} مشخصه",
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textMuted(),
                         maxLines = 1,
@@ -286,7 +289,7 @@ private fun FeatureGroupPanel(
                     imageVector = if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
                     contentDescription = if (expanded) "بستن" else "باز کردن",
                     tint = DfThemeColors.textMuted(),
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
 
