@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ir.divarfiling.mobile.BuildConfig
 import ir.divarfiling.mobile.core.AppLinks
 import ir.divarfiling.mobile.core.design.AppElevations
 import ir.divarfiling.mobile.core.design.AppShapes
@@ -155,13 +156,13 @@ fun MoreHubScreen(
                 MoreHubItem("استخراج حرفه‌ای", "استخراج کامل آگهی‌های دیوار", DfIcons.Download, MoreHubAction.Navigate("extract"), featured = true),
             ),
         ),
-        MoreHubSection("آژانس و ابزار", agencyToolsItems),
+        MoreHubSection("آژانس و ابزارهای هوشمند", agencyToolsItems),
         MoreHubSection(
-            "جامعه",
+            "جامعه فایلینگ",
             listOf(
                 MoreHubItem(
-                    title = "تالار گفتگو",
-                    subtitle = "گفتگو و تبادل تجربه با کاربران فایلینگ",
+                    title = "تالار گفت‌وگو",
+                    subtitle = "گفت‌وگو و تبادل تجربه با مشاوران",
                     icon = DfIcons.MessageSquare,
                     action = MoreHubAction.Navigate("forum"),
                     badgeCount = state.forumUnreadCount,
@@ -175,7 +176,7 @@ fun MoreHubScreen(
                 MoreHubItem("حساب و اشتراک", "لایسنس، پلن و تمدید", DfIcons.Lock, MoreHubAction.Navigate("plans"), featured = true),
                 MoreHubItem("اعلان‌ها", "یادآورها و هشدارهای مهم", DfIcons.Bell, MoreHubAction.Navigate("notifications")),
                 MoreHubItem("تنظیمات", "پروفایل و ترجیحات برنامه", DfIcons.Settings, MoreHubAction.Navigate("settings")),
-                MoreHubItem("بروزرسانی اپ", "بررسی و دریافت نسخه جدید", DfIcons.Download, MoreHubAction.CheckUpdate),
+                MoreHubItem("به‌روزرسانی برنامه", "بررسی و دریافت نسخه جدید", DfIcons.Download, MoreHubAction.CheckUpdate),
                 MoreHubItem("حریم خصوصی", "سیاست حفظ اطلاعات شما", DfIcons.Database, MoreHubAction.External(AppLinks.PRIVACY)),
                 MoreHubItem(
                     title = "خروج از حساب",
@@ -348,6 +349,20 @@ fun MoreHubScreen(
                             section = section,
                             onItemClick = ::handleItem,
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                        )
+                    }
+                }
+                if (searchQuery.isBlank()) {
+                    item(key = "more-footer") {
+                        Text(
+                            "فایلینگ دیوار · نسخه ${BuildConfig.VERSION_NAME}",
+                            modifier = Modifier.fillMaxWidth().padding(
+                                horizontal = AppSpacing.screenHorizontal,
+                                vertical = AppSpacing.md,
+                            ),
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textMuted(),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         )
                     }
                 }
