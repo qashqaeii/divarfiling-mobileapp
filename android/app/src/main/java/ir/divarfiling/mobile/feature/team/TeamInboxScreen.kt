@@ -453,7 +453,7 @@ fun TeamInboxScreen(
                                 fontWeight = FontWeight.SemiBold,
                             )
                         }
-                        DfPrimaryButton(
+                        AgencySolidPrimaryButton(
                             text = if (state.isLoadingAssignees) "در حال دریافت همکاران…" else "ادامه و انتخاب مشاور",
                             onClick = viewModel::openBulkAssign,
                             enabled = !state.isSubmitting && !state.isLoadingAssignees,
