@@ -2,6 +2,8 @@ package ir.divarfiling.mobile.feature.crm.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
@@ -11,15 +13,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.AppSpacing
+import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfJalaliDateField
 import ir.divarfiling.mobile.core.design.components.DfJalaliDateTimeField
 import ir.divarfiling.mobile.core.design.components.DfMoneyField
 import ir.divarfiling.mobile.core.design.components.DfSearchField
-import ir.divarfiling.mobile.core.design.components.DfSheetActions
+import ir.divarfiling.mobile.core.design.components.DfFilterDropdown
 import ir.divarfiling.mobile.core.design.components.DfSheetExpandableSection
 import ir.divarfiling.mobile.core.design.components.DfSheetOptionRow
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
@@ -88,12 +94,15 @@ fun DealCreateSheet(
 
     DfSheetScaffold(
         title = "معامله جدید",
-        subtitle = "مخاطب، فایل، مرحله و اقدام بعدی — هم‌راستا با میزکار",
+        subtitle = "مخاطب و ملک را انتخاب کنید، سپس جزئیات فرصت را ثبت کنید.",
+        sectionLabel = "معاملات",
         icon = DfIcons.Handshake,
+        iconContainerColor = DfThemeColors.primaryContainer(),
+        iconTint = DfThemeColors.primary(),
         onClose = onDismiss,
-        bodyHeightFraction = 0.92f,
+        bodyHeightFraction = 0.88f,
         footer = {
-            DfSheetActions(
+            DealsSheetActions(
                 primaryText = if (isSubmitting) "در حال ثبت…" else "ثبت معامله",
                 onPrimary = onSubmit,
                 primaryEnabled = !isSubmitting && selectedContactId != null && title.isNotBlank(),
@@ -102,7 +111,13 @@ fun DealCreateSheet(
             )
         },
     ) {
-        DfSheetSection(title = "مخاطب *") {
+        DfSheetSection(title = "طرف معامله") {
+            Text(
+                "مخاطب *",
+                style = AppTypography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.textPrimary(),
+            )
             if (contacts.isEmpty() && selectedContactId == null) {
                 Text(
                     text = "ابتدا در بخش مخاطبین، یک مشتری ثبت کنید",
@@ -120,9 +135,13 @@ fun DealCreateSheet(
                     onSelect = { id -> id?.let(onContactSelect) },
                 )
             }
-        }
-
-        DfSheetSection(title = "ملک مرتبط") {
+            Text(
+                "ملک مرتبط · اختیاری",
+                style = AppTypography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.textSecondary(),
+                modifier = Modifier.padding(top = AppSpacing.xs),
+            )
             DealSearchablePicker(
                 label = "انتخاب فایل شخصی — اختیاری",
                 selectedLabel = selectedProperty?.title ?: NO_PROPERTY,
@@ -155,12 +174,32 @@ fun DealCreateSheet(
                 enabled = !isSubmitting,
                 helperText = "تومان — اختیاری؛ در صورت خالی بودن از قیمت ملک پر می‌شود",
             )
-            DealStageOptionList(
-                stages = stageOptions,
-                stageDefs = stageDefs,
-                selectedStage = resolvedStage,
-                onStageSelect = onStageChange,
-                enabled = !isSubmitting,
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            ) {
+                Text(
+                    "مرحله فروش",
+                    style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textPrimary(),
+                    modifier = Modifier.weight(1f),
+                )
+                DfFilterDropdown(
+                    label = resolvedStage,
+                    options = stageOptions,
+                    onSelect = { if (!isSubmitting) onStageChange(it) },
+                )
+            }
+            Text(
+                "احتمال بستن در این مرحله: " +
+                    DateUtils.toPersianDigits(
+                        (DealUiUtils.defFor(resolvedStage, stageDefs)?.probability
+                            ?: DealsFilters.stageProbability(resolvedStage)).toString()
+                    ) + "٪",
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textMuted(),
             )
         }
 
