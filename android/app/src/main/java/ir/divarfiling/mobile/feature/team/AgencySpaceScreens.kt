@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.feature.team
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -27,6 +28,7 @@ import ir.divarfiling.mobile.core.design.components.DfBadge
 import ir.divarfiling.mobile.core.design.components.DfListingImage
 import ir.divarfiling.mobile.core.design.components.DfSearchField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -832,26 +834,41 @@ fun AgencySpaceListScreen(
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
         bottomBar = {
             if (state.selectMode && state.selectedIds.isNotEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(AppSpacing.md),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = DfThemeColors.surface(),
+                    shadowElevation = 8.dp,
+                    border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
                 ) {
-                    Text("${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(state.selectedIds.size.toString())} مورد انتخاب شده")
-                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                        DfSecondaryButton(
-                            text = "مخفی‌سازی",
-                            onClick = { viewModel.requestBulkAction("hide") },
-                            enabled = !state.bulkSubmitting,
-                            modifier = Modifier.weight(1f),
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    ) {
+                        Text(
+                            "${DateUtils.toPersianDigits(state.selectedIds.size.toString())} انتشار انتخاب‌شده",
+                            style = AppTypography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = DfThemeColors.textPrimary(),
                         )
-                        DfSecondaryButton(
-                            text = "بازگردانی",
-                            onClick = { viewModel.requestBulkAction("restore") },
-                            enabled = !state.bulkSubmitting,
-                            modifier = Modifier.weight(1f),
+                        Text(
+                            "عملیات گروهی فقط روی موارد مجاز شما اعمال می‌شود.",
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textSecondary(),
                         )
+                        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                            DfSecondaryButton(
+                                text = "مخفی‌سازی",
+                                onClick = { viewModel.requestBulkAction("hide") },
+                                enabled = !state.bulkSubmitting,
+                                modifier = Modifier.weight(1f),
+                            )
+                            DfSecondaryButton(
+                                text = "بازگردانی",
+                                onClick = { viewModel.requestBulkAction("restore") },
+                                enabled = !state.bulkSubmitting,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
                 }
             }
@@ -871,11 +888,7 @@ fun AgencySpaceListScreen(
                 item {
                     TeamAgencyScreenHeader(
                         title = "فهرست انتشار",
-                        subtitle = if (state.total > 0) {
-                            "${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(state.total.toString())} انتشار"
-                        } else {
-                            "اشتراک فایل و مخاطب با تیم"
-                        },
+                        subtitle = "فایل‌ها و مخاطبین مشترک تیم",
                         icon = DfIcons.Layers,
                         accent = AgencyHeaderAccent.Management,
                         onBack = onBack,
@@ -884,6 +897,15 @@ fun AgencySpaceListScreen(
                 if (state.showAnalytics && state.kpis != null) {
                     item {
                         AgencySpaceKpiRow(kpis = state.kpis!!, modifier = Modifier.padding(horizontal = pad))
+                    }
+                }
+                if (!state.isLoading) {
+                    item(key = "space-results") {
+                        TeamSectionLabel(
+                            title = "انتشارهای مشترک",
+                            subtitle = "${DateUtils.toPersianDigits(state.total.toString())} نتیجه با فیلترهای فعلی",
+                            modifier = Modifier.padding(horizontal = pad),
+                        )
                     }
                 }
                 item {
@@ -950,8 +972,9 @@ fun AgencySpaceListScreen(
                     }
                     item {
                         DfSecondaryButton(
-                            text = if (state.selectMode) "لغو حالت انتخاب" else "انتخاب گروهی",
+                            text = if (state.selectMode) "پایان انتخاب گروهی" else "مدیریت گروهی",
                             onClick = viewModel::toggleSelectMode,
+                            enabled = !state.isSubmitting && !state.bulkSubmitting,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = pad),
@@ -985,8 +1008,9 @@ fun AgencySpaceListScreen(
                                 selectMode = selectable,
                                 selected = item.id in state.selectedIds,
                                 onOpen = {
-                                    if (selectable) viewModel.toggleSelected(item.id)
-                                    else onOpenItem(item.id)
+                                    if (state.selectMode) {
+                                        if (item.canModerate) viewModel.toggleSelected(item.id)
+                                    } else onOpenItem(item.id)
                                 },
                                 onCopy = {
                                     viewModel.copyItem(item.id, onOpenCopiedTarget)
@@ -1033,7 +1057,10 @@ fun AgencySpaceListScreen(
         val label = if (action == "hide") "مخفی‌سازی گروهی" else "بازگردانی گروهی"
         DfConfirmBottomSheet(
             title = label,
-            message = "این عملیات روی ${state.selectedIds.size} انتشار اعمال می‌شود. موارد غیرمجاز رد می‌شوند.",
+            message = "این عملیات روی ${DateUtils.toPersianDigits(state.selectedIds.size.toString())} انتشار اعمال می‌شود. فقط مواردی که اجازه مدیریت آن‌ها را دارید تغییر خواهند کرد.",
+            sectionLabel = "آژانس",
+            confirmText = if (action == "hide") "تأیید مخفی‌سازی" else "تأیید بازگردانی",
+            dismissOnScrimOrSwipe = false,
             onConfirm = viewModel::confirmBulkModerate,
             onDismiss = viewModel::dismissBulkConfirm,
             isSubmitting = state.bulkSubmitting,
