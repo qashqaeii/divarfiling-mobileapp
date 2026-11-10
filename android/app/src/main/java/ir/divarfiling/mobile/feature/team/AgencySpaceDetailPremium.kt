@@ -7,6 +7,8 @@ import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -17,6 +19,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -24,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -287,7 +292,7 @@ fun AgencySpacePersonalCrmStatus(
         val target = if (item.ownsSourceInCrm) originalId
             else item.copyTargetId ?: 0L
         if (target > 0L) {
-            DfPrimaryButton(
+            AgencySolidPrimaryButton(
                 text = if (isProperty) "باز کردن پروندهٔ شخصی ملک" else "باز کردن مخاطب شخصی",
                 onClick = { onOpenTarget(if (isProperty) "property" else "customer", target) },
                 modifier = Modifier.fillMaxWidth(),
@@ -313,14 +318,14 @@ fun AgencySpaceDetailManagement(
             style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(),
         )
         if (item.canEdit) {
-            DfPrimaryButton(
+            AgencySolidPrimaryButton(
                 text = "ویرایش انتشار و دسترسی‌ها",
                 onClick = onEdit, enabled = !isSubmitting,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
         if (item.canRestore) {
-            DfPrimaryButton(
+            AgencySolidPrimaryButton(
                 text = "بازگردانی به فضای آژانس",
                 onClick = onRestore, enabled = !isSubmitting,
                 modifier = Modifier.fillMaxWidth(),
@@ -350,6 +355,42 @@ fun AgencySpaceDetailManagement(
     }
 }
 
+
+/**
+ * Opaque agency CTA: the shared glass primary gradient fades close to white
+ * on light wallpaper and made the white label illegible on narrow devices.
+ * Keep this local to agency flows to avoid changing Home/Filing visuals.
+ */
+@Composable
+private fun AgencySolidPrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
+        shape = AppShapes.Button,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = DfThemeColors.primary(),
+            contentColor = Color.White,
+            disabledContainerColor = DfThemeColors.surfaceVariant(),
+            disabledContentColor = DfThemeColors.textMuted(),
+        ),
+        contentPadding = PaddingValues(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+    ) {
+        Text(
+            text = text,
+            style = AppTypography.button,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 @Composable
 fun AgencySpaceCopyActionBar(
     item: AgencySpaceItemDto,
@@ -361,7 +402,7 @@ fun AgencySpaceCopyActionBar(
     // "نسخهٔ شخصی شما" section provides the link. Avoid a duplicate sticky CTA.
     if (!item.canCopy || item.alreadyCopied || item.ownsSourceInCrm) return
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
         color = DfThemeColors.surface(),
         shadowElevation = 9.dp,
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
@@ -369,10 +410,9 @@ fun AgencySpaceCopyActionBar(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.md),
         ) {
-            DfPrimaryButton(
+            AgencySolidPrimaryButton(
                 text = if (item.property != null) "ذخیره در فایل‌های شخصی" else "ذخیره در مخاطبین من",
                 onClick = onCopy,
                 enabled = !isSubmitting,
