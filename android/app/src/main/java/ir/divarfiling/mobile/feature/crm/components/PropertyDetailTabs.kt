@@ -535,6 +535,12 @@ private fun PropertyDossierPanel(
     val elevator = PropertyAmenityResolver.effectiveElevator(property, profile)
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        PropertyAmenitiesPanel(
+            parking = parking,
+            storage = storage,
+            elevator = elevator,
+        )
+
         PropertyDossierGroup(
             title = "معامله و قیمت",
             iconRes = DfDecorIcons.Coins,
@@ -571,12 +577,6 @@ private fun PropertyDossierPanel(
                 propertyFacadeType(property)?.let { add("نمای ساختمان" to it) }
             },
         )
-        PropertyAmenitiesPanel(
-            parking = parking,
-            storage = storage,
-            elevator = elevator,
-        )
-
         PropertyDossierGroup(
             title = "موقعیت",
             icon = DfIcons.MapPin,
@@ -745,23 +745,42 @@ private fun PropertyDossierGroup(
                     if (index > 0) {
                         HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.55f))
                     }
+                    val rowIcon = when (label) {
+                        "نوع معامله" -> DfIcons.Handshake
+                        "انتشار" -> DfIcons.Share2
+                        "رهن", "اجاره", "فروش" -> DfIcons.Coins
+                        "نوع ملک" -> DfIcons.Building
+                        "متراژ بنا", "متراژ زمین", "دهنه ملک" -> DfIcons.Ruler
+                        "اتاق" -> DfIcons.Bed
+                        "طبقه" -> DfIcons.Layers
+                        "سال ساخت", "ثبت", "بروزرسانی" -> DfIcons.Calendar
+                        "شهر", "منطقه", "محله", "خیابان", "آدرس", "کد پستی" -> DfIcons.MapPin
+                        "تصاویر" -> DfIcons.LayoutGrid
+                        else -> DfIcons.Info
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        Icon(
+                            rowIcon,
+                            contentDescription = null,
+                            tint = DfThemeColors.primary().copy(alpha = 0.8f),
+                            modifier = Modifier.size(17.dp),
+                        )
                         Text(
                             label,
                             style = AppTypography.labelSmall,
                             color = DfThemeColors.textMuted(),
-                            modifier = Modifier.weight(0.32f),
+                            modifier = Modifier.weight(0.30f),
                         )
                         Text(
                             value,
                             style = AppTypography.labelLarge,
                             fontWeight = FontWeight.Medium,
                             color = DfThemeColors.textPrimary(),
-                            modifier = Modifier.weight(0.68f),
+                            modifier = Modifier.weight(0.70f),
                         )
                     }
                 }
