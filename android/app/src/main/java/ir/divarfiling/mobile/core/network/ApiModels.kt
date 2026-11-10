@@ -3713,6 +3713,21 @@ data class AgencySpaceHeaderKpisDto(
 )
 
 @Serializable
+data class AgencySpaceAnalyticsDto(
+    @SerialName("active_properties") val activeProperties: Int = 0,
+    @SerialName("active_contacts") val activeContacts: Int = 0,
+    @SerialName("active_publishers") val activePublishers: Int = 0,
+    @SerialName("total_copies") val totalCopies: Int = 0,
+    @SerialName("copies_last_7_days") val copiesLast7Days: Int = 0,
+    @SerialName("publications_last_7_days") val publicationsLast7Days: Int = 0,
+)
+
+@Serializable
+data class AgencySpaceAnalyticsPayload(
+    val analytics: AgencySpaceAnalyticsDto = AgencySpaceAnalyticsDto(),
+)
+
+@Serializable
 data class AgencySpacePublisherDto(
     val id: Long = 0,
     val name: String = "",
