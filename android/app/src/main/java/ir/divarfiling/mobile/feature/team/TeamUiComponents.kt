@@ -1382,29 +1382,30 @@ fun TeamAdvisorCompactCard(
     modifier: Modifier = Modifier,
 ) {
     val displayName = PresentationLabels.memberDisplayName(advisor.name, advisor.phone)
+    val role = advisor.roleLabel.ifBlank { advisor.role.ifBlank { "عضو" } }
     val accent = roleAccent(advisor.role)
     val active = advisor.isActive
+    val (seatBg, seatFg) = when (advisor.seatAssignmentState()) {
+        AgencySeatAssignmentState.Active,
+        AgencySeatAssignmentState.Unknown -> DfThemeColors.primaryContainer() to DfThemeColors.primary()
+        AgencySeatAssignmentState.Expired -> DfThemeColors.errorContainer() to DfThemeColors.error()
+        AgencySeatAssignmentState.Unassigned -> DfThemeColors.warningContainer() to DfThemeColors.warning()
+    }
     DfCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            Box(
-                modifier = Modifier
-                    .width(4.dp)
-                    .fillMaxHeight()
-                    .background(accent),
-            )
             Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(AppSpacing.cardPadding),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TeamAvatar(name = displayName, accent = accent, size = 48.dp)
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                TeamAvatar(name = displayName, accent = accent, size = 46.dp)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
                     Text(
                         displayName,
                         style = AppTypography.cardTitle,
@@ -1413,56 +1414,100 @@ fun TeamAdvisorCompactCard(
                         overflow = TextOverflow.Ellipsis,
                         color = DfThemeColors.textPrimary(),
                     )
+                    Text(
+                        listOfNotNull(
+                            role.takeIf { it.isNotBlank() },
+                            advisor.title.takeIf { it.isNotBlank() },
+                        ).joinToString(" · "),
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textSecondary(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     if (advisor.phone.isNotBlank() && advisor.name.isNotBlank()) {
                         Text(
                             advisor.phone,
                             style = AppTypography.labelSmall,
-                            color = DfThemeColors.textSecondary(),
+                            color = DfThemeColors.textMuted(),
                             maxLines = 1,
                         )
                     }
-                    Text(
-                        "${advisor.roleLabel.ifBlank { "مشاور" }} · ${advisor.seatSummaryLabel()}",
-                        style = AppTypography.bodyDescription,
-                        color = DfThemeColors.textSecondary(),
-                        maxLines = 1,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                        DfBadge(
-                            text = "سرنخ ${DateUtils.toPersianDigits(advisor.activeLeads.toString())}",
-                            color = DfThemeColors.infoContainer(),
-                            textColor = DfThemeColors.info(),
-                        )
-                        DfBadge(
-                            text = "معامله ${DateUtils.toPersianDigits(advisor.activeDeals.toString())}",
-                            color = DfThemeColors.primaryContainer(),
-                            textColor = DfThemeColors.primary(),
-                        )
-                    }
                 }
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val seatBadge = advisor.seatStatusBadgeLabel()
-                    val (seatBg, seatFg) = when (advisor.seatAssignmentState()) {
-                        AgencySeatAssignmentState.Active,
-                        AgencySeatAssignmentState.Unknown,
-                        -> DfThemeColors.primaryContainer() to DfThemeColors.primary()
-                        AgencySeatAssignmentState.Expired -> DfThemeColors.errorContainer() to DfThemeColors.error()
-                        AgencySeatAssignmentState.Unassigned -> DfThemeColors.warningContainer() to DfThemeColors.warning()
-                    }
-                    DfBadge(text = seatBadge, color = seatBg, textColor = seatFg)
-                    DfBadge(
-                        text = PresentationLabels.memberActiveLabel(active),
-                        color = if (active) DfThemeColors.successContainer() else DfThemeColors.errorContainer(),
-                        textColor = if (active) DfThemeColors.success() else DfThemeColors.error(),
-                    )
-                    Icon(
-                        imageVector = DfIcons.ChevronLeft,
-                        contentDescription = null,
-                        tint = DfThemeColors.textMuted(),
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
+                Icon(
+                    imageVector = DfIcons.ChevronLeft,
+                    contentDescription = null,
+                    tint = DfThemeColors.textMuted(),
+                    modifier = Modifier.size(19.dp),
+                )
             }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DfBadge(
+                    text = PresentationLabels.memberActiveLabel(active),
+                    color = if (active) DfThemeColors.successContainer() else DfThemeColors.errorContainer(),
+                    textColor = if (active) DfThemeColors.success() else DfThemeColors.error(),
+                )
+                DfBadge(
+                    text = advisor.seatStatusBadgeLabel(),
+                    color = seatBg,
+                    textColor = seatFg,
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            ) {
+                TeamAdvisorStatTile(
+                    label = "سرنخ فعال",
+                    value = advisor.activeLeads,
+                    tint = DfThemeColors.info(),
+                    modifier = Modifier.weight(1f),
+                )
+                TeamAdvisorStatTile(
+                    label = "معامله فعال",
+                    value = advisor.activeDeals,
+                    tint = DfThemeColors.primary(),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TeamAdvisorStatTile(
+    label: String,
+    value: Int,
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = AppShapes.CardSmall,
+        color = tint.copy(alpha = 0.065f),
+        border = BorderStroke(1.dp, tint.copy(alpha = 0.10f)),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                label,
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textSecondary(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                DateUtils.toPersianDigits(value.toString()),
+                style = AppTypography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = tint,
+            )
         }
     }
 }

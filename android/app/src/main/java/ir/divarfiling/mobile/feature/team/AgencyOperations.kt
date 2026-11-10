@@ -104,6 +104,7 @@ data class AgencyAdvisorsUiState(
     val error: String? = null,
     val showInvite: Boolean = false,
     val invitePhone: String = "",
+    val canInvite: Boolean = false,
     val inviteSubmitting: Boolean = false,
     val successMessage: String? = null,
     val pendingCancelInvitationId: Long? = null,
@@ -119,7 +120,24 @@ class AgencyAdvisorsViewModel @Inject constructor(
     private var searchJob: Job? = null
     private var lastRosterVersion = 0
 
-    init { load(initial = true) }
+    init {
+        load(initial = true)
+        refreshPermissions()
+    }
+
+    /** The agency home endpoint is the authority for role-scoped actions. */
+    fun refreshPermissions() {
+        viewModelScope.launch {
+            when (val result = repository.getAgencyHome()) {
+                is ApiResult.Success -> _uiState.update {
+                    it.copy(canInvite = result.data.permissions.canInvite)
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(canInvite = false, showInvite = false)
+                }
+            }
+        }
+    }
 
     fun load(initial: Boolean = false) {
         viewModelScope.launch {

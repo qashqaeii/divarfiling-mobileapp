@@ -1,8 +1,11 @@
 package ir.divarfiling.mobile.feature.team
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,8 +13,11 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import ir.divarfiling.mobile.core.design.components.showDfMessage
 import ir.divarfiling.mobile.core.design.components.DfTextField
 import androidx.compose.material3.Scaffold
@@ -23,7 +29,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -31,6 +39,7 @@ import ir.divarfiling.mobile.core.util.PhoneNormalizer
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
@@ -67,12 +76,13 @@ fun TeamMembersScreen(
     val snackbar = remember { SnackbarHostState() }
     val pad = teamHorizontalPadding()
 
-    LaunchedEffect(openInviteOnStart) {
-        if (openInviteOnStart) viewModel.openInvite()
+    LaunchedEffect(openInviteOnStart, state.canInvite) {
+        if (openInviteOnStart && state.canInvite) viewModel.openInvite()
     }
 
     LifecycleResumeEffect(Unit) {
         viewModel.load()
+        viewModel.refreshPermissions()
         onPauseOrDispose { }
     }
 
@@ -99,7 +109,7 @@ fun TeamMembersScreen(
         )
     }
 
-    if (state.showInvite) {
+    if (state.showInvite && state.canInvite) {
         DfModalBottomSheet(onDismissRequest = viewModel::dismissInvite) {
             DfSheetScaffold(
                 modifier = Modifier.navigationBarsPadding().imePadding(),
@@ -159,44 +169,117 @@ fun TeamMembersScreen(
                 onRefresh = { viewModel.load() },
                 modifier = Modifier.fillMaxSize(),
             ) {
+                val canInvite = state.canInvite
+                val invitations = if (canInvite) state.invitations else emptyList()
+                val showMembers = state.statusFilter != AgencyAdvisorFilter.INVITED
+                val showInvites = canInvite &&
+                    (state.statusFilter == AgencyAdvisorFilter.INVITED ||
+                        state.statusFilter == AgencyAdvisorFilter.ALL)
+                val hasVisibleResults = (showMembers && state.advisors.isNotEmpty()) ||
+                    (showInvites && invitations.isNotEmpty())
+                val hasFilters = state.query.isNotBlank() ||
+                    state.statusFilter != AgencyAdvisorFilter.ALL
+
                 LazyColumn(
                     contentPadding = teamListContentPadding(),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 ) {
-                    item {
+                    item(key = "header") {
                         TeamAgencyScreenHeader(
-                            title = "مشاوران",
-                            subtitle = "${DateUtils.toPersianDigits(state.advisors.size.toString())} عضو",
+                            title = "اعضای آژانس",
+                            subtitle = if (canInvite) "اعضا، نقش‌ها و دعوت‌های همکاری"
+                                else "همکاران آژانس",
                             icon = DfIcons.Users,
                             accent = AgencyHeaderAccent.Management,
                             onBack = onBack,
                         )
                     }
-                    item {
-                        DfTextField(
-                            value = state.query,
-                            onValueChange = viewModel::onQueryChange,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = pad),
-                            label = "جستجو",
-                            placeholder = "نام یا موبایل مشاور…",
-                            singleLine = true,
-                        )
+                    if (!state.isLoading) {
+                        item(key = "roster-summary") {
+                            Column(
+                                modifier = Modifier.padding(horizontal = pad),
+                                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                            ) {
+                                Text(
+                                    "آمار نتایج فعلی",
+                                    style = AppTypography.labelSmall,
+                                    color = DfThemeColors.textMuted(),
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                                ) {
+                                    TeamRosterMetric(
+                                        label = "اعضا",
+                                        count = state.advisors.size,
+                                        icon = DfIcons.Users,
+                                        tint = DfThemeColors.primary(),
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    TeamRosterMetric(
+                                        label = "صندلی فعال",
+                                        count = state.advisors.count { it.resolvedHasSeat() },
+                                        icon = DfIcons.Building,
+                                        tint = DfThemeColors.success(),
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    if (canInvite) {
+                                        TeamRosterMetric(
+                                            label = "دعوت باز",
+                                            count = invitations.count { it.status == "pending" },
+                                            icon = DfIcons.UserPlus,
+                                            tint = DfThemeColors.info(),
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
-                    item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = pad),
+                    item(key = "roster-controls") {
+                        Column(
+                            modifier = Modifier.padding(horizontal = pad),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    "فهرست همکاران",
+                                    style = AppTypography.cardTitle,
+                                    fontWeight = FontWeight.Bold,
+                                    color = DfThemeColors.textPrimary(),
+                                )
+                                if (canInvite) {
+                                    TeamRosterInviteButton(onClick = viewModel::openInvite)
+                                }
+                            }
+                            DfTextField(
+                                value = state.query,
+                                onValueChange = viewModel::onQueryChange,
+                                modifier = Modifier.fillMaxWidth(),
+                                label = "جست‌وجوی اعضا",
+                                placeholder = "نام یا شماره موبایل",
+                                singleLine = true,
+                            )
+                        }
+                    }
+                    item(key = "roster-filters") {
+                        val options = buildList {
+                            add(AgencyAdvisorFilter.ALL to "همه")
+                            add(AgencyAdvisorFilter.ACTIVE to "فعال")
+                            add(AgencyAdvisorFilter.NO_SEAT to "بدون صندلی")
+                            add(AgencyAdvisorFilter.INACTIVE to "غیرفعال")
+                            if (canInvite) add(AgencyAdvisorFilter.INVITED to "دعوت‌شده")
+                        }
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(horizontal = pad),
                             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                         ) {
-                            listOf(
-                                AgencyAdvisorFilter.ALL to "همه",
-                                AgencyAdvisorFilter.ACTIVE to "فعال",
-                                AgencyAdvisorFilter.NO_SEAT to "بدون صندلی",
-                                AgencyAdvisorFilter.INVITED to "دعوت‌شده",
-                            ).forEach { (key, label) ->
+                            items(options, key = { it.first }) { (key, label) ->
                                 DfSoftChip(
                                     text = label,
                                     selected = state.statusFilter == key,
@@ -205,45 +288,38 @@ fun TeamMembersScreen(
                             }
                         }
                     }
-                    item {
-                        DfPrimaryButton(
-                            text = "دعوت مشاور",
-                            onClick = viewModel::openInvite,
-                            modifier = Modifier.padding(horizontal = pad),
-                        )
-                    }
                     state.error?.let { err ->
                         if (!state.isLoading) {
-                            item {
-                                DfErrorBanner(message = err, modifier = Modifier.padding(horizontal = pad))
+                            item(key = "error") {
+                                DfErrorBanner(
+                                    message = err,
+                                    modifier = Modifier.padding(horizontal = pad),
+                                )
                             }
                         }
                     }
                     when {
-                        state.isLoading -> item {
+                        state.isLoading -> item(key = "loading") {
                             DfCardListSkeleton(modifier = Modifier.padding(horizontal = pad))
                         }
-                        state.advisors.isEmpty() && state.invitations.isEmpty() && state.error == null -> item {
+                        !hasVisibleResults && state.error == null -> item(key = "empty") {
                             DfEmptyState(
-                                title = "هنوز عضوی به تیم اضافه نشده",
-                                subtitle = "با دعوت مشاور، تیم خود را بسازید.",
+                                title = if (hasFilters) "عضوی مطابق جست‌وجو پیدا نشد"
+                                    else "هنوز عضوی به تیم اضافه نشده",
+                                subtitle = if (hasFilters) "فیلترها یا عبارت جست‌وجو را تغییر دهید."
+                                    else "اعضای آژانس پس از پذیرش دعوت اینجا نمایش داده می‌شوند.",
                                 variant = DfEmptyVariant.Empty,
                                 modifier = Modifier.padding(horizontal = pad),
                             )
                         }
                         else -> {
-                            val showMembers = state.statusFilter != AgencyAdvisorFilter.INVITED
-                            val showInvites = state.statusFilter == AgencyAdvisorFilter.INVITED ||
-                                state.statusFilter == AgencyAdvisorFilter.ALL
                             if (showMembers && state.advisors.isNotEmpty()) {
-                                if (state.statusFilter == AgencyAdvisorFilter.ALL) {
-                                    item {
-                                        TeamSectionLabel(
-                                            title = "اعضای فعال",
-                                            subtitle = "${DateUtils.toPersianDigits(state.advisors.size.toString())} مشاور",
-                                            modifier = Modifier.padding(horizontal = pad),
-                                        )
-                                    }
+                                item(key = "members-title") {
+                                    TeamSectionLabel(
+                                        title = "اعضای تیم",
+                                        subtitle = "${DateUtils.toPersianDigits(state.advisors.size.toString())} نفر در این نما",
+                                        modifier = Modifier.padding(horizontal = pad),
+                                    )
                                 }
                                 items(state.advisors, key = { it.id }) { advisor ->
                                     TeamAdvisorCompactCard(
@@ -253,17 +329,15 @@ fun TeamMembersScreen(
                                     )
                                 }
                             }
-                            if (showInvites && state.invitations.isNotEmpty()) {
-                                if (state.statusFilter == AgencyAdvisorFilter.ALL) {
-                                    item {
-                                        TeamSectionLabel(
-                                            title = "دعوت‌های در انتظار",
-                                            subtitle = "${DateUtils.toPersianDigits(state.invitations.size.toString())} مورد",
-                                            modifier = Modifier.padding(horizontal = pad),
-                                        )
-                                    }
+                            if (showInvites && invitations.isNotEmpty()) {
+                                item(key = "invites-title") {
+                                    TeamSectionLabel(
+                                        title = "دعوت‌های در انتظار",
+                                        subtitle = "${DateUtils.toPersianDigits(invitations.size.toString())} دعوت در این نما",
+                                        modifier = Modifier.padding(horizontal = pad),
+                                    )
                                 }
-                                items(state.invitations, key = { "inv-${it.id}" }) { inv ->
+                                items(invitations, key = { "inv-${it.id}" }) { inv ->
                                     TeamInvitationCompactCard(
                                         invitation = inv,
                                         onResend = { viewModel.resendInvitation(inv.id) },
@@ -276,6 +350,82 @@ fun TeamMembersScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun TeamRosterMetric(
+    label: String,
+    count: Int,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = AppShapes.CardSmall,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    DateUtils.toPersianDigits(count.toString()),
+                    style = AppTypography.cardTitle,
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.textPrimary(),
+                )
+            }
+            Text(
+                label,
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textSecondary(),
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TeamRosterInviteButton(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = AppShapes.CardSmall,
+        color = DfThemeColors.primaryContainer(),
+        border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.15f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                DfIcons.UserPlus,
+                contentDescription = null,
+                tint = DfThemeColors.primary(),
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                "دعوت مشاور",
+                style = AppTypography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.primary(),
+            )
         }
     }
 }
