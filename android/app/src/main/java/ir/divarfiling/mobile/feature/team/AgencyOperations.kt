@@ -1363,6 +1363,7 @@ fun AgencySeatsScreen(
             onDismiss = viewModel::dismissAssignConfirm,
             confirmText = "تأیید تخصیص",
             isSubmitting = state.isSubmitting,
+            dismissOnScrimOrSwipe = false,
         )
     }
     if (state.showReleaseConfirm && state.releaseTarget != null) {
@@ -1377,6 +1378,7 @@ fun AgencySeatsScreen(
             confirmText = "تأیید آزادسازی",
             destructive = true,
             isSubmitting = state.isSubmitting,
+            dismissOnScrimOrSwipe = false,
         )
     }
 
