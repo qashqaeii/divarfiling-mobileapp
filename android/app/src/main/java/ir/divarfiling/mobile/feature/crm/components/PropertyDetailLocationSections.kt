@@ -52,6 +52,7 @@ fun PropertyLocationSection(
     canEdit: Boolean,
     isSubmitting: Boolean,
     onEditLocation: () -> Unit,
+    mapNavigation: MapNavigationDto? = null,
     modifier: Modifier = Modifier,
 ) {
     val lat = property.latitude
@@ -158,6 +159,10 @@ fun PropertyLocationSection(
                     }
                 }
             }
+            if (hasCoords && mapNavigation != null) {
+                HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.55f))
+                PropertyNavigationSection(mapNavigation = mapNavigation)
+            }
         }
     }
 }
@@ -178,20 +183,12 @@ fun PropertyNavigationSection(
     }
     if (apps.isEmpty()) return
 
-    DfPremiumCard(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.md),
+    Column(
+            modifier = modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(DfIcons.Compass, null, tint = DfThemeColors.primary(), modifier = Modifier.size(19.dp))
-                Text("مسیریابی", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
-            }
             Text(
-                "مسیر ملک را در برنامه دلخواه باز کنید",
+                "مسیریابی با برنامه دلخواه",
                 style = AppTypography.labelSmall,
                 color = DfThemeColors.textMuted(),
             )
@@ -223,7 +220,6 @@ fun PropertyNavigationSection(
                     }
                 }
             }
-        }
     }
 }
 
