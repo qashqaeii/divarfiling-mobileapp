@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -413,7 +415,7 @@ fun AgencyPerformanceMetricCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AgencyPerformanceMemberCard(
     rank: Int?,
@@ -424,6 +426,9 @@ fun AgencyPerformanceMemberCard(
     activeDeals: Int,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    contacts: Int = 0,
+    dealsClosed: Int = 0,
+    role: String = "",
 ) {
     val displayName = PresentationLabels.memberDisplayName(name)
     val accent = teamAccentFor(displayName)
@@ -437,70 +442,58 @@ fun AgencyPerformanceMemberCard(
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = AppElevations.subtle,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.1f), Color.Transparent)))
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.1f), Color.Transparent)))
                 .padding(AppSpacing.md),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.md),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                TeamAvatar(name = displayName, size = 52.dp, accent = accent)
-                if (rankLabel != null) {
-                    Surface(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .offset(x = 6.dp, y = (-4).dp),
-                        shape = AppShapes.CardSmall,
-                        color = accent.copy(alpha = 0.18f),
-                        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
-                    ) {
-                        Text(
-                            rankLabel,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            style = AppTypography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = accent,
-                        )
-                    }
-                }
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    displayName,
-                    style = AppTypography.cardTitle,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                LinearProgressIndicator(
-                    progress = { scorePct.coerceIn(0, 100) / 100f },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(AppShapes.CardSmall),
-                    color = accent,
-                    trackColor = DfThemeColors.surfaceVariant(),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                    AgencyPerformanceMemberChip("تماس", calls, DfIcons.Phone)
-                    AgencyPerformanceMemberChip("بازدید", visits, DfIcons.MapPin)
-                    AgencyPerformanceMemberChip("معامله", activeDeals, DfIcons.Handshake)
+                TeamAvatar(name = displayName, size = 50.dp, accent = accent)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(displayName, style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, color = DfThemeColors.textPrimary())
+                    val position = when (role.trim().lowercase()) {
+                        "advisor" -> "مشاور"
+                        "secretary" -> "منشی"
+                        "owner" -> "مدیر"
+                        else -> "عضو تیم"
+                    }
+                    Text(
+                        if (rankLabel != null) "$position · رتبهٔ $rankLabel" else position,
+                        style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                }
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("${DateUtils.toPersianDigits(scorePct.coerceIn(0,100).toString())}٪",
+                        style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = accent)
+                    Text("امتیاز", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                }
+                if (onClick != null) {
+                    Icon(DfIcons.ChevronLeft, contentDescription = null,
+                        tint = DfThemeColors.textMuted(), modifier = Modifier.size(17.dp))
                 }
             }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    "${DateUtils.toPersianDigits(scorePct.toString())}٪",
-                    style = AppTypography.sectionTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = accent,
-                )
-                Text("امتیاز", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-                Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(18.dp))
+            LinearProgressIndicator(
+                progress = { (scorePct.coerceIn(0,100) / 100f) },
+                modifier = Modifier.fillMaxWidth().height(6.dp).clip(AppShapes.ButtonPill),
+                color = accent,
+                trackColor = DfThemeColors.surfaceVariant(),
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            ) {
+                AgencyPerformanceMemberChip("مخاطب", contacts, DfIcons.Users)
+                AgencyPerformanceMemberChip("تماس", calls, DfIcons.Phone)
+                AgencyPerformanceMemberChip("بازدید", visits, DfIcons.MapPin)
+                AgencyPerformanceMemberChip("معامله فعال", activeDeals, DfIcons.Handshake)
+                AgencyPerformanceMemberChip("معامله بسته", dealsClosed, DfIcons.Check)
             }
         }
     }
