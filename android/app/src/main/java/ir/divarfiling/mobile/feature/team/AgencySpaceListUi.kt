@@ -178,7 +178,7 @@ private fun AgencySpacePropertyCard(
             ) {
                 AgencySpaceCardTitleRow(
                     selectMode = selectMode,
-                    selectionEnabled = item.canModerate,
+                    selectionEnabled = item.canModerate || item.canRestore,
                     selected = selected,
                     onOpen = onOpen,
                     badge = "فایل",
@@ -255,7 +255,7 @@ private fun AgencySpaceContactCard(
                 verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 AgencySpaceCardTitleRow(
                     selectMode = selectMode,
-                    selectionEnabled = item.canModerate,
+                    selectionEnabled = item.canModerate || item.canRestore,
                     selected = selected,
                     onOpen = onOpen,
                     badge = cust.customerType.ifBlank { "مخاطب" },
@@ -307,7 +307,7 @@ private fun AgencySpaceInventorySurface(
 ) {
     Surface(
         onClick = onOpen,
-        enabled = !selectMode || item.canModerate,
+        enabled = !selectMode || item.canModerate || item.canRestore,
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Hero,
         color = if (selected) DfThemeColors.primaryContainer().copy(alpha = 0.45f)
@@ -336,7 +336,7 @@ private fun AgencySpaceInventoryActions(
     onViewCopied: (kind: String, targetId: Long) -> Unit,
 ) {
     if (selectMode) {
-        if (!item.canModerate) {
+        if (!item.canModerate && !item.canRestore) {
             Text("این انتشار قابل انتخاب برای مدیریت گروهی نیست.",
                 style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
         }
