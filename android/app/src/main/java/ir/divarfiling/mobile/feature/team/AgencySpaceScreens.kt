@@ -616,6 +616,24 @@ fun AgencySpaceHubScreen(
                                     }
                                 }
                             }
+                            if (caps?.canViewSpaceAnalytics == true) {
+                                state.analytics?.let { analytics ->
+                                    item(key = "space-last-seven-days") {
+                                        AgencySpaceWeeklyAnalytics(
+                                            analytics = analytics,
+                                            modifier = Modifier.padding(horizontal = pad),
+                                        )
+                                    }
+                                }
+                                state.analyticsError?.takeIf { it.isNotBlank() }?.let { error ->
+                                    item(key = "space-analytics-error") {
+                                        DfErrorBanner(
+                                            message = "آمار تحلیلی قابل دریافت نبود: $error",
+                                            modifier = Modifier.padding(horizontal = pad),
+                                        )
+                                    }
+                                }
+                            }
                             item {
                                 AgencySpaceAccessStrip(
                                     canPublish = caps?.canPublishAgencySpace == true,
@@ -1794,6 +1812,63 @@ private fun AgencySpaceSearchToolbar(
                     )
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun AgencySpaceWeeklyAnalytics(
+    analytics: ir.divarfiling.mobile.core.network.AgencySpaceAnalyticsDto,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = AppShapes.Hero,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+    ) {
+        Column(
+            modifier = Modifier.padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    DfIcons.Clock, contentDescription = null,
+                    tint = DfThemeColors.primary(), modifier = Modifier.size(22.dp),
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "فعالیت ۷ روز اخیر", style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary(),
+                    )
+                    Text(
+                        "تعداد واقعی انتشارها و استفاده از CRM تیم",
+                        style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(),
+                    )
+                }
+            }
+            TeamMetricsRow(
+                metrics = listOf(
+                    TeamMetric(
+                        "انتشار ۷ روز",
+                        DateUtils.toPersianDigits(analytics.publicationsLast7Days.toString()),
+                        DfThemeColors.info(), DfIcons.Upload,
+                    ),
+                    TeamMetric(
+                        "کپی ۷ روز",
+                        DateUtils.toPersianDigits(analytics.copiesLast7Days.toString()),
+                        DfThemeColors.success(), DfIcons.Sparkles,
+                    ),
+                ),
+            )
+            Text(
+                "این دو شاخص شمارش هفت‌روزه هستند و نرخ رشد یا مقایسهٔ دوره‌ای نیستند.",
+                style = AppTypography.labelSmall, color = DfThemeColors.textMuted(),
+            )
         }
     }
 }
