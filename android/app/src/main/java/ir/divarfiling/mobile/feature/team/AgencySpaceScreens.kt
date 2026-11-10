@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
@@ -928,19 +930,23 @@ fun AgencySpaceListScreen(
         onPauseOrDispose { }
     }
 
+    // The header owns the status-bar inset; the sticky bar owns the navigation inset.
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
         bottomBar = {
             if (state.selectMode && state.selectedIds.isNotEmpty()) {
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
                     color = DfThemeColors.surface(),
                     shadowElevation = 8.dp,
                     border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                        modifier = Modifier.fillMaxWidth().padding(
+                            horizontal = AppSpacing.md, vertical = AppSpacing.sm,
+                        ),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                     ) {
                         Text(
@@ -1219,7 +1225,9 @@ fun AgencySpaceDetailScreen(
         onPauseOrDispose { }
     }
 
+    // No implicit Scaffold insets: header and conditional CTA handle them once.
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
         bottomBar = {
