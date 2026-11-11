@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -1113,11 +1114,14 @@ fun ContractPdfScreen(onBack: () -> Unit, viewModel: ContractPdfViewModel = hilt
         state.snackbarMessage?.let { snackbar.showSnackbar(it); viewModel.consumeSnackbar() }
     }
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             DfDetailPageHeader(
                 title = state.title,
+                subtitle = "نسخه قابل مطالعه قرارداد",
+                modifier = Modifier.statusBarsPadding(),
                 onBack = onBack,
                 actions = {
                     IconButton(onClick = {
@@ -1132,12 +1136,25 @@ fun ContractPdfScreen(onBack: () -> Unit, viewModel: ContractPdfViewModel = hilt
             )
         },
     ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier = Modifier.padding(padding).fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
             when {
-                state.isLoading -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                state.isLoading -> LinearProgressIndicator(
+                    Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+                    color = DfThemeColors.primary(),
+                )
                 state.error != null -> {
                     DfErrorBanner(state.error ?: "")
-                    Button(onClick = viewModel::load) { Text("تلاش مجدد") }
+                    ContractPremiumButton(
+                        text = "تلاش مجدد",
+                        onClick = viewModel::load,
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(horizontal = AppSpacing.screenHorizontal),
+                    )
                 }
                 state.filePath != null -> PdfPagesView(file = File(state.filePath!!), onPageCount = viewModel::setPageCount)
             }
