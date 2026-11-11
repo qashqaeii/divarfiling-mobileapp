@@ -238,7 +238,7 @@ fun PostCallSheetContent(
                                     selected = state.selectedOutcome == outcome,
                                     onClick = { viewModel.onOutcomeSelected(outcome) },
                                     label = { Text(outcome, style = AppTypography.labelSmall) },
-                                    enabled = !state.outcomeSaved,
+                                    enabled = !state.outcomeSaved && !state.isSubmittingSession,
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = DfThemeColors.primaryContainer(),
                                         selectedLabelColor = DfThemeColors.primary(),
@@ -301,6 +301,7 @@ fun PostCallSheetContent(
                             FilterChip(
                                 selected = state.leadCustomerType == type,
                                 onClick = { viewModel.onLeadTypeChange(type) },
+                                enabled = !state.leadSaved && !state.isSubmittingLead,
                                 label = { Text(type, style = AppTypography.labelSmall) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = DfThemeColors.primaryContainer(),
@@ -323,13 +324,13 @@ fun PostCallSheetContent(
                     )
                 }
                 PostCallNoteSections(
-                        noteHeader = state.noteHeader,
-                        note = state.note,
-                        onNoteChange = viewModel::onNoteChange,
-                        enabled = state.canEditNoteField(),
-                        placeholder = "یادداشت کوتاه",
-                    )
-                    PostCallQuickLeadExtras(
+                    noteHeader = state.noteHeader,
+                    note = state.note,
+                    onNoteChange = viewModel::onNoteChange,
+                    enabled = state.canEditNoteField(),
+                    placeholder = "یادداشت کوتاه",
+                )
+                PostCallQuickLeadExtras(
                         expanded = state.leadExtrasExpanded,
                         budgetMin = state.leadBudgetMin,
                         budgetMax = state.leadBudgetMax,
@@ -358,7 +359,7 @@ fun PostCallSheetContent(
 
 private fun PostCallUiState.canEditNoteField(): Boolean =
     !isSubmittingSession && !isSubmittingNote && !isSubmittingOutcome && !isSubmittingLead &&
-        !noteSaved && !outcomeSaved
+        !noteSaved
 
 @Composable
 private fun MetaLine(label: String, value: String) {
