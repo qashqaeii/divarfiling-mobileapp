@@ -438,10 +438,10 @@ private fun ContractListCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                item.updatedAt?.let { iso ->
-                    DateUtils.parseInstantMillis(iso)?.let { ms ->
+                item.updatedAt?.let { raw ->
+                    ContractDateDisplay.dateTime(raw)?.let { formatted ->
                         Text(
-                            "به‌روزرسانی: ${DateUtils.formatJalaliDateTimeLatinFromMillis(ms)}",
+                            "به‌روزرسانی: $formatted",
                             style = AppTypography.labelSmall,
                             color = DfThemeColors.textMuted(),
                         )
