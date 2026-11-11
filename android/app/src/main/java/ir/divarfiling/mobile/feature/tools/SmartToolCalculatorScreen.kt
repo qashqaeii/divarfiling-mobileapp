@@ -64,6 +64,8 @@ fun SmartToolCalculatorScreen(
     toolId: SmartToolId,
     onBack: () -> Unit,
     onAdvancedCompare: () -> Unit = {},
+    advancedCompareLoading: Boolean = false,
+    advancedCompareError: String? = null,
 ) {
     val tool = smartToolsCatalog.first { it.id == toolId }
     var isRentCompare by rememberSaveable(toolId.key) { mutableStateOf(false) }
@@ -104,8 +106,25 @@ fun SmartToolCalculatorScreen(
             }
             if (toolId == SmartToolId.Compare) {
                 item(key = "advanced-compare") {
+                    if (advancedCompareError != null) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().padding(
+                                horizontal = AppSpacing.screenHorizontal,
+                                vertical = AppSpacing.xs,
+                            ),
+                            shape = AppShapes.CardSmall,
+                            color = DfThemeColors.errorContainer().copy(alpha = 0.65f),
+                        ) {
+                            Text(
+                                advancedCompareError,
+                                modifier = Modifier.padding(AppSpacing.sm),
+                                style = AppTypography.labelSmall,
+                                color = DfThemeColors.error(),
+                            )
+                        }
+                    }
                     Surface(
-                        onClick = onAdvancedCompare,
+                        onClick = { if (!advancedCompareLoading) onAdvancedCompare() },
                         modifier = Modifier.fillMaxWidth()
                             .padding(horizontal = AppSpacing.screenHorizontal),
                         shape = AppShapes.CardSmall,
@@ -125,7 +144,7 @@ fun SmartToolCalculatorScreen(
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    "مقایسه پیشرفته فایلینگ",
+                                    if (advancedCompareLoading) "در حال اتصال امن…" else "مقایسه پیشرفته فایلینگ",
                                     style = AppTypography.labelLarge,
                                     color = DfThemeColors.textPrimary(),
                                     fontWeight = FontWeight.Bold,
