@@ -48,7 +48,8 @@ data class PlansUiState(
     val selectedQuantity: Int
         get() {
             val plan = selectedPlan ?: return 1
-            return planQuantities[plan.id] ?: plan.defaultQuantity()
+            return if (isRenewalCheckout) 1
+            else plan.clampQuantity(planQuantities[plan.id] ?: plan.defaultQuantity())
         }
 
     val isRenewalCheckout: Boolean
@@ -63,7 +64,11 @@ data class PlansUiState(
     val checkoutTotal: Long?
         get() {
             val plan = selectedPlan ?: return null
-            return resolveCheckoutTotal(plan, selectedQuantity, discountPreview)
+            if (isRenewalCheckout) return plan.unitFinalPrice()
+            val quote = discountPreview?.takeIf {
+                (it.planId == null || it.planId == plan.id) && it.quantity == selectedQuantity
+            }
+            return resolveCheckoutTotal(plan, selectedQuantity, quote)
         }
 
     val personalPlans: List<ShopPlanDto>
@@ -165,10 +170,12 @@ class PlansViewModel @Inject constructor(
     }
 
     fun setRenewCurrentLicense(enabled: Boolean) {
+        pricingJob?.cancel()
         _uiState.update {
             it.copy(
                 renewCurrentLicense = enabled && it.license.canRenew,
                 discountPreview = null,
+                isPricingLoading = false,
                 error = null,
             )
         }
@@ -176,7 +183,7 @@ class PlansViewModel @Inject constructor(
 
     fun setPlanMode(mode: PlanMode) {
         val state = _uiState.value
-        if (state.planMode == mode) return
+        if (state.planMode == mode && !(mode == PlanMode.Agency && state.isRenewalCheckout)) return
         // Selecting the agency purchasing flow must reveal its seat selector.
         // A one-license renewal is still available through the explicit renewal toggle.
         _uiState.update {
@@ -209,7 +216,8 @@ class PlansViewModel @Inject constructor(
     fun selectPlan(id: Long) {
         val plan = _uiState.value.plans.firstOrNull { it.id == id } ?: return
         if (plan.purchaseBlocked) return
-        val qty = _uiState.value.planQuantities[id] ?: plan.defaultQuantity()
+        val qty = plan.clampQuantity(_uiState.value.planQuantities[id] ?: plan.defaultQuantity())
+        pricingJob?.cancel()
         _uiState.update {
             it.copy(
                 selectedPlanId = id,
