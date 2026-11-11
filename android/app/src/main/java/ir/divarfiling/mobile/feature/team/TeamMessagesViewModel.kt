@@ -85,7 +85,7 @@ class TeamMessagesViewModel @Inject constructor(
     fun toggleCompose(show: Boolean) {
         if (_uiState.value.isSubmitting || _uiState.value.isLoadingMembers) return
         if (show) {
-            _uiState.update { it.copy(isLoadingMembers = true) }
+            _uiState.update { it.copy(isLoadingMembers = true, error = null) }
             viewModelScope.launch {
                 when (val members = repository.getMembers(excludeSelf = true)) {
                     is ApiResult.Success -> _uiState.update {
@@ -109,14 +109,14 @@ class TeamMessagesViewModel @Inject constructor(
     }
 
     fun onComposeBodyChange(value: String) = _uiState.update {
-        if (it.isSubmitting) it else it.copy(composeBody = value)
+        if (it.isSubmitting) it else it.copy(composeBody = value, error = null)
     }
     fun onComposeMemberQueryChange(value: String) = _uiState.update {
         if (it.isSubmitting) it else it.copy(composeMemberQuery = value)
     }
     fun onMemberSelect(id: Long) = _uiState.update {
         if (it.isSubmitting || it.members.none { member -> member.id == id && member.isActive }) it
-        else it.copy(selectedMemberId = id)
+        else it.copy(selectedMemberId = id, error = null)
     }
 
     fun sendDirect() {
