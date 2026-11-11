@@ -107,7 +107,15 @@ fun CrmPropertyMapScreen(
                 .padding(padding),
         ) {
             when {
-                state.isInitialLoading -> DfDetailSkeleton()
+                state.isInitialLoading -> {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        CrmMapTopHeader(
+                            subtitle = "در حال دریافت موقعیت فایل‌های شخصی",
+                            onBack = onBack,
+                        )
+                        DfDetailSkeleton()
+                    }
+                }
                 state.error != null && state.mapData == null -> {
                     Column(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) {
                         CrmMapTopHeader(
