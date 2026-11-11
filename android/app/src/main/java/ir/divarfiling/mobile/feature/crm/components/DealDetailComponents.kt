@@ -21,7 +21,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -169,13 +173,6 @@ fun DealDetailHeroCard(
                         onClick = if (deal.propertyId != null && onPropertyClick != null) onPropertyClick else null,
                     )
                 }
-                deal.probability?.let { probability ->
-                    DealDetailMetaRow(
-                        icon = DfIcons.Compass,
-                        label = "احتمال بسته‌شدن",
-                        value = "$probability٪",
-                    )
-                }
                 deal.expectedCloseDate?.takeIf { it.isNotBlank() }?.let { closeDate ->
                     DealDetailMetaRow(
                         icon = DfIcons.Calendar,
@@ -263,30 +260,28 @@ private fun DealHeroMetricsRow(
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         DealHeroMetricCell(
-            label = "ارزش",
-            value = dealValue?.let { FormatUtils.formatPriceShort(it) } ?: "—",
+            label = "مبلغ معامله",
+            value = dealValue?.let { FormatUtils.formatPriceShort(it) } ?: "ثبت نشده",
             modifier = Modifier.weight(1f),
         )
         DealHeroMetricCell(
-            label = "کمیسیون",
+            label = "کمیسیون کل",
             value = if (deal.hasCommissionDisplay()) {
                 FormatUtils.formatPriceShort(deal.displayCommissionTotal())
             } else {
-                "—"
+                "ثبت نشده"
             },
-            valueColor = if (deal.hasCommissionDisplay()) DfThemeColors.success() else DfThemeColors.textMuted(),
-            modifier = Modifier.weight(1f),
-        )
-        DealHeroMetricCell(
-            label = "احتمال",
-            value = deal.probability?.let { "$it٪" } ?: "—",
+            valueColor = if (deal.hasCommissionDisplay()) DfThemeColors.success()
+                else DfThemeColors.textMuted(),
             modifier = Modifier.weight(1f),
         )
     }
     Text(
         text = DealUiUtils.stageDescription(stage, stageDef),
         style = AppTypography.labelSmall,
-        color = DfThemeColors.textMuted(),
+        color = DfThemeColors.textSecondary(),
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -331,36 +326,74 @@ fun DealStageSection(
     modifier: Modifier = Modifier,
     stageDefs: List<ir.divarfiling.mobile.core.network.DealStageDefDto> = emptyList(),
 ) {
-    Column(
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        shape = AppShapes.Card,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        shadowElevation = 1.dp,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            Text(
-                text = "مرحله فروش",
-                style = AppTypography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.textMuted(),
-            )
-            if (isSubmitting) {
+            Row(
+                modifier = Modifier.fillMaxWidth()
+                    .defaultMinSize(minHeight = 54.dp)
+                    .clickable { expanded = !expanded },
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(
+                        "مرحله فعلی معامله",
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textSecondary(),
+                    )
+                    Text(
+                        currentStage?.takeIf { it.isNotBlank() } ?: "تعیین نشده",
+                        style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (isSubmitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = DfThemeColors.primary(),
+                    )
+                }
                 Text(
-                    text = "در حال به‌روزرسانی…",
+                    if (expanded) "بستن مراحل" else "تغییر مرحله",
                     style = AppTypography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
                     color = DfThemeColors.primary(),
+                )
+                Icon(
+                    if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
+                    contentDescription = if (expanded) "بستن انتخاب مراحل" else "نمایش مراحل فروش",
+                    tint = DfThemeColors.primary(),
+                    modifier = Modifier.size(19.dp),
+                )
+            }
+            if (expanded) {
+                HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                DealStagePipeline(
+                    stages = stages,
+                    currentStage = currentStage,
+                    isSubmitting = isSubmitting,
+                    onStageSelect = onStageSelect,
+                    stageDefs = stageDefs,
                 )
             }
         }
-        DealStagePipeline(
-            stages = stages,
-            currentStage = currentStage,
-            isSubmitting = isSubmitting,
-            onStageSelect = onStageSelect,
-            stageDefs = stageDefs,
-        )
     }
 }
 
