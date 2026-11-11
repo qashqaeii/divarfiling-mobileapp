@@ -49,22 +49,25 @@ fun AdvertiserAnalysisSheet(
     val verdictLabel = analysis.classificationLabelQualified.ifBlank { analysis.classificationLabel }
     val confidence = analysis.confidenceShort.ifBlank { analysis.confidenceLabel }
 
-    DfModalBottomSheet(onDismissRequest = onDismiss) {
+    DfModalBottomSheet(
+        onDismissRequest = { if (!isSubmitting) onDismiss() },
+        dismissOnScrimOrSwipe = !isSubmitting,
+    ) {
         DfSheetScaffold(
             title = "تحلیل آگهی‌دهنده",
             subtitle = analysis.aiModelLabel.takeIf { it.isNotBlank() } ?: "تشخیص مالک / مشاور",
             sectionLabel = "فایلینگ",
             icon = DfIcons.WandSparkles,
-            onClose = onDismiss,
+            onClose = if (isSubmitting) null else onDismiss,
             scrollable = true,
-            bodyHeightFraction = 0.58f,
+            bodyHeightFraction = 0.74f,
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = FilingChrome.shape,
                 color = FilingChrome.surface(),
                 border = FilingChrome.border(emphasized = true),
-                shadowElevation = FilingChrome.elevation,
+                shadowElevation = 0.dp,
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
@@ -86,7 +89,7 @@ fun AdvertiserAnalysisSheet(
                             color = DfThemeColors.textSecondary(),
                             fontWeight = FontWeight.Normal,
                             lineHeight = AppTypography.bodyDescription.fontSize * 1.45,
-                            maxLines = 6,
+                            maxLines = 12,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -98,7 +101,7 @@ fun AdvertiserAnalysisSheet(
                 shape = FilingChrome.shape,
                 color = FilingChrome.surface(),
                 border = FilingChrome.border(),
-                shadowElevation = FilingChrome.elevation,
+                shadowElevation = 0.dp,
             ) {
                 FeedbackSection(
                     submitted = submitted,
@@ -147,12 +150,14 @@ private fun FeedbackSection(
                 text = "درست بود",
                 selected = submitted == "correct",
                 onClick = onCorrect,
+                enabled = !isSubmitting,
                 modifier = Modifier.weight(1f),
             )
             FeedbackActionButton(
                 text = "نادرست بود",
                 selected = submitted == "incorrect" || showCorrection,
                 onClick = onIncorrect,
+                enabled = !isSubmitting,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -171,6 +176,7 @@ private fun FeedbackSection(
                 CorrectionChip(
                     label = "مالک",
                     value = ListingAdvertiserUtils.SIGNAL_GENUINE_PERSONAL,
+                    enabled = !isSubmitting,
                     selected = correctionDraft,
                     onSelect = onCorrectionSelect,
                     modifier = Modifier.weight(1f),
@@ -178,6 +184,7 @@ private fun FeedbackSection(
                 CorrectionChip(
                     label = "پنهان",
                     value = ListingAdvertiserUtils.SIGNAL_DISGUISED,
+                    enabled = !isSubmitting,
                     selected = correctionDraft,
                     onSelect = onCorrectionSelect,
                     modifier = Modifier.weight(1f),
@@ -185,6 +192,7 @@ private fun FeedbackSection(
                 CorrectionChip(
                     label = "مشاور",
                     value = ListingAdvertiserUtils.SIGNAL_CONSULTANT,
+                    enabled = !isSubmitting,
                     selected = correctionDraft,
                     onSelect = onCorrectionSelect,
                     modifier = Modifier.weight(1f),
@@ -193,7 +201,7 @@ private fun FeedbackSection(
             DfPrimaryButton(
                 text = "ثبت اصلاح",
                 onClick = onSubmitCorrection,
-                enabled = correctionDraft.isNotBlank(),
+                enabled = correctionDraft.isNotBlank() && !isSubmitting,
                 loading = isSubmitting,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -207,10 +215,12 @@ private fun FeedbackActionButton(
     text: String,
     selected: Boolean,
     onClick: () -> Unit,
+    enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier,
         shape = AppShapes.Card,
         color = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
@@ -238,6 +248,7 @@ private fun FeedbackActionButton(
 private fun CorrectionChip(
     label: String,
     value: String,
+    enabled: Boolean,
     selected: String,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -245,6 +256,7 @@ private fun CorrectionChip(
     val isSelected = selected == value
     Surface(
         onClick = { onSelect(value) },
+        enabled = enabled,
         modifier = modifier,
         shape = AppShapes.Chip,
         color = if (isSelected) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant(),
