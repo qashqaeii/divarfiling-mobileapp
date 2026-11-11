@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -68,6 +69,10 @@ fun ContractHandoverWizardScreen(
     val wizard = state.wizard
     val steps = wizard.handoverSteps()
     val stepLabel = steps.firstOrNull { it.key == step }?.title ?: handoverStepTitle(step)
+    val listState = rememberLazyListState()
+    LaunchedEffect(step) {
+        listState.scrollToItem(0)
+    }
     val editable = state.canEdit && !state.published
 
     LaunchedEffect(state.snackbar) {
@@ -271,6 +276,7 @@ fun ContractHandoverWizardScreen(
                 )
             }
             else -> LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentPadding = PaddingValues(
                     horizontal = AppSpacing.screenHorizontal,
