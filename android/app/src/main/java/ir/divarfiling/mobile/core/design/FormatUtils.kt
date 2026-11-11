@@ -8,9 +8,17 @@ object FormatUtils {
     fun formatGroupedNumber(value: Long): String =
         "%,d".format(value).replace(',', '٬')
 
+    /** Live money input: Persian digits and a visible 3-digit separator.
+     * The underlying form state remains an unformatted numeric String for the API.
+     * This uses the user's preferred Persian separator (٫), not a decimal fraction.
+     */
     fun formatGroupedInput(raw: String): String {
-        val parsed = parseLocalizedLong(raw) ?: return ""
-        return formatGroupedNumber(parsed)
+        val value = parseLocalizedLong(raw) ?: return ""
+        val digits = value.toString()
+        return digits.reversed().chunked(3).joinToString("٫")
+            .reversed()
+            .map { digit -> if (digit in '0'..'9') ('۰'.code + digit.code - '0'.code).toChar() else digit }
+            .joinToString("")
     }
 
     fun formatPriceShort(value: Long): String {
