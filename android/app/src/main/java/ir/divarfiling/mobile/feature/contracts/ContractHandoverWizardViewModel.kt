@@ -226,7 +226,7 @@ class ContractHandoverWizardViewModel @Inject constructor(
                 deliveredIdx = delivered ?: it.deliveredIdx,
                 receivedIdx = received ?: it.receivedIdx,
                 notes = notes ?: it.notes,
-                isDirty = true,
+                isDirty = true, creatorAck = false,
             )
         }
     }
@@ -241,7 +241,7 @@ class ContractHandoverWizardViewModel @Inject constructor(
                 notes = notes ?: cur.notes,
                 type = type ?: cur.type,
             )
-            state.copy(keys = list, isDirty = true)
+            state.copy(keys = list, isDirty = true, creatorAck = false)
         }
     }
 
@@ -259,7 +259,7 @@ class ContractHandoverWizardViewModel @Inject constructor(
             it.copy(
                 keys = it.keys + HandoverKeyDraft(type, "1", "", isCustom = true),
                 customKeyType = "",
-                isDirty = true,
+                isDirty = true, creatorAck = false,
             )
         }
     }
@@ -274,7 +274,7 @@ class ContractHandoverWizardViewModel @Inject constructor(
                 reading = reading ?: cur.reading,
                 notes = notes ?: cur.notes,
             )
-            state.copy(meters = list, isDirty = true)
+            state.copy(meters = list, isDirty = true, creatorAck = false)
         }
     }
 
@@ -284,19 +284,19 @@ class ContractHandoverWizardViewModel @Inject constructor(
             if (index !in list.indices) return@update state
             val cur = list[index]
             list[index] = cur.copy(status = status ?: cur.status, note = note ?: cur.note)
-            state.copy(conditions = list, isDirty = true)
+            state.copy(conditions = list, isDirty = true, creatorAck = false)
         }
     }
 
     fun markAllConditionsOk() {
         _uiState.update { state ->
-            state.copy(conditions = state.conditions.map { it.copy(status = "ok") }, isDirty = true)
+            state.copy(conditions = state.conditions.map { it.copy(status = "ok") }, isDirty = true, creatorAck = false)
         }
     }
 
     fun resetConditions() {
         _uiState.update { state ->
-            state.copy(conditions = state.conditions.map { it.copy(status = "unchecked", note = "") }, isDirty = true)
+            state.copy(conditions = state.conditions.map { it.copy(status = "unchecked", note = "") }, isDirty = true, creatorAck = false)
         }
     }
 
@@ -311,19 +311,19 @@ class ContractHandoverWizardViewModel @Inject constructor(
                 status = status ?: cur.status,
                 notes = notes ?: cur.notes,
             )
-            state.copy(equipment = list, isDirty = true)
+            state.copy(equipment = list, isDirty = true, creatorAck = false)
         }
     }
 
     fun addEquipmentFromChip(name: String) {
         _uiState.update { state ->
             if (state.equipment.any { it.name == name }) return@update state
-            state.copy(equipment = state.equipment + HandoverEquipmentDraft(name, "1", "ok", ""), isDirty = true)
+            state.copy(equipment = state.equipment + HandoverEquipmentDraft(name, "1", "ok", ""), isDirty = true, creatorAck = false)
         }
     }
 
     fun addEquipmentRow() {
-        _uiState.update { it.copy(equipment = it.equipment + HandoverEquipmentDraft("", "1", "ok", ""), isDirty = true) }
+        _uiState.update { it.copy(equipment = it.equipment + HandoverEquipmentDraft("", "1", "ok", ""), isDirty = true, creatorAck = false) }
     }
 
     fun removeEquipment(index: Int) {
@@ -331,7 +331,7 @@ class ContractHandoverWizardViewModel @Inject constructor(
             val list = state.equipment.toMutableList()
             if (index !in list.indices) return@update state
             list.removeAt(index)
-            state.copy(equipment = list.ifEmpty { listOf(HandoverEquipmentDraft("", "1", "ok", "")) }, isDirty = true)
+            state.copy(equipment = list.ifEmpty { listOf(HandoverEquipmentDraft("", "1", "ok", "")) }, isDirty = true, creatorAck = false)
         }
     }
 
