@@ -264,6 +264,7 @@ fun ContractsHomeScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ContractListCard(
     item: ContractListItemDto,
@@ -271,58 +272,90 @@ private fun ContractListCard(
     onPrimaryAction: () -> Unit = onClick,
     modifier: Modifier = Modifier,
 ) {
-    val statusColors = contractStatusColors(item.statusLabel)
-    DfCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth()) {
-            Box(
-                Modifier
-                    .width(4.dp)
-                    .height(72.dp)
-                    .background(statusColors.first, RoundedCornerShape(4.dp)),
-            )
-            Column(
-                Modifier
-                    .weight(1f)
-                    .padding(AppSpacing.sm),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
+    val (badgeBackground, badgeText) = contractStatusColors(item.statusLabel)
+    val displayTitle = contractListTitle(item.contractTypeLabel, item.title, item.propertyTitle)
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = AppShapes.Hero,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        shadowElevation = 2.dp,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
             Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    item.contractTypeLabel,
-                    style = AppTypography.cardTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
+                Surface(
+                    shape = AppShapes.IconContainer,
+                    color = badgeBackground,
+                ) {
+                    Box(Modifier.size(43.dp), contentAlignment = Alignment.Center) {
+                        Icon(
+                            if (item.contractTypeLabel.contains("اجاره")) DfIcons.Home else DfIcons.File,
+                            contentDescription = null,
+                            tint = badgeText, modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+                Column(
                     modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                DfBadge(
-                    text = item.statusLabel,
-                    color = statusColors.first,
-                    textColor = statusColors.second,
-                )
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        displayTitle,
+                        style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (displayTitle != item.contractTypeLabel && item.contractTypeLabel.isNotBlank()) {
+                        Text(
+                            item.contractTypeLabel,
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textSecondary(),
+                            maxLines = 1,
+                        )
+                    }
+                }
+                DfBadge(text = item.statusLabel, color = badgeBackground, textColor = badgeText)
             }
-            Text(
-                item.title.ifBlank { item.propertyTitle }.ifBlank { item.contractTypeLabel },
-                style = AppTypography.cardTitle,
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
             if (item.primaryParty.isNotBlank()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(DfIcons.Users, contentDescription = null,
+                        tint = DfThemeColors.textMuted(), modifier = Modifier.size(17.dp))
+                    Text(
+                        "طرف قرارداد: ${item.primaryParty}",
+                        style = AppTypography.bodyDescription,
+                        color = DfThemeColors.textSecondary(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (item.propertyTitle.isNotBlank() && item.propertyTitle != displayTitle) {
                 Text(
-                    "طرف: ${item.primaryParty}",
-                    style = AppTypography.bodyDescription,
+                    item.propertyTitle,
+                    style = AppTypography.labelSmall,
                     color = DfThemeColors.textSecondary(),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 if (item.currentVersionNumber > 0) {
                     DfBadge(
                         text = "نسخه ${DateUtils.toPersianDigits(item.currentVersionNumber.toString())}",
@@ -331,46 +364,44 @@ private fun ContractListCard(
                     )
                 }
                 if (item.signatureStatus.isNotBlank()) {
-                    Text(item.signatureStatus, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-                }
-                if (item.handoverStatus.isNotBlank()) {
-                    Text("· ${item.handoverStatus}", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-                }
-            }
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    if (item.internalNumber.isNotBlank()) {
-                        Text(
-                            "شماره: ${item.internalNumber}",
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    item.updatedAt?.let { iso ->
-                        DateUtils.parseInstantMillis(iso)?.let { ms ->
-                            Text(
-                                "آخرین تغییر: ${DateUtils.formatJalaliDateTimeLatinFromMillis(ms)}",
-                                style = AppTypography.labelSmall,
-                                color = DfThemeColors.textMuted(),
-                            )
-                        }
-                    }
-                }
-                if (item.nextAction.label.isNotBlank()) {
-                    DfTextButton(
-                        text = item.nextAction.label,
-                        onClick = onPrimaryAction,
+                    Text(
+                        item.signatureStatus,
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textSecondary(),
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                 }
             }
+            HorizontalDivider(color = DfThemeColors.outlineSubtle())
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                if (item.internalNumber.isNotBlank()) {
+                    Text(
+                        "شماره پرونده: ${item.internalNumber}",
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textSecondary(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                item.updatedAt?.let { iso ->
+                    DateUtils.parseInstantMillis(iso)?.let { ms ->
+                        Text(
+                            "به‌روزرسانی: ${DateUtils.formatJalaliDateTimeLatinFromMillis(ms)}",
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textMuted(),
+                        )
+                    }
+                }
+            }
+            if (item.nextAction.label.isNotBlank()) {
+                ContractPremiumButton(
+                    text = item.nextAction.label,
+                    onClick = onPrimaryAction,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
-    }
     }
 }
 
