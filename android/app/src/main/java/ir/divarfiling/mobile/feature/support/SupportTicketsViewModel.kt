@@ -85,8 +85,12 @@ class SupportTicketsViewModel @Inject constructor(
     }
 
     fun onSearchChange(value: String) {
-        _uiState.update { it.copy(searchQuery = value) }
         searchJob?.cancel()
+        // Cancel in-flight results immediately, not after the debounce window.
+        loadJob?.cancel()
+        _uiState.update {
+            it.copy(searchQuery = value, isLoading = true, error = null)
+        }
         searchJob = viewModelScope.launch {
             delay(400)
             load()
