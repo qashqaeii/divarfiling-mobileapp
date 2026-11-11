@@ -117,7 +117,7 @@ fun ForumMessageRow(
     }
 
     Box(modifier = modifier.fillMaxWidth()) {
-        if (!deleted) {
+        if (!deleted && kotlin.math.abs(swipeOffset.value) >= 8f) {
             Icon(
                 DfIcons.MessageCircle,
                 contentDescription = null,
