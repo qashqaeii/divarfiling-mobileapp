@@ -607,10 +607,11 @@ fun DfConfirmBottomSheet(
     /** Allows critical confirmations to require an explicit cancel action. */
     dismissOnScrimOrSwipe: Boolean = true,
 ) {
+    val safeDismiss: () -> Unit = { if (!isSubmitting) onDismiss() }
     DfModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = safeDismiss,
         modifier = modifier,
-        dismissOnScrimOrSwipe = dismissOnScrimOrSwipe,
+        dismissOnScrimOrSwipe = dismissOnScrimOrSwipe && !isSubmitting,
     ) {
         DfSheetScaffold(
             title = title,
@@ -623,7 +624,7 @@ fun DfConfirmBottomSheet(
                 DfThemeColors.primaryContainer()
             },
             iconTint = if (destructive) DfThemeColors.error() else DfThemeColors.primary(),
-            onClose = onDismiss,
+            onClose = if (isSubmitting) null else safeDismiss,
             // Allow longer Persian messages and large-font layouts to scroll above the actions.
             scrollable = true,
             bodyHeightFraction = 0.52f,
@@ -634,7 +635,7 @@ fun DfConfirmBottomSheet(
                     primaryEnabled = !isSubmitting,
                     isSubmitting = isSubmitting,
                     secondaryText = cancelText,
-                    onSecondary = onDismiss,
+                    onSecondary = safeDismiss,
                     destructive = destructive,
                 )
             },
