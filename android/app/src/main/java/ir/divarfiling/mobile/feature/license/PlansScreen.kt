@@ -243,12 +243,16 @@ fun PlansScreen(
                             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                         ) {
                             DfStatusBanner(
-                                title = "قیمت نهایی نیاز به تأیید دارد",
-                                message = "مبلغ انتخاب‌شده از سرور دریافت نشد. تعداد مشاورها حفظ شده است.",
+                                title = if (state.needsDiscountConfirmation)
+                                    "کد تخفیف را اعمال کنید" else "قیمت نهایی نیاز به تأیید دارد",
+                                message = if (state.needsDiscountConfirmation)
+                                    "تعداد مشاوران یا کد تغییر کرده است؛ برای اطمینان از مبلغ نهایی، کد را دوباره اعمال کنید."
+                                else "مبلغ انتخاب‌شده از سرور دریافت نشد. تعداد مشاورها حفظ شده است.",
                                 tone = DfStatusTone.Warning,
                             )
                             DfGlassTextButton(
-                                text = "دریافت دوباره قیمت",
+                                text = if (state.needsDiscountConfirmation)
+                                    "اعمال و محاسبه تخفیف" else "دریافت دوباره قیمت",
                                 onClick = viewModel::retrySelectedPrice,
                                 modifier = Modifier.fillMaxWidth(),
                             )
