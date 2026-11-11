@@ -110,8 +110,9 @@ fun PostCallEnableWizard(
         ActivityResultContracts.RequestPermission(),
     ) { refresh() }
 
+    var settingsError by remember { mutableStateOf(false) }
     fun openSettings(intent: Intent) {
-        runCatching { context.startActivity(intent) }
+        settingsError = runCatching { context.startActivity(intent) }.isFailure
     }
 
     ModalBottomSheet(
@@ -173,9 +174,9 @@ fun PostCallEnableWizard(
                     WizardStepContent(step = step, snapshot = snapshot)
                 }
             }
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
                 when (step) {
                     WizardStep.PhoneState -> {
@@ -188,7 +189,7 @@ fun PostCallEnableWizard(
                                     phoneLauncher.launch(permissionManager.phoneStatePermission())
                                 }
                             },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                         DfSecondaryButton(text = "بعداً", onClick = onDismiss, modifier = Modifier.weight(1f))
                     }
@@ -205,12 +206,12 @@ fun PostCallEnableWizard(
                                     callLogLauncher.launch(permissionManager.callLogPermission())
                                 }
                             },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                         DfSecondaryButton(
                             text = "رد کردن",
                             onClick = { stepIndex++ },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                     WizardStep.Overlay -> {
@@ -223,12 +224,12 @@ fun PostCallEnableWizard(
                                     openSettings(permissionManager.overlaySettingsIntent())
                                 }
                             },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                         DfSecondaryButton(
                             text = "بعداً",
                             onClick = { stepIndex++ },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                     WizardStep.MiuiBackgroundPopup -> {
@@ -239,7 +240,7 @@ fun PostCallEnableWizard(
                                     ?: permissionManager.appDetailsIntent()
                                 openSettings(intent)
                             },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                         DfSecondaryButton(
                             text = "مجوز را دستی فعال کردم",
@@ -248,7 +249,7 @@ fun PostCallEnableWizard(
                                 refresh()
                                 stepIndex++
                             },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                     WizardStep.Summary -> {
@@ -278,6 +279,22 @@ fun PostCallEnableWizard(
                         )
                     }
                 }
+            }
+            if (settingsError) {
+                Text(
+                    "تنظیمات مربوطه در این گوشی باز نشد. از اطلاعات برنامه در تنظیمات اندروید، مجوز را بررسی کنید.",
+                    style = AppTypography.bodyDescription,
+                    color = DfThemeColors.error(),
+                )
+                DfSecondaryButton(
+                    text = "باز کردن تنظیمات برنامه",
+                    onClick = {
+                        settingsError = false
+                        openSettings(permissionManager.appDetailsIntent())
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    compact = true,
+                )
             }
             if (stepIndex > 0 && step != WizardStep.Summary) {
                 DfSecondaryButton(
