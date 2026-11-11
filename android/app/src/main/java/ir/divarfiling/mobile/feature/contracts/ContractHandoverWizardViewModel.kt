@@ -375,6 +375,7 @@ class ContractHandoverWizardViewModel @Inject constructor(
                             isUploadingPhoto = false,
                             snackbar = "عکس آپلود شد",
                             photoCaption = "",
+                            creatorAck = false,
                         )
                     }
                     load(currentStep)
