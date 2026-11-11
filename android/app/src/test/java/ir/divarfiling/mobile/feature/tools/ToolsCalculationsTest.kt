@@ -92,4 +92,61 @@ class ToolsCalculationsTest {
         )
         assertTrue(result is ToolCalculation.Invalid)
     }
+    @Test
+    fun depositConversionMatchesDjangoAtRateThirty() {
+        val result = SmartToolsEngine.depositRentConvert(
+            fullDeposit = 300_000_000L, rate = 30,
+        )
+        assertEquals(10_000_000L, result.monthlyRent)
+        assertEquals(300_000_000L, result.fullDeposit)
+    }
+
+    @Test
+    fun saleCommissionMatchesDjangoBuyerSellerSplit() {
+        val result = SmartToolsEngine.commissionCalc(
+            price = 5_000_000_000L, buyerPct = 1.0, sellerPct = 0.5,
+        )
+        assertEquals(50_000_000L, result.buyerCommission)
+        assertEquals(25_000_000L, result.sellerCommission)
+        assertEquals(75_000_000L, result.totalCommission)
+    }
+
+    @Test
+    fun areaPriceCalculatesBothDirections() {
+        val total = SmartToolsEngine.areaPriceCalc(
+            pricePerSqm = 100_000_000.0, area = 80.0,
+        )
+        assertEquals(8_000_000_000L, total?.totalPrice)
+        val perMeter = SmartToolsEngine.areaPriceCalc(
+            totalPrice = 8_000_000_000L, area = 80.0,
+        )
+        assertEquals(100_000_000.0, perMeter?.pricePerSqm ?: 0.0, 0.01)
+    }
+
+    @Test
+    fun discountCalculationMatchesDjangoAndPreservesBoundaries() {
+        val result = SmartToolsEngine.discountCalc(
+            listPrice = 2_000_000_000L, discountPct = 5.0,
+        )
+        assertEquals(100_000_000L, result.savings)
+        assertEquals(1_900_000_000L, result.finalPrice)
+    }
+
+    @Test
+    fun budgetCanCalculateAffordableArea() {
+        val result = SmartToolsEngine.budgetCalc(
+            budget = 5_000_000_000L, pricePerSqm = 100_000_000.0,
+        )
+        assertEquals(50.0, result.maxArea ?: 0.0, 0.01)
+    }
+
+    @Test
+    fun rejectZeroConversionRatioRatherThanDivideByZero() {
+        val result = ToolCalculations.calculate(
+            SmartToolId.MixedRent,
+            mapOf("deposit" to "300000000", "rent" to "10000000", "rate" to "0"),
+        )
+        assertTrue(result is ToolCalculation.Invalid)
+    }
+
 }
