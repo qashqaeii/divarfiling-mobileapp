@@ -55,13 +55,21 @@ class ToolsViewModel @Inject constructor(
         if (id.key !in djangoWorkspaceToolKeys ||
             !smartToolsCatalog.any { it.id == id && it.requiresMarketData }
         ) return
+        openWorkspaceTool("/workspace/tools/?tool=${id.key}")
+    }
+
+    /** Django dataset compare is separate from the 12 tools panel. */
+    fun openAdvancedCompare() {
+        openWorkspaceTool("/workspace/compare/")
+    }
+
+    private fun openWorkspaceTool(path: String) {
+        if (_uiState.value.isOpeningMarketTool) return
         viewModelScope.launch {
             _uiState.update {
                 it.copy(isOpeningMarketTool = true, marketToolError = null, marketBridgeUrl = null)
             }
-            when (val result = teamRepository.createWorkspaceBridge(
-                "/workspace/tools/?tool=${id.key}"
-            )) {
+            when (val result = teamRepository.createWorkspaceBridge(path)) {
                 is ApiResult.Success -> _uiState.update {
                     it.copy(isOpeningMarketTool = false, marketBridgeUrl = result.data.bridgeUrl)
                 }
