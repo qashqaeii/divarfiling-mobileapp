@@ -73,6 +73,7 @@ class CrmCalendarViewModel @Inject constructor(
 
     fun selectDate(date: LocalDate) {
         val previous = _uiState.value
+        if (previous.selectedDate == date) return
         val monthStart = jalaliMonthWindow(date).firstDay
         _uiState.update {
             it.copy(
@@ -107,11 +108,13 @@ class CrmCalendarViewModel @Inject constructor(
     }
 
     fun refresh() {
+        if (_uiState.value.isRefreshing) return
         _uiState.update { it.copy(isRefreshing = true) }
         loadForVisibleRange()
     }
 
     fun toggleCreateSheet(show: Boolean) {
+        if (_uiState.value.isSubmitting) return
         if (show) {
             _uiState.update {
                 it.copy(
@@ -139,6 +142,7 @@ class CrmCalendarViewModel @Inject constructor(
     }
 
     fun openEditReminder(reminder: ReminderDto) {
+        if (_uiState.value.isSubmitting || _uiState.value.busyReminderId != null) return
         _uiState.update {
             it.copy(
                 showCreateSheet = true,
@@ -159,6 +163,7 @@ class CrmCalendarViewModel @Inject constructor(
 
     fun submitReminder() {
         val state = _uiState.value
+        if (state.isSubmitting || !state.showCreateSheet) return
         val title = state.draftTitle.trim()
         if (title.isBlank()) {
             _uiState.update { it.copy(error = "عنوان الزامی است") }
@@ -211,6 +216,7 @@ class CrmCalendarViewModel @Inject constructor(
     }
 
     fun deleteReminder(id: Long) {
+        if (_uiState.value.isSubmitting || _uiState.value.editingReminderId != id) return
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true, error = null) }
             when (val result = crmRepository.deleteReminder(id)) {
@@ -299,7 +305,9 @@ class CrmCalendarViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     reminders = if (changedRange) emptyList() else it.reminders,
-                    isLoading = !it.isRefreshing,
+                    // Never show a partial/empty range while the next request is pending.
+                    isLoading = true,
+                    isRefreshing = it.isRefreshing,
                     error = null,
                 )
             }
