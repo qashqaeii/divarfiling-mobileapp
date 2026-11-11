@@ -278,18 +278,18 @@ fun PersonalPlanCard(
         shape = AppShapes.Card,
         color = when {
             blocked -> DfThemeColors.surfaceVariant().copy(alpha = 0.55f)
-            selected -> accent.copy(alpha = 0.06f)
+            selected -> DfThemeColors.surface()
             else -> DfThemeColors.surface()
         },
         border = BorderStroke(
-            width = if (selected) 2.dp else 1.dp,
+            width = if (selected) 1.5.dp else 1.dp,
             color = when {
                 blocked -> DfThemeColors.outlineSubtle()
-                selected -> accent
+                selected -> DfThemeColors.primary()
                 else -> DfThemeColors.outlineSubtle()
             },
         ),
-        shadowElevation = if (selected) AppElevations.raised else AppElevations.subtle,
+        shadowElevation = AppElevations.subtle,
     ) {
         Column(modifier = Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             Row(
@@ -301,7 +301,7 @@ fun PersonalPlanCard(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(accent.copy(alpha = if (selected) 0.18f else 0.1f)),
+                        .background(DfThemeColors.primaryContainer()),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -312,7 +312,7 @@ fun PersonalPlanCard(
                             else -> DfIcons.Sparkles
                         },
                         contentDescription = null,
-                        tint = accent,
+                        tint = DfThemeColors.primary(),
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -347,7 +347,7 @@ fun PersonalPlanCard(
                         modifier = Modifier
                             .size(22.dp)
                             .clip(CircleShape)
-                            .background(accent),
+                            .background(DfThemeColors.primary()),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(DfIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
@@ -356,8 +356,8 @@ fun PersonalPlanCard(
             }
 
             Surface(
-                shape = AppShapes.GlassSmall,
-                color = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
+                shape = AppShapes.CardSmall,
+                color = DfThemeColors.surfaceVariant().copy(alpha = 0.64f),
             ) {
                 Row(
                     modifier = Modifier
@@ -379,7 +379,7 @@ fun PersonalPlanCard(
                             "${format.format(unitPrice)} تومان",
                             style = AppTypography.sectionTitle,
                             fontWeight = FontWeight.Bold,
-                            color = if (selected) accent else DfThemeColors.textPrimary(),
+                            color = if (selected) DfThemeColors.primary() else DfThemeColors.textPrimary(),
                         )
                         Text(
                             "قیمت پایه — تخفیف‌ها در خلاصه",
