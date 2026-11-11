@@ -43,15 +43,17 @@ class SupportTicketsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(SupportTicketsUiState())
     val uiState: StateFlow<SupportTicketsUiState> = _uiState.asStateFlow()
     private var searchJob: Job? = null
+    private var loadJob: Job? = null
 
     init { load() }
 
     fun load() {
-        viewModelScope.launch {
-            val state = _uiState.value
+        loadJob?.cancel()
+        val state = _uiState.value
+        loadJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    isLoading = it.tickets.isEmpty() && !it.isRefreshing,
+                    isLoading = !it.isRefreshing,
                     error = null,
                 )
             }
@@ -93,17 +95,19 @@ class SupportTicketsViewModel @Inject constructor(
 
     fun onStatusFilterChange(filter: SupportTicketFilter) {
         if (_uiState.value.statusFilter == filter) return
+        searchJob?.cancel()
         _uiState.update { it.copy(statusFilter = filter) }
         load()
     }
 
     fun toggleCreateDialog(show: Boolean) = _uiState.update {
-        it.copy(
+        if (it.isSubmitting) it else it.copy(
             showCreateDialog = show,
             subject = if (!show) "" else it.subject,
             body = if (!show) "" else it.body,
             category = if (!show) "other" else it.category,
             priority = if (!show) "normal" else it.priority,
+            error = null,
         )
     }
 
@@ -113,6 +117,7 @@ class SupportTicketsViewModel @Inject constructor(
     fun onPriorityChange(value: String) = _uiState.update { it.copy(priority = value) }
 
     fun createTicket() {
+        if (_uiState.value.isSubmitting) return
         val subject = _uiState.value.subject.trim()
         val body = _uiState.value.body.trim()
         if (subject.isBlank() || body.isBlank()) {
@@ -150,7 +155,7 @@ class SupportTicketsViewModel @Inject constructor(
                     it.copy(isSubmitting = false, error = result.message)
                 }
             }
-            load()
+            if (_uiState.value.error == null) load()
         }
     }
 
