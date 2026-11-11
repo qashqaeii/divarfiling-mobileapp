@@ -690,6 +690,9 @@ fun HandoverEquipmentStepContent(
     }
 }
 
+private fun JsonObject.reviewString(key: String): String =
+    (get(key) as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull.orEmpty()
+
 @Composable
 fun HandoverReviewStepContent(
     state: HandoverWizardUiState,
@@ -698,76 +701,175 @@ fun HandoverReviewStepContent(
     onOpenPdf: () -> Unit,
     onAckChange: (Boolean) -> Unit,
 ) {
-    val review = state.wizard?.get("review")?.jsonObject
-    fun JsonObject.str(k: String) = get(k)?.jsonPrimitive?.contentOrNull.orEmpty()
-    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-        Text("مرور نهایی", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
-        if (state.statusLabel.isNotBlank()) {
-            Text("وضعیت: ${state.statusLabel}", color = DfThemeColors.textSecondary())
-        }
-        review?.let { r ->
-            val readiness = r.str("readiness")
-            val tone = when (readiness) {
-                "ready" -> DfStatusTone.Success
-                "blocked" -> DfStatusTone.Error
-                else -> DfStatusTone.Warning
+    val review = state.wizard?.get("review") as? JsonObject
+    val readiness = review?.reviewString("readiness").orEmpty()
+    val issues = (review?.get("issues") as? kotlinx.serialization.json.JsonArray)
+        ?.mapNotNull { it as? JsonObject }.orEmpty()
+    val issueCount = issues.count { it.reviewString("message").isNotBlank() }
+    val inspectCount = state.conditions.count { it.status.isNotBlank() && it.status != "unchecked" }
+    val damagedCount = state.conditions.count { handoverStatusTone(it.status) == "error" }
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+        HandoverHeroSurface {
+            HandoverSectionHeading(
+                title = "بازبینی نهایی",
+                subtitle = "پیش از ارسال، تمام بخش‌های صورت‌جلسه را با شرایط تحویل مطابقت دهید.",
+                icon = DfIcons.ClipboardList,
+            )
+            if (state.statusLabel.isNotBlank()) {
+                HandoverLabelValue("وضعیت پرونده", state.statusLabel)
             }
             DfStatusBanner(
-                message = buildString {
-                    append(r.str("readiness_message"))
-                    r.str("readiness_detail").takeIf { it.isNotBlank() }?.let { append('\n').append(it) }
+                title = when {
+                    readiness == "ready" -> "آماده ارسال"
+                    readiness == "blocked" || state.sendDisabled -> "نیازمند تکمیل"
+                    else -> "بازبینی اطلاعات"
                 },
-                tone = tone,
+                message = review?.reviewString("readiness_message").orEmpty()
+                    .ifBlank { "اطلاعات مراحل را بررسی کنید و پس از اطمینان تأیید کنید." } +
+                    review?.reviewString("readiness_detail")?.takeIf { it.isNotBlank() }
+                        ?.let { "\n$it" }.orEmpty(),
+                tone = when {
+                    readiness == "ready" -> DfStatusTone.Success
+                    readiness == "blocked" || state.sendDisabled -> DfStatusTone.Error
+                    else -> DfStatusTone.Warning
+                },
             )
-            r.get("issues")?.jsonArray?.forEach { el ->
-                val issue = el.jsonObject
-                val msg = issue.str("message")
-                val edit = issue.str("edit_step")
-                if (msg.isNotBlank()) {
-                    Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surface()) {
-                        Row(Modifier.padding(AppSpacing.sm), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(msg, style = AppTypography.labelSmall, modifier = Modifier.weight(1f))
-                            if (edit.isNotBlank()) {
-                                TextButton(onClick = { onEditStep(edit) }) { Text("اصلاح") }
-                            }
-                        }
+            if (issueCount > 0) {
+                Text(
+                    "${DateUtils.toPersianDigits(issueCount.toString())} مورد نیازمند اصلاح",
+                    style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.error(),
+                )
+            }
+        }
+        issues.forEach { issue ->
+            val message = issue.reviewString("message")
+            if (message.isNotBlank()) {
+                HandoverPanel(accent = DfThemeColors.warning()) {
+                    Text(message, style = AppTypography.bodyDescription,
+                        color = DfThemeColors.textPrimary())
+                    val editStep = issue.reviewString("edit_step")
+                    if (editStep.isNotBlank() && enabled) {
+                        DfSecondaryButton(
+                            text = "اصلاح این مورد",
+                            onClick = { onEditStep(editStep) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
             }
-            ReviewSection("تاریخ و طرفین", "basic", onEditStep) {
-                Text("${r.str("date_display")} · ${r.str("time_display")}")
-                r.get("delivered")?.jsonObject?.let { Text("دهنده: ${it.str("name")}") }
-                r.get("received")?.jsonObject?.let { Text("گیرنده: ${it.str("name")}") }
-            }
-            ReviewSection("کلیدها", "keys", onEditStep) {
-                r.get("keys")?.jsonArray?.forEach { el ->
-                    val k = el.jsonObject
-                    Text("• ${k.str("type")}: ${k.str("count")}", style = AppTypography.labelSmall)
+        }
+        HandoverReviewSection("تحویل و طرفین", "basic", enabled, onEditStep) {
+            HandoverLabelValue("تاریخ تحویل", review?.reviewString("date_display")
+                .orEmpty().ifBlank { state.handoverDate })
+            HandoverLabelValue("ساعت تحویل", review?.reviewString("time_display")
+                .orEmpty().ifBlank { state.handoverTime })
+            val delivered = (review?.get("delivered") as? JsonObject)?.reviewString("name")
+                .orEmpty().ifBlank {
+                    state.delivererCards.firstOrNull { it.index == state.deliveredIdx }?.name.orEmpty()
+                }
+            val received = (review?.get("received") as? JsonObject)?.reviewString("name")
+                .orEmpty().ifBlank {
+                    state.receiverCards.firstOrNull { it.index == state.receivedIdx }?.name.orEmpty()
+                }
+            HandoverLabelValue("تحویل‌دهنده", delivered)
+            HandoverLabelValue("تحویل‌گیرنده", received)
+        }
+        HandoverReviewSection("کلیدها و دسترسی‌ها", "keys", enabled, onEditStep) {
+            val keys = (review?.get("keys") as? kotlinx.serialization.json.JsonArray)
+                ?.mapNotNull { it as? JsonObject }.orEmpty()
+            if (keys.isEmpty()) {
+                state.keys.filter { (it.count.toIntOrNull() ?: 0) > 0 }.forEach { key ->
+                    HandoverLabelValue(key.type, DateUtils.toPersianDigits(key.count))
+                }
+            } else {
+                keys.forEach { key ->
+                    HandoverLabelValue(key.reviewString("type"),
+                        DateUtils.toPersianDigits(key.reviewString("count")))
                 }
             }
-            ReviewSection("کنتورها", "meters", onEditStep) {
-                r.get("meters")?.jsonArray?.forEach { el ->
-                    val m = el.jsonObject
-                    Text("• ${m.str("label")}: ${m.str("reading")}", style = AppTypography.labelSmall)
+            if (keys.isEmpty() && state.keys.all { (it.count.toIntOrNull() ?: 0) == 0 }) {
+                Text("کلیدی برای تحویل ثبت نشده است.",
+                    style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+            }
+        }
+        HandoverReviewSection("اطلاعات کنتورها", "meters", enabled, onEditStep) {
+            val meters = (review?.get("meters") as? kotlinx.serialization.json.JsonArray)
+                ?.mapNotNull { it as? JsonObject }.orEmpty()
+            if (meters.isEmpty()) {
+                state.meters.forEach { meter ->
+                    HandoverLabelValue(meter.label, meter.reading)
+                }
+            } else {
+                meters.forEach { meter ->
+                    HandoverLabelValue(meter.reviewString("label"), meter.reviewString("reading"))
                 }
             }
-            ReviewSection("تجهیزات", "equipment", onEditStep) {
-                r.get("equipment")?.jsonArray?.forEach { el ->
-                    val e = el.jsonObject
-                    Text("• ${e.str("name")} × ${e.str("count")}", style = AppTypography.labelSmall)
+        }
+        HandoverReviewSection("بررسی ملک و مستندات", "conditions", enabled, onEditStep) {
+            HandoverLabelValue(
+                "موارد بررسی‌شده",
+                "${DateUtils.toPersianDigits(inspectCount.toString())} از " +
+                    DateUtils.toPersianDigits(state.conditions.size.toString()),
+            )
+            if (damagedCount > 0) {
+                HandoverLabelValue("موارد نیازمند رسیدگی",
+                    DateUtils.toPersianDigits(damagedCount.toString()))
+            }
+            HandoverLabelValue("تصاویر پیوست",
+                DateUtils.toPersianDigits(state.photos.size.toString()))
+        }
+        HandoverReviewSection("تجهیزات تحویلی", "equipment", enabled, onEditStep) {
+            val items = (review?.get("equipment") as? kotlinx.serialization.json.JsonArray)
+                ?.mapNotNull { it as? JsonObject }.orEmpty()
+            if (items.isEmpty()) {
+                state.equipment.filter { it.name.isNotBlank() }.forEach { equipment ->
+                    HandoverLabelValue(equipment.name, DateUtils.toPersianDigits(equipment.count))
+                }
+            } else {
+                items.forEach { equipment ->
+                    HandoverLabelValue(equipment.reviewString("name"),
+                        DateUtils.toPersianDigits(equipment.reviewString("count")))
                 }
             }
         }
         if (state.pdfAvailable) {
-            DfSecondaryButton(text = "مشاهده PDF صورت‌جلسه", onClick = onOpenPdf, modifier = Modifier.fillMaxWidth())
+            DfSecondaryButton(
+                text = "مشاهده پیش‌نمایش PDF",
+                onClick = onOpenPdf,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
         if (enabled) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = state.creatorAck, onCheckedChange = onAckChange, enabled = !state.sendDisabled)
+            HandoverPanel {
+                HandoverSectionHeading(
+                    title = "تأیید صحت اطلاعات",
+                    subtitle = "پیش از ارسال به طرفین قرارداد، اطلاعات را یک بار دیگر مرور کنید.",
+                    icon = DfIcons.CircleCheck,
+                    accent = DfThemeColors.success(),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(
+                        checked = state.creatorAck,
+                        onCheckedChange = onAckChange,
+                        enabled = !state.sendDisabled && readiness != "blocked",
+                    )
+                    Text(
+                        "اطلاعات صورت‌جلسه را در محل تحویل بررسی کرده‌ام و صحت آن را تأیید می‌کنم.",
+                        style = AppTypography.bodyDescription,
+                        color = DfThemeColors.textPrimary(),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 Text(
-                    "اطلاعات را در محل بررسی کردم و صحت آن را تأیید می‌کنم.",
+                    "پس از تأیید این گزینه، دکمه ارسال در پایین صفحه فعال می‌شود.",
                     style = AppTypography.labelSmall,
-                    modifier = Modifier.weight(1f),
+                    color = DfThemeColors.textSecondary(),
                 )
             }
         }
@@ -775,19 +877,32 @@ fun HandoverReviewStepContent(
 }
 
 @Composable
-private fun ReviewSection(
+private fun HandoverReviewSection(
     title: String,
     step: String,
+    editable: Boolean,
     onEdit: (String) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    DfCard(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(AppSpacing.sm)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(title, fontWeight = FontWeight.SemiBold)
-                TextButton(onClick = { onEdit(step) }) { Text("ویرایش") }
+    HandoverPanel {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                title,
+                style = AppTypography.cardTitle,
+                fontWeight = FontWeight.Bold,
+                color = DfThemeColors.textPrimary(),
+                modifier = Modifier.weight(1f),
+            )
+            if (editable) {
+                TextButton(onClick = { onEdit(step) }) {
+                    Text("ویرایش", color = DfThemeColors.primary())
+                }
             }
-            content()
         }
+        content()
     }
 }
