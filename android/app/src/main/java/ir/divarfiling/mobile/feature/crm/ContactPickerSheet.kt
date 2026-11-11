@@ -38,6 +38,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import javax.inject.Inject
 
 data class ContactPickerUiState(
@@ -54,25 +56,37 @@ class ContactPickerViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(ContactPickerUiState())
     val uiState: StateFlow<ContactPickerUiState> = _uiState.asStateFlow()
 
+    private var requestJob: Job? = null
+    private var debounceJob: Job? = null
+
     init { load() }
 
     fun load(query: String = _uiState.value.query) {
-        viewModelScope.launch {
+        requestJob?.cancel()
+        requestJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             when (val result = crmRepository.getContacts(query = query, pageSize = 100)) {
                 is ApiResult.Success -> _uiState.update {
-                    it.copy(contacts = result.data.items, isLoading = false)
+                    if (it.query != query) it
+                    else it.copy(contacts = result.data.items, isLoading = false)
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(isLoading = false, error = result.message)
+                    if (it.query != query) it
+                    else it.copy(contacts = emptyList(), isLoading = false, error = result.message)
                 }
             }
         }
     }
 
     fun onQueryChange(query: String) {
-        _uiState.update { it.copy(query = query) }
-        load(query)
+        if (_uiState.value.query == query) return
+        debounceJob?.cancel()
+        requestJob?.cancel()
+        _uiState.update { it.copy(query = query, contacts = emptyList(), isLoading = true, error = null) }
+        debounceJob = viewModelScope.launch {
+            delay(300)
+            load(query)
+        }
     }
 }
 
