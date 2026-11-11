@@ -82,7 +82,8 @@ object ForumChatTimeline {
         return when {
             days == 0L -> "امروز"
             days == 1L -> "دیروز"
-            else -> DateUtils.formatJalaliDate(raw) ?: DateUtils.formatRelativeTimeAgo(raw)
+            // Convert the Tehran-local date, not the UTC date prefix from the API.
+            else -> DateUtils.formatJalaliDate(then.toString()) ?: DateUtils.formatRelativeTimeAgo(raw)
         }
     }
 
