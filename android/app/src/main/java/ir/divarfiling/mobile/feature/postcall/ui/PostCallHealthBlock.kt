@@ -1,11 +1,19 @@
 package ir.divarfiling.mobile.feature.postcall.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfColors
@@ -32,11 +40,18 @@ fun PostCallHealthBlock(
             subtitle = "وضعیت تشخیص تماس و نمایش پس از تماس",
             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
         )
-        Column(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = AppSpacing.screenHorizontal),
+            shape = AppShapes.Card,
+            color = DfThemeColors.surface(),
+            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         ) {
+          Column(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+          ) {
             HealthLine("تشخیص تماس", health.callDetectionReady)
             HealthLine("گزارش تماس", health.callLogReady, unknown = health.callLogUnknown)
             HealthLine("Overlay استاندارد", health.overlayReady)
@@ -96,26 +111,37 @@ fun PostCallHealthBlock(
                 icon = DfIcons.Settings,
                 onClick = onOpenAppSettings,
             )
+          }
         }
     }
 }
 
 @Composable
 private fun HealthLine(label: String, ok: Boolean, unknown: Boolean = false) {
-    val value = when {
+    val status = when {
         unknown -> "نامشخص"
-        ok -> "فعال"
-        else -> "نیاز به اقدام"
+        ok -> "آماده"
+        else -> "نیازمند اقدام"
     }
-    val color = when {
+    val accent = when {
         unknown -> DfThemeColors.textSecondary()
-        ok -> DfColors.Purple
-        else -> DfThemeColors.error()
+        ok -> DfThemeColors.success()
+        else -> DfThemeColors.warning()
     }
-    Text(
-        "$label: $value",
-        style = AppTypography.labelSmall,
-        color = color,
-        modifier = Modifier.padding(vertical = AppSpacing.xxs),
-    )
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = AppSpacing.xs),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = AppTypography.bodyDescription,
+            fontWeight = FontWeight.Medium, color = DfThemeColors.textPrimary(),
+            modifier = Modifier.weight(1f))
+        Surface(
+            shape = AppShapes.Chip,
+            color = accent.copy(alpha = 0.10f),
+        ) {
+            Text(status, modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+                style = AppTypography.labelSmall, fontWeight = FontWeight.SemiBold, color = accent)
+        }
+    }
 }
