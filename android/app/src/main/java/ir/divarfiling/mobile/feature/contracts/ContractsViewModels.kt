@@ -258,6 +258,7 @@ data class ContractDetailUiState(
     val showCancelDialog: Boolean = false,
     val navigateCopiedContractId: Long? = null,
     val openHandover: HandoverNav? = null,
+    val openHandoverPdf: HandoverNav? = null,
 )
 
 data class HandoverNav(
@@ -356,6 +357,40 @@ class ContractDetailViewModel @Inject constructor(
             }
         }
     }
+
+    /** Follow the handover's OWN next action, not the contract's unrelated CTA. */
+    fun onHandoverAction() {
+        val detail = _uiState.value.detail ?: return
+        val handover = detail.handover
+        val target = handover.nextAction
+        val id = handover.id?.takeIf { it > 0 }
+        when (target?.nativeTarget) {
+            "handover_create" -> startHandover(create = true)
+            "pdf" -> {
+                if (id != null) {
+                    _uiState.update { it.copy(openHandoverPdf = HandoverNav(contractId, id)) }
+                } else {
+                    _uiState.update { it.copy(snackbarError = "شناسه صورت‌جلسه تحویل مشخص نیست.") }
+                }
+            }
+            "handover_wizard" -> {
+                if (id != null) {
+                    _uiState.update { it.copy(openHandover = HandoverNav(contractId, id)) }
+                } else startHandover(create = true)
+            }
+            "bridge" -> openBridge(target.webPath)
+            else -> {
+                if (!handover.exists) startHandover(create = true)
+                else if (id != null) {
+                    _uiState.update { it.copy(openHandover = HandoverNav(contractId, id)) }
+                } else {
+                    _uiState.update { it.copy(snackbarError = "شناسه صورت‌جلسه تحویل مشخص نیست.") }
+                }
+            }
+        }
+    }
+
+    fun consumeOpenHandoverPdf() = _uiState.update { it.copy(openHandoverPdf = null) }
 
     fun openClausesEditor() {
         val detail = _uiState.value.detail ?: return
