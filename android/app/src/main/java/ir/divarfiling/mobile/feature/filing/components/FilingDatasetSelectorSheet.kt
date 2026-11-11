@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,6 +24,9 @@ import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
+import ir.divarfiling.mobile.core.design.components.DfSearchField
+import ir.divarfiling.mobile.core.design.components.DfEmptyState
+import ir.divarfiling.mobile.core.design.components.DfEmptyVariant
 import ir.divarfiling.mobile.core.network.DatasetDto
 import ir.divarfiling.mobile.feature.filing.map.FilingDatasetSelectionLabels
 
@@ -56,8 +58,10 @@ fun FilingDatasetSelectorSheet(
 
     DfModalBottomSheet(onDismissRequest = onDismiss) {
         DfSheetScaffold(
-            title = "انتخاب فایل‌ها",
+            title = "انتخاب مجموعه‌های استخراج",
             subtitle = countLabel,
+            sectionLabel = "فایلینگ",
+            icon = ir.divarfiling.mobile.core.design.DfIcons.Folder,
             onClose = onDismiss,
             scrollable = false,
             bodyHeightFraction = 0.72f,
@@ -79,12 +83,10 @@ fun FilingDatasetSelectorSheet(
                 }
             },
         ) {
-            OutlinedTextField(
+            DfSearchField(
                 value = searchQuery,
                 onValueChange = onSearchChange,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("جستجوی فایل") },
-                singleLine = true,
+                placeholder = "نام مجموعه یا شهر را جستجو کنید…",
             )
             LazyColumn(
                 modifier = Modifier.fillMaxWidth(),
@@ -97,6 +99,18 @@ fun FilingDatasetSelectorSheet(
                         onClick = onToggleAll,
                     )
                     HorizontalDivider()
+                }
+                if (filtered.isEmpty()) {
+                    item {
+                        DfEmptyState(
+                            title = if (searchQuery.isNotBlank()) "مجموعه‌ای یافت نشد"
+                                else "هنوز مجموعه‌ای ندارید",
+                            subtitle = if (searchQuery.isNotBlank()) "نام یا شهر دیگری وارد کنید."
+                                else "برای ایجاد مجموعه، ابتدا آگهی استخراج کنید.",
+                            variant = if (searchQuery.isNotBlank()) DfEmptyVariant.NoResults
+                                else DfEmptyVariant.Empty,
+                        )
+                    }
                 }
                 items(filtered, key = { it.id }) { dataset ->
                     val checked = draftSelectedIds.contains(dataset.id)
@@ -132,7 +146,7 @@ private fun DatasetRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
     ) {
-        Checkbox(checked = checked, onCheckedChange = { onClick() })
+        Checkbox(checked = checked, onCheckedChange = null)
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold)
             if (subtitle.isNotBlank()) {
