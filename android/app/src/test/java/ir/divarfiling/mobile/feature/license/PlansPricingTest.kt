@@ -91,4 +91,52 @@ class PlansPricingTest {
         assertEquals(4_455_000L, state.checkoutTotal)
     }
 
+    @Test
+    fun agencyCheckoutRequiresServerPriceForExactSeatCount() {
+        val plan = agencyPlan()
+        val base = PlansUiState(
+            plans = listOf(plan), selectedPlanId = plan.id,
+            planMode = PlanMode.Agency, planQuantities = mapOf(plan.id to 4),
+        )
+        assertEquals(false, base.isPriceReadyForCheckout)
+        val wrongSeats = base.copy(
+            discountPreview = ShopDiscountPreviewData(
+                planId = plan.id, quantity = 2, finalPrice = 1_782_000L,
+            ),
+        )
+        assertEquals(false, wrongSeats.isPriceReadyForCheckout)
+        val exact = base.copy(
+            discountPreview = ShopDiscountPreviewData(
+                planId = plan.id, quantity = 4, finalPrice = 3_400_000L,
+            ),
+        )
+        assertEquals(true, exact.isPriceReadyForCheckout)
+        assertEquals(3_400_000L, exact.checkoutTotal)
+    }
+
+    @Test
+    fun editingCouponInvalidatesPreviousQuoteUntilReapplied() {
+        val plan = agencyPlan()
+        val state = PlansUiState(
+            plans = listOf(plan), selectedPlanId = plan.id,
+            planMode = PlanMode.Agency, planQuantities = mapOf(plan.id to 2),
+            discountCode = "NEW20",
+            discountPreview = ShopDiscountPreviewData(
+                planId = plan.id, quantity = 2, code = "OLD10",
+                finalPrice = 1_400_000L,
+            ),
+        )
+        assertEquals(true, state.needsDiscountConfirmation)
+        assertEquals(false, state.isPriceReadyForCheckout)
+        val confirmed = state.copy(
+            discountPreview = ShopDiscountPreviewData(
+                planId = plan.id, quantity = 2, code = "NEW20",
+                finalPrice = 1_320_000L,
+            ),
+        )
+        assertEquals(false, confirmed.needsDiscountConfirmation)
+        assertEquals(true, confirmed.isPriceReadyForCheckout)
+        assertEquals(1_320_000L, confirmed.checkoutTotal)
+    }
+
 }
