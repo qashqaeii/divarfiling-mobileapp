@@ -601,9 +601,31 @@ fun ProfileEditSheet(
 
 @Composable
 fun LogoutButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    DfDestructiveButton(
-        text = "خروج از حساب",
+    Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-    )
+        shape = AppShapes.CardSmall,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.error().copy(alpha = 0.26f)),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                DfIcons.LogOut,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = DfThemeColors.error(),
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.size(AppSpacing.xs))
+            Text(
+                "خروج از حساب",
+                style = AppTypography.bodyDescription,
+                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.error(),
+            )
+        }
+    }
 }
