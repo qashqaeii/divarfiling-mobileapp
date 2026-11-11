@@ -903,32 +903,51 @@ fun ContractCreateScreen(
             viewModel.consumeNavigateWizard()
         }
     }
-    Scaffold(containerColor = DfScreenContainerColor, snackbarHost = { SnackbarHost(remember { SnackbarHostState() }) }) { padding ->
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        containerColor = DfScreenContainerColor,
+        topBar = {
+            DfDetailPageHeader(
+                title = "قرارداد جدید",
+                subtitle = "نوع قرارداد را برای شروع انتخاب کنید",
+                onBack = onBack,
+                modifier = Modifier.statusBarsPadding(),
+            )
+        },
+        bottomBar = {
+            Surface(
+                color = DfThemeColors.surface(),
+                shadowElevation = 4.dp,
+            ) {
+                ContractPremiumButton(
+                    text = if (state.isSubmitting) "در حال ایجاد قرارداد…" else "ادامه و تکمیل قرارداد",
+                    onClick = viewModel::submit,
+                    enabled = state.contractType.isNotBlank() && !state.isSubmitting,
+                    loading = state.isSubmitting,
+                    modifier = Modifier.fillMaxWidth().padding(
+                        horizontal = AppSpacing.screenHorizontal,
+                        vertical = AppSpacing.sm,
+                    ),
+                )
+            }
+        },
+        snackbarHost = { SnackbarHost(remember { SnackbarHostState() }) },
+    ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(bottom = AppSpacing.xxxl),
+            contentPadding = PaddingValues(bottom = AppSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
         ) {
-            item {
-                DfHubPageHeader(
-                    title = "ایجاد قرارداد",
-                    subtitle = "مرحله ۱ — نوع قرارداد را انتخاب کنید",
-                    sectionLabel = DfHeaderSections.CRM,
-                    titleIconRes = DfDecorIcons.FileText,
-                    onBack = onBack,
-                    showBottomDivider = true,
-                )
-            }
             item {
                 ContractWizardStepRow(activeStep = 1)
             }
             item {
                 DfStatusBanner(
-                    message = "پس از انتخاب نوع، ویزارد تکمیل قرارداد در اپ باز می‌شود. در صورت نیاز می‌توانید از داخل ویزارد به نسخه وب بروید.",
+                    message = "ابتدا نوع قرارداد را انتخاب کنید؛ اطلاعات طرفین، ملک و شرایط مالی را در مرحله‌های بعد ثبت می‌کنید.",
                     tone = DfStatusTone.Info,
-                    title = "تکمیل در اپ",
+                    title = "ثبت مرحله‌به‌مرحله",
                     icon = DfIcons.File,
                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                 )
@@ -958,13 +977,7 @@ fun ContractCreateScreen(
                         )
                     }
                     state.error?.let { DfErrorBanner(it) }
-                    DfPrimaryButton(
-                        text = if (state.isSubmitting) "در حال ایجاد…" else "ادامه تکمیل قرارداد",
-                        onClick = viewModel::submit,
-                        enabled = state.contractType.isNotBlank() && !state.isSubmitting,
-                        loading = state.isSubmitting,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+
                 }
             }
         }
