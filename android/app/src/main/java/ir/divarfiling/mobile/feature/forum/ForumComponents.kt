@@ -374,9 +374,9 @@ fun ForumComposerBar(
                     enabled = sendEnabled && !isSending,
                     modifier = Modifier.size(52.dp),
                     shape = RoundedCornerShape(18.dp),
-                    color = if (sendEnabled) DfThemeColors.primary()
+                    color = if (sendEnabled || isSending) DfThemeColors.primary()
                         else DfThemeColors.surfaceVariant(),
-                    shadowElevation = if (sendEnabled) 2.dp else 0.dp,
+                    shadowElevation = if (sendEnabled || isSending) 2.dp else 0.dp,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         if (isSending) {
