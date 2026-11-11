@@ -30,7 +30,10 @@ fun PostCallKindBanner(
     modifier: Modifier = Modifier,
 ) {
     val visual = PostCallCallKindVisuals.forKind(metadata.callEndKind)
+    // The call type is already shown above: only keep time/duration as secondary context.
     val contextLine = PostCallUiCopy.formatCallContextLine(metadata)
+        .removePrefix(PostCallUiCopy.callKindShort(metadata.callEndKind))
+        .trimStart(' ', '·')
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -40,7 +43,6 @@ fun PostCallKindBanner(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(visual.containerBrush)
                 .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
