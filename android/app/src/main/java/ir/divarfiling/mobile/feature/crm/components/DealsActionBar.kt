@@ -19,12 +19,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.DivarFilingTheme
 
 /**
  * Single create CTA above the deal results; avoid an overlaid FAB that hid the
@@ -99,5 +101,19 @@ private fun DealsToolAction(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, name = "Deals actions 360")
+@Preview(showBackground = true, widthDp = 412, name = "Deals actions 412")
+@Composable
+private fun DealsActionBarPreview() {
+    DivarFilingTheme {
+        DealsActionBar(
+            onNewDeal = {},
+            onContactsClick = {},
+            onSalesStagesClick = {},
+            onFinanceClick = {},
+        )
     }
 }
