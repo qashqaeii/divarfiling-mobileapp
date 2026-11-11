@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -150,14 +151,17 @@ private fun HandoverPhotoThumb(
         loading = false
     }
     Surface(
-        onClick = { cachedFile?.let(onOpen) ?: run { attempts++ } },
+        onClick = {
+            val file = cachedFile
+            if (file != null && bitmap != null) onOpen(file) else attempts++
+        },
         enabled = !loading,
         modifier = modifier,
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surfaceVariant().copy(alpha = 0.4f),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             when {
                 loading -> CircularProgressIndicator(
                     modifier = Modifier.size(24.dp),
@@ -167,7 +171,7 @@ private fun HandoverPhotoThumb(
                 bitmap != null -> Image(
                     bitmap = bitmap!!.asImageBitmap(),
                     contentDescription = photo.title.ifBlank { "تصویر صورت‌جلسه" },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                 )
                 else -> Column(
@@ -194,12 +198,15 @@ private fun HandoverPhotoPreview(
 ) {
     val context = LocalContext.current
     var bitmap by remember(file.absolutePath) { mutableStateOf<Bitmap?>(null) }
+    var decodeFailed by remember(file.absolutePath) { mutableStateOf(false) }
     var zoom by remember(file.absolutePath) { mutableFloatStateOf(1f) }
     var panX by remember(file.absolutePath) { mutableFloatStateOf(0f) }
     var panY by remember(file.absolutePath) { mutableFloatStateOf(0f) }
 
     LaunchedEffect(file.absolutePath) {
+        decodeFailed = false
         bitmap = withContext(Dispatchers.IO) { decodeSampled(file, maxDimension = 2000) }
+        decodeFailed = bitmap == null
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
@@ -241,6 +248,12 @@ private fun HandoverPhotoPreview(
                                     translationY = panY,
                                 ),
                             contentScale = ContentScale.Fit,
+                        )
+                    } else if (decodeFailed) {
+                        Text(
+                            "خواندن این تصویر امکان‌پذیر نیست.",
+                            style = AppTypography.bodyDescription,
+                            color = DfThemeColors.error(),
                         )
                     } else {
                         CircularProgressIndicator(color = DfThemeColors.primary())
