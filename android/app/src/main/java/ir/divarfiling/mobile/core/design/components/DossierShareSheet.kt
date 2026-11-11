@@ -294,6 +294,7 @@ fun ShareToggleRow(
     subtitle: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -317,7 +318,7 @@ fun ShareToggleRow(
                 Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
                 Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textMuted())
             }
-            Switch(checked = checked, onCheckedChange = onCheckedChange)
+            Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
         }
     }
 }
