@@ -12,6 +12,9 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
@@ -22,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -108,7 +112,7 @@ import ir.divarfiling.mobile.core.network.ContractAttachmentDto
 import ir.divarfiling.mobile.core.network.ContractListItemDto
 import java.io.File
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ContractsHomeScreen(
     onBack: () -> Unit,
@@ -133,6 +137,7 @@ fun ContractsHomeScreen(
         )
     }
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
@@ -145,8 +150,8 @@ fun ContractsHomeScreen(
         }
         DfPullRefresh(isRefreshing = state.isRefreshing, onRefresh = { viewModel.load(refresh = true) }, modifier = Modifier.padding(padding)) {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = AppSpacing.xxxl),
+                modifier = Modifier.fillMaxSize().statusBarsPadding(),
+                contentPadding = PaddingValues(bottom = AppSpacing.lg),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
                 item {
@@ -173,25 +178,54 @@ fun ContractsHomeScreen(
                         )
                     }
                 }
-                item {
-                    DfTextField(
-                        value = state.query,
-                        onValueChange = viewModel::onQueryChange,
-                        modifier = Modifier
-                            .fillMaxWidth()
+                item(key = "search-and-filters") {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth()
                             .padding(horizontal = AppSpacing.screenHorizontal),
-                        label = "جستجو",
-                        placeholder = "عنوان، شماره یا طرف قرارداد…",
-                        singleLine = true,
-                    )
+                        shape = AppShapes.Card,
+                        color = DfThemeColors.surface(),
+                        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                        shadowElevation = 1.dp,
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            DfTextField(
+                                value = state.query,
+                                onValueChange = viewModel::onQueryChange,
+                                modifier = Modifier.weight(1f),
+                                label = "جست‌وجوی قرارداد",
+                                placeholder = "شماره، ملک یا طرف قرارداد",
+                                singleLine = true,
+                            )
+                            Surface(
+                                modifier = Modifier.size(54.dp),
+                                onClick = viewModel::openFilterSheet,
+                                shape = AppShapes.CardSmall,
+                                color = if (state.appliedFilters.activeCount() > 0)
+                                    DfThemeColors.primaryContainer()
+                                else DfThemeColors.surfaceVariant(),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        DfIcons.SlidersHorizontal,
+                                        contentDescription = "فیلترهای پیشرفته",
+                                        tint = DfThemeColors.primary(),
+                                        modifier = Modifier.size(23.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
-                item {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
+                item(key = "contract-status-filter") {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth()
                             .padding(horizontal = AppSpacing.screenHorizontal),
                         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     ) {
                         ContractSummaryTab.entries.forEach { tab ->
                             val count = when (tab) {
@@ -205,7 +239,7 @@ fun ContractsHomeScreen(
                                 ContractSummaryTab.ALL -> "همه"
                                 ContractSummaryTab.DRAFT -> "پیش‌نویس"
                                 ContractSummaryTab.NEEDS_ACTION -> "نیازمند اقدام"
-                                ContractSummaryTab.AWAITING -> "در انتظار"
+                                ContractSummaryTab.AWAITING -> "در انتظار امضا"
                                 ContractSummaryTab.FINALIZED -> "نهایی"
                             }
                             DfSoftChip(
@@ -216,15 +250,15 @@ fun ContractsHomeScreen(
                         }
                     }
                 }
-                item {
-                    val count = state.appliedFilters.activeCount()
-                    DfSecondaryButton(
-                        text = if (count > 0) "فیلترها (${DateUtils.toPersianDigits(count.toString())})" else "فیلترها",
-                        onClick = viewModel::openFilterSheet,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = AppSpacing.screenHorizontal),
-                    )
+                if (state.appliedFilters.activeCount() > 0) {
+                    item(key = "active-filter-count") {
+                        Text(
+                            "${DateUtils.toPersianDigits(state.appliedFilters.activeCount().toString())} فیلتر فعال",
+                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.primary(),
+                        )
+                    }
                 }
                 state.error?.let { item { DfErrorBanner(message = it) } }
                 if (state.isLoading) {
@@ -242,7 +276,20 @@ fun ContractsHomeScreen(
                             title = if (state.isFilteredEmpty) "قراردادی مطابق فیلترها پیدا نشد" else "قراردادی نیست",
                             subtitle = if (state.isFilteredEmpty) "فیلتر یا جستجو را تغییر دهید" else "اولین قرارداد را ایجاد کنید",
                             variant = if (state.isFilteredEmpty) DfEmptyVariant.NoResults else DfEmptyVariant.Empty,
+                            actionLabel = if (state.isFilteredEmpty) "پاک‌کردن فیلترها" else "ایجاد قرارداد",
+                            onAction = if (state.isFilteredEmpty) viewModel::resetFiltersAndSearch else onCreateContract,
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                        )
+                    }
+                }
+                if (state.hasMore) {
+                    item(key = "load-more-contracts") {
+                        DfSecondaryButton(
+                            text = if (state.isLoadingMore) "در حال بارگذاری…" else "نمایش قراردادهای بیشتر",
+                            onClick = viewModel::loadMore,
+                            enabled = !state.isLoadingMore,
+                            modifier = Modifier.fillMaxWidth()
+                                .padding(horizontal = AppSpacing.screenHorizontal),
                         )
                     }
                 }
