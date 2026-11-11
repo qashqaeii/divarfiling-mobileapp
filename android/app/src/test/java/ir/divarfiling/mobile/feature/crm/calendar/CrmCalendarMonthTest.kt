@@ -32,6 +32,17 @@ class CrmCalendarMonthTest {
         assertEquals(esfan, prev)
     }
 
+    @Test fun switchingMonthKeepsSelectedDayOrClamps() {
+        val (y, m, d) = DateUtils.jalaliToGregorian(1405, 6, 31)
+        val selected = LocalDate.of(y, m, d)
+        val moved = shiftSelectedJalaliMonth(selected, 1)
+        assertEquals(
+            Triple(1405, 7, 30),
+            DateUtils.gregorianToJalali(moved.year, moved.monthValue, moved.dayOfMonth),
+        )
+        assertEquals(selected, shiftSelectedJalaliMonth(moved, -1).plusDays(1))
+    }
+
     @Test fun leapEsfandRetainsThirtyDays() {
         val (y, m, d) = DateUtils.jalaliToGregorian(1403, 12, 1)
         val window = jalaliMonthWindow(LocalDate.of(y, m, d))

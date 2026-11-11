@@ -61,6 +61,7 @@ class CrmCalendarViewModel @Inject constructor(
     private val zone = ZoneId.systemDefault()
     private val iso = DateTimeFormatter.ISO_OFFSET_DATE_TIME
     private var loadJob: Job? = null
+    private var requestedRange: Pair<LocalDate, LocalDate>? = null
 
     init { loadForVisibleRange() }
 
@@ -88,12 +89,13 @@ class CrmCalendarViewModel @Inject constructor(
     }
 
     fun shiftMonth(delta: Long) {
-        val next = shiftJalaliMonth(_uiState.value.visibleMonth, delta)
+        val nextSelected = shiftSelectedJalaliMonth(_uiState.value.selectedDate, delta)
+        val nextMonth = jalaliMonthWindow(nextSelected).firstDay
         _uiState.update {
             it.copy(
-                visibleMonth = next,
-                selectedDate = next,
-                draftDueMillis = next.atTime(10, 0).atZone(zone).toInstant().toEpochMilli(),
+                visibleMonth = nextMonth,
+                selectedDate = nextSelected,
+                draftDueMillis = nextSelected.atTime(10, 0).atZone(zone).toInstant().toEpochMilli(),
             )
         }
         loadForVisibleRange()
@@ -291,8 +293,15 @@ class CrmCalendarViewModel @Inject constructor(
                 }
                 CalendarMode.Day -> state.selectedDate to state.selectedDate
             }
+            val range = from to to
+            val changedRange = requestedRange != range
+            requestedRange = range
             _uiState.update {
-                it.copy(isLoading = !it.isRefreshing, error = null)
+                it.copy(
+                    reminders = if (changedRange) emptyList() else it.reminders,
+                    isLoading = !it.isRefreshing,
+                    error = null,
+                )
             }
             val dueFrom = from.atStartOfDay(zone).format(iso)
             val dueTo = to.atTime(LocalTime.MAX).atZone(zone).format(iso)
@@ -365,4 +374,16 @@ internal fun shiftJalaliMonth(date: LocalDate, delta: Long): LocalDate {
     val nextMonth = Math.floorMod(index, 12L).toInt() + 1
     val (gy, gm, gd) = DateUtils.jalaliToGregorian(nextYear, nextMonth, 1)
     return LocalDate.of(gy, gm, gd)
+}
+
+/** Keep the selected Jalali day across month navigation; clamp 31 to 30/29 when needed. */
+internal fun shiftSelectedJalaliMonth(selected: LocalDate, delta: Long): LocalDate {
+    val (_, _, selectedDay) = DateUtils.gregorianToJalali(
+        selected.year, selected.monthValue, selected.dayOfMonth,
+    )
+    val targetFirst = shiftJalaliMonth(selected, delta)
+    val target = jalaliMonthWindow(targetFirst)
+    return target.firstDay.plusDays(
+        minOf(selectedDay, DateUtils.jalaliDaysInMonth(target.year, target.month)).toLong() - 1L,
+    )
 }

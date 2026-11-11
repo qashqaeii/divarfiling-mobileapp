@@ -289,6 +289,8 @@ fun CrmCalendarScreen(
                             )
                         }
                     }
+                } else if (state.error != null) {
+                    // Error and retry are already shown above; do not claim the day is empty.
                 } else if (state.selectedDayReminders.isEmpty()) {
                     item {
                         DfEmptyState(
