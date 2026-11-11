@@ -49,6 +49,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.design.AppSpacing
+import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
@@ -58,6 +59,7 @@ import ir.divarfiling.mobile.core.design.components.DfEmptyState
 import ir.divarfiling.mobile.core.design.components.DfEmptyVariant
 import ir.divarfiling.mobile.core.design.components.DfErrorBanner
 import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
+import ir.divarfiling.mobile.core.design.components.DfPanelSearchField
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.showDfMessage
@@ -193,7 +195,8 @@ fun ForumScreen(
     }
 
     state.selectedMessageId?.let { selectedId ->
-        messageById(state.messages, selectedId)?.let { msg ->
+        (messageById(state.messages, selectedId)
+            ?: messageById(state.searchResults, selectedId))?.let { msg ->
             ForumMessageContextSheet(
                 message = msg,
                 canModerate = state.bootstrap?.canModerate == true,
@@ -335,6 +338,11 @@ fun ForumScreen(
                             loading = state.searchLoading,
                             total = state.searchTotal,
                             onLoadMore = { viewModel.loadMoreSearch() },
+                            selectedReactionId = state.showReactionPickerFor,
+                            onTapMessage = { viewModel.showReactionPicker(it.id) },
+                            onMessageActions = { viewModel.selectMessage(it.id) },
+                            onReply = viewModel::startReply,
+                            onReact = { message, emoji -> viewModel.react(message.id, emoji) },
                         )
                     } else {
                         Column(Modifier.fillMaxSize()) {
@@ -473,35 +481,76 @@ private fun ForumSearchPanel(
     loading: Boolean,
     total: Int,
     onLoadMore: () -> Unit,
+    selectedReactionId: Long?,
+    onTapMessage: (ForumMessageDto) -> Unit,
+    onMessageActions: (ForumMessageDto) -> Unit,
+    onReply: (ForumMessageDto) -> Unit,
+    onReact: (ForumMessageDto, String) -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().padding(AppSpacing.screenHorizontal)) {
-        androidx.compose.material3.OutlinedTextField(
-            value = query,
-            onValueChange = onQueryChange,
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("جستجو در پیام‌ها (حداقل ۲ حرف)") },
-            singleLine = true,
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = AppSpacing.screenHorizontal),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(AppSpacing.sm),
+    ) {
+        DfPanelSearchField(
+            query = query,
+            onQueryChange = onQueryChange,
+            placeholder = "جست‌وجو در پیام‌های تالار...",
         )
-        when {
-            loading -> Text("در حال جستجو…", modifier = Modifier.padding(top = AppSpacing.md))
-            query.length >= 2 && results.isEmpty() -> DfEmptyState(
-                variant = DfEmptyVariant.NoResults,
-                title = "نتیجه‌ای یافت نشد",
-                subtitle = "عبارت دیگری امتحان کنید",
+        if (query.trim().length < 2) {
+            DfEmptyState(
+                variant = DfEmptyVariant.Empty,
+                title = "یک پیام را پیدا کنید",
+                subtitle = "حداقل دو حرف بنویسید؛ می‌توانید از نتیجه پاسخ دهید یا واکنش بگذارید.",
                 modifier = Modifier.fillMaxSize(),
             )
-            else -> LazyColumn {
-                items(results, key = { it.id }) { message ->
+        } else if (results.isEmpty() && loading) {
+            DfCardListSkeleton(count = 3, modifier = Modifier.fillMaxWidth())
+        } else if (results.isEmpty()) {
+            DfEmptyState(
+                variant = DfEmptyVariant.NoResults,
+                title = "پیامی پیدا نشد",
+                subtitle = "عبارت دیگری جست‌وجو کنید.",
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Text(
+                "${DateUtils.toPersianDigits(total.toString())} نتیجه در گفتگو",
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textSecondary(),
+                modifier = Modifier.padding(vertical = AppSpacing.xs),
+            )
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = AppSpacing.xl),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(AppSpacing.xs),
+            ) {
+                items(results, key = { "result-${it.id}" }) { message ->
                     ForumMessageRow(
                         message = message,
-                        onLongPress = {},
-                        onReactionClick = null,
+                        showSenderName = true,
+                        showAvatar = !message.isMine,
+                        showQuickActions = selectedReactionId == message.id,
+                        onTap = { onTapMessage(message) },
+                        onLongPress = { onMessageActions(message) },
+                        onSwipeReply = { onReply(message) },
+                        onReply = { onReply(message) },
+                        onMore = { onMessageActions(message) },
+                        onReactionClick = { emoji -> onReact(message, emoji) },
                     )
                 }
-                if (results.size < total) {
+                if (loading) {
+                    item {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                        }
+                    }
+                } else if (results.size < total) {
                     item {
                         TextButton(onClick = onLoadMore, modifier = Modifier.fillMaxWidth()) {
-                            Text("صفحه بعد")
+                            Text("نمایش پیام‌های بیشتر")
                         }
                     }
                 }
