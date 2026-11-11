@@ -616,8 +616,9 @@ fun DfConfirmBottomSheet(
             },
             iconTint = if (destructive) DfThemeColors.error() else DfThemeColors.primary(),
             onClose = onDismiss,
-            scrollable = false,
-            bodyHeightFraction = 0.42f,
+            // Allow longer Persian messages and large-font layouts to scroll above the actions.
+            scrollable = true,
+            bodyHeightFraction = 0.52f,
             footer = {
                 DfSheetActions(
                     primaryText = confirmText,
