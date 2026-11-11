@@ -71,8 +71,9 @@ class ExportSecurityViewModel @Inject constructor(
             _uiState.update { it.copy(error = "رمز عبور حساب را وارد کنید.") }
             return
         }
+        // Acquire the UI lock before launching the coroutine to stop double taps.
+        _uiState.update { it.copy(isBusy = true, error = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isBusy = true, error = null) }
             when (val result = repository.verifyPassword(password)) {
                 is ApiResult.Success -> {
                     val data = result.data
@@ -109,8 +110,9 @@ class ExportSecurityViewModel @Inject constructor(
             }
             return
         }
+        // Acquire the UI lock before launching the coroutine to stop double taps.
+        _uiState.update { it.copy(isBusy = true, error = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isBusy = true, error = null) }
             when (val result = repository.verifyOtp(challenge, code)) {
                 is ApiResult.Success -> {
                     resendJob?.cancel()
@@ -136,8 +138,9 @@ class ExportSecurityViewModel @Inject constructor(
             _uiState.value.step != ExportSecurityStep.Otp) return
         val challenge = _uiState.value.passwordChallenge ?: return
         if (_uiState.value.resendIn > 0) return
+        // Acquire the UI lock before launching the coroutine to stop double taps.
+        _uiState.update { it.copy(isBusy = true, error = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isBusy = true, error = null) }
             when (val result = repository.resendOtp(challenge)) {
                 is ApiResult.Success -> {
                     _uiState.update {
