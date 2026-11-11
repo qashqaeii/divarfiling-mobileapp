@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
@@ -385,6 +386,7 @@ private fun ToolPrimaryButton(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ToolModeChip(
     text: String,
@@ -506,5 +508,17 @@ private fun ToolResultCard(result: ToolResult) {
                 )
             }
         }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 800)
+@Preview(showBackground = true, widthDp = 412, heightDp = 850)
+@Composable
+private fun ToolCalculatorPreview() {
+    ir.divarfiling.mobile.core.design.DivarFilingTheme {
+        SmartToolCalculatorScreen(
+            toolId = SmartToolId.RentCommission,
+            onBack = {},
+        )
     }
 }
