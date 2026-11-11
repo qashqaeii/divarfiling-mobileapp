@@ -3,9 +3,12 @@ package ir.divarfiling.mobile.feature.crm.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,13 +46,13 @@ fun DealsStatsRow(
 ) {
     val fa = NumberFormat.getNumberInstance(Locale("fa", "IR"))
     val stats = listOf(
-        DealStat("معاملات فعال", fa.format(activeCount), "فرصت‌های در جریان", DfIcons.Zap,
+        DealStat("معاملات در جریان", fa.format(activeCount), "پرونده‌هایی که هنوز باز هستند", DfIcons.Zap,
             DfThemeColors.warning(), DfThemeColors.warningContainer()),
-        DealStat("ارزش پایپ‌لاین", pipelineValueLabel, "مجموع ارزش فرصت‌ها", DfIcons.Layers,
+        DealStat("مجموع معاملات باز", pipelineValueLabel, "جمع مبلغ فرصت‌های فروش", DfIcons.Layers,
             DfThemeColors.info(), DfThemeColors.infoContainer()),
-        DealStat("پیش‌بینی وزنی", weightedForecastLabel, "ارزش تعدیل‌شده با احتمال", DfIcons.TrendingUp,
+        DealStat("مبلغ احتمالی فروش", weightedForecastLabel, "برآورد با توجه به شانس هر معامله", DfIcons.TrendingUp,
             DfThemeColors.primary(), DfThemeColors.primaryContainer()),
-        DealStat("کمیسیون بسته‌شده", closedCommissionLabel, "از معاملات بسته‌شده", DfIcons.Coins,
+        DealStat("کمیسیون معاملات انجام‌شده", closedCommissionLabel, "مبلغ کمیسیون معاملات بسته‌شده", DfIcons.Coins,
             DfThemeColors.success(), DfThemeColors.successContainer()),
     )
     Column(
@@ -62,7 +65,7 @@ fun DealsStatsRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "نمای کلی معاملات",
+                "وضعیت معاملات شما",
                 style = AppTypography.cardTitle,
                 fontWeight = FontWeight.Bold,
                 color = DfThemeColors.textPrimary(),
@@ -72,7 +75,7 @@ fun DealsStatsRow(
                 color = DfThemeColors.primaryContainer().copy(alpha = 0.55f),
             ) {
                 Text(
-                    "نرخ بستن: ${fa.format(closingRate)}٪",
+                    "موفقیت فروش: ${fa.format(closingRate)}٪",
                     modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
                     style = AppTypography.labelSmall,
                     fontWeight = FontWeight.Bold,
@@ -82,7 +85,7 @@ fun DealsStatsRow(
         }
         stats.chunked(2).forEach { row ->
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 row.forEach { stat ->
@@ -105,15 +108,15 @@ private data class DealStat(
 @Composable
 private fun DealStatCard(stat: DealStat, modifier: Modifier = Modifier) {
     Surface(
-        modifier = modifier.heightIn(min = 108.dp),
+        modifier = modifier.fillMaxHeight().heightIn(min = 132.dp),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, stat.tint.copy(alpha = 0.22f)),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = 1.dp,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -157,7 +160,7 @@ private fun DealStatCard(stat: DealStat, modifier: Modifier = Modifier) {
                 stat.hint,
                 style = AppTypography.labelSmall,
                 color = DfThemeColors.textMuted(),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
