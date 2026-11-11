@@ -573,9 +573,14 @@ fun ContractDetailHandoverBlock(
                 handoverDate?.takeIf { it.isNotBlank() }?.let {
                     HandoverLabelValue("تاریخ تحویل", ContractDateDisplay.date(it) ?: "تاریخ نامعتبر")
                 }
-                if (summary.isNotBlank()) {
+                val renderedSummary = ContractDateDisplay.text(summary).trim()
+                val renderedDate = ContractDateDisplay.date(handoverDate)
+                val duplicatedDateOnly = renderedDate != null &&
+                    renderedSummary in setOf("تاریخ $renderedDate", "تاریخ: $renderedDate",
+                        "تاریخ تحویل $renderedDate", "تاریخ تحویل: $renderedDate")
+                if (renderedSummary.isNotBlank() && !duplicatedDateOnly) {
                     Text(
-                        ContractDateDisplay.text(summary),
+                        renderedSummary,
                         style = AppTypography.bodyDescription,
                         color = DfThemeColors.textSecondary(),
                         maxLines = 5,
