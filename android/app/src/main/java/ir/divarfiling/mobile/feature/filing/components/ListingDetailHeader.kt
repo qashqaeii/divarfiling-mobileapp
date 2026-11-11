@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -194,21 +197,23 @@ fun ListingDetailHeader(
         }
 
         if (isRent) {
+            // Match both rental price cards to the taller card even when the
+            // amount wraps to a second line or the user increases font size.
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
             ) {
                 PriceHeroCard(
                     label = "ودیعه / رهن",
                     value = listing.deposit?.takeIf { it > 0 }?.let(FormatUtils::formatPriceToman) ?: "—",
                     hint = listing.deposit?.takeIf { it > 0 }?.let(FormatUtils::formatPriceShort),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
                 PriceHeroCard(
                     label = "اجاره ماهانه",
                     value = listing.rent?.takeIf { it > 0 }?.let(FormatUtils::formatPriceToman) ?: "—",
                     hint = listing.rent?.takeIf { it > 0 }?.let(FormatUtils::formatPriceShort),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
             }
         } else {
