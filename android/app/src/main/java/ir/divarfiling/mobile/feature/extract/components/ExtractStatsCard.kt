@@ -2,6 +2,12 @@ package ir.divarfiling.mobile.feature.extract.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material3.Icon
+import ir.divarfiling.mobile.core.design.DfIcons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -129,13 +135,36 @@ fun ExtractStatsCard(
                 }
             }
 
-            Text(
-                text = if (showDetails) "بستن آمار استخراج" else "مشاهده جزئیات عملکرد",
-                modifier = Modifier.fillMaxWidth().clickable { showDetails = !showDetails }.padding(vertical = AppSpacing.xs),
-                style = AppTypography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.primary(),
-            )
+            Surface(
+                onClick = { showDetails = !showDetails },
+                modifier = Modifier.fillMaxWidth().semantics {
+                    role = Role.Button
+                    stateDescription = if (showDetails) "باز" else "بسته"
+                },
+                color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
+                shape = AppShapes.CardSmall,
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(
+                        horizontal = AppSpacing.md, vertical = AppSpacing.sm,
+                    ),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (showDetails) "بستن جزئیات عملکرد" else "جزئیات عملکرد",
+                        style = AppTypography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = DfThemeColors.primary(),
+                    )
+                    Icon(
+                        imageVector = if (showDetails) DfIcons.ChevronUp else DfIcons.ChevronDown,
+                        contentDescription = null,
+                        tint = DfThemeColors.primary(),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
             AnimatedVisibility(visible = showDetails) {
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
             Row(
@@ -189,8 +218,8 @@ private fun StatTile(
     Surface(
         modifier = modifier,
         shape = AppShapes.CardSmall,
-        color = accent.copy(alpha = if (DfThemeColors.isDark()) 0.12f else 0.08f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.2f)),
+        color = DfThemeColors.surfaceVariant().copy(alpha = 0.42f),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Column(
             modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
@@ -207,7 +236,7 @@ private fun StatTile(
                 text = value,
                 style = AppTypography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = accent,
+                color = DfThemeColors.textPrimary(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
