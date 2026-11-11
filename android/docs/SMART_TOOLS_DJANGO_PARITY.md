@@ -27,7 +27,7 @@
 | opportunities | Opportunities | فرصت‌های زیر بازار | Authenticated in-app Django workspace |
 | neighborhood | Neighborhood | بازه قیمت محله | Authenticated in-app Django workspace |
 
-Additionally Android retains `Compare` (native sale/rent price-per-square-meter calculation) and the pre-existing link to the **separate** Django `/workspace/compare/` dataset-comparison tool.
+Additionally Android retains `Compare` (native sale/rent price-per-square-meter calculation). Its **separate** Django `/workspace/compare/` dataset-comparison tool now opens through the same authenticated in-app bridge, with loading and error feedback.
 
 ## Authentication and honesty
 
