@@ -25,6 +25,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,8 +37,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -512,6 +515,21 @@ private fun ToolModeChip(
 
 @Composable
 private fun ToolResultCard(result: ToolResult) {
+    val clipboard = LocalClipboardManager.current
+    var copied by remember(result) { mutableStateOf(false) }
+    val textForSharing = buildString {
+        append(result.title)
+        result.rows.forEach { (label, value) ->
+            append("\n")
+            append(label)
+            append(": ")
+            append(DateUtils.toPersianDigits(value))
+        }
+        if (result.explanation.isNotBlank()) {
+            append("\n")
+            append(result.explanation)
+        }
+    }
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
         shape = AppShapes.Hero,
@@ -524,6 +542,7 @@ private fun ToolResultCard(result: ToolResult) {
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -531,13 +550,36 @@ private fun ToolResultCard(result: ToolResult) {
                     DfIcons.CircleCheck,
                     contentDescription = null,
                     tint = DfThemeColors.success(),
+                    modifier = Modifier.size(21.dp),
                 )
                 Text(
                     result.title,
+                    modifier = Modifier.weight(1f),
                     style = AppTypography.cardTitle,
                     fontWeight = FontWeight.Bold,
                     color = DfThemeColors.textPrimary(),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
+                TextButton(
+                    onClick = {
+                        clipboard.setText(AnnotatedString(textForSharing))
+                        copied = true
+                    },
+                ) {
+                    Icon(
+                        if (copied) DfIcons.Check else DfIcons.Copy,
+                        contentDescription = null,
+                        tint = DfThemeColors.primary(),
+                        modifier = Modifier.size(17.dp),
+                    )
+                    Text(
+                        if (copied) "کپی شد" else "کپی نتیجه",
+                        style = AppTypography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = DfThemeColors.primary(),
+                    )
+                }
             }
             result.rows.forEachIndexed { index, (label, rawValue) ->
                 if (index == result.highlight) {
