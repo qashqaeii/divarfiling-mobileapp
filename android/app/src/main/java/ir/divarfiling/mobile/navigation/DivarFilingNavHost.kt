@@ -289,11 +289,16 @@ fun DivarFilingNavHost(
             )
             val navBackStack by navController.currentBackStackEntryAsState()
             val currentRoute = navBackStack?.destination?.route
+            // Keep global tabs for authenticated market tools without changing
+            // behavior of unrelated WorkspaceWeb screens (contracts, imports).
+            val isMarketToolsWeb = currentRoute == Routes.WORKSPACE_WEB &&
+                navBackStack?.arguments?.getString("webTitle") == "ابزارهای بازار"
             // Deals are part of the workspace, not a full-screen flow.
             // Keep the *same* global bottom navigation visible on list,
             // finance and deal dossier screens; their local sticky actions
             // will stack ABOVE it through the parent's Scaffold padding.
             val showBottomBar = currentRoute in Routes.mainTabs ||
+                isMarketToolsWeb ||
                 currentRoute in setOf(
                     Routes.CRM_DEALS,
                     Routes.CRM_DEAL_DETAIL,
@@ -330,7 +335,8 @@ fun DivarFilingNavHost(
                                     currentRoute == Routes.CRM_DEAL_DETAIL ||
                                     currentRoute == Routes.CRM_DEALS_FINANCE ||
                                     currentRoute == Routes.TOOLS ||
-                                    currentRoute == Routes.TOOL_CALCULATOR -> ""
+                                    currentRoute == Routes.TOOL_CALCULATOR ||
+                                    isMarketToolsWeb -> ""
                                 else -> currentRoute ?: Routes.HOME
                             },
                             onItemClick = { route ->
