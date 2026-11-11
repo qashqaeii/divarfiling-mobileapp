@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -42,6 +43,7 @@ class HomeViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+    private var dashboardJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -144,8 +146,15 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    /** Refresh the KPI when returning from Today/CRM without running a full sync. */
+    fun refreshDashboardOnResume() {
+        if (dashboardJob?.isActive == true) return
+        loadDashboard(refreshing = false)
+    }
+
     private fun loadDashboard(refreshing: Boolean) {
-        viewModelScope.launch {
+        dashboardJob?.cancel()
+        dashboardJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     isLoading = !refreshing && it.stats.contacts == 0,
