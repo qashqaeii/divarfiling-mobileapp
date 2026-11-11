@@ -1,16 +1,19 @@
 package ir.divarfiling.mobile.feature.contracts
 
 import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -50,6 +53,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,9 +62,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.math.min
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.design.AppSpacing
@@ -1030,36 +1039,138 @@ fun ContractPdfScreen(onBack: () -> Unit, viewModel: ContractPdfViewModel = hilt
 
 @Composable
 private fun PdfPagesView(file: File, onPageCount: (Int) -> Unit) {
-    var pageIndex by remember { mutableIntStateOf(0) }
-    var pageCount by remember { mutableIntStateOf(0) }
-    var bitmap by remember { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(file) {
-        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-            PdfRenderer(pfd).use { renderer ->
-                pageCount = renderer.pageCount
-                onPageCount(renderer.pageCount)
+    var pageIndex by remember(file.absolutePath) { mutableIntStateOf(0) }
+    var pageCount by remember(file.absolutePath) { mutableIntStateOf(0) }
+    var bitmap by remember(file.absolutePath) { mutableStateOf<Bitmap?>(null) }
+    var pageRatio by remember(file.absolutePath) { mutableFloatStateOf(0.72f) }
+    var zoom by remember(file.absolutePath) { mutableFloatStateOf(1f) }
+    var panX by remember(file.absolutePath) { mutableFloatStateOf(0f) }
+    var panY by remember(file.absolutePath) { mutableFloatStateOf(0f) }
+    var renderError by remember(file.absolutePath) { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(file.absolutePath) {
+        try {
+            val count = withContext(Dispatchers.IO) {
+                ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                    PdfRenderer(pfd).use { renderer -> renderer.pageCount }
+                }
             }
+            pageCount = count
+            onPageCount(count)
+            if (count == 0) renderError = "سند PDF صفحه‌ای ندارد."
+        } catch (error: Exception) {
+            renderError = "نمایش سند ممکن نیست. فایل را دوباره دریافت کنید."
         }
     }
-    LaunchedEffect(file, pageIndex, pageCount) {
+
+    LaunchedEffect(file.absolutePath, pageIndex, pageCount) {
         if (pageCount <= 0) return@LaunchedEffect
-        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-            PdfRenderer(pfd).use { renderer ->
-                val idx = pageIndex.coerceIn(0, renderer.pageCount - 1)
-                renderer.openPage(idx).use { page ->
-                    val bmp = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
-                    page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    bitmap = bmp
+        renderError = null
+        try {
+            val result = withContext(Dispatchers.IO) {
+                ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                    PdfRenderer(pfd).use { renderer ->
+                        val index = pageIndex.coerceIn(0, renderer.pageCount - 1)
+                        renderer.openPage(index).use { page ->
+                            val factor = min(2.5f, 1600f / page.width.toFloat())
+                            val width = (page.width * factor).toInt().coerceAtLeast(1)
+                            val height = (page.height * factor).toInt().coerceAtLeast(1)
+                            val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                            output.eraseColor(android.graphics.Color.WHITE)
+                            val transform = Matrix().apply { setScale(factor, factor) }
+                            page.render(output, null, transform, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            output to (page.width.toFloat() / page.height.toFloat())
+                        }
+                    }
+                }
+            }
+            bitmap = result.first
+            pageRatio = result.second
+            zoom = 1f
+            panX = 0f
+            panY = 0f
+        } catch (error: Exception) {
+            bitmap = null
+            renderError = "خواندن این صفحه ناموفق بود. صفحه دیگری را امتحان کنید."
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (renderError != null) {
+            DfErrorBanner(renderError.orEmpty())
+        } else if (bitmap == null) {
+            LinearProgressIndicator(Modifier.fillMaxWidth(), color = DfThemeColors.primary())
+        }
+        bitmap?.let { pageBitmap ->
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = AppShapes.CardSmall,
+                color = DfThemeColors.surface(),
+                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                shadowElevation = 2.dp,
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().clip(AppShapes.CardSmall)
+                        .pointerInput(Unit) {
+                            detectTransformGestures { _, pan, zoomDelta, _ ->
+                                zoom = (zoom * zoomDelta).coerceIn(1f, 4f)
+                                panX = if (zoom == 1f) 0f else panX + pan.x
+                                panY = if (zoom == 1f) 0f else panY + pan.y
+                            }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        bitmap = pageBitmap.asImageBitmap(),
+                        contentDescription = "صفحه ${DateUtils.toPersianDigits((pageIndex + 1).toString())} سند",
+                        modifier = Modifier.fillMaxWidth()
+                            .aspectRatio(pageRatio)
+                            .graphicsLayer(
+                                scaleX = zoom,
+                                scaleY = zoom,
+                                translationX = panX,
+                                translationY = panY,
+                            ),
+                        contentScale = ContentScale.FillBounds,
+                    )
                 }
             }
         }
-    }
-    bitmap?.let {
-        Image(bitmap = it.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxWidth().height(480.dp), contentScale = ContentScale.Fit)
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick = { if (pageIndex > 0) pageIndex-- }, enabled = pageIndex > 0) { Text("قبلی") }
-        Text("${pageIndex + 1} / ${pageCount.coerceAtLeast(1)}")
-        TextButton(onClick = { if (pageIndex < pageCount - 1) pageIndex++ }, enabled = pageIndex < pageCount - 1) { Text("بعدی") }
+        Surface(
+            shape = AppShapes.CardSmall,
+            color = DfThemeColors.surface(),
+            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.sm),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    onClick = { pageIndex = (pageIndex - 1).coerceAtLeast(0) },
+                    enabled = pageIndex > 0,
+                ) { Text("قبلی") }
+                Text(
+                    "صفحه ${DateUtils.toPersianDigits((pageIndex + 1).toString())} از " +
+                        DateUtils.toPersianDigits(pageCount.coerceAtLeast(1).toString()),
+                    style = AppTypography.labelLarge,
+                    color = DfThemeColors.textPrimary(),
+                    fontWeight = FontWeight.Bold,
+                )
+                TextButton(
+                    onClick = { pageIndex = (pageIndex + 1).coerceAtMost(pageCount - 1) },
+                    enabled = pageIndex < pageCount - 1,
+                ) { Text("بعدی") }
+            }
+        }
+        Text(
+            "برای بزرگ‌نمایی، تصویر سند را با دو انگشت باز کنید.",
+            style = AppTypography.labelSmall,
+            color = DfThemeColors.textSecondary(),
+        )
     }
 }
