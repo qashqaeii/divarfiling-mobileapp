@@ -772,6 +772,7 @@ fun PlansCheckoutBottomBar(
     onStartUsing: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Keep pricing and the primary action visible without obscuring the plans above.
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
@@ -780,36 +781,64 @@ fun PlansCheckoutBottomBar(
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
+            modifier = Modifier.fillMaxWidth()
                 .padding(horizontal = AppSpacing.screenHorizontal)
-                .padding(top = AppSpacing.sm, bottom = AppSpacing.md),
+                .padding(top = AppSpacing.sm, bottom = AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             if (selectedPlan != null && total != null) {
-                LicenseCheckoutSummary(
-                    planName = selectedPlan.name,
-                    quantity = quantity,
-                    unitPrice = discountPreview.effectiveUnitPrice(selectedPlan),
-                    totalPrice = total,
-                    isAgency = selectedPlan.isAgencyPlan(),
-                )
-            }
-            if (showStartUsing) {
-                DfPrimaryButton(text = "شروع استفاده", onClick = onStartUsing)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("خلاصه سفارش", style = AppTypography.labelSmall,
+                            color = DfThemeColors.textMuted())
+                        Text(
+                            selectedPlan.name + if (selectedPlan.isAgencyPlan() && quantity > 1) {
+                                " · ${DateUtils.toPersianDigits(quantity.toString())} لایسنس"
+                            } else "",
+                            style = AppTypography.bodyDescription,
+                            fontWeight = FontWeight.SemiBold,
+                            color = DfThemeColors.textPrimary(),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text(FormatUtils.formatPriceToman(total),
+                        style = AppTypography.bodyDescription, fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.primary())
+                }
             }
             DfPrimaryButton(
                 text = checkoutLabel,
                 onClick = onCheckout,
                 loading = isCheckingOut,
-                enabled = canCheckout && !isCheckingOut,
+                enabled = canCheckout && !isCheckingOut && !isVerifying,
+                modifier = Modifier.fillMaxWidth(),
             )
-            DfSecondaryButton(
-                text = "بررسی وضعیت",
-                onClick = onVerify,
-                loading = isVerifying,
-                enabled = !isVerifying,
-            )
+            // The current license is already active; starting it is a secondary action.
+            if (showStartUsing || isVerifying) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    if (showStartUsing) {
+                        DfSecondaryButton(
+                            text = "شروع استفاده",
+                            onClick = onStartUsing,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    DfSecondaryButton(
+                        text = if (isVerifying) "در حال بررسی…" else "بررسی پرداخت",
+                        onClick = onVerify,
+                        loading = isVerifying,
+                        enabled = !isVerifying && !isCheckingOut,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
         }
     }
 }
