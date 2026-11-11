@@ -270,16 +270,13 @@ fun PlansScreen(
     }
 }
 
+/** The price lives in the summary above; keep the CTA readable on narrow phones. */
 private fun buildCheckoutButtonLabel(
     plan: ShopPlanDto?,
     quantity: Int,
     total: Long?,
 ): String = when {
-    plan == null -> "ادامه خرید"
-    plan.isAgencyPlan() && total != null && quantity > 1 ->
-        "خرید ${DateUtils.toPersianDigits(quantity.toString())} لایسنس · ${FormatUtils.formatPriceToman(total)}"
-    plan.isAgencyPlan() && total != null ->
-        "خرید لایسنس آژانس · ${FormatUtils.formatPriceToman(total)}"
-    total != null -> "خرید ${plan.name} · ${FormatUtils.formatPriceToman(total)}"
-    else -> "خرید ${plan.name}"
+    plan == null -> "ابتدا یک پلن انتخاب کنید"
+    plan.isAgencyPlan() && quantity > 1 -> "خرید لایسنس‌های آژانس"
+    else -> "ادامه و پرداخت امن"
 }
