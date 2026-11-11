@@ -396,6 +396,28 @@ private fun ToolPremiumHeader(
     }
 }
 
+/** Short, actionable guidance specific to the selected tool, not a generic warning. */
+internal fun toolGuideText(id: SmartToolId): String = when (id) {
+    SmartToolId.RentCommission ->
+        "اجاره ماهانه و درصد سهم هر طرف را وارد کنید. درصدها قابل ویرایش‌اند؛ نتیجه تعرفه رسمی نیست."
+    SmartToolId.SalesCommission ->
+        "مبلغ نهایی فروش و درصد کمیسیون خریدار و فروشنده را وارد کنید؛ مالیات در این برآورد نیست."
+    SmartToolId.DepositConvert ->
+        "فقط یکی از رهن کامل یا اجاره ماهانه را وارد کنید. نرخ تبدیل را مطابق بازار منطقه تغییر دهید."
+    SmartToolId.MixedRent ->
+        "ودیعه و اجاره ماهانه را وارد کنید تا معادل رهن کامل و اجاره کامل محاسبه شود."
+    SmartToolId.Compare ->
+        "مشخصات دو ملک را وارد کنید؛ مقایسه بر اساس قیمت هر متر انجام می‌شود."
+    SmartToolId.AreaPrice ->
+        "از بین متراژ، قیمت هر متر و قیمت کل، دو مقدار را وارد کنید تا سومی محاسبه شود."
+    SmartToolId.Discount ->
+        "قیمت پیشنهادی و درصد تخفیف را وارد کنید تا قیمت نهایی مذاکره مشخص شود."
+    SmartToolId.Budget ->
+        "بودجه مشتری و قیمت هر متر یا متراژ دلخواه را وارد کنید تا توان خرید برآورد شود."
+    else ->
+        "این تحلیل از داده واقعی فایلینگ در میزکار جنگو استفاده می‌کند و به اتصال اینترنت نیاز دارد."
+}
+
 @Composable
 private fun ToolGuideNote(tool: SmartTool) {
     Surface(
@@ -413,11 +435,7 @@ private fun ToolGuideNote(tool: SmartTool) {
                 tint = DfThemeColors.primary(), modifier = Modifier.size(19.dp),
             )
             Text(
-                if (tool.requiresMarketData) {
-                    "نتیجه از داده واقعی آگهی‌های فایلینگ و جنگو دریافت می‌شود."
-                } else {
-                    "مبلغ‌ها به تومان وارد شوند. نتیجه صرفاً برای برآورد است."
-                },
+                toolGuideText(tool.id),
                 style = AppTypography.labelSmall,
                 color = DfThemeColors.textSecondary(),
                 modifier = Modifier.weight(1f),
