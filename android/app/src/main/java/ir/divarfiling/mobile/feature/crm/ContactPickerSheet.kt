@@ -16,12 +16,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
-import ir.divarfiling.mobile.core.design.DfColors
+import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.components.DfCardListSkeleton
 import ir.divarfiling.mobile.core.design.components.DfContactListSkeleton
 import ir.divarfiling.mobile.core.design.components.DfContactRow
 import ir.divarfiling.mobile.core.design.components.DfEmptyState
+import ir.divarfiling.mobile.core.design.components.DfEmptyVariant
 import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfPremiumCard
 import ir.divarfiling.mobile.core.design.components.DfSearchField
@@ -107,7 +108,7 @@ fun ContactPickerSheet(
             icon = DfIcons.Users,
             onClose = onDismiss,
             scrollable = false,
-            bodyHeightFraction = 0.72f,
+            bodyHeightFraction = 0.80f,
         ) {
             DfSearchField(
                 value = state.query,
@@ -116,9 +117,18 @@ fun ContactPickerSheet(
             )
             when {
                 state.isLoading -> DfContactListSkeleton(count = 5)
+                state.error != null -> DfEmptyState(
+                    title = "دریافت مخاطبین ناموفق بود",
+                    subtitle = state.error ?: "اتصال را بررسی کنید.",
+                    variant = DfEmptyVariant.Error,
+                    actionLabel = "تلاش مجدد",
+                    onAction = { viewModel.load() },
+                )
                 state.contacts.isEmpty() -> DfEmptyState(
-                    title = "مخاطبی یافت نشد",
-                    subtitle = "ابتدا یک مخاطب در CRM ثبت کنید",
+                    title = if (state.query.isBlank()) "هنوز مخاطبی ثبت نشده" else "مخاطبی پیدا نشد",
+                    subtitle = if (state.query.isBlank())
+                        "ابتدا یک مخاطب در CRM ثبت کنید" else "عبارت دیگری جستجو کنید.",
+                    variant = if (state.query.isBlank()) DfEmptyVariant.Empty else DfEmptyVariant.NoResults,
                 )
                 else -> {
                     LazyColumn(
@@ -207,6 +217,8 @@ fun ListingPickerSheet(
             icon = DfIcons.Home,
             onClose = onDismiss,
             scrollable = false,
+            bodyHeightFraction = 0.80f,
+            sectionLabel = "فایلینگ",
         ) {
             DfSearchField(
                 value = state.query,
@@ -215,9 +227,18 @@ fun ListingPickerSheet(
             )
             when {
                 state.isLoading -> DfCardListSkeleton(count = 5)
+                state.error != null -> DfEmptyState(
+                    title = "دریافت آگهی‌ها ناموفق بود",
+                    subtitle = state.error ?: "اتصال را بررسی کنید.",
+                    variant = DfEmptyVariant.Error,
+                    actionLabel = "تلاش مجدد",
+                    onAction = { viewModel.load() },
+                )
                 state.listings.isEmpty() -> DfEmptyState(
-                    title = "آگهی‌ای یافت نشد",
-                    subtitle = "ابتدا از فایلینگ یک استخراج داشته باشید",
+                    title = if (state.query.isBlank()) "هنوز آگهی‌ای ندارید" else "آگهی پیدا نشد",
+                    subtitle = if (state.query.isBlank()) "از فایلینگ آگهی استخراج کنید"
+                        else "عنوان یا محله دیگری جستجو کنید.",
+                    variant = if (state.query.isBlank()) DfEmptyVariant.Empty else DfEmptyVariant.NoResults,
                 )
                 else -> {
                     LazyColumn(
@@ -234,7 +255,7 @@ fun ListingPickerSheet(
                                 Text(
                                     listOfNotNull(listing.district, listing.city).joinToString("، "),
                                     style = AppTypography.labelSmall,
-                                    color = DfColors.TextMuted,
+                                    color = DfThemeColors.textMuted(),
                                 )
                             }
                         }
