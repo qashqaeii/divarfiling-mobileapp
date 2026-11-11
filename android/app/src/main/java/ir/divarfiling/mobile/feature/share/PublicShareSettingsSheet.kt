@@ -9,6 +9,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.components.DfDropdown
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
+import ir.divarfiling.mobile.core.design.components.DfSheetNotice
+import ir.divarfiling.mobile.core.design.components.DfStatusTone
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
 import ir.divarfiling.mobile.core.design.components.DfTextField
@@ -107,6 +109,20 @@ fun PublicShareSettingsSheet(
             title = "تنظیمات نمایش",
             subtitle = "کنترل حریم و جزئیات قابل مشاهده برای مشتری",
         ) {
+            if (showFullAddress || showInternalNotes) {
+                DfSheetNotice(
+                    text = when {
+                        showFullAddress && showInternalNotes ->
+                            "آدرس دقیق و یادداشت‌های داخلی برای بازدیدکننده صفحه عمومی قابل مشاهده خواهند بود. پیش از ذخیره، حریم اطلاعات را بررسی کنید."
+                        showFullAddress ->
+                            "با فعال‌بودن نمایش آدرس کامل، مکان دقیق ملک به مشتری نشان داده می‌شود."
+                        else ->
+                            "یادداشت‌های داخلی پرونده ممکن است حاوی اطلاعات خصوصی باشند و در صفحه عمومی نمایش داده می‌شوند."
+                    },
+                    tone = DfStatusTone.Warning,
+                    icon = DfIcons.CircleAlert,
+                )
+            }
             ShareToggleRow(
                 title = "صفحه عمومی فعال باشد",
                 subtitle = "در صورت خاموش‌بودن، لینک مشتری غیرفعال می‌شود",
