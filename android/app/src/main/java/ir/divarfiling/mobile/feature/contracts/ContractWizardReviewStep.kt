@@ -70,8 +70,10 @@ fun WizardReviewStepRich(
         }
         DfStatusBanner(
             message = buildString {
-                append(readinessMsg)
-                readinessDetail.takeIf { it.isNotBlank() }?.let { append('\n').append(it) }
+                append(ContractDateDisplay.text(readinessMsg))
+                readinessDetail.takeIf { it.isNotBlank() }?.let {
+                    append('\n').append(ContractDateDisplay.text(it))
+                }
             },
             tone = tone,
         )
@@ -103,7 +105,7 @@ fun WizardReviewStepRich(
                     border = BorderStroke(1.dp, DfThemeColors.warning().copy(alpha = 0.2f)),
                 ) {
                     Column(Modifier.padding(AppSpacing.sm)) {
-                        Text(msg, style = AppTypography.labelSmall, color = DfThemeColors.warning())
+                        Text(ContractDateDisplay.text(msg), style = AppTypography.labelSmall, color = DfThemeColors.warning())
                         if (step.isNotBlank()) {
                             TextButton(onClick = { onEditStep(step) }) { Text("اصلاح") }
                         }
@@ -112,7 +114,7 @@ fun WizardReviewStepRich(
             }
         }
         validationErrors.forEach { err ->
-            Text("• $err", color = DfThemeColors.warning(), style = AppTypography.labelSmall)
+            Text("• ${ContractDateDisplay.text(err)}", color = DfThemeColors.warning(), style = AppTypography.labelSmall)
         }
         (ctx?.get("document_sections") as? JsonArray)?.forEach { secEl ->
             val sec = secEl as? JsonObject ?: return@forEach
@@ -127,7 +129,7 @@ fun WizardReviewStepRich(
                     Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         RowWithEdit(title.ifBlank { "بخش قرارداد" }, sec.str("edit_step"), onEditStep)
                         if (body.isNotBlank()) {
-                            Text(body, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+                            Text(ContractDateDisplay.text(body), style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
                         }
                     }
                 }
