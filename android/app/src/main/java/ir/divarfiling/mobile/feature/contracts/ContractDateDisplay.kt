@@ -22,6 +22,9 @@ internal object ContractDateDisplay {
         """(?<![\p{L}\p{N}])(?:[0-9۰-۹٠-٩]{4}[-/][0-9۰-۹٠-٩]{1,2}[-/][0-9۰-۹٠-٩]{1,2}|[0-9۰-۹٠-٩]{1,2}[-/][0-9۰-۹٠-٩]{1,2}[-/][0-9۰-۹٠-٩]{4})(?![\p{L}\p{N}])"""
     )
     private val isoLocalTime = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm[:ss]")
+    private val civilDateTime = Regex(
+        """^([0-9]{4}[-/][0-9]{1,2}[-/][0-9]{1,2})[ T]([0-9]{1,2}):([0-9]{2})(?::[0-9]{2})?$"""
+    )
 
     private fun latin(value: String): String = buildString(value.length) {
         for (digit in value) {
@@ -78,6 +81,19 @@ internal object ContractDateDisplay {
 
         val instant = runCatching { Instant.parse(input) }.getOrNull()
             ?: runCatching { OffsetDateTime.parse(input).toInstant() }.getOrNull()
+            ?: runCatching { OffsetDateTime.parse(input.replace(' ', 'T')).toInstant() }.getOrNull()
+        if (instant == null) {
+            // Civil dates from Django have no timezone: keep their calendar
+            // day instead of shifting midnight to a different day.
+            civilDateTime.matchEntire(input)?.let { match ->
+                val formatted = date(match.groupValues[1]) ?: return null
+                val hour = match.groupValues[2].toInt()
+                val minute = match.groupValues[3].toInt()
+                if (hour !in 0..23 || minute !in 0..59) return null
+                return "$formatted، ساعت " +
+                    DateUtils.toPersianDigits("%02d:%02d".format(hour, minute))
+            }
+        }
         val local = instant?.atZone(tehran)?.toLocalDateTime()
             ?: runCatching { LocalDateTime.parse(input) }.getOrNull()
             ?: runCatching { LocalDateTime.parse(input, isoLocalTime) }.getOrNull()
