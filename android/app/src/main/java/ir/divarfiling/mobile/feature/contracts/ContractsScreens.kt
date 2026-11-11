@@ -110,6 +110,7 @@ import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetNotice
+import ir.divarfiling.mobile.core.design.components.DfConfirmBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfStatusTone
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.components.DfPullRefresh
@@ -521,6 +522,21 @@ fun ContractDetailScreen(
             viewModel.consumeOpenHandover()
         }
     }
+    var showNewVersionConfirm by rememberSaveable { mutableStateOf(false) }
+    if (showNewVersionConfirm) {
+        DfConfirmBottomSheet(
+            title = "ایجاد نسخه جدید قرارداد",
+            message = "یک نسخه قابل ویرایش تازه از اطلاعات فعلی ساخته می‌شود. نسخه نهایی قبلی حفظ خواهد شد و برای اعمال تغییرات باید نسخه جدید را تکمیل کنید.",
+            sectionLabel = "قراردادها",
+            confirmText = "ایجاد نسخه جدید",
+            onConfirm = {
+                showNewVersionConfirm = false
+                viewModel.createNewVersion()
+            },
+            onDismiss = { showNewVersionConfirm = false },
+            dismissOnScrimOrSwipe = false,
+        )
+    }
     var cancelReason by rememberSaveable { mutableStateOf("") }
     if (state.showCancelDialog) {
         DfModalBottomSheet(
@@ -829,7 +845,7 @@ fun ContractDetailScreen(
                                     if (detail.canNewVersion) {
                                         DfSecondaryButton(
                                             text = "ایجاد نسخه جدید",
-                                            onClick = viewModel::createNewVersion,
+                                            onClick = { showNewVersionConfirm = true },
                                             enabled = !state.isContractActionLoading,
                                             modifier = Modifier.fillMaxWidth(),
                                         )
@@ -859,7 +875,7 @@ fun ContractDetailScreen(
                                             icon = DfIcons.Layers,
                                             title = "ایجاد نسخه جدید",
                                             subtitle = "شروع نسخه بعدی قرارداد",
-                                            onClick = viewModel::createNewVersion,
+                                            onClick = { showNewVersionConfirm = true },
                                             enabled = !state.isContractActionLoading,
                                         )
                                     }
