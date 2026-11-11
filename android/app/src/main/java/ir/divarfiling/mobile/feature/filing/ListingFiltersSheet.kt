@@ -37,6 +37,7 @@ import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSoftChip
 import ir.divarfiling.mobile.core.design.components.DfGlassTextButton
 import ir.divarfiling.mobile.core.design.components.DfTextField
+import ir.divarfiling.mobile.core.design.components.DfMoneyField
 import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -269,20 +270,16 @@ fun ListingFiltersSheet(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 ) {
-                    DfTextField(
+                    DfMoneyField(
                         value = priceMinText,
-                        onValueChange = { priceMinText = it.filter(Char::isDigit) },
-                        label = "حداقل",
-                        placeholder = "از",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        onValueChange = { priceMinText = it },
+                        label = "حداقل قیمت",
                         modifier = Modifier.weight(1f),
                     )
-                    DfTextField(
+                    DfMoneyField(
                         value = priceMaxText,
-                        onValueChange = { priceMaxText = it.filter(Char::isDigit) },
-                        label = "حداکثر",
-                        placeholder = "تا",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        onValueChange = { priceMaxText = it },
+                        label = "حداکثر قیمت",
                         modifier = Modifier.weight(1f),
                     )
                 }
