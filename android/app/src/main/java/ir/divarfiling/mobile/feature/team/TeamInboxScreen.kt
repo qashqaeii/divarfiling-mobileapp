@@ -229,7 +229,7 @@ class TeamInboxViewModel @Inject constructor(
     }
     fun onAssigneeSelect(id: Long) = _uiState.update {
         if (it.isSubmitting || it.members.none { member -> member.id == id && canReceiveInboxLead(member) }) it
-        else it.copy(assigneeId = id)
+        else it.copy(assigneeId = id, error = null)
     }
 
     fun requestAssignConfirm() {
