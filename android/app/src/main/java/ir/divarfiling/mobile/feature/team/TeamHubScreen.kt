@@ -52,17 +52,43 @@ import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.network.AgencyAttentionDto
 import ir.divarfiling.mobile.core.network.TeamPanelNotificationDto
 
+/**
+ * Every attention row must resolve to an actionable destination.
+ * The API may emit different kinds for idle members; previously these fell
+ * through to null, leaving a clickable card that silently did nothing.
+ * The payload does not include a member ID, so navigate to the team performance
+ * list (or members for non-managers), never guess a specific advisor's identity.
+ */
+internal fun agencyAttentionDestination(kind: String, title: String): String {
+    val normalized = kind.trim().lowercase()
+    return when {
+        normalized == "pending_invites" -> "members"
+        normalized == "members_without_seat" -> "seats"
+        normalized == "inbox_leads" -> "inbox"
+        normalized.contains("inactive") ||
+            normalized.contains("idle") ||
+            normalized.contains("without_activity") ||
+            normalized.contains("no_activity") ||
+            normalized.contains("low_activity") ||
+            title.contains("بدون فعالیت") ||
+            title.contains("عدم فعالیت") -> "performance"
+        // Unknown API kinds remain actionable instead of a silent no-op.
+        else -> "members"
+    }
+}
+
 private fun agencyAttentionAction(
     item: AgencyAttentionDto,
     perms: ir.divarfiling.mobile.core.network.TeamPermissionsDto,
     onOpenMembers: () -> Unit,
     onOpenSeats: () -> Unit,
     onOpenInbox: () -> Unit,
-): (() -> Unit)? = when (item.kind) {
-    "pending_invites" -> onOpenMembers
-    "members_without_seat" -> if (perms.canManageSeats) onOpenSeats else onOpenMembers
-    "inbox_leads" -> if (perms.canOperateInbox) onOpenInbox else null
-    else -> null
+    onOpenPerformance: () -> Unit,
+): () -> Unit = when (agencyAttentionDestination(item.kind, item.title)) {
+    "seats" -> if (perms.canManageSeats) onOpenSeats else onOpenMembers
+    "inbox" -> if (perms.canOperateInbox) onOpenInbox else onOpenMembers
+    "performance" -> if (perms.canManage) onOpenPerformance else onOpenMembers
+    else -> onOpenMembers
 }
 
 private data class AgencyHubDestination(
@@ -267,7 +293,8 @@ fun TeamHubScreen(
                                                 onOpenMembers,
                                                 onOpenSeats,
                                                 onOpenInbox,
-                                            )?.invoke()
+                                                onOpenPerformance,
+                                            ).invoke()
                                         },
                                         modifier = Modifier.padding(horizontal = pad),
                                     )
