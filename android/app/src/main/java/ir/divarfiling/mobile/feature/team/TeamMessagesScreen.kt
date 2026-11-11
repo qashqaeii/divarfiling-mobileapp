@@ -62,9 +62,11 @@ fun TeamMessagesScreen(
     val pad = teamHorizontalPadding()
     val unreadThreads = state.threads.sumOf { it.unreadCount }
 
-    LaunchedEffect(state.successMessage, state.error) {
+    LaunchedEffect(state.successMessage, state.error, state.showCompose) {
         state.successMessage?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
-        state.error?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
+        if (!state.showCompose) {
+            state.error?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
+        }
     }
 
     if (state.showCompose) {
@@ -95,6 +97,12 @@ fun TeamMessagesScreen(
                     )
                 },
             ) {
+                state.error?.let { message ->
+                    DfErrorBanner(
+                        message = message,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 TeamMessagesComposeSheetContent(
                     members = state.members,
                     query = state.composeMemberQuery,
