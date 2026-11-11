@@ -64,6 +64,8 @@ class ExportSecurityViewModel @Inject constructor(
     fun onOtpChange(value: String) = _uiState.update { it.copy(otpCode = value, error = null) }
 
     fun submitPassword() {
+        if (_uiState.value.isBusy || !_uiState.value.isVisible ||
+            _uiState.value.step != ExportSecurityStep.Password) return
         val password = _uiState.value.password.trim()
         if (password.isBlank()) {
             _uiState.update { it.copy(error = "رمز عبور حساب را وارد کنید.") }
@@ -94,6 +96,7 @@ class ExportSecurityViewModel @Inject constructor(
 
     fun submitOtp() {
         val state = _uiState.value
+        if (state.isBusy || !state.isVisible || state.step != ExportSecurityStep.Otp) return
         val code = state.otpCode.trim()
         val challenge = state.passwordChallenge
         if (code.isBlank()) {
@@ -129,6 +132,8 @@ class ExportSecurityViewModel @Inject constructor(
     }
 
     fun resendOtp() {
+        if (_uiState.value.isBusy || !_uiState.value.isVisible ||
+            _uiState.value.step != ExportSecurityStep.Otp) return
         val challenge = _uiState.value.passwordChallenge ?: return
         if (_uiState.value.resendIn > 0) return
         viewModelScope.launch {
