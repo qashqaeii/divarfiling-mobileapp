@@ -130,6 +130,7 @@ fun ForumPinnedBar(
     expanded: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    onGoToMessage: () -> Unit = {},
 ) {
     Surface(
         modifier = modifier
@@ -175,6 +176,24 @@ fun ForumPinnedBar(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = AppSpacing.xxs),
             )
+            if (expanded) {
+                TextButton(
+                    onClick = onGoToMessage,
+                    modifier = Modifier.align(Alignment.End),
+                ) {
+                    Icon(
+                        DfIcons.ArrowRight,
+                        contentDescription = null,
+                        tint = DfThemeColors.primary(),
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        "مشاهده در گفتگو",
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.primary(),
+                    )
+                }
+            }
         }
     }
 }
