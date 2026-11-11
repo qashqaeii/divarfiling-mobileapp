@@ -40,12 +40,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import ir.divarfiling.mobile.core.AppLinks
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.components.DfContinueOnWebRow
 import ir.divarfiling.mobile.core.design.components.DfMoneyField
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.core.design.components.DfTextField
@@ -100,6 +102,16 @@ fun SmartToolCalculatorScreen(
             }
             item(key = "tip") {
                 ToolGuideNote(tool)
+            }
+            if (toolId == SmartToolId.Compare) {
+                item(key = "advanced-compare") {
+                    DfContinueOnWebRow(
+                        title = "مقایسه پیشرفته مجموعه‌های فایلینگ",
+                        subtitle = "نسخه کامل مقایسه فایل‌ها در میزکار جنگو",
+                        url = AppLinks.WORKSPACE_COMPARE,
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                    )
+                }
             }
             if (tool.requiresMarketData) {
                 item(key = "market-info") {
