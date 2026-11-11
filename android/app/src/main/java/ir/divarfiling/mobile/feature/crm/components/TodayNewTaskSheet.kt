@@ -32,7 +32,7 @@ fun TodayNewTaskSheet(
 ) {
     // Names are not necessarily unique; show the phone to prevent choosing the wrong client.
     val contactChoices = contacts.map { contact ->
-        contact to listOf(contact.fullName, contact.phone).filter { it.isNotBlank() }.joinToString(" · ")
+        contact to listOf(contact.fullName, contact.phone.orEmpty()).filter { it.isNotBlank() }.joinToString(" · ")
     }
     val selectedName = contactChoices.firstOrNull { it.first.id == selectedContactId }?.second.orEmpty()
 
