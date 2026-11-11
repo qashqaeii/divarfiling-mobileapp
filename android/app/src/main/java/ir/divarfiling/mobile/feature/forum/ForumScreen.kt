@@ -357,6 +357,18 @@ fun ForumScreen(
                                     message = pinned,
                                     expanded = state.pinnedExpanded,
                                     onToggle = { viewModel.togglePinnedExpanded() },
+                                    onGoToMessage = {
+                                        val index = chatItems.indexOfFirst { entry ->
+                                            entry is ForumChatListItem.Message && entry.message.id == pinned.id
+                                        }
+                                        if (index >= 0) {
+                                            scope.launch { listState.animateScrollToItem(index) }
+                                        } else {
+                                            scope.launch {
+                                                snackbar.showSnackbar("پیام سنجاق‌شده در تاریخچه فعلی نیست. پیام‌های قدیمی‌تر را بارگذاری کنید.")
+                                            }
+                                        }
+                                    },
                                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.xs),
                                 )
                             }
