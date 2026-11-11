@@ -306,6 +306,11 @@ fun DivarFilingNavHost(
                     Routes.CRM_DEALS,
                     Routes.CRM_DEAL_DETAIL,
                     Routes.CRM_DEALS_FINANCE,
+                    Routes.CRM_CONTRACTS,
+                    Routes.CRM_CONTRACT_DETAIL,
+                    Routes.CRM_CONTRACT_CREATE,
+                    Routes.CRM_CONTRACT_WIZARD,
+                    Routes.CRM_CONTRACT_HANDOVER,
                     Routes.TOOLS,
                     Routes.TOOL_CALCULATOR,
                 )
@@ -337,6 +342,11 @@ fun DivarFilingNavHost(
                                 currentRoute == Routes.CRM_DEALS ||
                                     currentRoute == Routes.CRM_DEAL_DETAIL ||
                                     currentRoute == Routes.CRM_DEALS_FINANCE ||
+                                    currentRoute == Routes.CRM_CONTRACTS ||
+                                    currentRoute == Routes.CRM_CONTRACT_DETAIL ||
+                                    currentRoute == Routes.CRM_CONTRACT_CREATE ||
+                                    currentRoute == Routes.CRM_CONTRACT_WIZARD ||
+                                    currentRoute == Routes.CRM_CONTRACT_HANDOVER ||
                                     currentRoute == Routes.TOOLS ||
                                     currentRoute == Routes.TOOL_CALCULATOR ||
                                     isMarketToolsWeb -> ""
