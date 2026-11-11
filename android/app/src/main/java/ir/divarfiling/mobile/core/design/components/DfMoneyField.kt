@@ -49,8 +49,11 @@ fun DfMoneyField(
     helperText: String? = "تومان",
     errorText: String? = null,
 ) {
+    // Existing records may carry Persian digits or legacy commas; normalize the
+    // editor model before applying offset mapping so the caret remains stable.
+    val plainDigits = FormatUtils.parseLocalizedLong(value)?.toString().orEmpty()
     DfTextField(
-        value = value,
+        value = plainDigits,
         onValueChange = { incoming ->
             onValueChange(FormatUtils.parseLocalizedLong(incoming)?.toString().orEmpty())
         },
