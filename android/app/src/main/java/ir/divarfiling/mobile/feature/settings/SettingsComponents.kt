@@ -134,131 +134,101 @@ fun LicenseInsightCard(
     modifier: Modifier = Modifier,
 ) {
     val progress by animateFloatAsState(
-        targetValue = license.expiryProgress,
+        targetValue = license.expiryProgress.coerceIn(0f, 1f),
         label = "licenseProgress",
     )
     val accent = when {
-        !license.valid -> AppColors.Rose
-        license.expiringSoon -> AppColors.Amber
-        else -> AppColors.Green
+        !license.valid -> DfThemeColors.error()
+        license.expiringSoon -> DfThemeColors.warning()
+        else -> DfThemeColors.success()
     }
-    val bg = when {
-        !license.valid -> AppColors.RoseLight
-        license.expiringSoon -> AppColors.AmberLight
-        else -> AppColors.GreenLight
-    }
-
-    DfCard(
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        containerColor = bg,
+        shape = AppShapes.Card,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        shadowElevation = AppElevations.subtle,
     ) {
         Column(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
+                Surface(
+                    shape = AppShapes.IconContainer,
+                    color = accent.copy(alpha = 0.10f),
                 ) {
-                    Text(
-                        "وضعیت لایسنس",
-                        style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.SemiBold,
-                        color = DfThemeColors.textPrimary(),
+                    Icon(
+                        DfIcons.Sparkles,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.padding(AppSpacing.sm).size(20.dp),
                     )
-                    Text(
-                        license.licenseLabel,
-                        style = AppTypography.bodyDescription,
-                        color = DfThemeColors.textSecondary(),
-                    )
-                    Text(
-                        license.expiryHeadline,
-                        style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.Bold,
-                        color = accent,
-                    )
-                    license.expiresAt?.let { raw ->
-                        val formatted = DateUtils.formatJalaliDateTime(raw) ?: DateUtils.formatJalaliDate(raw)
-                        if (!formatted.isNullOrBlank()) {
-                            Text(
-                                "پایان: $formatted",
-                                style = AppTypography.labelSmall,
-                                color = DfThemeColors.textSecondary(),
-                            )
-                        }
-                    }
                 }
-                Icon(
-                    DfIcons.Sparkles,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(28.dp),
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("وضعیت لایسنس", style = AppTypography.labelSmall,
+                        color = DfThemeColors.textMuted())
+                    Text(license.licenseLabel, style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary(),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                DfBadge(
+                    text = when {
+                        !license.valid -> "غیرفعال"
+                        license.expiringSoon -> "رو به اتمام"
+                        else -> "فعال"
+                    },
+                    color = accent.copy(alpha = 0.11f),
+                    textColor = accent,
                 )
             }
-            if (!license.valid) {
-                DfStatusBanner(
-                    message = "پس از خرید با همین حساب وارد اپ شوید. هر لایسنس: یک ویندوز + یک اندروید.",
-                    tone = DfStatusTone.Locked,
-                    title = "لایسنس فعال نیست",
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "زمان باقی‌مانده",
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
-                )
-                Text(
-                    "${license.expiryProgressPercent}٪",
-                    style = AppTypography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = accent,
-                )
-            }
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(AppShapes.Chip),
+            Text(
+                license.expiryHeadline,
+                style = AppTypography.bodyDescription,
+                fontWeight = FontWeight.Bold,
                 color = accent,
-                trackColor = AppColors.Surface.copy(alpha = 0.65f),
             )
             license.expiresAt?.takeIf { it.isNotBlank() }?.let {
-                val formatted = DateUtils.formatForDisplay(it)
                 Text(
-                    "انقضا: $formatted",
+                    "پایان اعتبار: ${DateUtils.formatForDisplay(it)}",
                     style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
+                    color = DfThemeColors.textSecondary(),
                 )
             }
-            FeatureChips(license)
-            if (onRenew != null && (!license.valid || license.expiringSoon)) {
-                DfPrimaryButton(
-                    text = if (license.valid) "تمدید لایسنس" else "خرید / فعال‌سازی لایسنس",
-                    onClick = onRenew,
-                    modifier = Modifier.fillMaxWidth(),
+            if (license.valid) {
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth().height(5.dp).clip(AppShapes.Chip),
+                    color = accent,
+                    trackColor = DfThemeColors.surfaceVariant(),
+                )
+            } else {
+                Text(
+                    "برای استفاده از قابلیت‌های دارای لایسنس، یک پلن فعال کنید.",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary(),
                 )
             }
-            if (onRenew != null && license.valid && !license.expiringSoon) {
+            if (onRenew != null) {
                 DfSecondaryButton(
-                    text = "مدیریت لایسنس",
+                    text = when {
+                        !license.valid -> "خرید و فعال‌سازی"
+                        license.expiringSoon -> "تمدید لایسنس"
+                        else -> "مدیریت لایسنس"
+                    },
                     onClick = onRenew,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
             if (onOpenDashboard != null) {
-                DfSecondaryButton(
+                DfGlassTextButton(
                     text = "مشاهده کلید در داشبورد",
                     onClick = onOpenDashboard,
+                    compact = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
