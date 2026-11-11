@@ -34,6 +34,7 @@ fun TodayFilterSheet(
         title = "فیلتر کارها",
         subtitle = "نمایش کارها بر اساس وضعیت",
         icon = DfIcons.Filter,
+        sectionLabel = "میز کار",
         onClose = onDismiss,
         scrollable = true,
     ) {
@@ -50,30 +51,16 @@ fun TodayFilterSheet(
             )
         }
         if (selectedTab != TodayFilterTab.All) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        onSelect(TodayFilterTab.All)
-                        onDismiss()
-                    }
-                    .padding(vertical = AppSpacing.xs),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = DfIcons.X,
-                    contentDescription = null,
-                    tint = DfColors.TextMuted,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(
-                    text = "حذف فیلتر",
-                    style = AppTypography.labelSmall,
-                    color = DfColors.TextMuted,
-                    modifier = Modifier.padding(start = 4.dp),
-                )
-            }
+            DfSheetOptionRow(
+                label = "نمایش همه کارها",
+                selected = false,
+                icon = DfIcons.X,
+                trailing = "پاک‌کردن فیلتر",
+                onClick = {
+                    onSelect(TodayFilterTab.All)
+                    onDismiss()
+                },
+            )
         }
     }
 }
