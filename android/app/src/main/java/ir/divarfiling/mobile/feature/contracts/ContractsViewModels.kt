@@ -71,7 +71,9 @@ class ContractsHomeViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    isLoading = it.items.isEmpty() && !refresh,
+                    // A refresh with no cached items is still a loading state.
+                    // Otherwise a fresh contract list briefly looks empty.
+                    isLoading = it.items.isEmpty(),
                     isRefreshing = refresh && it.items.isNotEmpty(),
                     error = null,
                     isLoadingMore = false,
