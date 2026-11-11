@@ -32,6 +32,35 @@ class ForumChatTimelineTest {
         assertTrue(items.any { it is ForumChatListItem.DaySeparator })
     }
 
+    @Test
+    fun clockUsesPersianDigitsInTehranTime() {
+        assertEquals("۱۵:۳۰", ForumChatTimeline.messageClock("2026-09-10T12:00:00Z"))
+    }
+
+    @Test
+    fun messagesOnDifferentLocalDaysAreNeverMerged() {
+        val messages = listOf(
+            msg(1, "a", isMine = false, createdAt = "2026-07-01T20:29:00Z"),
+            msg(2, "a", isMine = false, createdAt = "2026-07-01T20:35:00Z"),
+        )
+        // Asia/Tehran: 23:59 and 00:05, only 6 minutes apart but different days.
+        val entries = ForumChatTimeline.build(messages, null)
+            .filterIsInstance<ForumChatListItem.Message>()
+        assertTrue(entries[0].showSenderName)
+        assertTrue(entries[1].showSenderName)
+    }
+
+    @Test
+    fun reversedTimestampsDoNotCreateFalseClusters() {
+        val messages = listOf(
+            msg(1, "a", isMine = false, createdAt = "2026-07-02T12:25:00Z"),
+            msg(2, "a", isMine = false, createdAt = "2026-07-02T12:05:00Z"),
+        )
+        val entries = ForumChatTimeline.build(messages, null)
+            .filterIsInstance<ForumChatListItem.Message>()
+        assertTrue(entries[1].showSenderName)
+    }
+
     private fun msg(
         id: Long,
         sender: String,
