@@ -2,12 +2,15 @@ package ir.divarfiling.mobile.feature.postcall.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,7 +52,7 @@ import ir.divarfiling.mobile.feature.postcall.PostCallUiMode
 import ir.divarfiling.mobile.feature.postcall.PostCallUiCopy
 import ir.divarfiling.mobile.feature.postcall.PostCallViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PostCallSheetContent(
     metadata: PostCallCallMetadata,
@@ -64,7 +67,7 @@ fun PostCallSheetContent(
     }
 
     val callVisual = PostCallCallKindVisuals.forKind(metadata.callEndKind)
-    val headerSubtitle = state.contact?.fullName?.takeIf { it.isNotBlank() } ?: metadata.phone
+    val headerSubtitle = state.contact?.fullName?.takeIf { it.isNotBlank() } ?: "ثبت سریع اطلاعات تماس"
     val isMissed = metadata.callEndKind == PostCallLogic.CallEndKind.Missed
     val isOutgoing = metadata.callEndKind == PostCallLogic.CallEndKind.Outgoing
     val isAnswered = metadata.callEndKind == PostCallLogic.CallEndKind.Answered
@@ -76,7 +79,7 @@ fun PostCallSheetContent(
         iconContainerColor = callVisual.container,
         iconTint = callVisual.accent,
         onClose = onDismiss,
-        bodyHeightFraction = PostCallUiCopy.computeAdaptiveSheetHeightFraction(state),
+        bodyHeightFraction = 0.88f,
         footer = {
             PostCallStickyActions(
                 state = state,
@@ -280,7 +283,7 @@ fun PostCallSheetContent(
                 }
             }
             state.mode == PostCallUiMode.New -> {
-                DfSheetSection(title = if (isMissed) "تماس بی‌پاسخ · مخاطب جدید" else "مخاطب جدید") {
+                DfSheetSection(title = if (isMissed) "شماره ثبت‌نشده" else "مخاطب جدید") {
                     Text(
                         if (isMissed) {
                             "این شماره در CRM نیست. می‌توانید مخاطب جدید ثبت کنید."
@@ -290,19 +293,12 @@ fun PostCallSheetContent(
                         style = AppTypography.bodyDescription,
                         color = DfThemeColors.textSecondary(),
                     )
-                    Text(
-                        metadata.phone,
-                        style = AppTypography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(top = AppSpacing.xs),
-                    )
                 }
-                DfSheetSection("ثبت سریع") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
+                DfSheetSection("ثبت سریع", subtitle = "نوع مخاطب و نام را مشخص کنید") {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     ) {
                         POST_CALL_LEAD_TYPES.forEach { type ->
                             FilterChip(
@@ -310,8 +306,8 @@ fun PostCallSheetContent(
                                 onClick = { viewModel.onLeadTypeChange(type) },
                                 label = { Text(type, style = AppTypography.labelSmall) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = callVisual.gradientEnd,
-                                    selectedLabelColor = callVisual.onContainer,
+                                    selectedContainerColor = DfThemeColors.primaryContainer(),
+                                    selectedLabelColor = DfThemeColors.primary(),
                                 ),
                             )
                         }
