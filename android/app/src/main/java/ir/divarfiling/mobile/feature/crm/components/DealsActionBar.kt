@@ -1,17 +1,34 @@
 package ir.divarfiling.mobile.feature.crm.components
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
+import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfIcons
-import ir.divarfiling.mobile.core.design.components.DfActionButton
+import ir.divarfiling.mobile.core.design.DfThemeColors
 
+/**
+ * Single create CTA above the deal results; avoid an overlaid FAB that hid the
+ * search filters and global bottom navigation. All three tools stay visible.
+ */
 @Composable
 fun DealsActionBar(
     onNewDeal: () -> Unit,
@@ -20,31 +37,65 @@ fun DealsActionBar(
     onFinanceClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
+    Column(
+        modifier = modifier.fillMaxWidth()
             .padding(horizontal = AppSpacing.screenHorizontal),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         DealsSolidButton(
-            text = "+ معامله جدید",
+            text = "+ ثبت معامله جدید",
             onClick = onNewDeal,
+            modifier = Modifier.fillMaxWidth(),
         )
-        DfActionButton(
-            text = "مالی",
-            icon = DfIcons.Coins,
-            onClick = onFinanceClick,
-        )
-        DfActionButton(
-            text = "مخاطبین",
-            icon = DfIcons.Users,
-            onClick = onContactsClick,
-        )
-        DfActionButton(
-            text = "تنظیم قیف",
-            icon = DfIcons.SlidersHorizontal,
-            onClick = onSalesStagesClick,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        ) {
+            DealsToolAction("امور مالی", DfIcons.Coins, onFinanceClick, Modifier.weight(1f))
+            DealsToolAction("مخاطبین", DfIcons.Users, onContactsClick, Modifier.weight(1f))
+            DealsToolAction("مراحل فروش", DfIcons.SlidersHorizontal, onSalesStagesClick, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun DealsToolAction(
+    title: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 68.dp),
+        shape = AppShapes.CardSmall,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = AppSpacing.xs),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Box(
+                modifier = Modifier.size(25.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = DfThemeColors.primary(),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Text(
+                title,
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textPrimary(),
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
