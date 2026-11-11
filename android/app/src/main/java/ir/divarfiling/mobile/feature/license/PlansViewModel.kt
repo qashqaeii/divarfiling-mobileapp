@@ -351,8 +351,9 @@ class PlansViewModel @Inject constructor(
             null
         }
         val quantity = checkoutQuantity(state)
+        // Lock synchronously: repeated taps must never create duplicate orders.
+        _uiState.update { it.copy(isCheckingOut = true, error = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isCheckingOut = true, error = null) }
             when (
                 val result = shopRepository.checkout(
                     planId,
