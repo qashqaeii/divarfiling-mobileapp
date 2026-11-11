@@ -7,6 +7,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.unit.dp
@@ -34,9 +35,10 @@ fun PostCallBottomSheetHost(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isSaving = uiState.isSubmittingLead || uiState.isSubmittingSession ||
         uiState.isSubmittingNote || uiState.isSubmittingOutcome || uiState.isSubmittingReminder
+    val currentIsSaving by rememberUpdatedState(isSaving)
     val sheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
-        confirmValueChange = { !isSaving || it != SheetValue.Hidden },
+        confirmValueChange = { !currentIsSaving || it != SheetValue.Hidden },
     )
     val scope = rememberCoroutineScope()
     var dismissStarted by remember { mutableStateOf(false) }
