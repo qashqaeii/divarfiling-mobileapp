@@ -61,14 +61,32 @@ data class PlansUiState(
             return plan.isAgencyPlan() && !isRenewalCheckout
         }
 
+    /** A quote is only current for the selected plan, seat count and entered coupon. */
+    val effectivePricingPreview: ShopDiscountPreviewData?
+        get() {
+            val plan = selectedPlan ?: return null
+            return discountPreview?.takeIf { quote ->
+                (quote.planId == null || quote.planId == plan.id) &&
+                    quote.quantity == selectedQuantity &&
+                    quote.code.orEmpty().trim().uppercase() == discountCode.trim().uppercase()
+            }
+        }
+
+    val needsDiscountConfirmation: Boolean
+        get() = discountCode.isNotBlank() && effectivePricingPreview?.code.isNullOrBlank()
+
+    val isAgencyPriceVerified: Boolean
+        get() = !canChooseQuantity || effectivePricingPreview?.finalPrice != null
+
+    val isPriceReadyForCheckout: Boolean
+        get() = !isPricingLoading && !isApplyingDiscount &&
+            isAgencyPriceVerified && !needsDiscountConfirmation
+
     val checkoutTotal: Long?
         get() {
             val plan = selectedPlan ?: return null
             if (isRenewalCheckout) return plan.unitFinalPrice()
-            val quote = discountPreview?.takeIf {
-                (it.planId == null || it.planId == plan.id) && it.quantity == selectedQuantity
-            }
-            return resolveCheckoutTotal(plan, selectedQuantity, quote)
+            return resolveCheckoutTotal(plan, selectedQuantity, effectivePricingPreview)
         }
 
     val personalPlans: List<ShopPlanDto>
@@ -156,16 +174,25 @@ class PlansViewModel @Inject constructor(
         val state = _uiState.value
         val planId = state.selectedPlanId ?: return
         val code = state.discountCode.trim()
-        if (code.isBlank() || state.isApplyingDiscount) return
+        if (code.isBlank() || state.isApplyingDiscount || state.isCheckingOut) return
+        pricingJob?.cancel()
+        _uiState.update { it.copy(isApplyingDiscount = true, isPricingLoading = false, error = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isApplyingDiscount = true, error = null) }
             val quantity = checkoutQuantity(state)
             when (val result = shopRepository.previewDiscount(planId, code, quantity)) {
                 is ApiResult.Success -> _uiState.update {
                     if (it.selectedPlanId != planId || checkoutQuantity(it) != quantity ||
                         it.discountCode.trim() != code) {
                         it.copy(isApplyingDiscount = false)
-                    } else it.copy(isApplyingDiscount = false, discountPreview = result.data, error = null)
+                    } else it.copy(
+                        isApplyingDiscount = false,
+                        discountPreview = result.data.takeIf { quote ->
+                            quote.quantity == quantity &&
+                                (quote.planId == null || quote.planId == planId) &&
+                                quote.code.orEmpty().equals(code, ignoreCase = true)
+                        },
+                        error = null,
+                    )
                 }
                 is ApiResult.Error -> _uiState.update {
                     if (it.selectedPlanId != planId || checkoutQuantity(it) != quantity) {
@@ -289,6 +316,12 @@ class PlansViewModel @Inject constructor(
         val planId = state.selectedPlanId ?: return
         val plan = state.plans.firstOrNull { it.id == planId } ?: return
         if (plan.purchaseBlocked || state.isCheckingOut) return
+        if (!state.isPriceReadyForCheckout) {
+            _uiState.update { it.copy(error = if (state.needsDiscountConfirmation)
+                "برای نمایش مبلغ نهایی، کد تخفیف را اعمال کنید."
+            else "قیمت نهایی تعداد انتخاب‌شده هنوز تأیید نشده است؛ دوباره قیمت را دریافت کنید.") }
+            return
+        }
         if (!state.phoneVerified) {
             _uiState.update { it.copy(error = "برای خرید، ابتدا شماره موبایل حساب را تأیید کنید") }
             return
@@ -305,7 +338,7 @@ class PlansViewModel @Inject constructor(
                 val result = shopRepository.checkout(
                     planId,
                     renewId,
-                    state.discountPreview?.code ?: state.discountCode.trim().ifBlank { null },
+                    state.effectivePricingPreview?.code?.takeIf { it.isNotBlank() },
                     quantity,
                 )
             ) {
