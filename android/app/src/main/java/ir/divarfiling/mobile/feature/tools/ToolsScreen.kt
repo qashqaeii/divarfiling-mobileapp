@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -65,6 +64,8 @@ fun ToolsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var search by rememberSaveable { mutableStateOf("") }
     var group by rememberSaveable { mutableStateOf<String?>(null) }
+    val localCount = state.tools.count { !it.requiresMarketData }
+    val marketCount = state.tools.size - localCount
     val visible = state.tools.filter { tool ->
         (group == null || tool.group.name == group) &&
             (search.isBlank() || tool.title.contains(search.trim(), ignoreCase = true) ||
@@ -133,15 +134,18 @@ fun ToolsScreen(
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    "جعبه ابزار کامل مشاور",
+                                    "ابزارهای موردنیاز شما",
                                     style = AppTypography.cardTitle,
                                     fontWeight = FontWeight.Bold,
                                     color = DfThemeColors.textPrimary(),
                                 )
                                 Text(
-                                    "۸ محاسبه فوری و ۵ تحلیل متصل به جنگو",
+                                    DateUtils.toPersianDigits(localCount.toString()) + " محاسبه فوری · " +
+                                        DateUtils.toPersianDigits(marketCount.toString()) +
+                                        " ابزار با اطلاعات واقعی بازار",
                                     style = AppTypography.labelSmall,
                                     color = DfThemeColors.textSecondary(),
+                                    maxLines = 2,
                                 )
                             }
                             Text(
@@ -339,13 +343,18 @@ private fun ToolsCategoryChip(
                 else DfThemeColors.outlineSubtle(),
         ),
     ) {
-        Text(
-            text,
-            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
-            style = AppTypography.labelSmall,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) DfThemeColors.primary() else DfThemeColors.textSecondary(),
-        )
+        Box(
+            modifier = Modifier.heightIn(min = 48.dp)
+                .padding(horizontal = AppSpacing.sm),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text,
+                style = AppTypography.labelSmall,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+            )
+        }
     }
 }
 
