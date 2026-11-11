@@ -158,25 +158,37 @@ class ListingPickerViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(ListingPickerUiState())
     val uiState: StateFlow<ListingPickerUiState> = _uiState.asStateFlow()
 
+    private var requestJob: Job? = null
+    private var debounceJob: Job? = null
+
     init { load() }
 
     fun load(query: String = _uiState.value.query) {
-        viewModelScope.launch {
+        requestJob?.cancel()
+        requestJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             when (val result = filingRepository.searchListings(query = query, pageSize = 40)) {
                 is ApiResult.Success -> _uiState.update {
-                    it.copy(listings = result.data.items, isLoading = false)
+                    if (it.query != query) it
+                    else it.copy(listings = result.data.items, isLoading = false)
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(isLoading = false, error = result.message)
+                    if (it.query != query) it
+                    else it.copy(listings = emptyList(), isLoading = false, error = result.message)
                 }
             }
         }
     }
 
     fun onQueryChange(query: String) {
-        _uiState.update { it.copy(query = query) }
-        load(query)
+        if (_uiState.value.query == query) return
+        debounceJob?.cancel()
+        requestJob?.cancel()
+        _uiState.update { it.copy(query = query, listings = emptyList(), isLoading = true, error = null) }
+        debounceJob = viewModelScope.launch {
+            delay(300)
+            load(query)
+        }
     }
 }
 
