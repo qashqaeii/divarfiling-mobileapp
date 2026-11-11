@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -103,7 +104,11 @@ class ContractHandoverWizardViewModel @Inject constructor(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
-            when (val result = repository.getHandoverWizard(contractId, handoverId, step)) {
+            val result = repository.getHandoverWizard(contractId, handoverId, step)
+            // A late response to a cancelled step request must not overwrite
+            // the newest step or reset edited fields.
+            if (!isActive) return@launch
+            when (result) {
                 is ApiResult.Success -> {
                     try {
                         applyEnvelope(result.data)
