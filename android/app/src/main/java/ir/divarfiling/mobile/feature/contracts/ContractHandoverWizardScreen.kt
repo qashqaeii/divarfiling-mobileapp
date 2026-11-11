@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -195,6 +196,7 @@ fun ContractHandoverWizardScreen(
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth()
+                            .navigationBarsPadding()
                             .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.sm),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     ) {
