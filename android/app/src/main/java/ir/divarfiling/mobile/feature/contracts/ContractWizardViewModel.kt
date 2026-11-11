@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.feature.contracts
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -97,10 +98,12 @@ class ContractWizardViewModel @Inject constructor(
                     try {
                         applyWizard(result.data, replaceDrafts = true)
                     } catch (e: Exception) {
+                        Log.e("ContractWizard", "Wizard display failed for contract $contractId", e)
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                error = "بارگذاری ویزارد ناموفق بود. دوباره تلاش کنید.",
+                                error = "نمایش اطلاعات قرارداد ناموفق بود. دوباره تلاش کنید یا از میزکار ادامه دهید.",
+                                workspaceWizardPath = result.data.workspacePaths.wizard,
                             )
                         }
                     }
@@ -114,7 +117,9 @@ class ContractWizardViewModel @Inject constructor(
 
     private fun applyWizard(dto: ContractWizardGetDto, replaceDrafts: Boolean) {
         val roles = defaultRolesForType(dto.contractType)
-        val optional = parseOptionalClauses(dto.clauseUi)
+        // Optional metadata from older server versions may have a different shape.
+        val optional = runCatching { parseOptionalClauses(dto.clauseUi) }
+            .getOrElse { Log.w("ContractWizard", "Optional clauses metadata malformed", it); emptyList() }
         val stepIndex = dto.displaySteps.indexOfFirst { it.key == dto.currentStep }.coerceAtLeast(0)
         _uiState.update { state ->
             val next = state.copy(
@@ -135,19 +140,42 @@ class ContractWizardViewModel @Inject constructor(
                 workspaceWizardPath = dto.workspacePaths.wizard,
                 optionalClauseOptions = optional,
                 choices = dto.choices,
-                clauseWarnings = parseClauseWarnings(dto.clauseUi),
+                clauseWarnings = runCatching { parseClauseWarnings(dto.clauseUi) }
+                    .getOrElse { emptyList() },
                 reviewContext = dto.reviewContext,
                 pdfAvailable = dto.pdfAvailable,
             )
-            if (!replaceDrafts) next else next.copy(
-                parties = partiesFromWizardData(dto.wizardData, roles),
-                property = propertyFromWizardData(dto.wizardData),
-                leaseFinancial = leaseFinancialFromWizard(dto.wizardData),
-                saleFinancial = saleFinancialFromWizard(dto.wizardData),
-                jvFinancial = jvFinancialFromWizard(dto.wizardData),
-                witnesses = witnessesFromWizard(dto.wizardData),
-                clauses = mergeClauseDraftFromWizard(dto.wizardData, dto.clauseUi),
-            )
+            if (!replaceDrafts) next else {
+                // Never silently replace malformed saved contract data with empty
+                // editable fields. Show any readable sections as read-only, and
+                // direct the user to the server-backed editor for reconciliation.
+                val failed = mutableListOf<String>()
+                fun <T> safe(name: String, fallback: T, parse: () -> T): T =
+                    runCatching(parse).getOrElse { cause ->
+                        failed.add(name)
+                        Log.w("ContractWizard", "Invalid saved section: $name", cause)
+                        fallback
+                    }
+                val parsed = next.copy(
+                    parties = safe("parties", emptyList()) { partiesFromWizardData(dto.wizardData, roles) },
+                    property = safe("property", WizardPropertyDraft()) { propertyFromWizardData(dto.wizardData) },
+                    leaseFinancial = safe("lease_financial", WizardLeaseFinancialDraft()) {
+                        leaseFinancialFromWizard(dto.wizardData)
+                    },
+                    saleFinancial = safe("sale_financial", WizardSaleFinancialDraft()) {
+                        saleFinancialFromWizard(dto.wizardData)
+                    },
+                    jvFinancial = safe("jv", WizardJvFinancialDraft()) { jvFinancialFromWizard(dto.wizardData) },
+                    witnesses = safe("witnesses", emptyList()) { witnessesFromWizard(dto.wizardData) },
+                    clauses = safe("clauses", WizardClausesDraft()) {
+                        mergeClauseDraftFromWizard(dto.wizardData, dto.clauseUi)
+                    },
+                )
+                if (failed.isEmpty()) parsed else parsed.copy(
+                    canEdit = false,
+                    snackbar = "بخشی از داده‌های قرارداد به بررسی نیاز دارد؛ ویرایش برای جلوگیری از حذف اطلاعات غیرفعال شد.",
+                )
+            }
         }
         if (replaceDrafts) {
             refreshAllSnapshots(_uiState.value)
