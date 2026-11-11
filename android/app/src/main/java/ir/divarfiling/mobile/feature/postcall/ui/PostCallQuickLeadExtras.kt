@@ -1,6 +1,5 @@
 package ir.divarfiling.mobile.feature.postcall.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,7 +9,7 @@ import androidx.compose.ui.Modifier
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
+import ir.divarfiling.mobile.core.design.components.DfSheetExpandableSection
 import ir.divarfiling.mobile.core.design.components.DfTextField
 
 @Composable
@@ -29,18 +28,12 @@ fun PostCallQuickLeadExtras(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        DfSecondaryButton(
-            text = if (expanded) "بستن اطلاعات تکمیلی" else "اطلاعات تکمیلی (اختیاری)",
-            onClick = { onExpandedChange(!expanded) },
-            enabled = enabled,
-            compact = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        AnimatedVisibility(visible = expanded) {
-            Column(
-                modifier = Modifier.padding(top = AppSpacing.sm),
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(AppSpacing.sm),
-            ) {
+        DfSheetExpandableSection(
+            title = "اطلاعات ملکی (اختیاری)",
+            subtitle = "بودجه، نوع ملک و محله‌های مدنظر",
+            expanded = expanded,
+            onToggle = { if (enabled) onExpandedChange(!expanded) },
+        ) {
                 Text(
                     "نیاز ملکی — در صورت تمایل همین‌جا ثبت می‌شود.",
                     style = AppTypography.labelSmall,
@@ -77,7 +70,6 @@ fun PostCallQuickLeadExtras(
                     minLines = 2,
                     maxLines = 4,
                 )
-            }
         }
     }
 }
