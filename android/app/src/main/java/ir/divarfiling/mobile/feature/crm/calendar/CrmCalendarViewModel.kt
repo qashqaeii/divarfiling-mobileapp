@@ -293,7 +293,7 @@ class CrmCalendarViewModel @Inject constructor(
                 }
                 CalendarMode.Day -> state.selectedDate to state.selectedDate
             }
-            val range = from to to
+            val range = Pair(from, to)
             val changedRange = requestedRange != range
             requestedRange = range
             _uiState.update {

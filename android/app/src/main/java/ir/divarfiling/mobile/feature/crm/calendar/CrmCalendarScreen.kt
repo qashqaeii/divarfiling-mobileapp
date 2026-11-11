@@ -93,6 +93,33 @@ fun CrmCalendarScreen(
         }
     }
 
+    if (state.showCreateSheet) {
+        DfModalBottomSheet(
+            onDismissRequest = { if (!state.isSubmitting && deleteTargetId == null) viewModel.toggleCreateSheet(false) },
+            dismissOnScrimOrSwipe = !state.isSubmitting && deleteTargetId == null,
+        ) {
+            ContactReminderSheet(
+                title = state.draftTitle,
+                note = state.draftNote,
+                dueMillis = state.draftDueMillis,
+                recurrence = state.draftRecurrence,
+                isSubmitting = state.isSubmitting,
+                errorMessage = state.error,
+                sheetTitle = if (state.editingReminderId == null) "یادآور جدید" else "ویرایش یادآور",
+                primaryText = if (state.editingReminderId == null) "ثبت یادآور" else "ذخیره تغییرات",
+                onDelete = state.editingReminderId?.let { reminderId ->
+                    { deleteTargetId = reminderId }
+                },
+                onTitleChange = viewModel::onDraftTitle,
+                onNoteChange = viewModel::onDraftNote,
+                onDueChange = viewModel::onDraftDue,
+                onRecurrenceChange = viewModel::onDraftRecurrence,
+                onDismiss = { if (!state.isSubmitting) viewModel.toggleCreateSheet(false) },
+                onSubmit = viewModel::submitReminder,
+            )
+        }
+    }
+
     deleteTargetId?.let { reminderId ->
         AlertDialog(
             onDismissRequest = { if (!state.isSubmitting) deleteTargetId = null },
@@ -126,32 +153,6 @@ fun CrmCalendarScreen(
             shape = AppShapes.Card,
             containerColor = DfThemeColors.surface(),
         )
-    }
-
-    if (state.showCreateSheet) {
-        DfModalBottomSheet(
-            onDismissRequest = { if (!state.isSubmitting && deleteTargetId == null) viewModel.toggleCreateSheet(false) },
-        ) {
-            ContactReminderSheet(
-                title = state.draftTitle,
-                note = state.draftNote,
-                dueMillis = state.draftDueMillis,
-                recurrence = state.draftRecurrence,
-                isSubmitting = state.isSubmitting,
-                errorMessage = state.error,
-                sheetTitle = if (state.editingReminderId == null) "یادآور جدید" else "ویرایش یادآور",
-                primaryText = if (state.editingReminderId == null) "ثبت یادآور" else "ذخیره تغییرات",
-                onDelete = state.editingReminderId?.let { reminderId ->
-                    { deleteTargetId = reminderId }
-                },
-                onTitleChange = viewModel::onDraftTitle,
-                onNoteChange = viewModel::onDraftNote,
-                onDueChange = viewModel::onDraftDue,
-                onRecurrenceChange = viewModel::onDraftRecurrence,
-                onDismiss = { if (!state.isSubmitting) viewModel.toggleCreateSheet(false) },
-                onSubmit = viewModel::submitReminder,
-            )
-        }
     }
 
     Scaffold(
