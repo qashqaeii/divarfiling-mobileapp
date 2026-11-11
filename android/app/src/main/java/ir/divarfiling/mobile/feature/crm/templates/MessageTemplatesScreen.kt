@@ -118,9 +118,13 @@ fun MessageTemplatesScreen(
                 } else if (state.templates.isEmpty()) {
                     item {
                         DfEmptyState(
-                            title = "قالبی یافت نشد",
-                            subtitle = "قالب‌های پیام از میزکار وب همگام می‌شوند.",
-                            variant = DfEmptyVariant.Empty,
+                            title = if (state.error != null) "دریافت قالب‌ها ناموفق بود" else "قالبی یافت نشد",
+                            subtitle = if (state.error != null)
+                                "اتصال را بررسی کنید و دوباره دریافت کنید."
+                            else "قالب‌های پیام از میزکار وب همگام می‌شوند.",
+                            variant = if (state.error != null) DfEmptyVariant.Error else DfEmptyVariant.Empty,
+                            actionLabel = if (state.error != null) "تلاش مجدد" else null,
+                            onAction = if (state.error != null) viewModel::refresh else null,
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                         )
                     }
@@ -180,6 +184,7 @@ private fun TemplateCard(
             DfSecondaryButton(
                 text = "کپی متن",
                 onClick = onCopy,
+                enabled = template.body.isNotBlank(),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
