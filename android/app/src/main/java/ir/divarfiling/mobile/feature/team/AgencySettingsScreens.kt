@@ -139,9 +139,11 @@ fun AgencyProfileScreen(
             routing = it.leadRoutingPolicy
         }
     }
-    LaunchedEffect(state.successMessage, state.error) {
+    LaunchedEffect(state.successMessage, state.error, state.settings) {
         state.successMessage?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
-        state.error?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
+        if (state.settings != null) {
+            state.error?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
+        }
     }
 
     Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), 
@@ -168,9 +170,11 @@ fun AgencyProfileScreen(
                 state.isLoading -> item { DfCardListSkeleton(modifier = Modifier.padding(horizontal = pad)) }
                 state.settings == null -> item {
                     DfEmptyState(
-                        title = "در دسترس نیست",
-                        subtitle = state.error.orEmpty(),
+                        title = "بارگذاری پروفایل آژانس ناموفق بود",
+                        subtitle = state.error ?: "اتصال را بررسی و دوباره تلاش کنید.",
                         variant = DfEmptyVariant.Error,
+                        actionLabel = "تلاش مجدد",
+                        onAction = viewModel::load,
                         modifier = Modifier.padding(horizontal = pad),
                     )
                 }
