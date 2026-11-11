@@ -123,7 +123,7 @@ fun DealFinanceCard(
                 text = if (hasCommission) {
                     FormatUtils.formatPriceToman(displayCommission)
                 } else {
-                    "کمیسیون ثبت نشده",
+                    "کمیسیون ثبت نشده"
                 },
                 style = if (compact) AppTypography.cardTitle else AppTypography.sectionTitle,
                 fontWeight = FontWeight.Bold,
