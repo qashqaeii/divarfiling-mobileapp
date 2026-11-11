@@ -446,19 +446,15 @@ fun DfSheetSection(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val border = BorderStroke(
-        width = 1.dp,
-        color = DfThemeColors.outlineSubtle().copy(
-            alpha = if (DfThemeColors.isDark()) 0.55f else 0.72f,
-        ),
+        width = 0.7.dp,
+        color = DfThemeColors.outlineSubtle(),
     )
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
-        color = DfThemeColors.surface().copy(
-            alpha = if (DfThemeColors.isDark()) 0.92f else 0.96f,
-        ),
+        shape = AppShapes.CardSmall,
+        color = DfThemeColors.surface(),
         border = border,
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
         Column(
