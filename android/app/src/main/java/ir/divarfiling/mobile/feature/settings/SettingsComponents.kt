@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -26,6 +27,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +40,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
 import ir.divarfiling.mobile.core.design.AppColors
 import ir.divarfiling.mobile.core.design.AppElevations
 import ir.divarfiling.mobile.core.design.AppShapes
@@ -339,44 +344,99 @@ fun NotificationPrefRow(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DigestHourPicker(
     hour: Int,
     onHourChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showPicker by remember { mutableStateOf(false) }
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
     ) {
         SettingsRowDivider()
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        Surface(
+            onClick = { showPicker = true },
+            shape = AppShapes.CardSmall,
+            color = DfThemeColors.surfaceVariant(),
+            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         ) {
-            Text(
-                "ساعت خلاصه روزانه",
-                style = AppTypography.bodyDescription,
-                fontWeight = FontWeight.Medium,
-                color = DfThemeColors.textPrimary(),
-            )
-            DfBadge(
-                text = String.format("%02d:00", hour),
-                color = AppColors.BlueLight,
-                textColor = AppColors.Blue,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("ساعت خلاصه روزانه", style = AppTypography.bodyDescription,
+                        fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary())
+                    Text("برای تغییر ساعت اعلان ضربه بزنید",
+                        style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                }
+                DfBadge(
+                    text = DateUtils.toPersianDigits(String.format("%02d:00", hour)),
+                    color = DfThemeColors.primaryContainer(),
+                    textColor = DfThemeColors.primary(),
+                )
+            }
         }
-        Slider(
-            value = hour.toFloat(),
-            onValueChange = { onHourChange(it.toInt()) },
-            valueRange = 6f..22f,
-            steps = 15,
-        )
         Text(
-            "اعلان «کارهای امروز» و پیگیری معوق حدود این ساعت ارسال می‌شود.",
+            "اعلان کارهای امروز و پیگیری معوق حدود این ساعت ارسال می‌شود.",
             style = AppTypography.labelSmall,
-            color = DfThemeColors.textMuted(),
+            color = DfThemeColors.textSecondary(),
+        )
+    }
+    if (showPicker) {
+        AlertDialog(
+            onDismissRequest = { showPicker = false },
+            title = { Text("انتخاب ساعت ارسال", style = AppTypography.sectionTitle,
+                color = DfThemeColors.textPrimary()) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+                    Text("ساعت مناسب دریافت خلاصه روزانه را انتخاب کنید.",
+                        style = AppTypography.bodyDescription,
+                        color = DfThemeColors.textSecondary())
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    ) {
+                        (6..22).forEach { option ->
+                            val selected = option == hour
+                            Surface(
+                                onClick = {
+                                    onHourChange(option)
+                                    showPicker = false
+                                },
+                                shape = AppShapes.Chip,
+                                color = if (selected) DfThemeColors.primaryContainer()
+                                    else DfThemeColors.surfaceVariant(),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (selected) DfThemeColors.primary()
+                                    else DfThemeColors.outlineSubtle(),
+                                ),
+                            ) {
+                                Text(
+                                    DateUtils.toPersianDigits(String.format("%02d:00", option)),
+                                    modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
+                                    style = AppTypography.labelSmall,
+                                    color = if (selected) DfThemeColors.primary()
+                                        else DfThemeColors.textPrimary(),
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { showPicker = false }) {
+                    Text("بستن")
+                }
+            },
+            shape = AppShapes.Card,
+            containerColor = DfThemeColors.surface(),
         )
     }
 }
