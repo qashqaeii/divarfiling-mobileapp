@@ -212,6 +212,7 @@ class TeamAnnouncementsViewModel @Inject constructor(
             createTitle = if (show) it.createTitle else "",
             createBody = if (show) it.createBody else "",
             createImportant = if (show) it.createImportant else false,
+            error = null,
         )
     }
 
@@ -269,9 +270,11 @@ fun TeamAnnouncementsScreen(
     var showPublishConfirm by remember { mutableStateOf(false) }
     val pad = teamHorizontalPadding()
 
-    LaunchedEffect(state.error, state.successMessage) {
+    LaunchedEffect(state.error, state.successMessage, state.showCreate) {
         state.successMessage?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
-        state.error?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
+        if (!state.showCreate) {
+            state.error?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
+        }
     }
 
     state.selected?.let { detail ->
@@ -391,6 +394,12 @@ fun TeamAnnouncementsScreen(
                         .padding(horizontal = pad, vertical = AppSpacing.sm),
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 ) {
+                    state.error?.let { error ->
+                        DfErrorBanner(
+                            message = error,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                     VoiceTextField(
                         value = state.createTitle,
                         onValueChange = viewModel::onCreateTitleChange,
