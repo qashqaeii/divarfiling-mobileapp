@@ -5,6 +5,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
@@ -36,8 +39,10 @@ fun PostCallBottomSheetHost(
         confirmValueChange = { !isSaving || it != SheetValue.Hidden },
     )
     val scope = rememberCoroutineScope()
+    var dismissStarted by remember { mutableStateOf(false) }
     val dismissFromUser: () -> Unit = {
-        if (!isSaving) {
+        if (!isSaving && !dismissStarted) {
+            dismissStarted = true
             viewModel.onDismissWithoutSave()
             scope.launch {
                 sheetState.hide()
