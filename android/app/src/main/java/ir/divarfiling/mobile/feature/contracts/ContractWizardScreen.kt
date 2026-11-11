@@ -2,15 +2,17 @@
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -33,6 +35,7 @@ import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfDetailPageHeader
+import ir.divarfiling.mobile.core.design.components.DfConfirmBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfEmptyState
 import ir.divarfiling.mobile.core.design.components.DfErrorBanner
 import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
@@ -79,75 +82,50 @@ fun ContractWizardScreen(
     }
 
     if (state.showPrepareSendConfirm) {
-        AlertDialog(
-            onDismissRequest = viewModel::dismissPrepareSendConfirm,
-            title = { Text("ارسال قرارداد") },
-            text = {
-                Text(
-                    "قرارداد برای طرفین آماده و دعوت‌نامه ارسال می‌شود. این عمل قابل بازگشت ساده نیست. ادامه می‌دهید؟",
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = viewModel::confirmPrepareSend) {
-                    Text("تأیید و ارسال")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::dismissPrepareSendConfirm) {
-                    Text("انصراف")
-                }
-            },
+        DfConfirmBottomSheet(
+            title = "ارسال قرارداد برای طرفین",
+            message = "پیش از ارسال، مشخصات طرفین، شرایط مالی و بندها را بررسی کنید. پس از ارسال، دعوت‌نامه تأیید برای طرفین ثبت خواهد شد.",
+            sectionLabel = "قراردادها",
+            confirmText = "تأیید و ارسال",
+            onConfirm = viewModel::confirmPrepareSend,
+            onDismiss = viewModel::dismissPrepareSendConfirm,
+            dismissOnScrimOrSwipe = false,
         )
     }
 
     if (state.showVersionConflictDialog) {
-        AlertDialog(
-            onDismissRequest = viewModel::dismissVersionConflictDialog,
-            title = { Text("تعارض نسخه") },
-            text = {
-                Text(
-                    "نسخه جدیدتری از قرارداد روی سرور ذخیره شده است. برای ادامه، نسخه سرور را بارگذاری کنید یا ویرایش محلی را نگه دارید.",
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = viewModel::reloadWizardAfterConflict) {
-                    Text("بارگذاری از سرور")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::dismissVersionConflictDialog) {
-                    Text("ادامه ویرایش محلی")
-                }
-            },
+        DfConfirmBottomSheet(
+            title = "نسخه جدیدتری وجود دارد",
+            message = "تغییرات جدید روی سرور ثبت شده است. برای جلوگیری از جایگزینی اطلاعات، آخرین نسخه را بارگذاری کنید. ویرایش‌های محلی تا زمان تصمیم شما ذخیره نخواهند شد.",
+            sectionLabel = "قراردادها",
+            confirmText = "دریافت نسخه جدید",
+            cancelText = "ادامه بررسی محلی",
+            onConfirm = viewModel::reloadWizardAfterConflict,
+            onDismiss = viewModel::dismissVersionConflictDialog,
+            dismissOnScrimOrSwipe = false,
         )
     }
 
     if (state.showSaveBeforeLeaveDialog) {
-        AlertDialog(
-            onDismissRequest = viewModel::cancelLeaveStep,
-            title = { Text("ذخیره تغییرات") },
-            text = {
-                Text("قبل از رفتن به مرحله دیگر، تغییرات این مرحله ذخیره شود.")
-            },
-            confirmButton = {
-                TextButton(onClick = viewModel::confirmSaveAndLeaveStep) {
-                    Text("ذخیره و ادامه")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::cancelLeaveStep) {
-                    Text("انصراف")
-                }
-            },
+        DfConfirmBottomSheet(
+            title = "ذخیره پیش از تغییر مرحله",
+            message = "این مرحله تغییر کرده است. برای حفظ اطلاعات، تغییرات را ذخیره کنید و سپس به مرحله انتخابی بروید.",
+            sectionLabel = "قراردادها",
+            confirmText = "ذخیره و ادامه",
+            onConfirm = viewModel::confirmSaveAndLeaveStep,
+            onDismiss = viewModel::cancelLeaveStep,
+            dismissOnScrimOrSwipe = false,
         )
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = DfThemeColors.background(),
         snackbarHost = { SnackbarHost(snackbarHost) },
         topBar = {
             DfDetailPageHeader(
                 title = "تکمیل قرارداد",
+                modifier = Modifier.statusBarsPadding(),
                 subtitle = listOfNotNull(
                     state.internalNumber.takeIf { it.isNotBlank() },
                     state.contractTypeLabel.takeIf { it.isNotBlank() },
@@ -192,12 +170,19 @@ fun ContractWizardScreen(
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
                 ) {
                     DfErrorBanner(message = state.error.orEmpty())
-                    DfSecondaryButton(text = "تلاش مجدد", onClick = { viewModel.load() }, modifier = Modifier.fillMaxWidth())
+                    DfSecondaryButton(
+                        text = "تلاش مجدد",
+                        onClick = { viewModel.load() },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                     if (state.workspaceWizardPath.isNotBlank()) {
-                        TextButton(onClick = viewModel::openWebFallback) {
-                            Text("باز کردن در میزکار (fallback)")
-                        }
+                        DfSecondaryButton(
+                            text = "ادامه از طریق میزکار وب",
+                            onClick = viewModel::openWebFallback,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
+                    DfSecondaryButton(text = "بازگشت به قرارداد", onClick = onBack)
                 }
             }
             else -> {
@@ -358,19 +343,46 @@ private fun WizardStepper(
     activeIndex: Int,
     onStepClick: (Int) -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+    if (steps.isEmpty()) return
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
     ) {
-        steps.forEachIndexed { index, step ->
-            val selected = index == activeIndex
-            DfSoftChip(
-                text = step.label.ifBlank { step.key },
-                selected = selected,
-                onClick = { onStepClick(index) },
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                localizedContractStep(steps.getOrNull(activeIndex)?.key.orEmpty()),
+                style = AppTypography.cardTitle,
+                fontWeight = FontWeight.Bold,
+                color = DfThemeColors.textPrimary(),
             )
+            Text(
+                "مرحله ${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits((activeIndex + 1).toString())} از " +
+                    ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(steps.size.toString()),
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textSecondary(),
+            )
+        }
+        LinearProgressIndicator(
+            progress = { ((activeIndex + 1).toFloat() / steps.size).coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth(),
+            color = DfThemeColors.primary(),
+            trackColor = DfThemeColors.primaryContainer(),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        ) {
+            steps.forEachIndexed { index, step ->
+                DfSoftChip(
+                    text = step.label.takeIf { it.isNotBlank() && it != step.key }
+                        ?: localizedContractStep(step.key),
+                    selected = index == activeIndex,
+                    onClick = { onStepClick(index) },
+                )
+            }
         }
     }
 }
@@ -403,8 +415,8 @@ private fun WizardBottomBar(
                     modifier = Modifier.weight(1f),
                 )
             }
-            if (isReview) {
-                DfPrimaryButton(
+            if (isReview || !canEdit) {
+                ContractPremiumButton(
                     text = "بازگشت به جزئیات",
                     onClick = onFinish,
                     modifier = Modifier.weight(2f),
@@ -416,7 +428,7 @@ private fun WizardBottomBar(
                     enabled = canEdit && !isSaving,
                     modifier = Modifier.weight(1f),
                 )
-                DfPrimaryButton(
+                ContractPremiumButton(
                     text = if (isSaving) "در حال ذخیره…" else if (stepIndex >= stepTotal - 2) "ذخیره و مرور" else "ذخیره و بعدی",
                     onClick = onSaveNext,
                     enabled = canEdit && !isSaving,
