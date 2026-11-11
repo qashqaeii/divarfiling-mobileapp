@@ -37,11 +37,14 @@ Those five tools have functional **in-app access**, but are not yet standalone n
 
 ## User experience
 
-- Responsive header, categories and searchable 13-item catalog
-- 8 native arithmetic tools with editable defaults, localized numeric inputs, validation, solid actions and read-only results
-- Sale/rent toggle for comparison
-- Shared global navigation visible on the native tools catalog and calculator routes
-- Web-backed tools explicitly marked with a real-market-data label
+- Responsive header, searchable 13-item catalog and 48dp-centered category controls
+- Django-matched high-frequency shortcuts: nearby access, mixed rent, and pricing
+- 8 native arithmetic tools with localized amounts, editable rates, validation and high-contrast calculation actions
+- Inputs survive configuration recreation; computing dismisses the keyboard for a clear result view
+- Copyable, Persian-digit formatted results with visible "copied" feedback
+- Sale/rent toggle with separately labelled "آگهی اول" and "آگهی دوم" fields
+- Shared global bottom navigation on tools, native calculators and authenticated market WebViews
+- Web-backed tools explicitly distinguish their real Django dataset source; they do not produce synthetic market calculations
 
 ## Formula parity caveats
 
@@ -57,7 +60,29 @@ These outputs are **estimates**. The data-dependent tools are server-driven; no 
 
 ## Verification
 
-- Unit tests: `feature/tools/ToolsCalculationsTest.kt` (14 scenarios)
+- Unit tests: `feature/tools/ToolsCalculationsTest.kt` (19 scenarios, including long-value limits and commission validation)
 - Previews: 360dp and 412dp tools header/cards and calculators
 - Required before shipping: `./gradlew testDirectDebugUnitTest assembleDirectDebug` and physical-phone review of keyboard/insets, WebView bridge and long price strings
 - GitHub workflow is manual-only: Actions → Build Release APK → Run workflow
+
+## Final polish checkpoint (2026-11-11)
+
+Verified against the live repository source files:
+`templates/workspace/tools/index.html` contains 12 visible tool-navigation keys,
+and Android's catalog covers all 12 plus standalone `compare`. The Django
+template also contains a hidden comparison panel; that is **not** a thirteenth
+active Django navigation entry.
+
+This parity is a combination of **8 native calculators + 5 authenticated
+Django market tools**, not 13 standalone native screens. The separate advanced
+comparison continues to use Django's secure WebView bridge.
+
+### Manual release QA still required
+
+1. Build via Gradle or the manual GitHub Actions release workflow. Static
+   syntax checks, commits and source comparisons alone do not certify a build.
+2. Check 360dp/412dp screens, large Persian font sizes and long monetary values.
+3. Check sale-to-rent mode switching and restoring input after rotation.
+4. Calculate and copy each result; verify focus and keyboard dismissal.
+5. Open all five data-backed tools with valid and expired sessions; verify
+   failure banners and bottom navigation. No fake market results are allowed.
