@@ -86,29 +86,30 @@ fun DealFinanceCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
                     Text(
-                        text = if (compact) "خلاصه مالی" else "مالی معامله",
-                        style = AppTypography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = DfThemeColors.textMuted(),
+                        text = if (compact) "خلاصه مالی" else "جزئیات مالی معامله",
+                        style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
                     )
                     Text(
-                        text = if (hasCommission) {
-                            FormatUtils.formatPriceToman(displayCommission)
-                        } else {
-                            "کمیسیون ثبت نشده"
-                        },
-                        style = if (compact) AppTypography.cardTitle else AppTypography.sectionTitle,
-                        fontWeight = FontWeight.Bold,
-                        color = if (hasCommission) DfThemeColors.textPrimary() else DfThemeColors.textMuted(),
+                        text = "کمیسیون کل معامله",
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textSecondary(),
                     )
                 }
                 deal.payoutStatusLabel?.takeIf { it.isNotBlank() }?.let { payout ->
-                    Surface(shape = AppShapes.Chip, color = DfThemeColors.primaryContainer()) {
+                    Surface(
+                        shape = AppShapes.Chip,
+                        color = DfThemeColors.primaryContainer(),
+                    ) {
                         Text(
                             text = payout,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
                             style = AppTypography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = DfThemeColors.onPrimaryContainer(),
@@ -116,6 +117,20 @@ fun DealFinanceCard(
                     }
                 }
             }
+            // Keep large values on their own line so the payout badge cannot
+            // squeeze a 9-12 digit amount on narrow devices or large fonts.
+            Text(
+                text = if (hasCommission) {
+                    FormatUtils.formatPriceToman(displayCommission)
+                } else {
+                    "کمیسیون ثبت نشده",
+                },
+                style = if (compact) AppTypography.cardTitle else AppTypography.sectionTitle,
+                fontWeight = FontWeight.Bold,
+                color = if (hasCommission) DfThemeColors.textPrimary()
+                    else DfThemeColors.textMuted(),
+                maxLines = 3,
+            )
 
             if (dealValue != null && dealValue > 0L) {
                 Text(
