@@ -388,6 +388,8 @@ fun SettingsScreen(
                                 title = "شناسه دستگاه",
                                 subtitle = if (state.deviceId.isBlank()) {
                                     "هنوز ثبت نشده"
+                                } else if (state.deviceId.length > 20) {
+                                    state.deviceId.take(9) + "… " + state.deviceId.takeLast(8)
                                 } else {
                                     state.deviceId
                                 },
