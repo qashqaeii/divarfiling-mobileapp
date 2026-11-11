@@ -113,8 +113,8 @@ private fun PostCallExistingFooter(
     val canSubmit = when {
         isSaving -> false
         isMissed -> (!state.reminderSaved && wantsReminder) || (hasNote && !state.noteSaved)
-        hasOutcome -> !state.outcomeSaved
-        hasNote -> !state.noteSaved
+        hasOutcome && !state.outcomeSaved -> true
+        hasNote && !state.noteSaved -> true
         state.followUpReminderEnabled -> !state.reminderSaved
         else -> false
     }
@@ -122,6 +122,7 @@ private fun PostCallExistingFooter(
         state.isSubmittingSession -> "در حال ثبت…"
         isMissed && state.reminderSaved && hasNote && !state.noteSaved -> "ثبت یادداشت"
         isMissed && state.reminderSaved -> "یادآور ثبت شد"
+        state.outcomeSaved && hasNote && !state.noteSaved -> "ثبت یادداشت"
         PostCallSessionPolicy.isSessionComplete(state) -> "ثبت شد"
         isMissed -> "ثبت یادآوری"
         hasOutcome || hasNote || state.followUpReminderEnabled -> "ثبت اطلاعات"
