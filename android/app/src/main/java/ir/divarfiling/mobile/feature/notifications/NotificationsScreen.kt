@@ -125,7 +125,8 @@ fun NotificationsScreen(
                     else -> {
                         val actionItems = state.items.filter { it.needsAction }
                         val unreadItems = state.items.filter { !it.isRead && !it.needsAction }
-                        val olderItems = state.items.filter { it.isRead }
+                        // Action-required items own their group even when already read.
+                        val olderItems = state.items.filter { it.isRead && !it.needsAction }
 
                         LazyColumn(
                             contentPadding = PaddingValues(
