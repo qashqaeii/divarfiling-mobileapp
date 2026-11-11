@@ -11,6 +11,7 @@ import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfSheetExpandableSection
 import ir.divarfiling.mobile.core.design.components.DfTextField
+import ir.divarfiling.mobile.core.design.components.DfMoneyField
 
 @Composable
 fun PostCallQuickLeadExtras(
@@ -39,19 +40,17 @@ fun PostCallQuickLeadExtras(
                     style = AppTypography.labelSmall,
                     color = DfThemeColors.textSecondary(),
                 )
-                DfTextField(
+                DfMoneyField(
                     value = budgetMin,
                     onValueChange = onBudgetMinChange,
-                    label = "بودجه از (تومان)",
+                    label = "بودجه از",
                     enabled = enabled,
-                    singleLine = true,
                 )
-                DfTextField(
+                DfMoneyField(
                     value = budgetMax,
                     onValueChange = onBudgetMaxChange,
-                    label = "بودجه تا (تومان)",
+                    label = "بودجه تا",
                     enabled = enabled,
-                    singleLine = true,
                 )
                 DfTextField(
                     value = propertyType,
