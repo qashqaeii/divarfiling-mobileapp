@@ -332,6 +332,7 @@ fun DfGlassTextButton(
     modifier: Modifier = Modifier,
     accent: Color = DfColors.Purple,
     compact: Boolean = false,
+    enabled: Boolean = true,
 ) {
     val shape = if (compact) AppShapes.Chip else AppShapes.GlassSmall
     val vertical = if (compact) 6.dp else 8.dp
@@ -339,7 +340,7 @@ fun DfGlassTextButton(
     Box(
         modifier = modifier
             .liquidGlassSurface(shape = shape, variant = DfGlassButtonVariant.Accent, accent = accent)
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = horizontal, vertical = vertical),
         contentAlignment = Alignment.Center,
     ) {
@@ -347,7 +348,7 @@ fun DfGlassTextButton(
             text = text,
             style = if (compact) AppTypography.labelSmall else MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
-            color = accent,
+            color = if (enabled) accent else DfThemeColors.textMuted(),
         )
     }
 }
