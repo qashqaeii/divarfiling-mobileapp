@@ -4,12 +4,15 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -51,47 +54,31 @@ fun SupportStatsRow(
     onFilterSelect: (SupportTicketFilter) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val numberFormat = NumberFormat.getNumberInstance(Locale("fa", "IR"))
     val metrics = listOf(
-        Triple(SupportTicketFilter.All, stats.total, DfColors.PurpleContainer),
-        Triple(SupportTicketFilter.Open, stats.open, DfColors.BlueLight),
-        Triple(SupportTicketFilter.WaitingUser, stats.waitingUser, DfColors.AmberLight),
-        Triple(SupportTicketFilter.Closed, stats.closed, DfColors.LockedContainer),
+        Triple(SupportTicketFilter.All, stats.total, DfIcons.MessageCircle),
+        Triple(SupportTicketFilter.Open, stats.open, DfIcons.Clock),
+        Triple(SupportTicketFilter.WaitingUser, stats.waitingUser, DfIcons.AlarmClock),
+        Triple(SupportTicketFilter.Closed, stats.closed, DfIcons.Check),
     )
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppSpacing.screenHorizontal),
+        modifier = modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
-            metrics.take(2).forEach { (filter, value, bg) ->
-                SupportMetricCard(
-                    value = numberFormat.format(value),
-                    label = filter.label,
-                    background = bg,
-                    selected = selectedFilter == filter,
-                    onClick = { onFilterSelect(filter) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
-            metrics.drop(2).forEach { (filter, value, bg) ->
-                SupportMetricCard(
-                    value = numberFormat.format(value),
-                    label = filter.label,
-                    background = bg,
-                    selected = selectedFilter == filter,
-                    onClick = { onFilterSelect(filter) },
-                    modifier = Modifier.weight(1f),
-                )
+        metrics.chunked(2).forEach { pair ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            ) {
+                pair.forEach { (filter, value, icon) ->
+                    SupportMetricCard(
+                        value = DateUtils.toPersianDigits(value.toString()),
+                        label = filter.label,
+                        icon = icon,
+                        selected = selectedFilter == filter,
+                        onClick = { onFilterSelect(filter) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
@@ -101,50 +88,46 @@ fun SupportStatsRow(
 private fun SupportMetricCard(
     value: String,
     label: String,
-    background: Color,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    DfCard(
-        modifier = modifier,
+    Surface(
         onClick = onClick,
-        containerColor = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
+        modifier = modifier,
+        color = DfThemeColors.surface(),
+        shape = AppShapes.CardSmall,
+        border = BorderStroke(
+            if (selected) 1.5.dp else 1.dp,
+            if (selected) DfThemeColors.primary().copy(alpha = 0.72f) else DfThemeColors.outlineSubtle(),
+        ),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            Surface(
-                shape = AppShapes.IconContainer,
-                color = background,
-                modifier = Modifier.size(36.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = DfIcons.MessageCircle,
-                        contentDescription = null,
-                        tint = DfThemeColors.primary(),
-                        modifier = Modifier.size(16.dp),
-                    )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Surface(
+                    shape = AppShapes.IconContainer,
+                    color = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant(),
+                    modifier = Modifier.size(34.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(icon, contentDescription = null,
+                            tint = if (selected) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                            modifier = Modifier.size(17.dp))
+                    }
+                }
+                if (selected) {
+                    Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(DfThemeColors.primary()))
                 }
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = value,
-                    style = AppTypography.cardTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
-                )
-                Text(
-                    text = label,
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textSecondary(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Text(value, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold,
+                color = DfThemeColors.textPrimary())
+            Text(label, style = AppTypography.labelSmall,
+                color = if (selected) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -246,85 +229,70 @@ fun SupportTicketListCard(
 ) {
     val (badgeBg, badgeFg) = ticketStatusColors(ticket.status)
     val preview = ticket.description.trim().ifBlank { ticket.subject }
-    DfCard(
+    Surface(
         modifier = modifier.fillMaxWidth(),
         onClick = onClick,
-        containerColor = if (ticket.userHasUnread) {
-            DfThemeColors.primaryContainer().copy(alpha = 0.35f)
-        } else {
-            DfThemeColors.surface()
-        },
+        color = DfThemeColors.surface(),
+        shape = AppShapes.Card,
+        border = BorderStroke(
+            if (ticket.userHasUnread) 1.5.dp else 1.dp,
+            if (ticket.userHasUnread) DfThemeColors.primary().copy(alpha = 0.65f) else DfThemeColors.outlineSubtle(),
+        ),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.titleSubtitleGap),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    ticket.subject,
-                    style = AppTypography.cardTitle,
-                    fontWeight = FontWeight.SemiBold,
-                    color = DfThemeColors.textPrimary(),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                if (ticket.userHasUnread) {
-                    DfBadge(
-                        text = "پاسخ جدید",
-                        color = AppColors.RoseLight,
-                        textColor = AppColors.Rose,
-                    )
-                }
-            }
-            Text(
-                preview,
-                style = AppTypography.bodyDescription,
-                color = DfThemeColors.textSecondary(),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier.width(3.dp).height(152.dp)
+                    .background(if (ticket.userHasUnread) DfThemeColors.primary() else DfThemeColors.outlineSubtle()),
             )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                modifier = Modifier.weight(1f).padding(AppSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
-                Text(
-                    "#${ticket.ticketNumber}",
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
-                )
-                DfBadge(
-                    text = ticketStatusLabel(ticket.status),
-                    color = badgeBg,
-                    textColor = badgeFg,
-                )
-                ticket.priority.takeIf { it.isNotBlank() }?.let { priority ->
-                    val (pBg, pFg) = supportPriorityColors(priority)
-                    DfBadge(
-                        text = supportPriorityLabel(priority),
-                        color = pBg,
-                        textColor = pFg,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "تیکت #${DateUtils.toPersianDigits(ticket.ticketNumber.toString())}",
+                        style = AppTypography.meta,
+                        color = DfThemeColors.textMuted(),
                     )
+                    if (ticket.userHasUnread) {
+                        DfBadge("پاسخ جدید", color = DfThemeColors.primaryContainer(),
+                            textColor = DfThemeColors.onPrimaryContainer())
+                    } else {
+                        DfBadge(ticketStatusLabel(ticket.status), color = badgeBg, textColor = badgeFg)
+                    }
                 }
-            }
-            ticket.category.takeIf { it.isNotBlank() }?.let { category ->
-                Text(
-                    supportCategoryLabel(category),
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
-                )
-            }
-            val timeLabel = ticket.lastMessageAt ?: ticket.updatedAt ?: ticket.createdAt
-            timeLabel?.let {
-                Text(
-                    DateUtils.formatForDisplay(it),
-                    style = AppTypography.labelSmall,
+                Text(ticket.subject, style = AppTypography.cardTitle,
+                    fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary(),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(preview, style = AppTypography.bodyDescription,
                     color = DfThemeColors.textSecondary(),
-                )
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (ticket.userHasUnread) {
+                        DfBadge(ticketStatusLabel(ticket.status), color = badgeBg, textColor = badgeFg)
+                    }
+                    ticket.priority.takeIf { it.isNotBlank() }?.let { priority ->
+                        val (pBg, pFg) = supportPriorityColors(priority)
+                        DfBadge(supportPriorityLabel(priority), color = pBg, textColor = pFg)
+                    }
+                    Text(supportCategoryLabel(ticket.category),
+                        style = AppTypography.meta, color = DfThemeColors.textMuted(),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f))
+                }
+                val timeLabel = ticket.lastMessageAt ?: ticket.updatedAt ?: ticket.createdAt
+                timeLabel?.let {
+                    Text("آخرین فعالیت: ${DateUtils.formatForDisplay(it)}",
+                        style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                }
             }
         }
     }
