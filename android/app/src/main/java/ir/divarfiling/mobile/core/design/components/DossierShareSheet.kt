@@ -2,23 +2,35 @@ package ir.divarfiling.mobile.core.design.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
+import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
@@ -57,8 +69,8 @@ fun DossierShareSheet(
     onDismiss: () -> Unit,
 ) {
     val subtitle = when (kind) {
-        DossierShareKind.FILING -> "پیام حرفه‌ای برای مشتری — کنترل کامل محتوا و لینک عمومی"
-        DossierShareKind.PERSONAL -> "ارسال فایل شخصی به مشتری با واتساپ، کپی یا لینک صفحه عمومی"
+        DossierShareKind.FILING -> "انتخاب مسیر ارسال، پیش‌نمایش و تنظیم محتوای پیام"
+        DossierShareKind.PERSONAL -> "ارسال فایل شخصی به مشتری با کنترل اطلاعات قابل‌نمایش"
     }
 
     DfSheetScaffold(
@@ -69,16 +81,50 @@ fun DossierShareSheet(
         iconContainerColor = DfThemeColors.infoContainer(),
         iconTint = DfThemeColors.info(),
         onClose = onDismiss,
-        bodyHeightFraction = 0.78f,
+        bodyHeightFraction = 0.82f,
         footer = {
-            DfSheetActions(
-                primaryText = "ارسال واتساپ",
-                onPrimary = onWhatsApp,
-                secondaryText = "اشتراک سیستم",
-                onSecondary = onShare,
+            DossierShareFooter(
+                onSystemShare = onShare,
+                onCopy = onCopy,
             )
         },
     ) {
+        DfSheetSection(
+            title = "ارسال سریع",
+            subtitle = "کانال دلخواه را انتخاب کنید؛ هر گزینه پیام را همان‌جا آماده می‌کند.",
+        ) {
+            DossierWhatsAppAction(onClick = onWhatsApp)
+
+            val channels = buildList {
+                onBale?.let { add(DossierShareChannel("بله", "ارسال در پیام‌رسان بله", DfIcons.MessageCircle, it)) }
+                onTelegram?.let { add(DossierShareChannel("تلگرام", "ارسال در تلگرام", DfIcons.Send, it)) }
+                onSms?.let { add(DossierShareChannel("پیامک", "ارسال از طریق SMS", DfIcons.Smartphone, it)) }
+                onSendToContact?.let {
+                    add(DossierShareChannel("مخاطب CRM", "ارسال و ثبت در پرونده", DfIcons.UserPlus, it))
+                }
+            }
+            if (channels.isNotEmpty()) {
+                channels.chunked(2).forEach { rowChannels ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    ) {
+                        rowChannels.forEach { channel ->
+                            DossierShareChannelCard(
+                                channel = channel,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+            }
+            Text(
+                text = "پیش از ارسال، متن پیام و اطلاعات قابل‌نمایش را بررسی کنید.",
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textMuted(),
+            )
+        }
+
         DfSheetSection(
             title = "پیش‌نمایش پیام",
             subtitle = "همان متنی که برای مشتری ارسال می‌شود",
@@ -238,57 +284,7 @@ fun DossierShareSheet(
             }
         }
 
-        DfSheetSection(
-            title = "ارسال سریع",
-            subtitle = "کانال ارتباطی با مشتری را انتخاب کنید",
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                DfGlassButton(
-                    text = "واتساپ به مشتری",
-                    onClick = onWhatsApp,
-                    icon = DfIcons.MessageCircle,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                onBale?.let { bale ->
-                    DfGlassButton(
-                        text = "بله",
-                        onClick = bale,
-                        icon = DfIcons.MessageCircle,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                DfGlassButton(
-                    text = "کپی متن پیام",
-                    onClick = onCopy,
-                    icon = DfIcons.Copy,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                onTelegram?.let { telegram ->
-                    DfGlassButton(
-                        text = "تلگرام",
-                        onClick = telegram,
-                        icon = DfIcons.Share2,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                onSms?.let { sms ->
-                    DfGlassButton(
-                        text = "پیامک",
-                        onClick = sms,
-                        icon = DfIcons.MessageCircle,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                onSendToContact?.let { sendToContact ->
-                    DfGlassButton(
-                        text = "ارسال به مخاطب CRM",
-                        onClick = sendToContact,
-                        icon = DfIcons.UserPlus,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        }
+
     }
 }
 
@@ -322,6 +318,165 @@ fun ShareToggleRow(
                 Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textMuted())
             }
             Switch(checked = checked, onCheckedChange = onCheckedChange)
+        }
+    }
+}
+
+private data class DossierShareChannel(
+    val title: String,
+    val detail: String,
+    val icon: ImageVector,
+    val onClick: () -> Unit,
+)
+
+/** The main send route stays prominent. Every tile executes its existing action directly. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DossierWhatsAppAction(onClick: () -> Unit) {
+    val accent = DfThemeColors.success()
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 82.dp),
+        shape = AppShapes.CardSmall,
+        color = DfThemeColors.successContainer().copy(alpha = 0.52f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.28f)),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                shape = AppShapes.IconContainer,
+                color = accent.copy(alpha = 0.12f),
+            ) {
+                Box(modifier = Modifier.size(46.dp), contentAlignment = Alignment.Center) {
+                    Icon(
+                        DfIcons.MessageCircle,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(23.dp),
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = "ارسال با واتساپ",
+                    style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.textPrimary(),
+                )
+                Text(
+                    text = "انتقال مستقیم پیام آماده به واتساپ",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary(),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(
+                DfIcons.ChevronLeft,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+/** Compact two-column channel cards replace the oversized glass text buttons. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DossierShareChannelCard(
+    channel: DossierShareChannel,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = channel.onClick,
+        modifier = modifier.heightIn(min = 112.dp),
+        shape = AppShapes.CardSmall,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        ) {
+            Surface(
+                shape = AppShapes.IconContainer,
+                color = DfThemeColors.primaryContainer().copy(alpha = 0.6f),
+            ) {
+                Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                    Icon(
+                        channel.icon,
+                        contentDescription = null,
+                        tint = DfThemeColors.primary(),
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
+            }
+            Text(
+                text = channel.title,
+                style = AppTypography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.textPrimary(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = channel.detail,
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textSecondary(),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** Sticky utility actions; no repeated WhatsApp CTA and no washed-out gradient text. */
+@Composable
+private fun DossierShareFooter(onSystemShare: () -> Unit, onCopy: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+    ) {
+        Button(
+            onClick = onSystemShare,
+            modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+            shape = AppShapes.Button,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = DfThemeColors.primary(),
+                contentColor = Color.White,
+            ),
+            contentPadding = PaddingValues(horizontal = AppSpacing.sm),
+        ) {
+            Text(
+                "اشتراک سیستم",
+                style = AppTypography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
+        }
+        OutlinedButton(
+            onClick = onCopy,
+            modifier = Modifier.weight(0.8f).heightIn(min = 52.dp),
+            shape = AppShapes.Button,
+            border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.32f)),
+            contentPadding = PaddingValues(horizontal = AppSpacing.xs),
+        ) {
+            Icon(DfIcons.Copy, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(modifier = Modifier.size(5.dp))
+            Text(
+                "کپی پیام",
+                style = AppTypography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.primary(),
+                maxLines = 1,
+            )
         }
     }
 }
