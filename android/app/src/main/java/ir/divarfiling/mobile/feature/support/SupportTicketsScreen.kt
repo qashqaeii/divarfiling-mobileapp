@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,6 +14,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Icon
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -21,9 +26,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.design.AppSpacing
+import ir.divarfiling.mobile.core.design.AppShapes
+import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DateUtils
+import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.components.DfCardListSkeleton
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
@@ -39,6 +51,9 @@ import ir.divarfiling.mobile.core.design.components.DfSearchField
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfSheetNotice
+import ir.divarfiling.mobile.core.design.components.DfSoftChip
+import ir.divarfiling.mobile.core.design.components.DfTextButton
 import ir.divarfiling.mobile.core.design.components.DfStatusBanner
 import ir.divarfiling.mobile.core.design.components.DfStatusTone
 import ir.divarfiling.mobile.core.design.components.DfTextField
@@ -63,18 +78,27 @@ fun SupportTicketsScreen(
         }
     }
 
-    LaunchedEffect(state.successMessage, state.error) {
+    LaunchedEffect(state.successMessage, state.error, state.showCreateDialog) {
         state.successMessage?.let { snackbar.showSnackbar(it); viewModel.clearMessage() }
-        state.error?.let { snackbar.showSnackbar(it); viewModel.clearMessage() }
+        if (!state.showCreateDialog) {
+            state.error?.let { snackbar.showSnackbar(it); viewModel.clearMessage() }
+        }
     }
 
     if (state.showCreateDialog) {
-        DfModalBottomSheet(onDismissRequest = { viewModel.toggleCreateDialog(false) }) {
+        DfModalBottomSheet(
+            onDismissRequest = { if (!state.isSubmitting) viewModel.toggleCreateDialog(false) },
+            dismissOnScrimOrSwipe = !state.isSubmitting,
+        ) {
             DfSheetScaffold(
                 title = "تیکت جدید",
-                subtitle = "موضوع و شرح درخواست خود را بنویسید",
+                subtitle = "درخواستتان را شفاف و دقیق توضیح دهید",
+                sectionLabel = "مرکز پشتیبانی",
                 icon = DfIcons.MessageCircle,
-                onClose = { viewModel.toggleCreateDialog(false) },
+                iconContainerColor = DfThemeColors.primaryContainer(),
+                iconTint = DfThemeColors.primary(),
+                bodyHeightFraction = 0.80f,
+                onClose = { if (!state.isSubmitting) viewModel.toggleCreateDialog(false) },
                 footer = {
                     DfSheetActions(
                         primaryText = if (state.isSubmitting) "در حال ثبت…" else "ثبت تیکت",
@@ -83,11 +107,19 @@ fun SupportTicketsScreen(
                             state.subject.isNotBlank() &&
                             state.body.trim().length >= 10,
                         isSubmitting = state.isSubmitting,
-                        onSecondary = { viewModel.toggleCreateDialog(false) },
+                        onSecondary = { if (!state.isSubmitting) viewModel.toggleCreateDialog(false) },
                     )
                 },
             ) {
-                DfSheetSection(title = "جزئیات درخواست") {
+                state.error?.let { error ->
+                    DfSheetNotice(text = error, tone = DfStatusTone.Error, icon = DfIcons.CircleAlert)
+                }
+                DfSheetNotice(
+                    text = "پس از ثبت، می‌توانید پاسخ‌های تیم پشتیبانی را در همین بخش دنبال کنید.",
+                    tone = DfStatusTone.Info,
+                    icon = DfIcons.MessageCircle,
+                )
+                DfSheetSection(title = "جزئیات درخواست", subtitle = "عنوان کوتاه و توضیح قابل پیگیری") {
                     DfTextField(
                         value = state.subject,
                         onValueChange = viewModel::onSubjectChange,
@@ -97,13 +129,21 @@ fun SupportTicketsScreen(
                     DfTextField(
                         value = state.body,
                         onValueChange = viewModel::onBodyChange,
-                        label = "متن درخواست",
+                        label = "شرح مشکل یا درخواست",
                         singleLine = false,
                         minLines = 4,
                         enabled = !state.isSubmitting,
                     )
+                    Text(
+                        "حداقل ۱۰ کاراکتر · در صورت خطا، مراحل انجام کار را هم بنویسید.",
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textMuted(),
+                    )
                 }
-                DfSheetSection(title = "دسته‌بندی") {
+                DfSheetSection(
+                    title = "دسته‌بندی",
+                    subtitle = "انتخاب موضوع، بررسی درخواست را آسان‌تر می‌کند",
+                ) {
                     SupportChipGroup(
                         options = supportCategoryOptions,
                         selected = state.category,
@@ -111,7 +151,10 @@ fun SupportTicketsScreen(
                         enabled = !state.isSubmitting,
                     )
                 }
-                DfSheetSection(title = "اولویت") {
+                DfSheetSection(
+                    title = "اهمیت درخواست",
+                    subtitle = "اولویت را متناسب با میزان تأثیر مشکل تعیین کنید",
+                ) {
                     SupportChipGroup(
                         options = supportPriorityOptions,
                         selected = state.priority,
@@ -174,42 +217,55 @@ fun SupportTicketsScreen(
                     }
                 }
                 item {
-                    DfSearchField(
-                        value = state.searchQuery,
-                        onValueChange = viewModel::onSearchChange,
-                        placeholder = "جستجو در عنوان یا شماره تیکت…",
+                    Column(
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                    )
-                }
-                if (state.tickets.isNotEmpty() || state.stats.total > 0) {
-                    item {
-                        FlowRow(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = AppSpacing.screenHorizontal),
-                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            SupportTicketFilter.entries.forEach { filter ->
-                                val count = filter.count(state.stats, state.tickets)
-                                FilterChip(
-                                    selected = state.statusFilter == filter,
-                                    onClick = { viewModel.onStatusFilterChange(filter) },
-                                    label = {
-                                        Text(if (count > 0) "${filter.label} ($count)" else filter.label)
-                                    },
-                                )
-                            }
+                            Text("تیکت‌های من", style = AppTypography.sectionTitle,
+                                fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+                            Text(
+                                "${DateUtils.toPersianDigits(state.total.toString())} مورد",
+                                style = AppTypography.labelSmall, color = DfThemeColors.textMuted(),
+                            )
+                        }
+                        DfSearchField(
+                            value = state.searchQuery,
+                            onValueChange = viewModel::onSearchChange,
+                            placeholder = "جستجوی موضوع یا شماره تیکت…",
+                        )
+                    }
+                }
+                item {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(horizontal = AppSpacing.screenHorizontal),
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    ) {
+                        SupportTicketFilter.entries.forEach { filter ->
+                            val count = filter.count(state.stats, state.tickets)
+                            DfSoftChip(
+                                text = if (count > 0) "${filter.label} (${DateUtils.toPersianDigits(count.toString())})" else filter.label,
+                                selected = state.statusFilter == filter,
+                                onClick = { viewModel.onStatusFilterChange(filter) },
+                            )
                         }
                     }
                 }
                 state.error?.let { error ->
                     item {
-                        DfStatusBanner(
-                            message = error,
-                            tone = DfStatusTone.Error,
+                        Column(
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                        )
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        ) {
+                            DfStatusBanner(message = error, tone = DfStatusTone.Error)
+                            DfTextButton(text = "تلاش مجدد", onClick = viewModel::refresh, compact = true)
+                        }
                     }
                 }
                 if (state.isLoading) {
@@ -219,7 +275,10 @@ fun SupportTicketsScreen(
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                         )
                     }
-                } else if (state.tickets.isEmpty() && state.searchQuery.isBlank()) {
+                } else if (state.error != null && state.tickets.isEmpty()) {
+                    // Retry is already visible. Avoid showing a misleading empty state.
+                } else if (state.tickets.isEmpty() && state.searchQuery.isBlank() &&
+                    state.statusFilter == SupportTicketFilter.All) {
                     item {
                         DfEmptyState(
                             title = "تیکتی ثبت نشده",
