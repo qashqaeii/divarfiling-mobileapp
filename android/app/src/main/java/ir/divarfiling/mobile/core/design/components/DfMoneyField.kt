@@ -3,8 +3,41 @@ package ir.divarfiling.mobile.core.design.components
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import ir.divarfiling.mobile.core.design.FormatUtils
+
+/**
+ * Keep the actual value plain (ASCII digits) for APIs and calculations; visually
+ * group it as Persian digits while editing without changing the cursor offsets.
+ */
+private object PersianMoneyTransformation : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val original = text.text
+        val shown = FormatUtils.formatGroupedInput(original)
+        val offsets = IntArray(original.length + 1)
+        var passed = 0
+        for (index in shown.indices) {
+            if (shown[index] in '۰'..'۹') {
+                passed++
+                if (passed <= original.length) offsets[passed] = index + 1
+            }
+        }
+        val mapping = object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int =
+                offsets[offset.coerceIn(0, original.length)].coerceAtMost(shown.length)
+
+            override fun transformedToOriginal(offset: Int): Int =
+                shown.take(offset.coerceIn(0, shown.length))
+                    .count { it in '۰'..'۹' }
+                    .coerceAtMost(original.length)
+        }
+        return TransformedText(AnnotatedString(shown), mapping)
+    }
+}
 
 @Composable
 fun DfMoneyField(
@@ -16,12 +49,10 @@ fun DfMoneyField(
     helperText: String? = "تومان",
     errorText: String? = null,
 ) {
-    val display = FormatUtils.formatGroupedInput(value)
     DfTextField(
-        value = display,
+        value = value,
         onValueChange = { incoming ->
-            val parsed = FormatUtils.parseLocalizedLong(incoming)
-            onValueChange(parsed?.toString().orEmpty())
+            onValueChange(FormatUtils.parseLocalizedLong(incoming)?.toString().orEmpty())
         },
         modifier = modifier,
         label = label,
@@ -29,6 +60,7 @@ fun DfMoneyField(
         errorText = errorText,
         enabled = enabled,
         singleLine = true,
+        visualTransformation = PersianMoneyTransformation,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
     )
 }
