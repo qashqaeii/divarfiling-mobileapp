@@ -191,7 +191,18 @@ fun DatasetMapScreen(
                 .statusBarsPadding(),
         ) {
             when {
-                state.isLoading -> DfDetailSkeleton()
+                state.isLoading -> {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        DfHubPageHeader(
+                            title = "نقشه فایل",
+                            subtitle = "در حال دریافت موقعیت آگهی‌ها",
+                            titleIconRes = DfDecorIcons.MapPin,
+                            sectionLabel = DfHeaderSections.FILING,
+                            onBack = onBack,
+                        )
+                        DfDetailSkeleton()
+                    }
+                }
                 state.error != null && mapData == null -> {
                     Column(
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
