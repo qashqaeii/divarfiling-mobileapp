@@ -150,9 +150,14 @@ class PlansViewModel @Inject constructor(
                             },
                         )
                     }
-                    nextSelectedPlan?.takeIf { it.isAgencyPlan() && !it.purchaseBlocked }?.let { plan ->
-                        val qty = _uiState.value.planQuantities[plan.id] ?: plan.defaultQuantity()
-                        refreshPricingPreview(plan.id, qty)
+                    if (!_uiState.value.isRenewalCheckout) {
+                        nextSelectedPlan?.takeIf { it.isAgencyPlan() && !it.purchaseBlocked }?.let { plan ->
+                            val qty = plan.clampQuantity(_uiState.value.planQuantities[plan.id] ?: plan.defaultQuantity())
+                            refreshPricingPreview(plan.id, qty)
+                        }
+                    } else {
+                        pricingJob?.cancel()
+                        _uiState.update { it.copy(isPricingLoading = false, discountPreview = null) }
                     }
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, error = result.message) }
