@@ -93,8 +93,8 @@ class ContractsHomeViewModel @Inject constructor(
                     status = if (needsAction) null else status,
                     type = filters.contractType,
                     dealLinked = filters.dealLinked,
-                    dateFrom = filters.dateFrom,
-                    dateTo = filters.dateTo,
+                    dateFrom = filters.dateFrom.takeIf { it.isNotBlank() }?.let(ContractDateDisplay::filterIso),
+                    dateTo = filters.dateTo.takeIf { it.isNotBlank() }?.let(ContractDateDisplay::filterIso),
                     sort = if (needsAction) "needs_action" else filters.sort,
                     needsAction = needsAction,
                     page = 1,
@@ -157,8 +157,8 @@ class ContractsHomeViewModel @Inject constructor(
                 status = if (needsAction) null else status,
                 type = filters.contractType,
                 dealLinked = filters.dealLinked,
-                dateFrom = filters.dateFrom,
-                dateTo = filters.dateTo,
+                dateFrom = filters.dateFrom.takeIf { it.isNotBlank() }?.let(ContractDateDisplay::filterIso),
+                dateTo = filters.dateTo.takeIf { it.isNotBlank() }?.let(ContractDateDisplay::filterIso),
                 sort = if (needsAction) "needs_action" else filters.sort,
                 needsAction = needsAction,
                 page = state.page + 1,
@@ -227,6 +227,18 @@ class ContractsHomeViewModel @Inject constructor(
     fun clearDraftFilters() = _uiState.update { it.copy(draftFilters = ContractSheetFilters()) }
 
     fun applyFilters() {
+        val filters = _uiState.value.draftFilters
+        val from = filters.dateFrom.takeIf { it.isNotBlank() }?.let(ContractDateDisplay::filterIso)
+        val to = filters.dateTo.takeIf { it.isNotBlank() }?.let(ContractDateDisplay::filterIso)
+        if ((filters.dateFrom.isNotBlank() && from == null) ||
+            (filters.dateTo.isNotBlank() && to == null) ||
+            (from != null && to != null && from > to)
+        ) {
+            _uiState.update {
+                it.copy(snackbarMessage = "بازه تاریخ شمسی معتبر وارد کنید.")
+            }
+            return
+        }
         _uiState.update {
             it.copy(
                 appliedFilters = it.draftFilters,
