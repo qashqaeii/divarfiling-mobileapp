@@ -2,23 +2,28 @@ package ir.divarfiling.mobile.feature.contracts
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppSpacing
+import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DfIcons
+import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
+import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
+import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
+import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfSoftChip
+import ir.divarfiling.mobile.core.design.components.DfTextField
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ContractFiltersBottomSheet(
     draft: ContractSheetFilters,
@@ -27,75 +32,123 @@ fun ContractFiltersBottomSheet(
     onClear: () -> Unit,
     onApply: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppSpacing.md)
-                .padding(bottom = AppSpacing.lg),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+    // The API consumes ISO Gregorian dates. Do not silently send Jalali dates.
+    val datePattern = Regex("""\d{4}-\d{2}-\d{2}""")
+    val datesValid = listOf(draft.dateFrom, draft.dateTo).all {
+        it.isBlank() || (datePattern.matches(it) && runCatching {
+            java.time.LocalDate.parse(it)
+        }.isSuccess)
+    }
+    val rangeValid = !datesValid || draft.dateFrom.isBlank() || draft.dateTo.isBlank() ||
+        draft.dateFrom <= draft.dateTo
+    DfModalBottomSheet(onDismissRequest = onDismiss) {
+        DfSheetScaffold(
+            title = "فیلتر قراردادها",
+            subtitle = "نتیجه‌ها را بر اساس نوع، وضعیت و تاریخ محدود کنید.",
+            icon = DfIcons.SlidersHorizontal,
+            sectionLabel = "قراردادها",
+            onClose = onDismiss,
+            bodyHeightFraction = 0.82f,
+            footer = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    ContractPremiumButton(
+                        text = "نمایش قراردادها",
+                        onClick = onApply,
+                        enabled = datesValid && rangeValid,
+                        modifier = Modifier.weight(1f),
+                    )
+                    DfSecondaryButton(
+                        text = "پاک‌کردن",
+                        onClick = onClear,
+                        modifier = Modifier.weight(0.62f),
+                    )
+                }
+            },
         ) {
-            Text("فیلتر قراردادها")
-            Text("نوع قرارداد", style = androidx.compose.material3.MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(
-                    null to "همه",
-                    "lease" to "رهن و اجاره",
-                    "sale" to "فروش",
-                    "jv" to "مشارکت",
-                ).forEach { (value, label) ->
-                    FilterChip(
-                        selected = draft.contractType == value,
-                        onClick = { onDraftChange(draft.copy(contractType = value)) },
-                        label = { Text(label) },
-                    )
+            DfSheetSection(title = "نوع قرارداد") {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    listOf(
+                        null to "همه",
+                        "sale" to "فروش",
+                        "lease" to "رهن و اجاره",
+                        "jv" to "مشارکت",
+                    ).forEach { (key, label) ->
+                        DfSoftChip(
+                            text = label,
+                            selected = draft.contractType == key,
+                            onClick = { onDraftChange(draft.copy(contractType = key)) },
+                        )
+                    }
                 }
             }
-            Text("ارتباط", style = androidx.compose.material3.MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(
-                    null to "همه",
-                    "true" to "متصل به معامله",
-                    "false" to "مستقل",
-                ).forEach { (value, label) ->
-                    FilterChip(
-                        selected = draft.dealLinked == value,
-                        onClick = { onDraftChange(draft.copy(dealLinked = value)) },
-                        label = { Text(label) },
-                    )
+            DfSheetSection(title = "ارتباط با معامله") {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    listOf(
+                        null to "همه",
+                        "true" to "متصل به معامله",
+                        "false" to "مستقل",
+                    ).forEach { (key, label) ->
+                        DfSoftChip(
+                            text = label,
+                            selected = draft.dealLinked == key,
+                            onClick = { onDraftChange(draft.copy(dealLinked = key)) },
+                        )
+                    }
                 }
             }
-            Text("بازه تاریخ (میلادی YYYY-MM-DD)", style = androidx.compose.material3.MaterialTheme.typography.labelLarge)
-            OutlinedTextField(
-                value = draft.dateFrom,
-                onValueChange = { onDraftChange(draft.copy(dateFrom = it)) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("از") },
-                singleLine = true,
-            )
-            OutlinedTextField(
-                value = draft.dateTo,
-                onValueChange = { onDraftChange(draft.copy(dateTo = it)) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("تا") },
-                singleLine = true,
-            )
-            Text("مرتب‌سازی", style = androidx.compose.material3.MaterialTheme.typography.labelLarge)
-            ContractSortOption.entries.forEach { opt ->
-                FilterChip(
-                    selected = draft.sort == opt.apiValue,
-                    onClick = { onDraftChange(draft.copy(sort = opt.apiValue)) },
-                    label = { Text(opt.label) },
+            DfSheetSection(title = "بازه تاریخ") {
+                Text(
+                    "در حال حاضر تاریخ‌ها به‌صورت میلادی و با قالب 2026-11-11 وارد می‌شوند.",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary(),
+                )
+                DfTextField(
+                    value = draft.dateFrom,
+                    onValueChange = { onDraftChange(draft.copy(dateFrom = it)) },
+                    label = "از تاریخ میلادی",
+                    placeholder = "YYYY-MM-DD",
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                DfTextField(
+                    value = draft.dateTo,
+                    onValueChange = { onDraftChange(draft.copy(dateTo = it)) },
+                    label = "تا تاریخ میلادی",
+                    placeholder = "YYYY-MM-DD",
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (!datesValid || !rangeValid) {
+                    Text(
+                        "تاریخ معتبر وارد کنید؛ تاریخ شروع نباید بعد از پایان باشد.",
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.error(),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
             }
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                TextButton(onClick = onClear) { Text("پاک کردن") }
-                Button(onClick = onApply) { Text("نمایش نتایج") }
+            DfSheetSection(title = "مرتب‌سازی") {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    ContractSortOption.entries.forEach { option ->
+                        DfSoftChip(
+                            text = option.label,
+                            selected = draft.sort == option.apiValue,
+                            onClick = { onDraftChange(draft.copy(sort = option.apiValue)) },
+                        )
+                    }
+                }
             }
         }
     }
