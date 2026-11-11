@@ -817,27 +817,25 @@ fun PlansCheckoutBottomBar(
                 enabled = canCheckout && !isCheckingOut && !isVerifying,
                 modifier = Modifier.fillMaxWidth(),
             )
-            // The current license is already active; starting it is a secondary action.
-            if (showStartUsing || isVerifying) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                ) {
-                    if (showStartUsing) {
-                        DfSecondaryButton(
-                            text = "شروع استفاده",
-                            onClick = onStartUsing,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+            // Keep both secondary paths available after returning from a payment page.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (showStartUsing) {
                     DfSecondaryButton(
-                        text = if (isVerifying) "در حال بررسی…" else "بررسی پرداخت",
-                        onClick = onVerify,
-                        loading = isVerifying,
-                        enabled = !isVerifying && !isCheckingOut,
+                        text = "شروع استفاده",
+                        onClick = onStartUsing,
                         modifier = Modifier.weight(1f),
                     )
                 }
+                DfGlassTextButton(
+                    text = if (isVerifying) "در حال بررسی…" else "بررسی پرداخت",
+                    onClick = onVerify,
+                    enabled = !isVerifying && !isCheckingOut,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
