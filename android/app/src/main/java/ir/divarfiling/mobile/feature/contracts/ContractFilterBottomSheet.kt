@@ -122,7 +122,7 @@ fun ContractFiltersBottomSheet(
                     value = draft.dateTo,
                     onValueChange = { onDraftChange(draft.copy(dateTo = it)) },
                     label = "تا تاریخ شمسی",
-                    placeholder = "YYYY-MM-DD",
+                    placeholder = "۱۴۰۵/۰۸/۲۰",
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
