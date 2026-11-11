@@ -62,6 +62,8 @@ data class HandoverWizardUiState(
     val photoCaption: String = "",
     val creatorAck: Boolean = false,
     val published: Boolean = false,
+    /** One-shot success signal; already-published dossiers must stay viewable. */
+    val justPublished: Boolean = false,
     val isDirty: Boolean = false,
     val showUnsavedPrompt: Boolean = false,
     val pendingStep: String? = null,
@@ -500,6 +502,7 @@ class ContractHandoverWizardViewModel @Inject constructor(
                                 pendingStep = null,
                                 pendingExit = false,
                                 navigateBack = pendingExit,
+                                justPublished = publish && result.data.published,
                                 snackbar = if (publish) "صورت‌جلسه ارسال شد" else "تغییرات ذخیره شد",
                             )
                         }
