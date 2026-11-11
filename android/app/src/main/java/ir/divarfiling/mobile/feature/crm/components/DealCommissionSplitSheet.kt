@@ -14,6 +14,10 @@ import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.FormatUtils
+import ir.divarfiling.mobile.core.design.DateUtils
+import ir.divarfiling.mobile.core.design.DfThemeColors
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfTextField
@@ -34,8 +38,14 @@ fun DealCommissionSplitSheet(
             m.memberId to (existing?.toString() ?: "")
         }
     }
-    val percents = remember { mutableStateMapOf<Long, String>().apply { putAll(initial) } }
-    val total = members.sumOf { percents[it.memberId]?.toDoubleOrNull() ?: 0.0 }
+    val percents = remember(data) { mutableStateMapOf<Long, String>().apply { putAll(initial) } }
+    val parsed = members.associate { it.memberId to parseCommissionPercent(percents[it.memberId].orEmpty()) }
+    val total = parsed.values.sumOf { it ?: 0.0 }
+    val entriesValid = members.all { member ->
+        val raw = percents[member.memberId].orEmpty()
+        raw.isBlank() || parsed[member.memberId] != null
+    }
+    val valid = entriesValid && kotlin.math.abs(total - 100.0) <= 0.01
 
     DfSheetScaffold(
         title = "تقسیم کمیسیون",
@@ -50,12 +60,12 @@ fun DealCommissionSplitSheet(
                 onPrimary = {
                     onSave(
                         members.mapNotNull { m ->
-                            val p = percents[m.memberId]?.toDoubleOrNull() ?: return@mapNotNull null
+                            val p = parsed[m.memberId] ?: return@mapNotNull null
                             DealCommissionSplitSaveRow(memberId = m.memberId, percent = p)
                         },
                     )
                 },
-                primaryEnabled = !isSubmitting && kotlin.math.abs(total - 100.0) <= 0.01,
+                primaryEnabled = !isSubmitting && valid,
                 isSubmitting = isSubmitting,
                 onSecondary = onDismiss,
             )
@@ -66,10 +76,9 @@ fun DealCommissionSplitSheet(
                 "کمیسیون کل: ${FormatUtils.formatPriceToman(data.totalCommission)}",
                 style = AppTypography.bodyDescription,
             )
-            val valid = kotlin.math.abs(total - 100.0) <= 0.01
             Text(
                 text = if (valid) "۱۰۰٪ تخصیص داده شده ✓"
-                    else "جمع فعلی: ${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(total.toInt().toString())}٪ از ۱۰۰٪",
+                    else "جمع فعلی: ${DateUtils.toPersianDigits(String.format(java.util.Locale.US, "%.1f", total).removeSuffix(".0"))}٪ از ۱۰۰٪",
                 style = AppTypography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = if (valid) ir.divarfiling.mobile.core.design.DfThemeColors.success()
@@ -83,8 +92,32 @@ fun DealCommissionSplitSheet(
                     onValueChange = { percents[member.memberId] = it },
                     label = "${member.name} (٪)",
                     enabled = !isSubmitting,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                )
+            }
+            if (!entriesValid) {
+                Text(
+                    "درصد سهم هر عضو باید عددی بین صفر تا صد باشد.",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.error(),
                 )
             }
         }
     }
+}
+
+/** Accept Persian/Arabic decimal digits without silently dropping invalid percentages. */
+internal fun parseCommissionPercent(raw: String): Double? {
+    val normalized = buildString {
+        raw.trim().forEach { ch ->
+            append(when (ch) {
+                in '۰'..'۹' -> ('0'.code + ch.code - '۰'.code).toChar()
+                in '٠'..'٩' -> ('0'.code + ch.code - '٠'.code).toChar()
+                '٫', ',' -> '.'
+                else -> ch
+            })
+        }
+    }
+    val value = normalized.toDoubleOrNull() ?: return null
+    return value.takeIf { it.isFinite() && it in 0.0..100.0 }
 }
