@@ -150,7 +150,8 @@ fun DfSheetScaffold(
     iconTint: Color? = null,
     onClose: (() -> Unit)? = null,
     scrollable: Boolean = true,
-    bodyHeightFraction: Float = 0.52f,
+    // Short dialogs wrap their content; longer forms get a more usable scroll viewport.
+    bodyHeightFraction: Float = 0.70f,
     footer: @Composable (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
