@@ -298,6 +298,7 @@ fun ForumScreen(
                     onTextChange = viewModel::onComposerChange,
                     placeholder = "پیام خود را بنویسید…",
                     replyLabel = state.replyTo?.senderLabel,
+                    replyPreview = state.replyTo?.body,
                     onCancelReply = { viewModel.cancelReply() },
                     editMode = state.editingMessageId != null,
                     onCancelEdit = { viewModel.cancelEdit() },
@@ -306,6 +307,7 @@ fun ForumScreen(
                     isSending = state.isSending,
                     pendingFailed = state.pendingSend?.failed == true,
                     onRetry = { viewModel.retryPendingSend() },
+                    onDismissFailed = { viewModel.dismissPendingSend() },
                     modifier = Modifier.navigationBarsPadding().imePadding(),
                 )
             }
