@@ -40,14 +40,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import ir.divarfiling.mobile.core.AppLinks
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import ir.divarfiling.mobile.core.design.components.DfContinueOnWebRow
 import ir.divarfiling.mobile.core.design.components.DfMoneyField
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.core.design.components.DfTextField
@@ -65,6 +63,7 @@ fun smartToolIdFromKey(key: String): SmartToolId? =
 fun SmartToolCalculatorScreen(
     toolId: SmartToolId,
     onBack: () -> Unit,
+    onAdvancedCompare: () -> Unit = {},
 ) {
     val tool = smartToolsCatalog.first { it.id == toolId }
     var isRentCompare by rememberSaveable(toolId.key) { mutableStateOf(false) }
@@ -105,12 +104,45 @@ fun SmartToolCalculatorScreen(
             }
             if (toolId == SmartToolId.Compare) {
                 item(key = "advanced-compare") {
-                    DfContinueOnWebRow(
-                        title = "مقایسه پیشرفته مجموعه‌های فایلینگ",
-                        subtitle = "نسخه کامل مقایسه فایل‌ها در میزکار جنگو",
-                        url = AppLinks.WORKSPACE_COMPARE,
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                    )
+                    Surface(
+                        onClick = onAdvancedCompare,
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(horizontal = AppSpacing.screenHorizontal),
+                        shape = AppShapes.CardSmall,
+                        color = DfThemeColors.primaryContainer().copy(alpha = 0.48f),
+                        border = BorderStroke(
+                            1.dp, DfThemeColors.primary().copy(alpha = 0.22f),
+                        ),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                DfIcons.Layers, contentDescription = null,
+                                tint = DfThemeColors.primary(),
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    "مقایسه پیشرفته فایلینگ",
+                                    style = AppTypography.labelLarge,
+                                    color = DfThemeColors.textPrimary(),
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    "مقایسه مجموعه‌ها با ورود امن به جنگو",
+                                    style = AppTypography.labelSmall,
+                                    color = DfThemeColors.textSecondary(),
+                                )
+                            }
+                            Icon(
+                                DfIcons.ChevronLeft,
+                                contentDescription = "باز کردن مقایسه پیشرفته",
+                                tint = DfThemeColors.primary(),
+                            )
+                        }
+                    }
                 }
             }
             if (tool.requiresMarketData) {
