@@ -395,7 +395,11 @@ private fun KpiHouseVisual(modifier: Modifier = Modifier) {
             painter = painterResource(DfDecorIcons.KpiHouse),
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxSize(),
+            // Slightly enlarge the house without shrinking the KPI text area.
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                scaleX = 1.10f
+                scaleY = 1.10f
+            },
         )
     }
 }
