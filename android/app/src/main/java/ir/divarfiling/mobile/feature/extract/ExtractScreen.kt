@@ -334,6 +334,7 @@ private fun AdvancedFilters(
                 rightValue = state.depositMax,
                 onRightChange = viewModel::onDepositMaxChange,
                 enabled = fieldsEnabled,
+                monetary = true,
             )
             FilterRangeRow(
                 leftLabel = "اجاره از",
@@ -343,6 +344,7 @@ private fun AdvancedFilters(
                 rightValue = state.rentMax,
                 onRightChange = viewModel::onRentMaxChange,
                 enabled = fieldsEnabled,
+                monetary = true,
             )
         } else {
             FilterRangeRow(
@@ -353,6 +355,7 @@ private fun AdvancedFilters(
                 rightValue = state.priceMax,
                 onRightChange = viewModel::onPriceMaxChange,
                 enabled = fieldsEnabled,
+                monetary = true,
             )
         }
         FilterRangeRow(
@@ -395,11 +398,21 @@ private fun FilterRangeRow(
     rightValue: String,
     onRightChange: (String) -> Unit,
     enabled: Boolean,
+    monetary: Boolean = false,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
+        if (monetary) {
+            ir.divarfiling.mobile.core.design.components.DfMoneyField(
+                value = leftValue,
+                onValueChange = onLeftChange,
+                label = leftLabel,
+                modifier = Modifier.weight(1f),
+                enabled = enabled,
+            )
+        } else {
         ir.divarfiling.mobile.core.design.components.DfTextField(
             value = leftValue,
             onValueChange = onLeftChange,
@@ -411,6 +424,16 @@ private fun FilterRangeRow(
                 keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
             ),
         )
+        }
+        if (monetary) {
+            ir.divarfiling.mobile.core.design.components.DfMoneyField(
+                value = rightValue,
+                onValueChange = onRightChange,
+                label = rightLabel,
+                modifier = Modifier.weight(1f),
+                enabled = enabled,
+            )
+        } else {
         ir.divarfiling.mobile.core.design.components.DfTextField(
             value = rightValue,
             onValueChange = onRightChange,
@@ -422,6 +445,7 @@ private fun FilterRangeRow(
                 keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
             ),
         )
+        }
     }
 }
 
