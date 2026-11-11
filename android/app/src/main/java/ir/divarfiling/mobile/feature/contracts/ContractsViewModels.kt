@@ -45,6 +45,7 @@ data class ContractsHomeUiState(
     val snackbarMessage: String? = null,
     val page: Int = 1,
     val hasMore: Boolean = false,
+    val isLoadingMore: Boolean = false,
     val isFilteredEmpty: Boolean = false,
     val resumeContract: ContractListItemDto? = null,
 )
@@ -56,19 +57,24 @@ class ContractsHomeViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(ContractsHomeUiState())
     val uiState: StateFlow<ContractsHomeUiState> = _uiState.asStateFlow()
     private var searchJob: Job? = null
+    private var loadJob: Job? = null
+    private var moreJob: Job? = null
 
     init {
         load(refresh = true)
     }
 
     fun load(refresh: Boolean = false) {
-        viewModelScope.launch {
-            val state = _uiState.value
+        loadJob?.cancel()
+        moreJob?.cancel()
+        val state = _uiState.value
+        loadJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     isLoading = it.items.isEmpty() && !refresh,
                     isRefreshing = refresh && it.items.isNotEmpty(),
                     error = null,
+                    isLoadingMore = false,
                 )
             }
             val needsAction = state.selectedTab == ContractSummaryTab.NEEDS_ACTION
@@ -129,6 +135,67 @@ class ContractsHomeViewModel @Inject constructor(
         }
     }
 
+    /** Same server query parameters for pagination; pages cannot mix across filters. */
+    fun loadMore() {
+        val state = _uiState.value
+        if (state.isLoading || state.isRefreshing || state.isLoadingMore || !state.hasMore) return
+        moreJob?.cancel()
+        moreJob = viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingMore = true) }
+            val needsAction = state.selectedTab == ContractSummaryTab.NEEDS_ACTION
+            val status = when (state.selectedTab) {
+                ContractSummaryTab.DRAFT -> "draft"
+                ContractSummaryTab.FINALIZED -> "finalized"
+                ContractSummaryTab.AWAITING -> "sent"
+                else -> null
+            }
+            val filters = state.appliedFilters
+            when (val result = repository.listContracts(
+                query = state.query,
+                status = if (needsAction) null else status,
+                type = filters.contractType,
+                dealLinked = filters.dealLinked,
+                dateFrom = filters.dateFrom,
+                dateTo = filters.dateTo,
+                sort = if (needsAction) "needs_action" else filters.sort,
+                needsAction = needsAction,
+                page = state.page + 1,
+            )) {
+                is ApiResult.Success -> {
+                    val (data, page) = result.data
+                    _uiState.update {
+                        it.copy(
+                            isLoadingMore = false,
+                            items = (it.items + data.items).distinctBy { contract -> contract.id },
+                            page = page.page,
+                            hasMore = page.hasMore,
+                        )
+                    }
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(
+                        isLoadingMore = false,
+                        snackbarMessage = "نمایش قراردادهای بیشتر ناموفق بود. دوباره تلاش کنید.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun resetFiltersAndSearch() {
+        searchJob?.cancel()
+        _uiState.update {
+            it.copy(
+                query = "",
+                selectedTab = ContractSummaryTab.ALL,
+                appliedFilters = ContractSheetFilters(),
+                draftFilters = ContractSheetFilters(),
+                showFilterSheet = false,
+            )
+        }
+        load(refresh = true)
+    }
+
     fun onQueryChange(value: String) {
         _uiState.update { it.copy(query = value) }
         searchJob?.cancel()
@@ -139,6 +206,8 @@ class ContractsHomeViewModel @Inject constructor(
     }
 
     fun onTabSelected(tab: ContractSummaryTab) {
+        if (_uiState.value.selectedTab == tab) return
+        searchJob?.cancel()
         _uiState.update { it.copy(selectedTab = tab) }
         load(refresh = true)
     }
