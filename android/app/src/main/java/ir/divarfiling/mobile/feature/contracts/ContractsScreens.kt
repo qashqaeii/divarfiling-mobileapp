@@ -61,6 +61,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -548,6 +549,7 @@ fun ContractDetailScreen(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
@@ -558,23 +560,38 @@ fun ContractDetailScreen(
                     color = DfThemeColors.primary(),
                     trackColor = DfThemeColors.primaryContainer(),
                 )
-                state.error != null && detail == null -> DfErrorBanner(message = state.error ?: "")
+                state.error != null && detail == null -> {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().statusBarsPadding()
+                            .padding(horizontal = AppSpacing.screenHorizontal),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    ) {
+                        DfErrorBanner(message = state.error ?: "")
+                        DfSecondaryButton(
+                            text = "تلاش مجدد",
+                            onClick = { viewModel.refresh(initial = true) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        DfSecondaryButton(text = "بازگشت", onClick = onBack)
+                    }
+                }
                 detail != null -> {
-                    var expandedParties by remember { mutableStateOf(true) }
-                    var expandedFinancial by remember { mutableStateOf(true) }
-                    var expandedProperty by remember { mutableStateOf(false) }
-                    var expandedClauses by remember { mutableStateOf(false) }
-                    var expandedSign by remember { mutableStateOf(true) }
-                    var expandedAttach by remember { mutableStateOf(true) }
-                    var expandedHandover by remember { mutableStateOf(false) }
-                    var expandedTimeline by remember { mutableStateOf(false) }
-                    var expandedVersions by remember { mutableStateOf(false) }
-                    var expandedManage by remember { mutableStateOf(false) }
+                    var expandedParties by rememberSaveable { mutableStateOf(true) }
+                    var expandedFinancial by rememberSaveable { mutableStateOf(true) }
+                    var expandedProperty by rememberSaveable { mutableStateOf(false) }
+                    var expandedClauses by rememberSaveable { mutableStateOf(false) }
+                    var expandedSign by rememberSaveable { mutableStateOf(false) }
+                    var expandedAttach by rememberSaveable { mutableStateOf(false) }
+                    var expandedHandover by rememberSaveable { mutableStateOf(false) }
+                    var expandedTimeline by rememberSaveable { mutableStateOf(false) }
+                    var expandedVersions by rememberSaveable { mutableStateOf(false) }
+                    var expandedManage by rememberSaveable { mutableStateOf(false) }
                     val finRows = remember(detail) { financialRows(detail) }
                     val propLine = remember(detail) { propertySummary(detail) }
                     val timelineItems = state.timeline.take(20)
                     LazyColumn(
-                        contentPadding = PaddingValues(bottom = AppSpacing.xxxl),
+                        modifier = Modifier.fillMaxSize().statusBarsPadding(),
+                        contentPadding = PaddingValues(bottom = AppSpacing.lg),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
                     ) {
                         item { ContractDetailPageHeader(detail = detail, onBack = onBack) }
@@ -661,7 +678,7 @@ fun ContractDetailScreen(
                                     onToggle = { expandedClauses = !expandedClauses },
                                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                                 ) {
-                                    detail.clauses.take(12).forEachIndexed { index, clause ->
+                                    detail.clauses.forEachIndexed { index, clause ->
                                         ContractDetailClauseRow(clause = clause, index = index + 1)
                                     }
                                     if (detail.canEditClauses) {
