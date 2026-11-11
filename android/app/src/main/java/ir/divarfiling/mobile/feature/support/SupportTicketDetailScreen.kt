@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -32,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -40,6 +43,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DateUtils
+import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfBadge
 import ir.divarfiling.mobile.core.design.components.DfCard
@@ -106,6 +111,8 @@ fun SupportTicketDetailScreen(
             dismissButton = {
                 DfTextButton(text = "انصراف", onClick = { showCloseConfirm = false })
             },
+            shape = AppShapes.Card,
+            containerColor = DfThemeColors.surface(),
         )
     }
 
@@ -128,6 +135,8 @@ fun SupportTicketDetailScreen(
             dismissButton = {
                 DfTextButton(text = "انصراف", onClick = { showReopenConfirm = false })
             },
+            shape = AppShapes.Card,
+            containerColor = DfThemeColors.surface(),
         )
     }
 
@@ -161,11 +170,26 @@ fun SupportTicketDetailScreen(
                 }
                 state.error?.let { err ->
                     item {
-                        DfStatusBanner(
-                            message = err,
-                            tone = DfStatusTone.Error,
+                        Column(
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                        )
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        ) {
+                            DfStatusBanner(message = err, tone = DfStatusTone.Error)
+                            if (ticket == null) {
+                                DfTextButton(text = "تلاش مجدد", onClick = viewModel::refresh, compact = true)
+                            }
+                        }
+                    }
+                }
+                if (state.isLoading && ticket == null) {
+                    item {
+                        Box(modifier = Modifier.fillMaxWidth().padding(AppSpacing.xl),
+                            contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(
+                                color = DfThemeColors.primary(),
+                                strokeWidth = 2.dp,
+                            )
+                        }
                     }
                 }
                 if (ticket != null) {
@@ -190,9 +214,9 @@ fun SupportTicketDetailScreen(
                                     fontWeight = FontWeight.SemiBold,
                                     color = DfThemeColors.textPrimary(),
                                 )
-                                Row(
+                                androidx.compose.foundation.layout.FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                                    verticalAlignment = Alignment.CenterVertically,
+                                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                                 ) {
                                     val (sBg, sFg) = ticketStatusColors(ticket.status)
                                     DfBadge(
@@ -212,13 +236,35 @@ fun SupportTicketDetailScreen(
                                         textColor = DfThemeColors.textSecondary(),
                                     )
                                 }
-                                Text(
-                                    text = "شماره تیکت: #${ticket.ticketNumber}",
-                                    style = AppTypography.labelSmall,
-                                    color = DfThemeColors.textMuted(),
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = "شناسه #${DateUtils.toPersianDigits(ticket.ticketNumber.toString())}",
+                                        style = AppTypography.labelSmall,
+                                        color = DfThemeColors.textMuted(),
+                                    )
+                                    ticket.createdAt?.let {
+                                        Text(
+                                            text = DateUtils.formatForDisplay(it),
+                                            style = AppTypography.labelSmall,
+                                            color = DfThemeColors.textSecondary(),
+                                        )
+                                    }
+                                }
                             }
                         }
+                    }
+                    item {
+                        Text(
+                            "گفتگو با پشتیبانی",
+                            style = AppTypography.sectionTitle,
+                            fontWeight = FontWeight.Bold,
+                            color = DfThemeColors.textPrimary(),
+                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                        )
                     }
                     items(ticket.messages, key = { it.id }) { message ->
                         SupportMessageBubble(
@@ -240,7 +286,7 @@ fun SupportTicketDetailScreen(
                                     verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                                 ) {
                                     Text(
-                                        "پاسخ شما",
+                                        "ارسال پیام به پشتیبانی",
                                         style = AppTypography.bodyDescription,
                                         fontWeight = FontWeight.SemiBold,
                                         color = DfThemeColors.textPrimary(),
@@ -300,7 +346,7 @@ fun SupportTicketDetailScreen(
                                     DfPrimaryButton(
                                         text = "ارسال پاسخ",
                                         onClick = viewModel::sendReply,
-                                        enabled = !state.isSubmitting,
+                                        enabled = !state.isSubmitting && state.replyText.isNotBlank(),
                                         loading = state.isSubmitting,
                                     )
                                     DfDestructiveButton(
@@ -337,6 +383,7 @@ fun SupportTicketDetailScreen(
     }
 
     LaunchedEffect(state.error, ticket) {
-        headerItemCount = 1 + (if (state.error != null) 1 else 0) + (if (ticket != null) 2 else 0)
+        headerItemCount = 1 + (if (state.error != null) 1 else 0) +
+            (if (state.isLoading && ticket == null) 1 else 0) + (if (ticket != null) 3 else 0)
     }
 }
