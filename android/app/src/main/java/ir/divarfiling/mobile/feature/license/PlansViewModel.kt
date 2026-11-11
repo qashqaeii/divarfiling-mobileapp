@@ -148,6 +148,8 @@ class PlansViewModel @Inject constructor(
 
     fun clearDiscount() {
         _uiState.update { it.copy(discountPreview = null, discountCode = "", error = null) }
+        _uiState.value.selectedPlan?.takeIf { it.isAgencyPlan() && !_uiState.value.isRenewalCheckout }
+            ?.let { refreshPricingPreview(it.id, _uiState.value.selectedQuantity) }
     }
 
     fun applyDiscount() {
@@ -201,6 +203,7 @@ class PlansViewModel @Inject constructor(
                 planMode = mode,
                 renewCurrentLicense = if (mode == PlanMode.Agency) false else it.renewCurrentLicense,
                 discountPreview = null,
+                isPricingLoading = false,
                 error = null,
             )
         }
@@ -211,7 +214,7 @@ class PlansViewModel @Inject constructor(
         }
         if (alreadyInMode) {
             if (mode == PlanMode.Agency && current != null && !_uiState.value.isRenewalCheckout) {
-                refreshPricingPreview(current.id, state.selectedQuantity)
+                refreshPricingPreview(current.id, _uiState.value.selectedQuantity)
             }
             return
         }
@@ -235,6 +238,7 @@ class PlansViewModel @Inject constructor(
                 planQuantities = it.planQuantities + (id to qty),
                 error = null,
                 discountPreview = null,
+                isPricingLoading = false,
             )
         }
         if (plan.isAgencyPlan() && !_uiState.value.isRenewalCheckout) {
