@@ -43,6 +43,7 @@ import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
+import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfTextButton
@@ -137,6 +138,7 @@ private fun AppUpdateSheet(
 
     DfModalBottomSheet(
         onDismissRequest = { if (canDismiss) onDismiss() },
+        dismissOnScrimOrSwipe = canDismiss,
     ) {
         Column(
             modifier = Modifier
@@ -151,7 +153,10 @@ private fun AppUpdateSheet(
                     .clip(RoundedCornerShape(20.dp))
                     .background(
                         Brush.linearGradient(
-                            listOf(DfColors.PurpleDark, DfColors.Purple, DfColors.PurpleGradientStart),
+                            listOf(
+                                DfThemeColors.primaryContainer(),
+                                DfThemeColors.surfaceVariant(),
+                            ),
                         ),
                     )
                     .padding(AppSpacing.md),
@@ -164,13 +169,13 @@ private fun AppUpdateSheet(
                         modifier = Modifier
                             .size(48.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(Color.White.copy(alpha = 0.18f)),
+                            .background(DfThemeColors.surface().copy(alpha = 0.78f)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             imageVector = DfIcons.Download,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = DfThemeColors.primary(),
                             modifier = Modifier.size(24.dp),
                         )
                     }
@@ -184,12 +189,12 @@ private fun AppUpdateSheet(
                             },
                             style = AppTypography.sectionTitle,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            color = DfThemeColors.textPrimary(),
                         )
                         Text(
                             text = "نسخه فعلی ${DateUtils.toPersianDigits(BuildConfig.VERSION_NAME)}",
                             style = AppTypography.labelSmall,
-                            color = Color.White.copy(alpha = 0.85f),
+                            color = DfThemeColors.textSecondary(),
                         )
                     }
                 }
@@ -202,30 +207,30 @@ private fun AppUpdateSheet(
                             "(${DateUtils.toPersianDigits(version.versionCode.toString())})",
                         style = AppTypography.bodyDescription,
                         fontWeight = FontWeight.SemiBold,
-                        color = DfColors.TextPrimary,
+                        color = DfThemeColors.textPrimary(),
                     )
                     if (version.apkSizeLabel.isNotBlank()) {
                         Text(
                             text = "حجم تقریبی: ${version.apkSizeLabel}",
                             style = AppTypography.labelSmall,
-                            color = DfColors.TextMuted,
+                            color = DfThemeColors.textMuted(),
                         )
                     }
                     if (version.releaseNotes.isNotBlank()) {
                         Text(
                             text = version.releaseNotes,
                             style = AppTypography.bodyDescription,
-                            color = DfColors.TextSecondary,
+                            color = DfThemeColors.textSecondary(),
                         )
                     }
                 }
             }
 
             state.message?.let {
-                Text(it, style = AppTypography.bodyDescription, color = DfColors.PurpleDark)
+                Text(it, style = AppTypography.bodyDescription, color = DfThemeColors.primary())
             }
             state.error?.let {
-                Text(it, style = AppTypography.bodyDescription, color = DfColors.Rose)
+                Text(it, style = AppTypography.bodyDescription, color = DfThemeColors.error())
             }
 
             if (state.phase == AppUpdatePhase.Downloading) {
@@ -236,13 +241,13 @@ private fun AppUpdateSheet(
                             .fillMaxWidth()
                             .height(8.dp)
                             .clip(RoundedCornerShape(999.dp)),
-                        color = DfColors.Purple,
-                        trackColor = DfColors.PurpleContainer,
+                        color = DfThemeColors.primary(),
+                        trackColor = DfThemeColors.primaryContainer(),
                     )
                     Text(
                         text = "در حال دانلود… ${DateUtils.toPersianDigits(state.progressLabel)}",
                         style = AppTypography.labelSmall,
-                        color = DfColors.TextMuted,
+                        color = DfThemeColors.textMuted(),
                     )
                 }
             }
