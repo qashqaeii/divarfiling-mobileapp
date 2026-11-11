@@ -289,7 +289,16 @@ fun DivarFilingNavHost(
             )
             val navBackStack by navController.currentBackStackEntryAsState()
             val currentRoute = navBackStack?.destination?.route
-            val showBottomBar = currentRoute in Routes.mainTabs
+            // Deals are part of the workspace, not a full-screen flow.
+            // Keep the *same* global bottom navigation visible on list,
+            // finance and deal dossier screens; their local sticky actions
+            // will stack ABOVE it through the parent's Scaffold padding.
+            val showBottomBar = currentRoute in Routes.mainTabs ||
+                currentRoute in setOf(
+                    Routes.CRM_DEALS,
+                    Routes.CRM_DEAL_DETAIL,
+                    Routes.CRM_DEALS_FINANCE,
+                )
             val context = LocalContext.current
             val postCallEventHub = remember(context) {
                 EntryPointAccessors.fromApplication(context, PostCallEntryPoint::class.java).postCallEventHub()
@@ -313,6 +322,11 @@ fun DivarFilingNavHost(
                             selectedRoute = when {
                                 currentRoute == Routes.CRM_CONTACTS -> Routes.CRM_CONTACTS
                                 currentRoute == Routes.FILING_LISTINGS -> Routes.FILING
+                                // CRM deals can be entered from multiple tabs.
+                                // Do not highlight the wrong global destination.
+                                currentRoute == Routes.CRM_DEALS ||
+                                    currentRoute == Routes.CRM_DEAL_DETAIL ||
+                                    currentRoute == Routes.CRM_DEALS_FINANCE -> ""
                                 else -> currentRoute ?: Routes.HOME
                             },
                             onItemClick = { route ->
