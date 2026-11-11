@@ -49,6 +49,7 @@ import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSoftChip
 import ir.divarfiling.mobile.core.design.components.DfJalaliDateField
 import ir.divarfiling.mobile.core.design.components.DfTextField
+import ir.divarfiling.mobile.core.design.components.DfMoneyField
 import ir.divarfiling.mobile.core.image.ImageUrlFormatter
 import ir.divarfiling.mobile.core.network.AgencySpaceItemDto
 import ir.divarfiling.mobile.core.network.TeamMemberDto
@@ -594,18 +595,16 @@ fun AgencySpaceFilterSheet(
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                        DfTextField(
+                        DfMoneyField(
                             value = filters.minPrice,
                             onValueChange = { onFiltersChange(filters.copy(minPrice = it)) },
                             label = "حداقل قیمت",
-                            singleLine = true,
                             modifier = Modifier.weight(1f),
                         )
-                        DfTextField(
+                        DfMoneyField(
                             value = filters.maxPrice,
                             onValueChange = { onFiltersChange(filters.copy(maxPrice = it)) },
                             label = "حداکثر قیمت",
-                            singleLine = true,
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -650,18 +649,16 @@ fun AgencySpaceFilterSheet(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                        DfTextField(
+                        DfMoneyField(
                             value = filters.minBudget,
                             onValueChange = { onFiltersChange(filters.copy(minBudget = it)) },
                             label = "حداقل بودجه",
-                            singleLine = true,
                             modifier = Modifier.weight(1f),
                         )
-                        DfTextField(
+                        DfMoneyField(
                             value = filters.maxBudget,
                             onValueChange = { onFiltersChange(filters.copy(maxBudget = it)) },
                             label = "حداکثر بودجه",
-                            singleLine = true,
                             modifier = Modifier.weight(1f),
                         )
                     }
