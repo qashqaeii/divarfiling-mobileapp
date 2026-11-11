@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 import javax.inject.Inject
 
 data class PlansUiState(
@@ -80,6 +81,7 @@ class PlansViewModel @Inject constructor(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(PlansUiState())
     val uiState: StateFlow<PlansUiState> = _uiState.asStateFlow()
+    private var pricingJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -175,7 +177,16 @@ class PlansViewModel @Inject constructor(
     fun setPlanMode(mode: PlanMode) {
         val state = _uiState.value
         if (state.planMode == mode) return
-        _uiState.update { it.copy(planMode = mode, discountPreview = null, error = null) }
+        // Selecting the agency purchasing flow must reveal its seat selector.
+        // A one-license renewal is still available through the explicit renewal toggle.
+        _uiState.update {
+            it.copy(
+                planMode = mode,
+                renewCurrentLicense = if (mode == PlanMode.Agency) false else it.renewCurrentLicense,
+                discountPreview = null,
+                error = null,
+            )
+        }
         val current = state.selectedPlan
         val alreadyInMode = current != null && when (mode) {
             PlanMode.Personal -> !current.isAgencyPlan()
@@ -214,9 +225,11 @@ class PlansViewModel @Inject constructor(
     }
 
     fun setQuantity(planId: Long, quantity: Int) {
-        val plan = _uiState.value.plans.firstOrNull { it.id == planId } ?: return
-        if (!plan.isAgencyPlan() || plan.purchaseBlocked) return
+        val state = _uiState.value
+        val plan = state.plans.firstOrNull { it.id == planId } ?: return
+        if (!plan.isAgencyPlan() || plan.purchaseBlocked || state.isCheckingOut || state.isRenewalCheckout) return
         val clamped = plan.clampQuantity(quantity)
+        if (state.planQuantities[planId] == clamped) return
         _uiState.update {
             it.copy(
                 planQuantities = it.planQuantities + (planId to clamped),
@@ -228,13 +241,23 @@ class PlansViewModel @Inject constructor(
     }
 
     private fun refreshPricingPreview(planId: Long, quantity: Int) {
-        viewModelScope.launch {
+        pricingJob?.cancel()
+        pricingJob = viewModelScope.launch {
             _uiState.update { it.copy(isPricingLoading = true) }
-            when (val result = shopRepository.previewPricing(planId, quantity)) {
-                is ApiResult.Success -> _uiState.update {
-                    it.copy(isPricingLoading = false, discountPreview = result.data)
+            val result = shopRepository.previewPricing(planId, quantity)
+            _uiState.update { current ->
+                val stillSelected = current.selectedPlanId == planId &&
+                    current.selectedQuantity == quantity && !current.isRenewalCheckout
+                if (!stillSelected) current
+                else when (result) {
+                    is ApiResult.Success -> current.copy(
+                        isPricingLoading = false,
+                        discountPreview = result.data.takeIf {
+                            (it.planId == null || it.planId == planId) && it.quantity == quantity
+                        },
+                    )
+                    is ApiResult.Error -> current.copy(isPricingLoading = false)
                 }
-                is ApiResult.Error -> _uiState.update { it.copy(isPricingLoading = false) }
             }
         }
     }
@@ -327,7 +350,7 @@ class PlansViewModel @Inject constructor(
     private fun checkoutQuantity(state: PlansUiState): Int {
         if (state.isRenewalCheckout) return 1
         val plan = state.selectedPlan ?: return 1
-        return state.planQuantities[plan.id] ?: plan.defaultQuantity()
+        return plan.clampQuantity(state.planQuantities[plan.id] ?: plan.defaultQuantity())
     }
 
     companion object {
