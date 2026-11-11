@@ -400,23 +400,27 @@ private fun FilterRangeRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
-        OutlinedTextField(
+        ir.divarfiling.mobile.core.design.components.DfTextField(
             value = leftValue,
             onValueChange = onLeftChange,
-            label = { Text(leftLabel) },
+            label = leftLabel,
             modifier = Modifier.weight(1f),
             enabled = enabled,
             singleLine = true,
-            shape = ir.divarfiling.mobile.core.design.AppShapes.Field,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+            ),
         )
-        OutlinedTextField(
+        ir.divarfiling.mobile.core.design.components.DfTextField(
             value = rightValue,
             onValueChange = onRightChange,
-            label = { Text(rightLabel) },
+            label = rightLabel,
             modifier = Modifier.weight(1f),
             enabled = enabled,
             singleLine = true,
-            shape = ir.divarfiling.mobile.core.design.AppShapes.Field,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+            ),
         )
     }
 }
