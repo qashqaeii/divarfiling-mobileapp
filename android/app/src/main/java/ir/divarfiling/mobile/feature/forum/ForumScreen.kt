@@ -62,6 +62,8 @@ import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfPanelSearchField
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
+import ir.divarfiling.mobile.core.design.components.DfSheetActions
+import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.design.components.showDfMessage
 import ir.divarfiling.mobile.core.network.ForumMessageDto
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -547,36 +549,68 @@ private fun ForumSearchPanel(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ForumProfileSheet(
     member: ir.divarfiling.mobile.core.network.ForumMemberDto?,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
 ) {
-    var name by remember(member?.displayName) {
-        androidx.compose.runtime.mutableStateOf(member?.displayName.orEmpty())
+    var name by androidx.compose.runtime.saveable.rememberSaveable(member?.displayName) {
+        mutableStateOf(member?.displayName.orEmpty())
     }
+    val trimmed = name.trim()
     DfModalBottomSheet(onDismissRequest = onDismiss) {
         DfSheetScaffold(
             title = "پروفایل تالار",
-            subtitle = member?.displayLabel.orEmpty(),
+            subtitle = "نامی که سایر اعضای تالار می‌بینند",
+            sectionLabel = "جامعه فایلینگ",
             icon = DfIcons.User,
             onClose = onDismiss,
+            bodyHeightFraction = 0.42f,
             footer = {
-                TextButton(onClick = { onSave(name) }) {
-                    Text("ذخیره نام نمایشی")
-                }
+                DfSheetActions(
+                    primaryText = "ذخیره نام نمایشی",
+                    onPrimary = { onSave(trimmed) },
+                    primaryEnabled = trimmed.isNotBlank() && trimmed != member?.displayName.orEmpty().trim(),
+                    secondaryText = "انصراف",
+                    onSecondary = onDismiss,
+                )
             },
         ) {
-            Text("شناسه عمومی: ${member?.publicId.orEmpty()}", style = AppTypography.labelSmall)
-            androidx.compose.material3.OutlinedTextField(
+            androidx.compose.foundation.layout.Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(AppSpacing.sm),
+            ) {
+                ForumAvatar(
+                    url = null,
+                    label = member?.displayLabel.orEmpty(),
+                    modifier = Modifier.size(46.dp),
+                )
+                androidx.compose.foundation.layout.Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        member?.displayLabel.orEmpty().ifBlank { "عضو تالار" },
+                        style = AppTypography.cardTitle,
+                        color = DfThemeColors.textPrimary(),
+                    )
+                    Text(
+                        "شناسه عمومی: ${member?.publicId.orEmpty()}",
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textSecondary(),
+                    )
+                }
+            }
+            DfTextField(
                 value = name,
-                onValueChange = { name = it },
-                label = { Text("نام نمایشی") },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = AppSpacing.md),
+                onValueChange = { name = it.take(40) },
+                label = "نام نمایشی",
+                placeholder = "نام موردنظر را وارد کنید",
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                "نام نمایشی برای گفتگوهای بعدی استفاده می‌شود و شماره تماس شما را نشان نمی‌دهد.",
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textSecondary(),
             )
         }
     }
