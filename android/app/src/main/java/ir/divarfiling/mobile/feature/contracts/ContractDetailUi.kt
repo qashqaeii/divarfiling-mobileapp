@@ -205,19 +205,18 @@ fun ContractDetailHero(
                     }
                 }
             }
-            detail.updatedAt?.let { iso ->
-                DateUtils.parseInstantMillis(iso)?.let { ms ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(DfIcons.Clock, contentDescription = null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(14.dp))
-                        Text(
-                            ContractDateDisplay.dateTime(iso).orEmpty(),
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
-                        )
-                    }
+            detail.updatedAt?.let(ContractDateDisplay::dateTime)?.let { formatted ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        DfIcons.Clock,
+                        contentDescription = null,
+                        tint = DfThemeColors.textMuted(),
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Text(formatted, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                 }
             }
         }
@@ -669,7 +668,7 @@ fun ContractDetailTimelineItem(
                 Text(whenText, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
             }
             if (event.detail.isNotBlank()) {
-                Text(event.detail, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+                Text(ContractDateDisplay.text(event.detail), style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
             }
         }
     }
