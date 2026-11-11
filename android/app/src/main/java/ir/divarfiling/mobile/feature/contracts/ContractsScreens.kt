@@ -629,7 +629,7 @@ fun ContractDetailScreen(
                     var expandedClauses by rememberSaveable { mutableStateOf(false) }
                     var expandedSign by rememberSaveable { mutableStateOf(false) }
                     var expandedAttach by rememberSaveable { mutableStateOf(false) }
-                    var expandedHandover by rememberSaveable { mutableStateOf(false) }
+                    var expandedHandover by rememberSaveable { mutableStateOf(true) }
                     var expandedTimeline by rememberSaveable { mutableStateOf(false) }
                     var expandedVersions by rememberSaveable { mutableStateOf(false) }
                     var expandedManage by rememberSaveable { mutableStateOf(false) }
@@ -831,6 +831,10 @@ fun ContractDetailScreen(
                                 summary = detail.handover.summary,
                                 actionLabel = detail.handover.nextAction?.label,
                                 onAction = viewModel::onHandoverAction,
+                                handoverTypeLabel = detail.handover.handoverTypeLabel,
+                                handoverDate = detail.handover.handoverDate,
+                                status = detail.handover.status,
+                                enabled = !state.isContractActionLoading,
                             )
                             }
                         }
