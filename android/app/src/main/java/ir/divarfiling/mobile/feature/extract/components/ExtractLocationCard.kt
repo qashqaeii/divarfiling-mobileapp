@@ -184,7 +184,7 @@ fun ExtractLocationCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = DfColors.PurpleContainer.copy(alpha = 0.45f),
+                    color = DfThemeColors.primaryContainer().copy(alpha = 0.60f),
                 ) {
                     Column(
                         modifier = Modifier
@@ -199,14 +199,14 @@ fun ExtractLocationCard(
                             Icon(
                                 imageVector = DfIcons.CircleCheck,
                                 contentDescription = null,
-                                tint = DfColors.Green,
+                                tint = DfThemeColors.success(),
                                 modifier = Modifier.size(16.dp),
                             )
                             Text(
                                 text = "موقعیت انتخاب‌شده",
                                 style = AppTypography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = DfColors.PurpleDark,
+                                color = DfThemeColors.textPrimary(),
                             )
                         }
                         Text(
@@ -233,12 +233,13 @@ fun ExtractLocationCard(
                 Text(
                     text = if (showManualPicker) "بستن انتخاب دستی" else "انتخاب دستی استان و شهر",
                     style = AppTypography.labelSmall,
-                    color = DfColors.Purple,
+                    color = DfThemeColors.primary(),
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(AppShapes.Chip)
+                        .background(DfThemeColors.primaryContainer().copy(alpha = 0.42f))
                         .clickable(enabled = enabled) { showManualPicker = !showManualPicker }
-                        .padding(vertical = 4.dp, horizontal = 2.dp),
+                        .padding(vertical = AppSpacing.sm, horizontal = AppSpacing.md),
                 )
 
             }
@@ -314,7 +315,7 @@ private fun SuggestionChip(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(DfColors.Purple.copy(alpha = 0.12f))
+                    .background(DfThemeColors.primaryContainer())
                     .padding(horizontal = 8.dp, vertical = 4.dp),
             ) {
                 Text(
