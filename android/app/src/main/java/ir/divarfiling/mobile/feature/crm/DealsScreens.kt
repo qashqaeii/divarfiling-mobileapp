@@ -547,7 +547,9 @@ fun DealDetailScreen(
                     val tab = state.selectedTab
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = AppSpacing.stickyBarClearance + AppSpacing.lg),
+                        // Scaffold already reserves space for the contextual action bar and
+                        // the parent reserves the global navigation height.
+                        contentPadding = PaddingValues(bottom = AppSpacing.lg),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
                     ) {
                         item {
