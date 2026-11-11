@@ -273,6 +273,7 @@ fun HandoverKeysStepContent(
     onCustomTypeChange: (String) -> Unit,
     onAddCustom: () -> Unit,
     onKeyTypeChange: (Int, String) -> Unit,
+    onRemoveCustom: (Int) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
         HandoverSectionHeading(
@@ -294,6 +295,15 @@ fun HandoverKeysStepContent(
                     subtitle = "تعداد تحویل‌شده و توضیحات",
                     icon = DfIcons.KeyRound,
                 )
+                if (key.isCustom && enabled) {
+                    TextButton(onClick = { onRemoveCustom(index) }) {
+                        Text(
+                            "حذف کلید سفارشی",
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.error(),
+                        )
+                    }
+                }
                 if (key.isCustom) {
                     DfTextField(
                         value = key.type,
