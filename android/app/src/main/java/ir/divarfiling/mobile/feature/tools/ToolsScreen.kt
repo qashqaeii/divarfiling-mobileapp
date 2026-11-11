@@ -264,6 +264,7 @@ fun ToolsScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ToolsCategoryChip(
     text: String,
