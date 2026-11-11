@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.divarfiling.mobile.core.datastore.SessionStore
 import ir.divarfiling.mobile.data.repository.ApiResult
 import ir.divarfiling.mobile.data.repository.DashboardRepository
+import ir.divarfiling.mobile.data.repository.TeamRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,12 +19,16 @@ data class ToolsUiState(
     val notificationBadgeCount: Int = 0,
     val tools: List<SmartTool> = smartToolsCatalog,
     val isRefreshing: Boolean = false,
+    val isOpeningMarketTool: Boolean = false,
+    val marketBridgeUrl: String? = null,
+    val marketToolError: String? = null,
 )
 
 @HiltViewModel
 class ToolsViewModel @Inject constructor(
     sessionStore: SessionStore,
     private val dashboardRepository: DashboardRepository,
+    private val teamRepository: TeamRepository,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ToolsUiState())
     val uiState: StateFlow<ToolsUiState> = _uiState.asStateFlow()
@@ -39,6 +44,40 @@ class ToolsViewModel @Inject constructor(
         viewModelScope.launch {
             refresh()
         }
+    }
+
+    /**
+     * Django is the source of truth for tools tied to live market datasets.
+     * Request the one-time authenticated WebView bridge: never navigate to an
+     * unauthenticated URL or replace real market data with made-up calculations.
+     */
+    fun openMarketTool(id: SmartToolId) {
+        if (id.key !in djangoWorkspaceToolKeys ||
+            !smartToolsCatalog.any { it.id == id && it.requiresMarketData }
+        ) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(isOpeningMarketTool = true, marketToolError = null, marketBridgeUrl = null)
+            }
+            when (val result = teamRepository.createWorkspaceBridge(
+                "/workspace/tools/?tool=${id.key}"
+            )) {
+                is ApiResult.Success -> _uiState.update {
+                    it.copy(isOpeningMarketTool = false, marketBridgeUrl = result.data.bridgeUrl)
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(isOpeningMarketTool = false, marketToolError = result.message)
+                }
+            }
+        }
+    }
+
+    fun consumeMarketToolNavigation() {
+        _uiState.update { it.copy(marketBridgeUrl = null) }
+    }
+
+    fun dismissMarketToolError() {
+        _uiState.update { it.copy(marketToolError = null) }
     }
 
     fun refresh() {
