@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.design.AppShapes
+import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfIcons
@@ -265,7 +266,7 @@ fun AiAssistantScreen(
                                         helperText = "مثل بودجه، زمان بازدید یا جزئیات خاص",
                                         singleLine = false,
                                         minLines = 3,
-                                        enabled = !state.isSubmitting,
+                                        enabled = !state.isSubmitting && !state.isLoading,
                                     )
                                 }
 
@@ -276,7 +277,7 @@ fun AiAssistantScreen(
                                     },
                                     onClick = viewModel::runPrimaryAction,
                                     loading = state.isSubmitting || state.isLoading,
-                                    enabled = !state.isSubmitting,
+                                    enabled = !state.isSubmitting && !state.isLoading && !quotaExhausted && !aiDisabled,
                                 )
                                 if (state.draftText.isNotBlank() || state.summaryText.isNotBlank()) {
                                     DfSecondaryButton(
@@ -424,7 +425,7 @@ private fun AiQuotaHero(
                     when {
                         !enabled -> "سرویس AI برای این حساب خاموش است"
                         isUnlimited -> "استفاده نامحدود ∞"
-                        else -> "$remaining از $limit درخواست باقی مانده"
+                        else -> "${DateUtils.toPersianDigits(remaining.toString())} از ${DateUtils.toPersianDigits(limit.toString())} درخواست باقی مانده"
                     },
                     style = AppTypography.bodyDescription,
                     color = DfThemeColors.textSecondary(),
