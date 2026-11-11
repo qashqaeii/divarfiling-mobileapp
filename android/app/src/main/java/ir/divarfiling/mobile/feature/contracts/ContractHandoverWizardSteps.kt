@@ -159,10 +159,11 @@ fun HandoverBasicStepContent(
             PartyPickSection("تحویل‌گیرنده", state.receiverCards, state.receivedIdx, enabled) {
                 onChange(null, null, null, it, null)
             }
-            val sameParty = state.delivererCards.getOrNull(state.deliveredIdx)?.name?.let { name ->
-                state.receiverCards.getOrNull(state.receivedIdx)?.name == name &&
-                    name.isNotBlank()
-            } ?: false
+            val sameParty = state.delivererCards.firstOrNull { it.index == state.deliveredIdx }
+                ?.name?.let { name ->
+                    state.receiverCards.firstOrNull { it.index == state.receivedIdx }?.name == name &&
+                        name.isNotBlank()
+                } ?: false
             if (sameParty) {
                 DfStatusBanner(
                     title = "طرفین یکسان",
