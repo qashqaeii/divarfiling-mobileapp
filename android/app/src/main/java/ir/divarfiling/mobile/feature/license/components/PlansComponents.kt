@@ -410,6 +410,7 @@ fun AgencyPlanPanel(
     isPricingLoading: Boolean,
     onSelectPlan: (Long) -> Unit,
     onQuantityChange: (Int) -> Unit,
+    onEnableBulkPurchase: () -> Unit,
     showQuantity: Boolean,
     enabled: Boolean,
     modifier: Modifier = Modifier,
@@ -494,13 +495,39 @@ fun AgencyPlanPanel(
                     }
                 }
 
+                if (!showQuantity) {
+                    Surface(
+                        onClick = onEnableBulkPurchase,
+                        enabled = enabled,
+                        shape = AppShapes.CardSmall,
+                        color = DfThemeColors.primaryContainer().copy(alpha = 0.55f),
+                        border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.22f)),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        ) {
+                            Text(
+                                "انتخاب تعداد مشاور برای آژانس",
+                                style = AppTypography.cardTitle,
+                                fontWeight = FontWeight.Bold,
+                                color = DfThemeColors.primary(),
+                            )
+                            Text(
+                                "در حالت تمدید، فقط لایسنس فعلی تمدید می‌شود. برای تعیین تعداد ۲ تا ۲۵ مشاور و محاسبه قیمت تیم، این بخش را لمس کنید.",
+                                style = AppTypography.bodyDescription,
+                                color = DfThemeColors.textSecondary(),
+                            )
+                        }
+                    }
+                }
                 if (showQuantity) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            "تعداد مشاور",
+                            "تعداد مشاور آژانس",
                             style = AppTypography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = DfColors.Purple,
+                            color = DfThemeColors.primary(),
                         )
                         LicenseQuantityStepper(
                             quantity = quantity,
