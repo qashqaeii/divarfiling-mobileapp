@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,14 +44,14 @@ fun SmartToolCard(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 104.dp),
+        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 94.dp),
         shape = AppShapes.Hero,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = 1.dp,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -73,16 +74,18 @@ fun SmartToolCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
+                    // Clear tool type is more useful than a decorative list index.
                     Surface(
                         shape = AppShapes.Chip,
                         color = tool.background.copy(alpha = 0.75f),
                     ) {
                         Text(
-                            DateUtils.toPersianDigits(tool.number.toString()),
+                            if (tool.requiresMarketData) "تحلیل بازار" else "محاسبه سریع",
                             modifier = Modifier.padding(horizontal = AppSpacing.xs, vertical = 4.dp),
                             style = AppTypography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = tool.tint,
+                            maxLines = 1,
                         )
                     }
                 }
@@ -94,23 +97,12 @@ fun SmartToolCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (tool.requiresMarketData) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            DfIcons.Database,
-                            contentDescription = null,
-                            tint = DfThemeColors.primary(),
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Text(
-                            "تحلیل واقعی در میزکار",
-                            style = AppTypography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = DfThemeColors.primary(),
-                        )
-                    }
+                    Text(
+                        "با داده واقعی فایلینگ · اتصال امن به میزکار",
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.primary(),
+                        maxLines = 2,
+                    )
                 }
             }
             Icon(
@@ -129,7 +121,7 @@ fun SmartToolIllustration(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier.size(52.dp).clip(AppShapes.IconContainer)
+        modifier = modifier.size(48.dp).clip(AppShapes.IconContainer)
             .background(tool.background.copy(alpha = 0.84f)),
         contentAlignment = Alignment.Center,
     ) {
