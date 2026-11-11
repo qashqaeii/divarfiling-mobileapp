@@ -74,64 +74,53 @@ fun SettingsHeroCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Card,
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, AppColors.OutlineSubtle),
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = AppElevations.subtle,
-        tonalElevation = AppElevations.none,
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.linearGradient(
-                        listOf(AppColors.PurpleGradientStart, AppColors.PurpleGradientEnd),
-                    ),
-                )
-                .padding(AppSpacing.cardPadding),
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.md),
-                verticalAlignment = Alignment.CenterVertically,
+            SettingsHeroAvatar(
+                user = user,
+                onAvatarClick = onAvatarClick,
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
             ) {
-                SettingsHeroAvatar(
-                    user = user,
-                    onAvatarClick = onAvatarClick,
+                Text(
+                    user?.fullName?.ifBlank { "مشاور املاک" } ?: "مشاور املاک",
+                    style = AppTypography.cardTitle,
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.textPrimary(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
-                ) {
-                    Text(
-                        user?.fullName ?: "مشاور املاک",
-                        style = AppTypography.sectionTitle,
-                        fontWeight = FontWeight.Bold,
-                        color = AppColors.Surface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    user?.agencyName?.takeIf { it.isNotBlank() }?.let {
-                        Text(
-                            it,
-                            color = AppColors.Surface.copy(alpha = 0.88f),
-                            style = AppTypography.bodyDescription,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    user?.phone?.takeIf { it.isNotBlank() }?.let {
-                        Text(
-                            it,
-                            color = AppColors.Surface.copy(alpha = 0.75f),
-                            style = AppTypography.labelSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                user?.agencyName?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, style = AppTypography.labelSmall,
+                        color = DfThemeColors.textSecondary(), maxLines = 1,
+                        overflow = TextOverflow.Ellipsis)
                 }
-                IconButton(onClick = onEditProfile) {
-                    Icon(DfIcons.Pencil, contentDescription = "ویرایش", tint = AppColors.Surface)
+                user?.phone?.takeIf { it.isNotBlank() }?.let {
+                    Text(DateUtils.toPersianDigits(it), style = AppTypography.labelSmall,
+                        color = DfThemeColors.textMuted(), maxLines = 1,
+                        overflow = TextOverflow.Ellipsis)
                 }
+            }
+            Surface(
+                onClick = onEditProfile,
+                shape = AppShapes.IconContainer,
+                color = DfThemeColors.primaryContainer(),
+            ) {
+                Icon(
+                    DfIcons.Pencil,
+                    contentDescription = "ویرایش پروفایل",
+                    tint = DfThemeColors.primary(),
+                    modifier = Modifier.padding(AppSpacing.sm).size(19.dp),
+                )
             }
         }
     }
