@@ -68,7 +68,9 @@ fun ExportSecuritySheet(
             "رمز عبور + کد پیامک ورود"
         },
         icon = DfIcons.Lock,
-        onClose = onDismiss,
+        sectionLabel = "امنیت اطلاعات",
+        bodyHeightFraction = 0.75f,
+        onClose = if (state.isBusy) null else onDismiss,
     ) {
         StepIndicator(current = state.step)
 
@@ -109,10 +111,10 @@ fun ExportSecuritySheet(
                         PasswordVisualTransformation()
                     },
                     trailingIcon = {
-                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                        IconButton(onClick = { passwordVisible = !passwordVisible }, enabled = !state.isBusy) {
                             Icon(
                                 imageVector = if (passwordVisible) LucideIcons.EyeOff else LucideIcons.Eye,
-                                contentDescription = null,
+                                contentDescription = if (passwordVisible) "پنهان‌کردن رمز" else "نمایش رمز",
                             )
                         }
                     },
@@ -126,7 +128,7 @@ fun ExportSecuritySheet(
                 DfPrimaryButton(
                     text = "ارسال کد پیامک",
                     onClick = viewModel::submitPassword,
-                    enabled = !state.isBusy,
+                    enabled = !state.isBusy && state.password.isNotBlank(),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -173,7 +175,7 @@ fun ExportSecuritySheet(
                 DfPrimaryButton(
                     text = "تأیید و ادامه خروجی",
                     onClick = viewModel::submitOtp,
-                    enabled = !state.isBusy,
+                    enabled = !state.isBusy && state.otpCode.isNotBlank(),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
