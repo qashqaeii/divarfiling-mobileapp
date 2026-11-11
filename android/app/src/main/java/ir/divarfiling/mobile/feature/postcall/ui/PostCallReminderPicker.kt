@@ -2,7 +2,6 @@ package ir.divarfiling.mobile.feature.postcall.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -20,7 +19,6 @@ import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfDateTimePreset
 import ir.divarfiling.mobile.core.design.components.DfDateTimePresets
 import ir.divarfiling.mobile.core.design.components.DfDateTimeSelector
-import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.feature.postcall.PostCallLogic
 import java.time.ZoneId
 
@@ -49,32 +47,12 @@ fun PostCallReminderPicker(
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
         Text(
-            "زمان انتخاب‌شده: ${DateUtils.formatJalaliDateFromMillis(selectedMillis)}، ${DateUtils.formatTimeFromMillis(selectedMillis)}",
+            "پیگیری: ${DateUtils.formatJalaliDateFromMillis(selectedMillis)} · ${DateUtils.formatTimeFromMillis(selectedMillis)}",
             style = AppTypography.labelSmall,
-            color = DfThemeColors.textSecondary(),
+            color = DfThemeColors.primary(),
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        ) {
-            DfSecondaryButton(
-                text = "۱ ساعت دیگر",
-                onClick = onQuickOneHour,
-                enabled = enabled,
-                modifier = Modifier.weight(1f),
-            )
-            DfSecondaryButton(
-                text = "فردا صبح",
-                onClick = onQuickTomorrow,
-                enabled = enabled,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Text(
-            "برای ثبت نهایی، دکمه پایین صفحه را بزنید.",
-            style = AppTypography.labelSmall,
-            color = DfThemeColors.textSecondary(),
-        )
+        // Quick choices are already available inside DfDateTimeSelector's presets.
+        // Keep a single selection surface instead of two competing controls.
         DfDateTimeSelector(
             millis = customMillis,
             onChange = {
