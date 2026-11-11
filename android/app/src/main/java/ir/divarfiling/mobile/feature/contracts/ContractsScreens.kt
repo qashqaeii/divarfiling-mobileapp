@@ -106,6 +106,10 @@ import ir.divarfiling.mobile.core.design.components.DfEmptyState
 import ir.divarfiling.mobile.core.design.components.DfEmptyVariant
 import ir.divarfiling.mobile.core.design.components.DfErrorBanner
 import ir.divarfiling.mobile.core.design.components.DfStatusBanner
+import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
+import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
+import ir.divarfiling.mobile.core.design.components.DfSheetActions
+import ir.divarfiling.mobile.core.design.components.DfSheetNotice
 import ir.divarfiling.mobile.core.design.components.DfStatusTone
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.components.DfPullRefresh
@@ -517,33 +521,52 @@ fun ContractDetailScreen(
             viewModel.consumeOpenHandover()
         }
     }
-    var cancelReason by remember { mutableStateOf("") }
+    var cancelReason by rememberSaveable { mutableStateOf("") }
     if (state.showCancelDialog) {
-        AlertDialog(
+        DfModalBottomSheet(
             onDismissRequest = viewModel::dismissCancelDialog,
-            title = { Text("لغو قرارداد") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                    Text("دلیل لغو (اختیاری)")
-                    DfTextField(
-                        value = cancelReason,
-                        onValueChange = { cancelReason = it },
-                        label = "دلیل",
-                        singleLine = false,
-                        modifier = Modifier.fillMaxWidth(),
+            dismissOnScrimOrSwipe = false,
+        ) {
+            DfSheetScaffold(
+                title = "لغو قرارداد",
+                subtitle = "این اقدام وضعیت پرونده را تغییر می‌دهد.",
+                sectionLabel = "قراردادها",
+                icon = DfIcons.CircleAlert,
+                iconContainerColor = DfThemeColors.errorContainer(),
+                iconTint = DfThemeColors.error(),
+                onClose = viewModel::dismissCancelDialog,
+                bodyHeightFraction = 0.48f,
+                footer = {
+                    DfSheetActions(
+                        primaryText = "تأیید لغو قرارداد",
+                        onPrimary = {
+                            viewModel.cancelContract(cancelReason)
+                            cancelReason = ""
+                        },
+                        primaryEnabled = !state.isContractActionLoading,
+                        isSubmitting = state.isContractActionLoading,
+                        destructive = true,
+                        secondaryText = "انصراف",
+                        onSecondary = viewModel::dismissCancelDialog,
                     )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { viewModel.cancelContract(cancelReason); cancelReason = "" }) {
-                    Text("تأیید لغو")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::dismissCancelDialog) { Text("انصراف") }
-            },
-        )
+                },
+            ) {
+                DfSheetNotice(
+                    text = "این پرونده از روند فعال قرارداد خارج می‌شود. پیش از تأیید، علت و وضعیت امضاهای طرفین را بررسی کنید.",
+                    tone = DfStatusTone.Error,
+                )
+                DfTextField(
+                    value = cancelReason,
+                    onValueChange = { cancelReason = it },
+                    label = "دلیل لغو (اختیاری)",
+                    singleLine = false,
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
+
     LaunchedEffect(state.snackbarMessage, state.snackbarError) {
         state.snackbarMessage?.let { snackbar.showSnackbar(it); viewModel.consumeSnackbar() }
         state.snackbarError?.let { snackbar.showSnackbar(it); viewModel.consumeSnackbar() }
