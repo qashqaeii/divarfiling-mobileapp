@@ -355,7 +355,19 @@ class ForumViewModel @Inject constructor(
                             ),
                         )
                     }
-                    _uiState.update { it.copy(selectedMessageId = null) }
+                    _uiState.update { state ->
+                        state.copy(
+                            selectedMessageId = null,
+                            showReactionPickerFor = null,
+                            searchResults = state.searchResults.map { msg ->
+                                if (msg.id == messageId) msg.copy(
+                                    body = "",
+                                    isDeleted = true,
+                                    reactions = emptyList(),
+                                ) else msg
+                            },
+                        )
+                    }
                     showSnackbar("پیام حذف شد")
                 }
             }
@@ -363,13 +375,17 @@ class ForumViewModel @Inject constructor(
     }
 
     fun react(messageId: Long, emoji: String) {
-        val message = messageMap[messageId] ?: return
+        val message = messageMap[messageId]
+            ?: _uiState.value.searchResults.firstOrNull { it.id == messageId }
+            ?: return
         if (!forumMessageCanReact(message.isDeleted) || emoji !in FORUM_ALLOWED_REACTIONS) return
         if (!reactingMessageIds.add(messageId)) return
         _uiState.update { it.copy(showReactionPickerFor = null, selectedMessageId = null) }
         viewModelScope.launch {
             try {
-                val current = messageMap[messageId]?.myReaction.orEmpty()
+                val current = (messageMap[messageId]
+                    ?: _uiState.value.searchResults.firstOrNull { it.id == messageId })
+                    ?.myReaction.orEmpty()
                 val next = if (current == emoji) null else emoji
                 when (val result = repository.setReaction(messageId, next)) {
                     is ApiResult.Error -> showError(result.message)
@@ -383,6 +399,16 @@ class ForumViewModel @Inject constructor(
                                     ),
                                 ),
                             )
+                        }
+                        _uiState.update { state ->
+                            state.copy(searchResults = state.searchResults.map { msg ->
+                                if (msg.id == messageId) {
+                                    msg.copy(
+                                        reactions = result.data.reactions,
+                                        myReaction = next.orEmpty(),
+                                    )
+                                } else msg
+                            })
                         }
                     }
                 }
