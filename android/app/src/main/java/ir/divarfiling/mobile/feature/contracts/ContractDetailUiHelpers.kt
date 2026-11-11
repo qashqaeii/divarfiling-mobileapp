@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.feature.contracts
 
+import ir.divarfiling.mobile.core.design.FormatUtils
 import ir.divarfiling.mobile.core.network.ContractDetailDto
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -23,7 +24,11 @@ fun financialRows(detail: ContractDetailDto): List<LabeledValue> {
     )
     val out = mutableListOf<LabeledValue>()
     labels.forEach { (key, label) ->
-        fin[key]?.let { el -> jsonPrimitive(el)?.takeIf { it.isNotBlank() }?.let { out.add(LabeledValue(label, it)) } }
+        fin[key]?.let { el ->
+            jsonPrimitive(el)?.takeIf { it.isNotBlank() }?.let { raw ->
+                out.add(LabeledValue(label, if (key in CONTRACT_MONEY_KEYS) moneyDisplay(raw) else raw))
+            }
+        }
     }
     if (out.isEmpty()) {
         fin.forEach { (key, el) ->
@@ -47,4 +52,13 @@ fun propertySummary(detail: ContractDetailDto): String {
 
 private fun jsonPrimitive(el: kotlinx.serialization.json.JsonElement): String? {
     return (el as? JsonPrimitive)?.contentOrNull
+}
+
+private val CONTRACT_MONEY_KEYS = setOf("toman", "total_price", "deposit", "monthly_rent")
+
+/** Format raw backend money without double-appending تومان to rendered values. */
+private fun moneyDisplay(raw: String): String {
+    val compact = raw.trim().replace(",", "").replace("٬", "").replace(" ", "")
+    val number = compact.toLongOrNull()
+    return if (number != null) FormatUtils.formatPriceToman(number) else raw
 }
