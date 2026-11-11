@@ -3,6 +3,12 @@ package ir.divarfiling.mobile.feature.postcall.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.unit.dp
+import ir.divarfiling.mobile.core.design.AppShapes
+import ir.divarfiling.mobile.core.design.DfThemeColors
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -22,21 +28,32 @@ fun PostCallBottomSheetHost(
     onOpenContact: (Long) -> Unit,
     viewModel: PostCallViewModel = hiltViewModel(),
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isSaving = uiState.isSubmittingLead || uiState.isSubmittingSession ||
+        uiState.isSubmittingNote || uiState.isSubmittingOutcome || uiState.isSubmittingReminder
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { !isSaving || it != SheetValue.Hidden },
+    )
     val scope = rememberCoroutineScope()
     val dismissFromUser: () -> Unit = {
-        viewModel.onDismissWithoutSave()
-        scope.launch {
-            sheetState.hide()
-            onDismissed()
+        if (!isSaving) {
+            viewModel.onDismissWithoutSave()
+            scope.launch {
+                sheetState.hide()
+                onDismissed()
+            }
         }
     }
 
-    BackHandler(onBack = dismissFromUser)
+    BackHandler(enabled = !isSaving, onBack = dismissFromUser)
 
     ModalBottomSheet(
         onDismissRequest = dismissFromUser,
         sheetState = sheetState,
+        shape = AppShapes.Sheet,
+        containerColor = DfThemeColors.surface(),
+        tonalElevation = 0.dp,
     ) {
         PostCallSheetContent(
             metadata = metadata,
