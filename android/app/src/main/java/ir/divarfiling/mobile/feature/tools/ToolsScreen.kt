@@ -124,7 +124,7 @@ fun ToolsScreen(
                                     color = DfThemeColors.textPrimary(),
                                 )
                                 Text(
-                                    "محاسبات دقیق و ابزارهای مبتنی بر بازار",
+                                    "۸ محاسبه فوری و ۵ تحلیل متصل به جنگو",
                                     style = AppTypography.labelSmall,
                                     color = DfThemeColors.textSecondary(),
                                 )
@@ -249,15 +249,33 @@ fun ToolsScreen(
                     }
                 }
                 item(key = "disclaimer") {
-                    Text(
-                        "محاسبات تقریبی هستند؛ ابزارهای تحلیل بازار از داده‌های واقعی فایلینگ و جنگو استفاده می‌کنند.",
+                    Surface(
                         modifier = Modifier.fillMaxWidth().padding(
                             horizontal = AppSpacing.screenHorizontal,
                             vertical = AppSpacing.md,
                         ),
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textSecondary(),
-                    )
+                        shape = AppShapes.CardSmall,
+                        color = DfThemeColors.surface().copy(alpha = 0.78f),
+                        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                DfIcons.Info,
+                                contentDescription = null,
+                                tint = DfThemeColors.primary(),
+                            )
+                            Text(
+                                "محاسبات برای برآورد اولیه‌اند؛ تحلیل‌های بازار با داده واقعی فایلینگ انجام می‌شوند.",
+                                modifier = Modifier.weight(1f),
+                                style = AppTypography.labelSmall,
+                                color = DfThemeColors.textSecondary(),
+                            )
+                        }
+                    }
                 }
             }
         }
