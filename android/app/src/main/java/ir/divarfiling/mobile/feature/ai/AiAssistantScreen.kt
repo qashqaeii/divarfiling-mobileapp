@@ -277,7 +277,7 @@ fun AiAssistantScreen(
                                     },
                                     onClick = viewModel::runPrimaryAction,
                                     loading = state.isSubmitting || state.isLoading,
-                                    enabled = !state.isSubmitting && !state.isLoading && !quotaExhausted && !aiDisabled,
+                                    enabled = !state.isSubmitting && !state.isLoading,
                                 )
                                 if (state.draftText.isNotBlank() || state.summaryText.isNotBlank()) {
                                     DfSecondaryButton(
