@@ -322,9 +322,11 @@ fun TeamInboxScreen(
     val snackbar = remember { SnackbarHostState() }
     val pad = teamHorizontalPadding()
 
-    LaunchedEffect(state.successMessage, state.error) {
+    LaunchedEffect(state.successMessage, state.error, state.showAssign) {
         state.successMessage?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
-        state.error?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
+        if (!state.showAssign) {
+            state.error?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
+        }
     }
 
     val assignLead = state.leads.firstOrNull { it.id == state.assignLeadId }
@@ -354,7 +356,10 @@ fun TeamInboxScreen(
     }
 
     if (state.showAssign) {
-        DfModalBottomSheet(onDismissRequest = viewModel::dismissAssign) {
+        DfModalBottomSheet(
+            onDismissRequest = viewModel::dismissAssign,
+            dismissOnScrimOrSwipe = !state.isSubmitting,
+        ) {
             DfSheetScaffold(
                 title = if (state.bulkAssign) "تخصیص گروهی سرنخ‌ها" else "تخصیص سرنخ",
                 subtitle = when {
@@ -379,6 +384,12 @@ fun TeamInboxScreen(
                     )
                 },
             ) {
+                state.error?.let { message ->
+                    DfErrorBanner(
+                        message = message,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 Text(
                     "انتخاب همکار مسئول",
                     style = AppTypography.cardTitle,
