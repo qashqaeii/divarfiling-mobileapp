@@ -1,27 +1,52 @@
 package ir.divarfiling.mobile.feature.tools
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
-import ir.divarfiling.mobile.core.design.DivarFilingTheme
+import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DateUtils
+import ir.divarfiling.mobile.core.design.DfIcons
+import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.components.DfEmptyState
+import ir.divarfiling.mobile.core.design.components.DfEmptyVariant
+import ir.divarfiling.mobile.core.design.components.DfPanelSearchField
 import ir.divarfiling.mobile.core.design.components.DfPullRefresh
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
+import ir.divarfiling.mobile.core.design.components.DfStatusBanner
+import ir.divarfiling.mobile.core.design.components.DfStatusTone
 import ir.divarfiling.mobile.feature.tools.components.SmartToolCard
 import ir.divarfiling.mobile.feature.tools.components.ToolsHubHeader
-import ir.divarfiling.mobile.feature.tools.components.ToolsInfoBanner
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -30,27 +55,41 @@ fun ToolsScreen(
     onNavigateNotifications: () -> Unit = {},
     onNavigateSettings: () -> Unit = {},
     onToolClick: (SmartToolId) -> Unit = {},
+    onWebBridge: (String) -> Unit = {},
     viewModel: ToolsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var search by rememberSaveable { mutableStateOf("") }
+    var group by rememberSaveable { mutableStateOf<String?>(null) }
+    val visible = state.tools.filter { tool ->
+        (group == null || tool.group.name == group) &&
+            (search.isBlank() || tool.title.contains(search.trim(), ignoreCase = true) ||
+                tool.subtitle.contains(search.trim(), ignoreCase = true) ||
+                tool.group.label.contains(search.trim(), ignoreCase = true))
+    }
+
+    LaunchedEffect(state.marketBridgeUrl) {
+        state.marketBridgeUrl?.let {
+            onWebBridge(it)
+            viewModel.consumeMarketToolNavigation()
+        }
+    }
 
     Scaffold(
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         containerColor = DfScreenContainerColor,
     ) { padding ->
         DfPullRefresh(
             isRefreshing = state.isRefreshing,
             onRefresh = viewModel::refresh,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .statusBarsPadding(),
+            modifier = Modifier.fillMaxSize().padding(padding).statusBarsPadding(),
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = AppSpacing.fabClearance),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                contentPadding = PaddingValues(bottom = AppSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
-                item {
+                item(key = "header") {
                     ToolsHubHeader(
                         userName = state.userName,
                         notificationCount = state.notificationBadgeCount,
@@ -59,33 +98,193 @@ fun ToolsScreen(
                         onBack = onBack,
                     )
                 }
-                items(
-                    items = state.tools,
-                    key = { it.id.key },
-                ) { tool ->
-                    SmartToolCard(
-                        tool = tool,
-                        onClick = { onToolClick(tool.id) },
+                item(key = "summary") {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(horizontal = AppSpacing.screenHorizontal),
+                        shape = AppShapes.Card,
+                        color = DfThemeColors.primaryContainer().copy(alpha = 0.47f),
+                        border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.14f)),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                DfIcons.WandSparkles,
+                                contentDescription = null,
+                                tint = DfThemeColors.primary(),
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    "جعبه ابزار کامل مشاور",
+                                    style = AppTypography.cardTitle,
+                                    fontWeight = FontWeight.Bold,
+                                    color = DfThemeColors.textPrimary(),
+                                )
+                                Text(
+                                    "محاسبات دقیق و ابزارهای مبتنی بر بازار",
+                                    style = AppTypography.labelSmall,
+                                    color = DfThemeColors.textSecondary(),
+                                )
+                            }
+                            Text(
+                                DateUtils.toPersianDigits(state.tools.size.toString()) + " ابزار",
+                                style = AppTypography.labelSmall,
+                                color = DfThemeColors.primary(),
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+                item(key = "search") {
+                    DfPanelSearchField(
+                        query = search,
+                        onQueryChange = { search = it },
+                        placeholder = "جست‌وجوی ابزار موردنظر...",
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                     )
                 }
-                item {
-                    ToolsInfoBanner()
+                item(key = "categories") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = AppSpacing.screenHorizontal),
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    ) {
+                        ToolsCategoryChip(
+                            text = "همه",
+                            selected = group == null,
+                            onClick = { group = null },
+                        )
+                        SmartToolGroup.entries.forEach { category ->
+                            ToolsCategoryChip(
+                                text = category.label,
+                                selected = group == category.name,
+                                onClick = { group = category.name },
+                            )
+                        }
+                    }
+                }
+                if (state.isOpeningMarketTool) {
+                    item(key = "loading") {
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth()
+                                .padding(horizontal = AppSpacing.screenHorizontal),
+                            color = DfThemeColors.primary(),
+                        )
+                    }
+                }
+                state.marketToolError?.let { error ->
+                    item(key = "market-error") {
+                        DfStatusBanner(
+                            message = error,
+                            title = "دسترسی به ابزار بازار برقرار نشد",
+                            tone = DfStatusTone.Error,
+                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                        )
+                    }
+                }
+                if (visible.isEmpty()) {
+                    item(key = "empty") {
+                        DfEmptyState(
+                            title = "ابزاری پیدا نشد",
+                            subtitle = "نام دیگری جست‌وجو کنید یا دسته‌بندی را تغییر دهید.",
+                            variant = DfEmptyVariant.NoResults,
+                            actionLabel = "نمایش همه ابزارها",
+                            onAction = { search = ""; group = null },
+                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                        )
+                    }
+                }
+                SmartToolGroup.entries.forEach { category ->
+                    val toolsInGroup = visible.filter { it.group == category }
+                    if (toolsInGroup.isNotEmpty()) {
+                        item(key = "category-${category.name}") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(
+                                    horizontal = AppSpacing.screenHorizontal,
+                                    vertical = AppSpacing.xs,
+                                ),
+                                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    category.label,
+                                    style = AppTypography.cardTitle,
+                                    fontWeight = FontWeight.Bold,
+                                    color = DfThemeColors.textPrimary(),
+                                )
+                                Text(
+                                    DateUtils.toPersianDigits(toolsInGroup.size.toString()),
+                                    style = AppTypography.labelSmall,
+                                    color = DfThemeColors.primary(),
+                                )
+                                Text(
+                                    category.description,
+                                    modifier = Modifier.weight(1f),
+                                    style = AppTypography.labelSmall,
+                                    color = DfThemeColors.textMuted(),
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                        items(
+                            items = toolsInGroup,
+                            key = { it.id.key },
+                        ) { tool ->
+                            SmartToolCard(
+                                tool = tool,
+                                onClick = {
+                                    if (tool.requiresMarketData) {
+                                        viewModel.openMarketTool(tool.id)
+                                    } else {
+                                        onToolClick(tool.id)
+                                    }
+                                },
+                                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                            )
+                        }
+                    }
+                }
+                item(key = "disclaimer") {
+                    Text(
+                        "محاسبات تقریبی هستند؛ ابزارهای تحلیل بازار از داده‌های واقعی فایلینگ و جنگو استفاده می‌کنند.",
+                        modifier = Modifier.fillMaxWidth().padding(
+                            horizontal = AppSpacing.screenHorizontal,
+                            vertical = AppSpacing.md,
+                        ),
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textSecondary(),
+                    )
                 }
             }
         }
     }
 }
 
-@Preview(showBackground = true, widthDp = 360, heightDp = 800)
 @Composable
-private fun ToolsScreenPreview() {
-    DivarFilingTheme {
-        ToolsHubHeader(
-            userName = "حسین",
-            notificationCount = 9,
-            onNotificationsClick = {},
-            onMenuClick = {},
+private fun ToolsCategoryChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = AppShapes.Chip,
+        color = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
+        border = BorderStroke(
+            1.dp, if (selected) DfThemeColors.primary().copy(alpha = 0.36f)
+                else DfThemeColors.outlineSubtle(),
+        ),
+    ) {
+        Text(
+            text,
+            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+            style = AppTypography.labelSmall,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) DfThemeColors.primary() else DfThemeColors.textSecondary(),
         )
     }
 }
