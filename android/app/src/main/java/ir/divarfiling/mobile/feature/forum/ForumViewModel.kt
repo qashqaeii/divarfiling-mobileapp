@@ -94,6 +94,7 @@ class ForumViewModel @Inject constructor(
     private var screenActive = false
     private var userAtBottom = true
     private var searchRequestId = 0
+    private var searchJob: Job? = null
 
     fun setScreenActive(active: Boolean) {
         if (active) {
@@ -213,6 +214,7 @@ class ForumViewModel @Inject constructor(
                 editingMessageId = null,
                 selectedMessageId = null,
                 showReactionPickerFor = null,
+                searchOpen = false,
             )
         }
     }
@@ -230,6 +232,7 @@ class ForumViewModel @Inject constructor(
                 replyTo = null,
                 selectedMessageId = null,
                 showReactionPickerFor = null,
+                searchOpen = false,
             )
         }
     }
@@ -420,39 +423,51 @@ class ForumViewModel @Inject constructor(
     }
 
     fun toggleSearch(open: Boolean) {
+        searchJob?.cancel()
+        searchRequestId++
         _uiState.update {
             it.copy(
                 searchOpen = open,
                 searchQuery = if (open) it.searchQuery else "",
                 searchResults = if (open) it.searchResults else emptyList(),
+                searchLoading = false,
+                showReactionPickerFor = null,
+                selectedMessageId = null,
             )
         }
     }
 
     fun onSearchQueryChange(query: String) {
-        _uiState.update { it.copy(searchQuery = query) }
-        if (query.trim().length < 2) {
-            _uiState.update { it.copy(searchResults = emptyList(), searchTotal = 0, searchPage = 1) }
-            return
+        searchJob?.cancel()
+        val requestId = ++searchRequestId
+        val normalized = query.trim()
+        _uiState.update {
+            it.copy(
+                searchQuery = query,
+                searchResults = emptyList(),
+                searchTotal = 0,
+                searchPage = 1,
+                searchLoading = normalized.length >= 2,
+                showReactionPickerFor = null,
+            )
         }
-        viewModelScope.launch {
-            delay(350)
-            if (query != _uiState.value.searchQuery) return@launch
-            val reqId = ++searchRequestId
-            _uiState.update { it.copy(searchLoading = true) }
-            when (val result = repository.search(query.trim(), page = 1)) {
+        if (normalized.length < 2) return
+        searchJob = viewModelScope.launch {
+            delay(300)
+            if (requestId != searchRequestId || !_uiState.value.searchOpen) return@launch
+            when (val result = repository.search(normalized, page = 1)) {
                 is ApiResult.Error -> {
-                    if (reqId == searchRequestId) {
+                    if (requestId == searchRequestId) {
                         _uiState.update { it.copy(searchLoading = false) }
                         showError(result.message)
                     }
                 }
                 is ApiResult.Success -> {
-                    if (reqId == searchRequestId) {
+                    if (requestId == searchRequestId) {
                         _uiState.update {
                             it.copy(
                                 searchLoading = false,
-                                searchResults = result.data.messages,
+                                searchResults = result.data.messages.distinctBy { message -> message.id },
                                 searchTotal = result.data.total,
                                 searchPage = result.data.page,
                             )
@@ -464,18 +479,32 @@ class ForumViewModel @Inject constructor(
     }
 
     fun loadMoreSearch() {
-        val q = _uiState.value.searchQuery.trim()
-        if (q.length < 2) return
-        val nextPage = _uiState.value.searchPage + 1
-        viewModelScope.launch {
-            when (val result = repository.search(q, nextPage)) {
-                is ApiResult.Error -> showError(result.message)
+        val snapshot = _uiState.value
+        val query = snapshot.searchQuery.trim()
+        if (query.length < 2 || snapshot.searchLoading ||
+            snapshot.searchResults.size >= snapshot.searchTotal) return
+        val requestId = searchRequestId
+        val nextPage = snapshot.searchPage + 1
+        _uiState.update { it.copy(searchLoading = true) }
+        searchJob = viewModelScope.launch {
+            when (val result = repository.search(query, nextPage)) {
+                is ApiResult.Error -> {
+                    if (requestId == searchRequestId) {
+                        _uiState.update { it.copy(searchLoading = false) }
+                        showError(result.message)
+                    }
+                }
                 is ApiResult.Success -> {
-                    _uiState.update {
-                        it.copy(
-                            searchResults = it.searchResults + result.data.messages,
-                            searchPage = result.data.page,
-                        )
+                    if (requestId == searchRequestId && _uiState.value.searchOpen) {
+                        _uiState.update {
+                            it.copy(
+                                searchLoading = false,
+                                searchResults = (it.searchResults + result.data.messages)
+                                    .distinctBy { message -> message.id },
+                                searchTotal = result.data.total,
+                                searchPage = result.data.page,
+                            )
+                        }
                     }
                 }
             }
