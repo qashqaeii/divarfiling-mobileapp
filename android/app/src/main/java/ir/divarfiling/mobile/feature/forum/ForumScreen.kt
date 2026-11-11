@@ -580,6 +580,7 @@ private fun ForumSearchPanel(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ForumProfileSheet(
     member: ir.divarfiling.mobile.core.network.ForumMemberDto?,

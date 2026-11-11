@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -36,6 +37,7 @@ import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
 import ir.divarfiling.mobile.core.network.ForumMessageDto
 
 /** Full set of message actions, deliberately secondary to one-tap inline reactions. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ForumMessageContextSheet(
     message: ForumMessageDto,
