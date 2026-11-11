@@ -64,7 +64,7 @@ object ForumChatTimeline {
         val tb = parseInstant(b.createdAt) ?: return false
         // Never merge out-of-order messages or messages on different Tehran days.
         val minutes = ChronoUnit.MINUTES.between(ta, tb)
-        return minutes in 0..12 &&
+        return minutes in 0L..12L &&
             ta.atZone(zone).toLocalDate() == tb.atZone(zone).toLocalDate()
     }
 
