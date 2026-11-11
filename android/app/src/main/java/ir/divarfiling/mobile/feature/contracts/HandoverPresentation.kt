@@ -46,6 +46,10 @@ internal fun handoverCompletionPercent(
     } else 0
 }
 
+/** Existing published records are not publish successes for the current screen. */
+internal fun handoverPublishedNow(submittedHere: Boolean, isPublished: Boolean): Boolean =
+    submittedHere && isPublished
+
 internal fun handoverStatusTone(status: String): String = when (status.lowercase()) {
     "ok", "accepted", "confirmed", "published", "finalized" -> "success"
     "minor", "unchecked", "pending", "draft" -> "warning"
