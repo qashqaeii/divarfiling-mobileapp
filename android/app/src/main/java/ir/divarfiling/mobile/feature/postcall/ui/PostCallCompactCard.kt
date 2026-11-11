@@ -56,7 +56,10 @@ fun PostCallCompactCard(
     val title = displayName?.takeIf { it.isNotBlank() } ?: phone
     val showPhoneSubtitle = displayName != null && displayName.isNotBlank()
     val statusLabel = PostCallUiCopy.crmStatusLabel(mode)
+    // The call type is already shown in the prominent chip; do not repeat it.
     val contextLine = PostCallUiCopy.formatCallContextLine(metadata)
+        .removePrefix(PostCallUiCopy.callKindShort(metadata.callEndKind))
+        .trimStart(' ', '·')
     val primaryText = PostCallUiCopy.compactPrimaryCta(mode, metadata.callEndKind)
     val isLoading = mode == PostCallUiMode.Loading
     val primaryEnabled = mode != PostCallUiMode.Invalid && !isLoading
@@ -143,15 +146,17 @@ fun PostCallCompactCard(
                                 maxLines = 1,
                             )
                         }
-                        Text(
-                            contextLine,
-                            style = AppTypography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = DfThemeColors.textSecondary(),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = AppSpacing.xxs),
-                        )
+                        if (contextLine.isNotBlank()) {
+                            Text(
+                                contextLine,
+                                style = AppTypography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = DfThemeColors.textSecondary(),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = AppSpacing.xxs),
+                            )
+                        }
                     }
                     IconButton(onClick = onDismiss, modifier = Modifier.size(44.dp)) {
                         Icon(DfIcons.X, contentDescription = "بستن پیشنهاد پس از تماس",
