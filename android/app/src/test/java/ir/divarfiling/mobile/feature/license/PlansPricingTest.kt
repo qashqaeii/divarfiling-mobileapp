@@ -139,4 +139,20 @@ class PlansPricingTest {
         assertEquals(1_320_000L, confirmed.checkoutTotal)
     }
 
+    @Test
+    fun couponWithoutServerFinalPriceCannotBePurchased() {
+        val plan = agencyPlan()
+        val state = PlansUiState(
+            plans = listOf(plan), selectedPlanId = plan.id,
+            planMode = PlanMode.Agency, planQuantities = mapOf(plan.id to 2),
+            discountCode = "SAVE20",
+            discountPreview = ShopDiscountPreviewData(
+                planId = plan.id, quantity = 2, code = "SAVE20",
+                finalPrice = null,
+            ),
+        )
+        assertEquals(true, state.needsDiscountConfirmation)
+        assertEquals(false, state.isPriceReadyForCheckout)
+    }
+
 }
