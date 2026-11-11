@@ -282,17 +282,6 @@ fun ContractsHomeScreen(
                         )
                     }
                 }
-                if (state.hasMore) {
-                    item(key = "load-more-contracts") {
-                        DfSecondaryButton(
-                            text = if (state.isLoadingMore) "در حال بارگذاری…" else "نمایش قراردادهای بیشتر",
-                            onClick = viewModel::loadMore,
-                            enabled = !state.isLoadingMore,
-                            modifier = Modifier.fillMaxWidth()
-                                .padding(horizontal = AppSpacing.screenHorizontal),
-                        )
-                    }
-                }
                 items(state.items, key = { it.id }) { item ->
                     ContractListCard(
                         item = item,
@@ -305,6 +294,17 @@ fun ContractsHomeScreen(
                         },
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                     )
+                }
+                if (state.hasMore) {
+                    item(key = "load-more-contracts") {
+                        DfSecondaryButton(
+                            text = if (state.isLoadingMore) "در حال بارگذاری…" else "نمایش قراردادهای بیشتر",
+                            onClick = viewModel::loadMore,
+                            enabled = !state.isLoadingMore,
+                            modifier = Modifier.fillMaxWidth()
+                                .padding(horizontal = AppSpacing.screenHorizontal),
+                        )
+                    }
                 }
             }
         }
