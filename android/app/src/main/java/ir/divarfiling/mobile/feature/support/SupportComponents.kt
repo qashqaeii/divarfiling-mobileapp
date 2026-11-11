@@ -398,12 +398,38 @@ fun SupportChipGroup(
         verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         options.forEach { (value, label) ->
-            FilterChip(
-                selected = selected == value,
+            val active = selected == value
+            Surface(
                 onClick = { onSelect(value) },
-                label = { Text(label) },
                 enabled = enabled,
-            )
+                shape = AppShapes.Chip,
+                color = if (active) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant(),
+                border = BorderStroke(
+                    1.dp,
+                    if (active) DfThemeColors.primary().copy(alpha = 0.55f) else DfThemeColors.outlineSubtle(),
+                ),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    if (active) {
+                        Icon(
+                            DfIcons.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp),
+                            tint = DfThemeColors.primary(),
+                        )
+                    }
+                    Text(
+                        label,
+                        style = AppTypography.labelSmall,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        color = if (active) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                    )
+                }
+            }
         }
     }
 }
