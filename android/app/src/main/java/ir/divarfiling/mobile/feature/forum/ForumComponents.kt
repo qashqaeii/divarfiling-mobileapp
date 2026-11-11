@@ -31,6 +31,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
@@ -62,31 +66,59 @@ fun ForumNoticeStrip(
     modifier: Modifier = Modifier,
 ) {
     if (notices.isEmpty()) return
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs)) {
-        notices.forEach { notice ->
-            Surface(
-                shape = AppShapes.Banner,
-                color = DfThemeColors.primaryContainer().copy(alpha = 0.35f),
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Surface(
+        onClick = { expanded = !expanded },
+        modifier = modifier.fillMaxWidth(),
+        shape = AppShapes.CardSmall,
+        color = DfThemeColors.primaryContainer().copy(alpha = 0.3f),
+        border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.13f)),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
+        ) {
+            Row(
                 modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    Icon(
-                        DfIcons.Info,
-                        contentDescription = null,
-                        tint = DfThemeColors.primary(),
-                        modifier = Modifier.size(18.dp).padding(top = 2.dp),
-                    )
+                Icon(
+                    DfIcons.Pin,
+                    contentDescription = null,
+                    tint = DfThemeColors.primary(),
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(
+                    text = if (notices.size > 1) "اطلاعیه‌های سنجاق‌شده" else "اطلاعیه سنجاق‌شده",
+                    style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textPrimary(),
+                    modifier = Modifier.weight(1f),
+                )
+                if (notices.size > 1) {
                     Text(
-                        text = notice.body,
-                        style = AppTypography.body,
-                        modifier = Modifier.padding(start = AppSpacing.sm),
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
+                        DateUtils.toPersianDigits(notices.size.toString()),
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.primary(),
                     )
                 }
+                Icon(
+                    if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
+                    contentDescription = if (expanded) "بستن اطلاعیه" else "مشاهده کامل اطلاعیه",
+                    tint = DfThemeColors.textSecondary(),
+                    modifier = Modifier.size(19.dp),
+                )
+            }
+            notices.take(if (expanded) notices.size else 1).forEach { notice ->
+                Text(
+                    notice.body,
+                    style = AppTypography.bodyDescription,
+                    color = DfThemeColors.textSecondary(),
+                    maxLines = if (expanded) 10 else 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
