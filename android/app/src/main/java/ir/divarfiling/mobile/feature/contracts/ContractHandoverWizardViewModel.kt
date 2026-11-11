@@ -519,7 +519,7 @@ class ContractHandoverWizardViewModel @Inject constructor(
                                 pendingStep = null,
                                 pendingExit = false,
                                 navigateBack = pendingExit,
-                                justPublished = publish && result.data.published,
+                                justPublished = handoverPublishedNow(publish, result.data.published),
                                 snackbar = if (publish) "صورت‌جلسه ارسال شد" else "تغییرات ذخیره شد",
                             )
                         }
