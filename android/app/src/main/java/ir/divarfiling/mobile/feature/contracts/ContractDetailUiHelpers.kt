@@ -26,7 +26,14 @@ fun financialRows(detail: ContractDetailDto): List<LabeledValue> {
     labels.forEach { (key, label) ->
         fin[key]?.let { el ->
             jsonPrimitive(el)?.takeIf { it.isNotBlank() }?.let { raw ->
-                out.add(LabeledValue(label, if (key in CONTRACT_MONEY_KEYS) moneyDisplay(raw) else raw))
+                val display = when {
+                    key in CONTRACT_MONEY_KEYS -> moneyDisplay(raw)
+                    key in CONTRACT_DATE_KEYS -> ContractDateDisplay.date(raw)
+                        ?: ContractDateDisplay.dateTime(raw)
+                        ?: "تاریخ نامعتبر"
+                    else -> raw
+                }
+                out.add(LabeledValue(label, display))
             }
         }
     }
@@ -34,7 +41,12 @@ fun financialRows(detail: ContractDetailDto): List<LabeledValue> {
         fin.forEach { (key, el) ->
             if (key == "kind") return@forEach
             jsonPrimitive(el)?.takeIf { it.isNotBlank() }?.let {
-                out.add(LabeledValue(key, it))
+                out.add(LabeledValue(
+                    key,
+                    if (key.endsWith("_date") || key.endsWith("_at")) {
+                        ContractDateDisplay.date(it) ?: ContractDateDisplay.dateTime(it) ?: "تاریخ نامعتبر"
+                    } else it
+                ))
             }
         }
     }
@@ -55,6 +67,9 @@ private fun jsonPrimitive(el: kotlinx.serialization.json.JsonElement): String? {
 }
 
 private val CONTRACT_MONEY_KEYS = setOf("toman", "total_price", "deposit", "monthly_rent")
+private val CONTRACT_DATE_KEYS = setOf(
+    "transfer_date", "lease_start", "lease_end", "delivery_date",
+)
 
 /** Format raw backend money without double-appending تومان to rendered values. */
 private fun moneyDisplay(raw: String): String {
