@@ -79,7 +79,12 @@ fun PostCallSheetContent(
         iconContainerColor = callVisual.container,
         iconTint = callVisual.accent,
         onClose = onDismiss,
-        bodyHeightFraction = 0.88f,
+        bodyHeightFraction = when {
+            state.isResolving -> 0.48f
+            state.mode == PostCallUiMode.Invalid || state.mode == PostCallUiMode.Error -> 0.54f
+            state.mode == PostCallUiMode.Ambiguous -> 0.78f
+            else -> 0.88f
+        },
         footer = {
             PostCallStickyActions(
                 state = state,
@@ -283,18 +288,10 @@ fun PostCallSheetContent(
                 }
             }
             state.mode == PostCallUiMode.New -> {
-                DfSheetSection(title = if (isMissed) "شماره ثبت‌نشده" else "مخاطب جدید") {
-                    Text(
-                        if (isMissed) {
-                            "این شماره در CRM نیست. می‌توانید مخاطب جدید ثبت کنید."
-                        } else {
-                            "در CRM ثبت نشده — ثبت سریع مخاطب"
-                        },
-                        style = AppTypography.bodyDescription,
-                        color = DfThemeColors.textSecondary(),
-                    )
-                }
-                DfSheetSection("ثبت سریع", subtitle = "نوع مخاطب و نام را مشخص کنید") {
+                DfSheetSection(
+                    title = if (isMissed) "ثبت مخاطب تماس بی‌پاسخ" else "ثبت مخاطب جدید",
+                    subtitle = "نوع مخاطب و نام را مشخص کنید",
+                ) {
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -324,7 +321,8 @@ fun PostCallSheetContent(
                         enabled = !state.isSubmittingLead && !state.leadSaved,
                         modifier = Modifier.padding(top = AppSpacing.sm),
                     )
-                    PostCallNoteSections(
+                }
+                PostCallNoteSections(
                         noteHeader = state.noteHeader,
                         note = state.note,
                         onNoteChange = viewModel::onNoteChange,
@@ -344,7 +342,6 @@ fun PostCallSheetContent(
                         onPropertyTypeChange = viewModel::onLeadPropertyTypeChange,
                         onAreasChange = viewModel::onLeadAreasChange,
                     )
-                }
                 state.error?.let {
                     Text(it, color = DfThemeColors.error(), style = AppTypography.labelSmall)
                 }
