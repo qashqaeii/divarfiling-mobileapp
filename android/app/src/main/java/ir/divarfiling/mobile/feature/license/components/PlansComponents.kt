@@ -830,10 +830,12 @@ fun PlansCheckoutBottomBar(
                         modifier = Modifier.weight(1f),
                     )
                 }
-                DfGlassTextButton(
+                DfSecondaryButton(
                     text = if (isVerifying) "در حال بررسی…" else "بررسی پرداخت",
                     onClick = onVerify,
+                    loading = isVerifying,
                     enabled = !isVerifying && !isCheckingOut,
+                    compact = true,
                     modifier = Modifier.weight(1f),
                 )
             }
