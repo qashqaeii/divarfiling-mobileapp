@@ -152,67 +152,60 @@ fun SupportTicketTimeline(
     modifier: Modifier = Modifier,
 ) {
     val currentStep = ticketStatusStep(status)
-    DfCard(
-        modifier = modifier.fillMaxWidth(),
-        containerColor = DfThemeColors.surface(),
-    ) {
+    DfCard(modifier = modifier.fillMaxWidth(), containerColor = DfThemeColors.surface()) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            Text(
-                text = "پیشرفت تیکت",
-                style = AppTypography.bodyDescription,
-                fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.textPrimary(),
-            )
+            Row(modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("مسیر پیگیری", style = AppTypography.bodyDescription,
+                    fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+                DfBadge(ticketStatusLabel(status),
+                    color = DfThemeColors.primaryContainer(),
+                    textColor = DfThemeColors.onPrimaryContainer())
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 supportTimelineSteps.forEach { step ->
-                    val isDone = currentStep >= step.step
-                    val isCurrent = status == step.key
+                    val done = currentStep >= step.step
+                    val active = status == step.key
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.weight(1f),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    when {
-                                        isCurrent -> DfThemeColors.primary()
-                                        isDone -> DfThemeColors.primary().copy(alpha = 0.35f)
-                                        else -> DfThemeColors.surfaceVariant()
-                                    },
-                                ),
-                            contentAlignment = Alignment.Center,
+                        Surface(
+                            modifier = Modifier.size(32.dp),
+                            shape = CircleShape,
+                            color = when {
+                                active -> DfThemeColors.primary()
+                                done -> DfThemeColors.primaryContainer()
+                                else -> DfThemeColors.surfaceVariant()
+                            },
+                            border = if (active) null else BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
                         ) {
-                            Text(
-                                text = step.step.toString(),
-                                style = AppTypography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isCurrent || isDone) {
-                                    Color.White
+                            Box(contentAlignment = Alignment.Center) {
+                                if (done && !active) {
+                                    Icon(DfIcons.Check, contentDescription = null,
+                                        tint = DfThemeColors.primary(), modifier = Modifier.size(17.dp))
                                 } else {
-                                    DfThemeColors.textMuted()
-                                },
-                            )
+                                    Text(DateUtils.toPersianDigits(step.step.toString()),
+                                        style = AppTypography.labelSmall, fontWeight = FontWeight.Bold,
+                                        color = if (active) Color.White else DfThemeColors.textMuted())
+                                }
+                            }
                         }
                         Text(
-                            text = step.label,
-                            style = AppTypography.labelSmall,
-                            color = if (isCurrent) {
-                                DfThemeColors.primary()
-                            } else {
-                                DfThemeColors.textMuted()
-                            },
+                            step.label,
+                            style = AppTypography.meta,
+                            color = if (active) DfThemeColors.primary() else DfThemeColors.textMuted(),
                             maxLines = 2,
+                            textAlign = TextAlign.Center,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 4.dp),
                         )
                     }
                 }
@@ -306,45 +299,83 @@ fun SupportMessageBubble(
 ) {
     val isStaff = message.isStaffReply
     val align = if (isStaff) Alignment.CenterStart else Alignment.CenterEnd
-    val container = if (isStaff) DfThemeColors.surfaceVariant() else DfThemeColors.primaryContainer()
+    val container = if (isStaff) DfThemeColors.surface() else DfThemeColors.primaryContainer()
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = align) {
         Surface(
-            modifier = Modifier.fillMaxWidth(0.88f),
+            modifier = Modifier.fillMaxWidth(0.90f),
             shape = AppShapes.Card,
             color = container,
-            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-            shadowElevation = AppElevations.subtle,
-            tonalElevation = AppElevations.none,
+            border = BorderStroke(
+                1.dp,
+                if (isStaff) DfThemeColors.outlineSubtle() else DfThemeColors.primary().copy(alpha = 0.16f),
+            ),
         ) {
             Column(
-                modifier = Modifier.padding(AppSpacing.cardPadding),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                modifier = Modifier.padding(AppSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
-                Text(
-                    messageAuthorLabel(message),
-                    style = AppTypography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (isStaff) DfThemeColors.primary() else DfThemeColors.onPrimaryContainer(),
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        modifier = Modifier.size(28.dp),
+                        color = if (isStaff) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                if (isStaff) DfIcons.MessageCircle else DfIcons.User,
+                                contentDescription = null,
+                                tint = DfThemeColors.primary(),
+                                modifier = Modifier.size(15.dp),
+                            )
+                        }
+                    }
+                    Text(
+                        messageAuthorLabel(message),
+                        style = AppTypography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isStaff) DfThemeColors.primary() else DfThemeColors.onPrimaryContainer(),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Text(
                     message.body,
                     style = AppTypography.bodyDescription,
-                    color = DfThemeColors.textPrimary(),
+                    color = if (isStaff) DfThemeColors.textPrimary() else DfThemeColors.onPrimaryContainer(),
                 )
-                message.attachments.forEach { att ->
-                    if (att.url.isNotBlank()) {
-                        DfTextButton(
-                            text = att.originalFilename.ifBlank { "پیوست" },
-                            onClick = { onOpenAttachment(att.url) },
-                            compact = true,
-                        )
+                message.attachments.forEach { attachment ->
+                    if (attachment.url.isNotBlank()) {
+                        Surface(
+                            onClick = { onOpenAttachment(attachment.url) },
+                            shape = AppShapes.CardSmall,
+                            color = DfThemeColors.surfaceVariant(),
+                            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                            ) {
+                                Icon(DfIcons.File, contentDescription = null,
+                                    modifier = Modifier.size(17.dp), tint = DfThemeColors.primary())
+                                Text(attachment.originalFilename.ifBlank { "پیوست" },
+                                    style = AppTypography.labelSmall,
+                                    color = DfThemeColors.textPrimary(),
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
                 message.createdAt?.let {
                     Text(
                         DateUtils.formatForDisplay(it),
-                        style = AppTypography.labelSmall,
+                        style = AppTypography.meta,
                         color = DfThemeColors.textMuted(),
+                        modifier = Modifier.align(Alignment.End),
                     )
                 }
             }
