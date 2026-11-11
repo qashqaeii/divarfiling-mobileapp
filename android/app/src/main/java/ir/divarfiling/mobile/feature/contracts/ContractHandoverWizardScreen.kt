@@ -167,7 +167,7 @@ fun ContractHandoverWizardScreen(
         }
         Column(Modifier.fillMaxSize().padding(padding)) {
             state.error?.let { DfErrorBanner(message = it, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) }
-            if (!enabled) {
+            if (wizard != null && !enabled) {
                 DfStatusBanner(
                     message = buildString {
                         append("این صورت‌جلسه قابل ویرایش نیست.")
@@ -177,6 +177,20 @@ fun ContractHandoverWizardScreen(
                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.xs),
                 )
             }
+            if (wizard == null && state.error != null) {
+                Column(
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(horizontal = AppSpacing.screenHorizontal),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                ) {
+                    DfSecondaryButton(
+                        text = "تلاش مجدد",
+                        onClick = { viewModel.load() },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    DfSecondaryButton(text = "بازگشت به قرارداد", onClick = onBack)
+                }
+            } else {
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(AppSpacing.screenHorizontal),
@@ -234,7 +248,7 @@ fun ContractHandoverWizardScreen(
                         else -> Text("مرحله $step", style = AppTypography.bodyDescription)
                     }
                 }
-
+            }
             }
         }
     }
