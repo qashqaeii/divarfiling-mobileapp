@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -298,6 +301,12 @@ fun NotificationPrefRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = AppSpacing.listRowMinHeight)
+                .toggleable(
+                    value = checked,
+                    enabled = enabled,
+                    role = Role.Switch,
+                    onValueChange = onCheckedChange,
+                )
                 .padding(vertical = AppSpacing.xs),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.iconTextGap),
             verticalAlignment = Alignment.CenterVertically,
@@ -339,7 +348,12 @@ fun NotificationPrefRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+                enabled = enabled,
+                modifier = Modifier.scale(0.88f),
+            )
         }
     }
 }
