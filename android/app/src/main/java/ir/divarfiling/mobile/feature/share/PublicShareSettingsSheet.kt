@@ -128,30 +128,35 @@ fun PublicShareSettingsSheet(
                 subtitle = "در صورت خاموش‌بودن، لینک مشتری غیرفعال می‌شود",
                 checked = isActive,
                 onCheckedChange = onIsActiveChange,
+                enabled = !isSubmitting,
             )
             ShareToggleRow(
                 title = "نمایش لینک دیوار",
                 subtitle = "لینک آگهی اصلی هم در صفحه مشتری نمایش داده شود",
                 checked = showDivarLink,
                 onCheckedChange = onShowDivarLinkChange,
+                enabled = !isSubmitting,
             )
             ShareToggleRow(
                 title = "نمایش آدرس کامل",
                 subtitle = "آدرس دقیق ملک به مشتری نشان داده شود",
                 checked = showFullAddress,
                 onCheckedChange = onShowFullAddressChange,
+                enabled = !isSubmitting,
             )
             ShareToggleRow(
                 title = "نمایش یادداشت داخلی",
                 subtitle = "یادداشت داخلی پرونده هم برای مشتری قابل مشاهده باشد",
                 checked = showInternalNotes,
                 onCheckedChange = onShowInternalNotesChange,
+                enabled = !isSubmitting,
             )
             ShareToggleRow(
                 title = "موقعیت تقریبی",
                 subtitle = "به‌جای آدرس دقیق، محدوده تقریبی روی نقشه نمایش داده شود",
                 checked = approximateLocation,
                 onCheckedChange = onApproximateLocationChange,
+                enabled = !isSubmitting,
             )
             if (approximateLocation) {
                 DfDropdown(
@@ -171,6 +176,7 @@ fun PublicShareSettingsSheet(
                 subtitle = "مترو، مدرسه و مراکز مهم اطراف ملک در صفحه مشتری",
                 checked = showNearbyPois,
                 onCheckedChange = onShowNearbyPoisChange,
+                enabled = !isSubmitting,
             )
         }
     }
