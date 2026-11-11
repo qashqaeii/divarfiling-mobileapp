@@ -9,14 +9,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,6 +70,17 @@ fun ToolsScreen(
             (search.isBlank() || tool.title.contains(search.trim(), ignoreCase = true) ||
                 tool.subtitle.contains(search.trim(), ignoreCase = true) ||
                 tool.group.label.contains(search.trim(), ignoreCase = true))
+    }
+
+    // Same three high-frequency entries as Django's ws-tbx-quick section.
+    val quickToolIds = listOf(
+        SmartToolId.NearbyAccess,
+        SmartToolId.MixedRent,
+        SmartToolId.Pricing,
+    )
+    fun openTool(id: SmartToolId) {
+        val selected = state.tools.firstOrNull { it.id == id } ?: return
+        if (selected.requiresMarketData) viewModel.openMarketTool(id) else onToolClick(id)
     }
 
     LaunchedEffect(state.marketBridgeUrl) {
@@ -135,6 +150,37 @@ fun ToolsScreen(
                                 color = DfThemeColors.primary(),
                                 fontWeight = FontWeight.Bold,
                             )
+                        }
+                    }
+                }
+                if (search.isBlank() && group == null) {
+                    item(key = "quick-tools") {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        ) {
+                            Text(
+                                "دسترسی سریع",
+                                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                                style = AppTypography.cardTitle,
+                                fontWeight = FontWeight.Bold,
+                                color = DfThemeColors.textPrimary(),
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(horizontal = AppSpacing.screenHorizontal),
+                                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                            ) {
+                                quickToolIds.forEach { id ->
+                                    state.tools.firstOrNull { it.id == id }?.let { tool ->
+                                        ToolQuickShortcut(
+                                            tool = tool,
+                                            onClick = { openTool(tool.id) },
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -236,13 +282,7 @@ fun ToolsScreen(
                         ) { tool ->
                             SmartToolCard(
                                 tool = tool,
-                                onClick = {
-                                    if (tool.requiresMarketData) {
-                                        viewModel.openMarketTool(tool.id)
-                                    } else {
-                                        onToolClick(tool.id)
-                                    }
-                                },
+                                onClick = { openTool(tool.id) },
                                 modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                             )
                         }
@@ -291,6 +331,7 @@ private fun ToolsCategoryChip(
 ) {
     Surface(
         onClick = onClick,
+        modifier = Modifier.heightIn(min = 48.dp),
         shape = AppShapes.Chip,
         color = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
         border = BorderStroke(
@@ -305,5 +346,50 @@ private fun ToolsCategoryChip(
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = if (selected) DfThemeColors.primary() else DfThemeColors.textSecondary(),
         )
+    }
+}
+
+/** High-frequency shortcuts from the Django tools home; no duplicate calculation logic. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ToolQuickShortcut(
+    tool: SmartTool,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.heightIn(min = 56.dp),
+        shape = AppShapes.CardSmall,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.18f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = tool.icon,
+                contentDescription = null,
+                tint = tool.tint,
+                modifier = Modifier.size(19.dp),
+            )
+            Text(
+                tool.title,
+                style = AppTypography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.textPrimary(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (tool.requiresMarketData) {
+                Icon(
+                    imageVector = DfIcons.ExternalLink,
+                    contentDescription = "بازشدن ابزار بازار در میزکار",
+                    tint = DfThemeColors.textMuted(),
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
     }
 }
