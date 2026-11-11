@@ -62,7 +62,10 @@ object ForumChatTimeline {
         if (a.isDeleted || b.isDeleted) return false
         val ta = parseInstant(a.createdAt) ?: return false
         val tb = parseInstant(b.createdAt) ?: return false
-        return ChronoUnit.MINUTES.between(ta, tb) <= 12
+        // Never merge out-of-order messages or messages on different Tehran days.
+        val minutes = ChronoUnit.MINUTES.between(ta, tb)
+        return minutes in 0..12 &&
+            ta.atZone(zone).toLocalDate() == tb.atZone(zone).toLocalDate()
     }
 
     private fun dayKey(raw: String): String? {
@@ -86,7 +89,7 @@ object ForumChatTimeline {
     fun messageClock(raw: String): String {
         val instant = parseInstant(raw) ?: return "—"
         val millis = instant.toEpochMilli()
-        return DateUtils.fromPersianDigits(DateUtils.formatTimeFromMillis(millis, zone))
+        return DateUtils.formatTimeFromMillis(millis, zone)
     }
 
     private fun parseInstant(raw: String): Instant? =
