@@ -1,6 +1,7 @@
 package ir.divarfiling.mobile.feature.contracts
 
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -60,6 +61,11 @@ data class HandoverWizardUiState(
     val photoCaption: String = "",
     val creatorAck: Boolean = false,
     val published: Boolean = false,
+    val isDirty: Boolean = false,
+    val showUnsavedPrompt: Boolean = false,
+    val pendingStep: String? = null,
+    val pendingExit: Boolean = false,
+    val navigateBack: Boolean = false,
 )
 
 data class HandoverKeyDraft(val type: String, val count: String, val notes: String, val isCustom: Boolean = false)
@@ -86,10 +92,24 @@ class ContractHandoverWizardViewModel @Inject constructor(
     }
 
     fun load(step: String? = null) {
+        if (_uiState.value.isDirty) {
+            _uiState.update { it.copy(snackbar = "پیش از بارگذاری مجدد، تغییرات را ذخیره کنید.") }
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             when (val result = repository.getHandoverWizard(contractId, handoverId, step)) {
-                is ApiResult.Success -> applyEnvelope(result.data)
+                is ApiResult.Success -> {
+                    try {
+                        applyEnvelope(result.data)
+                    } catch (exception: Exception) {
+                        Log.e("HandoverWizard", "Invalid handover response for id=$handoverId", exception)
+                        _uiState.update {
+                            it.copy(isLoading = false,
+                                error = "نمایش اطلاعات صورت‌جلسه ناموفق بود. لطفاً دوباره تلاش کنید.")
+                        }
+                    }
+                }
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, error = result.message) }
             }
         }
@@ -182,6 +202,8 @@ class ContractHandoverWizardViewModel @Inject constructor(
                 receiverCards = receiverCards,
                 commonEquipment = commonEq,
                 photos = photos,
+                error = null,
+                isDirty = false,
             )
         }
     }
@@ -194,6 +216,7 @@ class ContractHandoverWizardViewModel @Inject constructor(
                 deliveredIdx = delivered ?: it.deliveredIdx,
                 receivedIdx = received ?: it.receivedIdx,
                 notes = notes ?: it.notes,
+                isDirty = true,
             )
         }
     }
@@ -208,7 +231,7 @@ class ContractHandoverWizardViewModel @Inject constructor(
                 notes = notes ?: cur.notes,
                 type = type ?: cur.type,
             )
-            state.copy(keys = list)
+            state.copy(keys = list, isDirty = true)
         }
     }
 
@@ -226,6 +249,7 @@ class ContractHandoverWizardViewModel @Inject constructor(
             it.copy(
                 keys = it.keys + HandoverKeyDraft(type, "1", "", isCustom = true),
                 customKeyType = "",
+                isDirty = true,
             )
         }
     }
@@ -240,7 +264,7 @@ class ContractHandoverWizardViewModel @Inject constructor(
                 reading = reading ?: cur.reading,
                 notes = notes ?: cur.notes,
             )
-            state.copy(meters = list)
+            state.copy(meters = list, isDirty = true)
         }
     }
 
@@ -250,19 +274,19 @@ class ContractHandoverWizardViewModel @Inject constructor(
             if (index !in list.indices) return@update state
             val cur = list[index]
             list[index] = cur.copy(status = status ?: cur.status, note = note ?: cur.note)
-            state.copy(conditions = list)
+            state.copy(conditions = list, isDirty = true)
         }
     }
 
     fun markAllConditionsOk() {
         _uiState.update { state ->
-            state.copy(conditions = state.conditions.map { it.copy(status = "ok") })
+            state.copy(conditions = state.conditions.map { it.copy(status = "ok") }, isDirty = true)
         }
     }
 
     fun resetConditions() {
         _uiState.update { state ->
-            state.copy(conditions = state.conditions.map { it.copy(status = "unchecked", note = "") })
+            state.copy(conditions = state.conditions.map { it.copy(status = "unchecked", note = "") }, isDirty = true)
         }
     }
 
@@ -277,19 +301,19 @@ class ContractHandoverWizardViewModel @Inject constructor(
                 status = status ?: cur.status,
                 notes = notes ?: cur.notes,
             )
-            state.copy(equipment = list)
+            state.copy(equipment = list, isDirty = true)
         }
     }
 
     fun addEquipmentFromChip(name: String) {
         _uiState.update { state ->
             if (state.equipment.any { it.name == name }) return@update state
-            state.copy(equipment = state.equipment + HandoverEquipmentDraft(name, "1", "ok", ""))
+            state.copy(equipment = state.equipment + HandoverEquipmentDraft(name, "1", "ok", ""), isDirty = true)
         }
     }
 
     fun addEquipmentRow() {
-        _uiState.update { it.copy(equipment = it.equipment + HandoverEquipmentDraft("", "1", "ok", "")) }
+        _uiState.update { it.copy(equipment = it.equipment + HandoverEquipmentDraft("", "1", "ok", ""), isDirty = true) }
     }
 
     fun removeEquipment(index: Int) {
@@ -297,7 +321,7 @@ class ContractHandoverWizardViewModel @Inject constructor(
             val list = state.equipment.toMutableList()
             if (index !in list.indices) return@update state
             list.removeAt(index)
-            state.copy(equipment = list.ifEmpty { listOf(HandoverEquipmentDraft("", "1", "ok", "")) })
+            state.copy(equipment = list.ifEmpty { listOf(HandoverEquipmentDraft("", "1", "ok", "")) }, isDirty = true)
         }
     }
 
@@ -307,6 +331,10 @@ class ContractHandoverWizardViewModel @Inject constructor(
 
     fun uploadPhoto(uri: Uri) {
         if (!_uiState.value.canEdit) return
+        if (_uiState.value.isDirty) {
+            _uiState.update { it.copy(snackbar = "ابتدا اطلاعات مرحله را ذخیره کنید و سپس عکس اضافه کنید.") }
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isUploadingPhoto = true) }
             val caption = _uiState.value.photoCaption
@@ -337,9 +365,38 @@ class ContractHandoverWizardViewModel @Inject constructor(
     }
 
     fun goToStep(step: String) {
-        if (step.isBlank() || step == currentStep) return
-        load(step)
+        if (step.isBlank() || step == currentStep || _uiState.value.isSaving) return
+        if (_uiState.value.isDirty) {
+            _uiState.update {
+                it.copy(pendingStep = step, pendingExit = false, showUnsavedPrompt = true)
+            }
+        } else load(step)
     }
+
+    fun requestExit() {
+        if (_uiState.value.isSaving) return
+        if (_uiState.value.isDirty) {
+            _uiState.update {
+                it.copy(pendingStep = null, pendingExit = true, showUnsavedPrompt = true)
+            }
+        } else {
+            _uiState.update { it.copy(navigateBack = true) }
+        }
+    }
+
+    fun dismissUnsavedPrompt() {
+        _uiState.update {
+            it.copy(showUnsavedPrompt = false, pendingStep = null, pendingExit = false)
+        }
+    }
+
+    fun confirmSaveBeforeNavigation() {
+        if (!_uiState.value.showUnsavedPrompt) return
+        _uiState.update { it.copy(showUnsavedPrompt = false) }
+        saveStep(advance = false)
+    }
+
+    fun consumeNavigateBack() = _uiState.update { it.copy(navigateBack = false) }
 
     fun saveStep(advance: Boolean = true, publish: Boolean = false) {
         if (_uiState.value.isSaving) return
@@ -428,22 +485,41 @@ class ContractHandoverWizardViewModel @Inject constructor(
                 )
             ) {
                 is ApiResult.Success -> {
-                    applyEnvelope(result.data)
-                    _uiState.update {
-                        it.copy(
-                            isSaving = false,
-                            snackbar = when {
-                                publish -> "صورت‌جلسه ارسال شد"
-                                else -> "ذخیره شد"
-                            },
-                        )
-                    }
-                    if (advance && !publish) {
-                        val next = result.data.wizard.string("next_step")
-                        if (next.isNotBlank() && next != step) load(next)
+                    // Keep navigation intent before the server response replaces drafts.
+                    val pendingStep = _uiState.value.pendingStep
+                    val pendingExit = _uiState.value.pendingExit
+                    try {
+                        applyEnvelope(result.data)
+                        _uiState.update {
+                            it.copy(
+                                isSaving = false,
+                                pendingStep = null,
+                                pendingExit = false,
+                                navigateBack = pendingExit,
+                                snackbar = if (publish) "صورت‌جلسه ارسال شد" else "تغییرات ذخیره شد",
+                            )
+                        }
+                        val next = when {
+                            publish || pendingExit -> null
+                            !pendingStep.isNullOrBlank() -> pendingStep
+                            advance -> result.data.wizard.string("next_step")
+                            else -> null
+                        }
+                        if (!next.isNullOrBlank() && next != step) load(next)
+                    } catch (exception: Exception) {
+                        Log.e("HandoverWizard", "Save response incompatible for id=$handoverId", exception)
+                        _uiState.update { it.copy(isSaving = false, isDirty = false,
+                            error = "تغییرات روی سرور ذخیره شد، اما نمایش پاسخ کامل نبود. لطفاً اطلاعات را بازبینی کنید.") }
                     }
                 }
-                is ApiResult.Error -> _uiState.update { it.copy(isSaving = false, error = result.message) }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        error = result.message,
+                        pendingStep = null,
+                        pendingExit = false,
+                    )
+                }
             }
         }
     }
