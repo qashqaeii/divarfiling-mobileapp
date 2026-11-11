@@ -75,7 +75,19 @@ fun DatasetInsightsScreen(
                 .statusBarsPadding(),
         ) {
             when {
-                state.isLoading -> DfDetailSkeleton()
+                state.isLoading -> {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    ) {
+                        InsightsPageHeader(
+                            title = "تحلیل فایل",
+                            subtitle = "در حال دریافت بینش‌های بازار",
+                            onBack = onBack,
+                        )
+                        DfDetailSkeleton()
+                    }
+                }
                 state.error != null && insights == null -> {
                     Column(
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
