@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -52,6 +54,7 @@ import ir.divarfiling.mobile.core.design.components.DfBadge
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfHeaderSections
 import ir.divarfiling.mobile.core.design.components.DfHubPageHeader
+import ir.divarfiling.mobile.core.design.components.DfDetailPageHeader
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfTextButton
@@ -69,18 +72,16 @@ fun ContractDetailPageHeader(
     modifier: Modifier = Modifier,
 ) {
     val subtitle = buildList {
-        add(detail.contractTypeLabel)
         if (detail.internalNumber.isNotBlank()) add("پرونده ${detail.internalNumber}")
         if (detail.statusLabel.isNotBlank()) add(detail.statusLabel)
     }.joinToString(" · ")
-    DfHubPageHeader(
-        title = detail.title.ifBlank { detail.contractTypeLabel }.ifBlank { "قرارداد" },
-        subtitle = subtitle.ifBlank { "جزئیات قرارداد دیجیتال" },
-        sectionLabel = DfHeaderSections.CRM,
+    DfDetailPageHeader(
+        title = detail.contractTypeLabel.ifBlank { "قرارداد" },
+        subtitle = subtitle.ifBlank { "جزئیات قرارداد" },
+        sectionLabel = "قراردادها",
         titleIconRes = contractDetailTypeIconRes(detail.contractType),
         onBack = onBack,
-        showBottomDivider = false,
-        modifier = modifier,
+        modifier = modifier.statusBarsPadding(),
     )
 }
 
@@ -134,13 +135,13 @@ fun ContractDetailHero(
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = detail.contractTypeLabel,
+                        text = "پرونده قرارداد",
                         style = AppTypography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = DfThemeColors.textSecondary(),
                     )
                     Text(
-                        text = detail.title.ifBlank { "بدون عنوان" },
+                        text = contractListTitle(detail.contractTypeLabel, detail.title, ""),
                         style = AppTypography.cardTitle,
                         fontWeight = FontWeight.Bold,
                         color = DfThemeColors.textPrimary(),
@@ -234,13 +235,13 @@ fun ContractDetailNextActionCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Card,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        color = DfThemeColors.primaryContainer().copy(alpha = 0.28f),
+        border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.18f)),
     ) {
         ContractDetailLinkRow(
-            icon = DfIcons.Pencil,
+            icon = if (label.contains("PDF", ignoreCase = true)) DfIcons.File else DfIcons.Pencil,
             title = label,
-            subtitle = "گام بعدی",
+            subtitle = "اقدام پیشنهادی این پرونده",
             onClick = onPrimary,
             enabled = enabled,
             iconTint = DfThemeColors.primary(),
@@ -400,7 +401,9 @@ fun ContractDetailSignatureRow(
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("${row.roleLabel} · ${row.name}", style = AppTypography.labelLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(row.statusLabel, style = AppTypography.labelSmall, color = chipFg)
+            if (onResend != null) {
+                Text(row.statusLabel, style = AppTypography.labelSmall, color = chipFg)
+            }
         }
         if (onResend != null) {
             DfTextButton(text = "ارسال مجدد", onClick = onResend, compact = true)
@@ -434,6 +437,7 @@ fun ContractDetailExpandableSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onToggle)
+                    .heightIn(min = 64.dp)
                     .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
@@ -450,7 +454,7 @@ fun ContractDetailExpandableSection(
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
                     subtitle?.let {
-                        Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textMuted(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textMuted(), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 badge?.let {
@@ -752,19 +756,26 @@ private fun ContractDetailLinkRow(
 @Composable
 fun ContractDetailLabeledRow(label: String, value: String) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxWidth().padding(vertical = AppSpacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         verticalAlignment = Alignment.Top,
     ) {
-        Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted(), modifier = Modifier.weight(0.4f))
+        Text(
+            label,
+            style = AppTypography.labelSmall,
+            color = DfThemeColors.textSecondary(),
+            modifier = Modifier.weight(0.4f),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
         Text(
             value,
             style = AppTypography.labelLarge,
-            fontWeight = FontWeight.Medium,
+            fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(0.6f),
             color = DfThemeColors.textPrimary(),
+            maxLines = 4,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
