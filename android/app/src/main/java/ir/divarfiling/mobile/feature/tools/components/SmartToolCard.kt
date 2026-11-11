@@ -93,6 +93,25 @@ fun SmartToolCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (tool.requiresMarketData) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            DfIcons.Database,
+                            contentDescription = null,
+                            tint = DfThemeColors.primary(),
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            "تحلیل واقعی در میزکار",
+                            style = AppTypography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = DfThemeColors.primary(),
+                        )
+                    }
+                }
             }
             Icon(
                 imageVector = DfIcons.ChevronLeft,
