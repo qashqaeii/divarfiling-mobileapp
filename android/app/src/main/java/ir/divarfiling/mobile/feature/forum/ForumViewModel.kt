@@ -85,6 +85,8 @@ class ForumViewModel @Inject constructor(
     private var pollBackoffUntil: Long = 0L
     private val viewMutex = Mutex()
     private val sendMutex = Mutex()
+    // Prevent simultaneous reaction mutations for the same message.
+    private val reactingMessageIds = mutableSetOf<Long>()
     private var syncResumeCursor: Long = 0L
     private var syncInProgress = false
     private val pendingViewIds = linkedSetOf<Long>()
@@ -210,6 +212,7 @@ class ForumViewModel @Inject constructor(
                 replyTo = message,
                 editingMessageId = null,
                 selectedMessageId = null,
+                showReactionPickerFor = null,
             )
         }
     }
@@ -226,6 +229,7 @@ class ForumViewModel @Inject constructor(
                 composerText = message.body,
                 replyTo = null,
                 selectedMessageId = null,
+                showReactionPickerFor = null,
             )
         }
     }
@@ -356,24 +360,31 @@ class ForumViewModel @Inject constructor(
     }
 
     fun react(messageId: Long, emoji: String) {
+        val message = messageMap[messageId] ?: return
+        if (!forumMessageCanReact(message.isDeleted) || emoji !in FORUM_ALLOWED_REACTIONS) return
+        if (!reactingMessageIds.add(messageId)) return
+        _uiState.update { it.copy(showReactionPickerFor = null, selectedMessageId = null) }
         viewModelScope.launch {
-            val current = messageMap[messageId]?.myReaction.orEmpty()
-            val next = if (current == emoji) null else emoji
-            when (val result = repository.setReaction(messageId, next)) {
-                is ApiResult.Error -> showError(result.message)
-                is ApiResult.Success -> {
-                    messageMap[messageId]?.let { msg ->
-                        mergeMessages(
-                            listOf(
-                                msg.copy(
-                                    reactions = result.data.reactions,
-                                    myReaction = next.orEmpty(),
+            try {
+                val current = messageMap[messageId]?.myReaction.orEmpty()
+                val next = if (current == emoji) null else emoji
+                when (val result = repository.setReaction(messageId, next)) {
+                    is ApiResult.Error -> showError(result.message)
+                    is ApiResult.Success -> {
+                        messageMap[messageId]?.let { msg ->
+                            mergeMessages(
+                                listOf(
+                                    msg.copy(
+                                        reactions = result.data.reactions,
+                                        myReaction = next.orEmpty(),
+                                    ),
                                 ),
-                            ),
-                        )
+                            )
+                        }
                     }
-                    _uiState.update { it.copy(showReactionPickerFor = null, selectedMessageId = null) }
                 }
+            } finally {
+                reactingMessageIds.remove(messageId)
             }
         }
     }
@@ -524,11 +535,16 @@ class ForumViewModel @Inject constructor(
     }
 
     fun selectMessage(id: Long?) {
-        _uiState.update { it.copy(selectedMessageId = id) }
+        _uiState.update { it.copy(selectedMessageId = id, showReactionPickerFor = null) }
     }
 
     fun showReactionPicker(messageId: Long?) {
-        _uiState.update { it.copy(showReactionPickerFor = messageId) }
+        _uiState.update { state ->
+            state.copy(
+                showReactionPickerFor = if (state.showReactionPickerFor == messageId) null else messageId,
+                selectedMessageId = null,
+            )
+        }
     }
 
     fun openReport(messageId: Long) {
