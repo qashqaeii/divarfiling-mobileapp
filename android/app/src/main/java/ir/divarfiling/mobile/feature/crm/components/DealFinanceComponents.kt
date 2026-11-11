@@ -33,6 +33,7 @@ import ir.divarfiling.mobile.core.design.FormatUtils
 import ir.divarfiling.mobile.core.design.components.DfDropdown
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfMoneyField
 import ir.divarfiling.mobile.core.network.DealDto
 
 private val KindOptions = listOf("فروش", "اجاره")
@@ -358,20 +359,18 @@ fun DealFinanceSheet(
                 enabled = !isSubmitting,
             )
             if (commissionMode == "fixed") {
-                OutlinedTextField(
+                DfMoneyField(
                     value = buyerAmount,
                     onValueChange = onBuyerAmountChange,
-                    label = { Text("مبلغ کمیسیون خریدار") },
+                    label = "مبلغ کمیسیون خریدار",
                     modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
                     enabled = !isSubmitting,
                 )
-                OutlinedTextField(
+                DfMoneyField(
                     value = sellerAmount,
                     onValueChange = onSellerAmountChange,
-                    label = { Text("مبلغ کمیسیون فروشنده") },
+                    label = "مبلغ کمیسیون فروشنده",
                     modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
                     enabled = !isSubmitting,
                 )
             }
@@ -395,20 +394,18 @@ fun DealFinanceSheet(
             )
         }
         DfSheetSection(title = "وصول") {
-            OutlinedTextField(
+            DfMoneyField(
                 value = costs,
                 onValueChange = onCostsChange,
-                label = { Text("هزینه‌های معامله") },
+                label = "هزینه‌های معامله",
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
                 enabled = !isSubmitting,
             )
-            OutlinedTextField(
+            DfMoneyField(
                 value = received,
                 onValueChange = onReceivedChange,
-                label = { Text("مبلغ وصول‌شده") },
+                label = "مبلغ وصول‌شده",
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
                 enabled = !isSubmitting,
             )
             DfDropdown(
