@@ -5,6 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,64 +54,112 @@ fun PostCallHealthBlock(
         ) {
           Column(
             modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
           ) {
-            HealthLine("تشخیص تماس", health.callDetectionReady)
-            HealthLine("گزارش تماس", health.callLogReady, unknown = health.callLogUnknown)
-            HealthLine("Overlay استاندارد", health.overlayReady)
+            val miuiAcknowledged = health.miuiBackgroundPopupStatus ==
+                MiuiBackgroundPopupStatus.UserAcknowledged
+            val mustReview = !health.callDetectionReady ||
+                (!health.overlayReady && !health.notificationsReady) ||
+                (health.isXiaomiFamily && !miuiAcknowledged)
+            Surface(
+                shape = AppShapes.CardSmall,
+                color = if (mustReview) DfThemeColors.warning().copy(alpha = 0.08f)
+                    else DfThemeColors.success().copy(alpha = 0.08f),
+                border = BorderStroke(1.dp, (if (mustReview) DfThemeColors.warning()
+                    else DfThemeColors.success()).copy(alpha = 0.20f)),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = if (mustReview) DfIcons.CircleAlert else DfIcons.CircleCheck,
+                        contentDescription = null,
+                        tint = if (mustReview) DfThemeColors.warning() else DfThemeColors.success(),
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            if (mustReview) "بررسی تنظیمات لازم است" else "دستیار برای تماس آماده است",
+                            style = AppTypography.bodyDescription,
+                            fontWeight = FontWeight.Bold,
+                            color = DfThemeColors.textPrimary(),
+                        )
+                        Text(
+                            if (mustReview) "مجوزهای لازم را در فهرست زیر بررسی کنید."
+                                else "مجوزهای اصلی تشخیص تماس فعال‌اند.",
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textSecondary(),
+                        )
+                    }
+                }
+            }
+            HealthLine("تشخیص پایان تماس", health.callDetectionReady)
+            HealthLine("خواندن تاریخچه تماس", health.callLogReady, unknown = health.callLogUnknown)
+            HealthLine("نمایش پنجره روی برنامه‌ها", health.overlayReady)
             if (health.isXiaomiFamily) {
-                Text(
-                    when (health.miuiBackgroundPopupStatus) {
-                        MiuiBackgroundPopupStatus.UserAcknowledged -> "پنجره پس‌زمینه MIUI: تأیید دستی"
-                        else -> "پنجره پس‌زمینه MIUI: نیازمند تأیید دستی"
-                    },
-                    style = AppTypography.labelSmall,
-                    color = DfColors.Purple,
-                    modifier = Modifier.padding(vertical = AppSpacing.xxs),
+                HealthLine(
+                    "نمایش در پس‌زمینه شیائومی",
+                    miuiAcknowledged,
+                    manual = miuiAcknowledged,
                 )
             }
-            HealthLine("اعلان‌ها", health.notificationsReady)
+            HealthLine("اعلان‌های پشتیبان", health.notificationsReady)
             if (health.batteryRestrictionHint) {
-                Text(
-                    "محدودیت باتری/Autostart: احتمالاً نیازمند بررسی دستی",
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textSecondary(),
-                    modifier = Modifier.padding(vertical = AppSpacing.xxs),
-                )
+                Surface(
+                    shape = AppShapes.CardSmall,
+                    color = DfThemeColors.surfaceVariant(),
+                ) {
+                    Text(
+                        "برای نمایش مطمئن دستیار، محدودیت باتری و اجرای خودکار را در تنظیمات گوشی بررسی کنید.",
+                        modifier = Modifier.padding(AppSpacing.sm),
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textSecondary(),
+                    )
+                }
             }
+            Text(
+                "تنظیمات و دسترسی‌ها",
+                style = AppTypography.bodyDescription,
+                fontWeight = FontWeight.Bold,
+                color = DfThemeColors.textPrimary(),
+                modifier = Modifier.padding(top = AppSpacing.sm),
+            )
             SettingsInfoRow(
-                title = "مجوز Overlay",
-                subtitle = "تنظیمات سیستم",
+                title = "نمایش روی برنامه‌ها",
+                subtitle = if (health.overlayReady) "مجوز استاندارد فعال است" else "برای نمایش پنجره شناور فعال کنید",
                 icon = DfIcons.ExternalLink,
                 onClick = onOpenOverlay,
                 showDivider = true,
             )
             if (health.isXiaomiFamily) {
                 SettingsInfoRow(
-                    title = "مجوزهای MIUI",
-                    subtitle = "پنجره پس‌زمینه و محدودیت‌ها",
+                    title = "پنجره پس‌زمینه شیائومی",
+                    subtitle = if (miuiAcknowledged) "تأیید دستی شما؛ قابل بررسی خودکار نیست"
+                        else "در تنظیمات شیائومی فعال و سپس تأیید کنید",
                     icon = DfIcons.Settings,
                     onClick = onOpenMiui,
                     showDivider = true,
                 )
                 SettingsInfoRow(
-                    title = "Autostart",
-                    subtitle = "در صورت وجود در تنظیمات سازنده",
+                    title = "اجرای خودکار برنامه",
+                    subtitle = "Autostart در تنظیمات گوشی",
                     icon = DfIcons.ExternalLink,
                     onClick = onOpenAutostart,
                     showDivider = true,
                 )
             }
             SettingsInfoRow(
-                title = "بهینه‌سازی باتری",
-                subtitle = "غیرفعال‌کردن محدودیت برای فایلینگ دیوار",
+                title = "محدودیت باتری",
+                subtitle = "اجازه فعالیت برنامه در پس‌زمینه",
                 icon = DfIcons.ExternalLink,
                 onClick = onOpenBattery,
                 showDivider = true,
             )
             SettingsInfoRow(
-                title = "تنظیمات برنامه",
-                subtitle = "سایر مجوزها",
+                title = "سایر مجوزها",
+                subtitle = "تنظیمات برنامه در اندروید",
                 icon = DfIcons.Settings,
                 onClick = onOpenAppSettings,
             )
@@ -117,31 +169,49 @@ fun PostCallHealthBlock(
 }
 
 @Composable
-private fun HealthLine(label: String, ok: Boolean, unknown: Boolean = false) {
+private fun HealthLine(
+    label: String,
+    ok: Boolean,
+    unknown: Boolean = false,
+    manual: Boolean = false,
+) {
     val status = when {
-        unknown -> "نامشخص"
-        ok -> "آماده"
+        manual -> "تأیید دستی"
+        unknown -> "نیازمند بررسی"
+        ok -> "فعال"
         else -> "نیازمند اقدام"
     }
     val accent = when {
-        unknown -> DfThemeColors.textSecondary()
+        manual || unknown -> DfThemeColors.warning()
         ok -> DfThemeColors.success()
         else -> DfThemeColors.warning()
     }
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = AppSpacing.xs),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = AppTypography.bodyDescription,
-            fontWeight = FontWeight.Medium, color = DfThemeColors.textPrimary(),
-            modifier = Modifier.weight(1f))
+        Icon(
+            imageVector = if (ok && !manual) DfIcons.CircleCheck else DfIcons.CircleAlert,
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(17.dp),
+        )
+        Text(
+            label, style = AppTypography.bodyDescription, fontWeight = FontWeight.Medium,
+            color = DfThemeColors.textPrimary(), modifier = Modifier.weight(1f),
+        )
         Surface(
             shape = AppShapes.Chip,
-            color = accent.copy(alpha = 0.10f),
+            color = accent.copy(alpha = 0.09f),
         ) {
-            Text(status, modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
-                style = AppTypography.labelSmall, fontWeight = FontWeight.SemiBold, color = accent)
+            Text(
+                status,
+                modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+                style = AppTypography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = accent,
+            )
         }
     }
 }
