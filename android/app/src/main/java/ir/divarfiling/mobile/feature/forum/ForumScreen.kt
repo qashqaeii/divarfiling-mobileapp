@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -133,6 +134,14 @@ fun ForumScreen(
         if (!didInitialScroll || chatItems.isEmpty()) return@LaunchedEffect
         if (userAtBottom) {
             listState.animateScrollToItem(chatItems.lastIndex)
+        }
+    }
+
+    LaunchedEffect(state.pendingSend?.clientMessageId) {
+        if (state.pendingSend != null && didInitialScroll && userAtBottom) {
+            withFrameNanos { }
+            val last = listState.layoutInfo.totalItemsCount - 1
+            if (last >= 0) listState.animateScrollToItem(last)
         }
     }
 
@@ -296,7 +305,8 @@ fun ForumScreen(
                     editMode = state.editingMessageId != null,
                     onCancelEdit = { viewModel.cancelEdit() },
                     onSend = { viewModel.sendOrSave() },
-                    sendEnabled = state.composerText.isNotBlank() && !state.isSending,
+                    sendEnabled = state.composerText.isNotBlank() &&
+                        !state.isSending && state.pendingSend?.failed != true,
                     isSending = state.isSending,
                     pendingFailed = state.pendingSend?.failed == true,
                     onRetry = { viewModel.retryPendingSend() },
@@ -433,6 +443,15 @@ fun ForumScreen(
                                                             },
                                                         )
                                                     }
+                                                }
+                                            }
+                                            state.pendingSend?.let { pending ->
+                                                item(key = "forum-pending-${pending.clientMessageId}") {
+                                                    ForumPendingMessageRow(
+                                                        pending = pending,
+                                                        onRetry = viewModel::retryPendingSend,
+                                                        onCancel = viewModel::dismissPendingSend,
+                                                    )
                                                 }
                                             }
                                         }
