@@ -273,6 +273,18 @@ class PlansViewModel @Inject constructor(
         }
     }
 
+    fun retrySelectedPrice() {
+        val state = _uiState.value
+        val plan = state.selectedPlan ?: return
+        if (state.isCheckingOut || state.isApplyingDiscount || state.isRenewalCheckout ||
+            !plan.isAgencyPlan() || plan.purchaseBlocked) return
+        if (state.discountCode.isNotBlank()) {
+            applyDiscount()
+        } else {
+            refreshPricingPreview(plan.id, state.selectedQuantity)
+        }
+    }
+
     fun setQuantity(planId: Long, quantity: Int) {
         val state = _uiState.value
         val plan = state.plans.firstOrNull { it.id == planId } ?: return
