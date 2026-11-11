@@ -29,4 +29,20 @@ class FormatUtilsTest {
     fun parseLocalizedLong_returnsNullForEmpty() {
         assertEquals(null, FormatUtils.parseLocalizedLong(""))
     }
+    @Test
+    fun groupedInput_formatsPersianDigitsLive() {
+        assertEquals("۱۲٫۰۰۰٫۰۰۰٫۰۰۰", FormatUtils.formatGroupedInput("12000000000"))
+        assertEquals("۱٫۲۳۴", FormatUtils.formatGroupedInput("1234"))
+        assertEquals("۱۲", FormatUtils.formatGroupedInput("12"))
+        assertEquals("", FormatUtils.formatGroupedInput(""))
+        assertEquals("۰", FormatUtils.formatGroupedInput("0"))
+    }
+
+    @Test
+    fun groupedInput_roundTripsToApiSafeNumber() {
+        val display = FormatUtils.formatGroupedInput("12000000000")
+        assertEquals(12_000_000_000L, FormatUtils.parseLocalizedLong(display))
+        assertEquals(12_000_000_000L, FormatUtils.parseLocalizedLong("۱۲٬۰۰۰٬۰۰۰٬۰۰۰"))
+    }
+
 }
