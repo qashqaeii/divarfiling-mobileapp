@@ -69,113 +69,94 @@ fun LicenseStatusHero(
     modifier: Modifier = Modifier,
 ) {
     val isActive = license.valid
-    val gradient = if (isActive) {
-        Brush.linearGradient(listOf(DfColors.Purple.copy(alpha = 0.94f), DfColors.Blue.copy(alpha = 0.88f)))
-    } else {
-        Brush.linearGradient(listOf(DfColors.Rose.copy(alpha = 0.88f), DfColors.Amber.copy(alpha = 0.78f)))
+    val accent = when {
+        !isActive -> DfThemeColors.error()
+        license.expiringSoon -> DfThemeColors.warning()
+        else -> DfThemeColors.primary()
     }
     val statusLabel = when {
-        isActive && license.expiringSoon -> "فعال — نزدیک انقضا"
-        isActive -> "لایسنس فعال"
-        license.status == "expired" -> "منقضی شده"
-        else -> "بدون لایسنس فعال"
+        isActive && license.expiringSoon -> "نزدیک انقضا"
+        isActive -> "فعال"
+        license.status == "expired" -> "منقضی‌شده"
+        else -> "غیرفعال"
     }
-
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Card,
-        color = Color.Transparent,
-        shadowElevation = AppElevations.raised,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        shadowElevation = AppElevations.subtle,
     ) {
         Column(
-            modifier = Modifier
-                .background(gradient, AppShapes.Card)
-                .padding(AppSpacing.md),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = statusLabel,
-                        style = AppTypography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White.copy(alpha = 0.88f),
-                    )
-                    Text(
-                        text = license.plan?.takeIf { it.isNotBlank() } ?: "انتخاب پلن",
-                        style = AppTypography.sectionTitle,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = license.expiryHeadline,
-                        style = AppTypography.bodyDescription,
-                        color = Color.White.copy(alpha = 0.9f),
+                Surface(
+                    shape = AppShapes.IconContainer,
+                    color = accent.copy(alpha = 0.10f),
+                ) {
+                    Icon(
+                        DfIcons.Sparkles,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.padding(AppSpacing.sm).size(21.dp),
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.18f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    DfDecorImage(
-                        resId = if (isActive) DfDecorIcons.Sparkles else DfDecorIcons.Timer,
-                        size = 26.dp,
-                        contentDescription = null,
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("لایسنس فعلی", style = AppTypography.labelSmall,
+                        color = DfThemeColors.textMuted())
+                    Text(
+                        license.plan?.takeIf { it.isNotBlank() } ?: "بدون پلن فعال",
+                        style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Surface(shape = AppShapes.Chip, color = accent.copy(alpha = 0.10f)) {
+                    Text(
+                        statusLabel,
+                        modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+                        style = AppTypography.labelSmall, fontWeight = FontWeight.SemiBold,
+                        color = accent,
                     )
                 }
             }
+            Text(
+                license.expiryHeadline,
+                style = AppTypography.bodyDescription,
+                color = if (isActive) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                fontWeight = FontWeight.SemiBold,
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.md),
             ) {
-                LicenseMetaChip(
-                    label = "تاریخ خرید",
-                    value = formatLicenseDate(license.purchasedAt ?: license.startedAt) ?: "—",
+                Text(
+                    "خرید: ${formatLicenseDate(license.purchasedAt ?: license.startedAt) ?: "—"}",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textMuted(),
                     modifier = Modifier.weight(1f),
                 )
-                LicenseMetaChip(
-                    label = "تاریخ انقضا",
-                    value = formatLicenseDate(license.expiresAt) ?: "—",
+                Text(
+                    "انقضا: ${formatLicenseDate(license.expiresAt) ?: "—"}",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textMuted(),
                     modifier = Modifier.weight(1f),
                 )
             }
             if (isActive && license.expiresAt != null) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            "زمان باقی‌مانده",
-                            style = AppTypography.labelSmall,
-                            color = Color.White.copy(alpha = 0.78f),
-                        )
-                        Text(
-                            "${license.expiryProgressPercent}٪",
-                            style = AppTypography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White.copy(alpha = 0.92f),
-                        )
-                    }
-                    LinearProgressIndicator(
-                        progress = { license.expiryProgress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(AppShapes.Chip),
-                        color = Color.White,
-                        trackColor = Color.White.copy(alpha = 0.22f),
-                    )
-                }
+                LinearProgressIndicator(
+                    progress = { license.expiryProgress.coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().height(5.dp).clip(AppShapes.Chip),
+                    color = accent,
+                    trackColor = DfThemeColors.surfaceVariant(),
+                )
             }
         }
     }
