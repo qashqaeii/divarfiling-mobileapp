@@ -23,6 +23,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
@@ -78,14 +80,14 @@ fun PostCallCompactCard(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .align(Alignment.CenterStart)
-                    .width(3.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(visual.gradientStart, visual.gradientEnd),
-                        ),
-                        RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp),
-                    ),
+                    .drawBehind {
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                listOf(visual.gradientStart, visual.accent),
+                            ),
+                            size = Size(3.dp.toPx(), size.height),
+                        )
+                    },
             )
             Column(
                 modifier = Modifier
