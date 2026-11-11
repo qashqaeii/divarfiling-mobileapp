@@ -55,7 +55,7 @@ fun PublicShareSettingsSheet(
         subtitle = "اطلاعات مشاور، حریم نمایش و پیام پیش‌فرض برای مشتری",
         sectionLabel = "فایلینگ",
         icon = DfIcons.Settings,
-        onClose = onDismiss,
+        onClose = if (isSubmitting) null else onDismiss,
         bodyHeightFraction = 0.78f,
         footer = {
             DfSheetActions(
