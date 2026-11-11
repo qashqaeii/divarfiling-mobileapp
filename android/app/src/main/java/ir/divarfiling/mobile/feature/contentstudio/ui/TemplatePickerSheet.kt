@@ -45,6 +45,8 @@ fun TemplatePickerSheet(
             title = "انتخاب قالب",
             subtitle = "پوستر حرفه‌ای برای شبکه‌های اجتماعی",
             icon = DfIcons.LayoutGrid,
+            sectionLabel = "استودیوی محتوا",
+            bodyHeightFraction = 0.84f,
             onClose = onDismiss,
         ) {
             if (templates.isEmpty()) {
@@ -88,7 +90,7 @@ fun TemplatePickerSheet(
                                             AsyncImage(
                                                 model = item.overlayUrl,
                                                 contentDescription = item.label,
-                                                contentScale = ContentScale.Crop,
+                                                contentScale = ContentScale.Fit,
                                                 modifier = Modifier.fillMaxWidth().height(142.dp),
                                             )
                                             if (selected) {
