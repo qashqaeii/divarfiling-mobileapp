@@ -395,10 +395,18 @@ fun MoreHubScreen(
                                     fontWeight = FontWeight.SemiBold,
                                 )
                                 Text(
-                                    "عبارت دیگری جست‌وجو کنید.",
+                                    "عبارت دیگری جست‌وجو کنید یا همه امکانات را ببینید.",
                                     style = AppTypography.labelSmall,
                                     color = DfThemeColors.textSecondary(),
                                 )
+                                TextButton(onClick = { searchQuery = "" }) {
+                                    Text(
+                                        "نمایش همه امکانات",
+                                        style = AppTypography.labelLarge,
+                                        color = DfThemeColors.primary(),
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
                             }
                         }
                     }
@@ -475,7 +483,7 @@ private fun MoreHubQuickTile(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.heightIn(min = 112.dp),
+        modifier = modifier.heightIn(min = 100.dp),
         onClick = onClick,
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
@@ -509,7 +517,7 @@ private fun MoreHubQuickTile(
                 item.subtitle,
                 style = AppTypography.labelSmall,
                 color = DfThemeColors.textSecondary(),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
