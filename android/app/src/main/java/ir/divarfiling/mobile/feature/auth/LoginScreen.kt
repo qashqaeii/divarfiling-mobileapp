@@ -38,6 +38,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -299,6 +303,13 @@ fun LoginScreen(
                         state.mode == AuthMode.Register -> "ارسال کد ثبت‌نام"
                         else -> "ارسال کد ورود"
                     }
+                    val canSubmit = when (state.step) {
+                        AuthStep.Credentials -> state.username.isNotBlank() &&
+                            (state.mode != AuthMode.Password || state.password.isNotBlank())
+                        AuthStep.OtpCode -> state.otpCode.isNotBlank()
+                        AuthStep.NewPassword -> state.password.isNotBlank() &&
+                            state.passwordConfirm.isNotBlank()
+                    }
                     LoginSolidPrimaryButton(
                         text = cta,
                         onClick = {
@@ -314,7 +325,7 @@ fun LoginScreen(
                             }
                         },
                         loading = state.isLoading,
-                        enabled = !state.isLoading,
+                        enabled = !state.isLoading && canSubmit,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     }
@@ -340,7 +351,10 @@ private fun AuthModeChip(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.heightIn(min = 46.dp),
+        modifier = modifier.heightIn(min = 46.dp).semantics {
+            role = Role.Tab
+            this.selected = selected
+        },
         onClick = onClick,
         shape = AppShapes.CardSmall,
         color = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
