@@ -406,20 +406,18 @@ private fun LoginHeroSection() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
-        Surface(
-            shape = AppShapes.Card,
-            color = DfThemeColors.surface().copy(alpha = 0.72f),
-            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-            shadowElevation = 2.dp,
+        // Brand artwork is the focal point: no heavy card, border, or shadow.
+        // Keep the original asset uncropped and let the wallpaper breathe around it.
+        Box(
+            modifier = Modifier.size(104.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(modifier = Modifier.size(88.dp), contentAlignment = Alignment.Center) {
-                Image(
-                    painter = painterResource(R.drawable.logo_divarfiling),
-                    contentDescription = "فایلینگ دیوار",
-                    modifier = Modifier.size(68.dp),
-                    contentScale = ContentScale.Fit,
-                )
-            }
+            Image(
+                painter = painterResource(R.drawable.logo_divarfiling),
+                contentDescription = "لوگوی فایلینگ دیوار",
+                modifier = Modifier.size(96.dp),
+                contentScale = ContentScale.Fit,
+            )
         }
         Text(
             "فایلینگ دیوار",
