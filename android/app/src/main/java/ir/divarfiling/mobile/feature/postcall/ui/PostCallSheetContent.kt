@@ -219,12 +219,14 @@ fun PostCallSheetContent(
                 val showOutcomeSection = !isMissed && (isOutgoing || state.expanded || isAnswered)
                 if (showOutcomeSection) {
                     val outcomes = if (isOutgoing) POST_CALL_OUTCOMES_OUTGOING else POST_CALL_OUTCOMES
-                    DfSheetSection(if (isOutgoing) "نتیجه تماس خروجی" else "نتیجه تماس") {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
+                    DfSheetSection(
+                        if (isOutgoing) "نتیجه تماس خروجی" else "نتیجه تماس",
+                        subtitle = "یکی از نتایج مکالمه را انتخاب کنید",
+                    ) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                         ) {
                             outcomes.forEach { outcome ->
                                 FilterChip(
@@ -233,15 +235,13 @@ fun PostCallSheetContent(
                                     label = { Text(outcome, style = AppTypography.labelSmall) },
                                     enabled = !state.outcomeSaved,
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = callVisual.gradientEnd,
-                                        selectedLabelColor = callVisual.onContainer,
+                                        selectedContainerColor = DfThemeColors.primaryContainer(),
+                                        selectedLabelColor = DfThemeColors.primary(),
                                     ),
                                 )
                             }
                         }
                     }
-                } else if (!isMissed && isAnswered) {
-                    DfSecondaryButton("نمایش جزئیات", onClick = { viewModel.setExpanded(true) })
                 }
                 if (isMissed || (!isMissed && (showOutcomeSection || state.expanded))) {
                     val reminderEnabled = !state.reminderSaved && !state.isSubmittingReminder
@@ -385,16 +385,28 @@ private fun PostCallNoteSections(
     placeholder: String,
 ) {
     if (noteHeader.isNotBlank()) {
-        DfSheetSection("اطلاعات تماس") {
-            Text(
-                noteHeader,
-                style = AppTypography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = DfThemeColors.textPrimary(),
-            )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            color = DfThemeColors.surfaceVariant().copy(alpha = 0.52f),
+        ) {
+            Column(modifier = Modifier.padding(AppSpacing.sm)) {
+                Text(
+                    "اطلاعات تماس برای ثبت در CRM",
+                    style = AppTypography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textSecondary(),
+                )
+                Text(
+                    noteHeader,
+                    style = AppTypography.bodyDescription,
+                    color = DfThemeColors.textPrimary(),
+                    modifier = Modifier.padding(top = AppSpacing.xxs),
+                )
+            }
         }
     }
-    DfSheetSection("توضیحات") {
+    DfSheetSection("توضیحات", subtitle = "اختیاری · می‌توانید با صدا هم یادداشت کنید") {
         VoiceTextField(
             value = note,
             onValueChange = onNoteChange,
