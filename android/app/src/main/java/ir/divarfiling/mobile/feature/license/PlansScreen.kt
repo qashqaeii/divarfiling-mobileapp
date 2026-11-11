@@ -41,6 +41,7 @@ import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfHeaderSections
 import ir.divarfiling.mobile.core.design.components.DfHubPageHeader
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
+import ir.divarfiling.mobile.core.design.components.DfGlassTextButton
 import ir.divarfiling.mobile.core.design.components.DfStatusBanner
 import ir.divarfiling.mobile.core.design.components.DfStatusTone
 import ir.divarfiling.mobile.core.network.ShopPlanDto
@@ -96,12 +97,12 @@ fun PlansScreen(
                     selectedPlan = selectedPlan,
                     quantity = selectedQuantity,
                     total = checkoutTotal,
-                    discountPreview = state.discountPreview,
+                    discountPreview = state.effectivePricingPreview,
                     isCheckingOut = state.isCheckingOut,
                     isVerifying = state.isVerifying,
                     canCheckout = state.selectedPlanId != null &&
-                        state.phoneVerified && !state.isPricingLoading &&
-                        !state.isApplyingDiscount && state.selectedPlan?.purchaseBlocked != true,
+                        state.phoneVerified && state.isPriceReadyForCheckout &&
+                        !state.isCheckingOut && state.selectedPlan?.purchaseBlocked != true,
                     showStartUsing = state.license.valid,
                     checkoutLabel = buildCheckoutButtonLabel(selectedPlan, selectedQuantity, checkoutTotal),
                     onCheckout = { viewModel.startCheckout { url -> ExternalBrowser.open(context, url) } },
@@ -222,7 +223,7 @@ fun PlansScreen(
                         plans = state.agencyPlans,
                         selectedPlanId = state.selectedPlanId,
                         quantity = selectedQuantity,
-                        pricingPreview = state.discountPreview,
+                        pricingPreview = state.effectivePricingPreview,
                         isPricingLoading = state.isPricingLoading,
                         onSelectPlan = viewModel::selectPlan,
                         onQuantityChange = { qty ->
@@ -233,6 +234,26 @@ fun PlansScreen(
                         enabled = !state.isCheckingOut,
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                     )
+                }
+                if (state.canChooseQuantity && !state.isPricingLoading &&
+                    !state.isAgencyPriceVerified) {
+                    item {
+                        Column(
+                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        ) {
+                            DfStatusBanner(
+                                title = "قیمت نهایی نیاز به تأیید دارد",
+                                message = "مبلغ انتخاب‌شده از سرور دریافت نشد. تعداد مشاورها حفظ شده است.",
+                                tone = DfStatusTone.Warning,
+                            )
+                            DfGlassTextButton(
+                                text = "دریافت دوباره قیمت",
+                                onClick = viewModel::retrySelectedPrice,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
                 }
             } else if (state.personalPlans.isNotEmpty()) {
                 item {
@@ -263,7 +284,9 @@ fun PlansScreen(
                         state.selectedPlanId != null &&
                         !state.isApplyingDiscount &&
                         !state.isCheckingOut,
-                    preview = state.discountPreview,
+                    preview = state.effectivePricingPreview?.takeIf {
+                        !it.code.isNullOrBlank()
+                    },
                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                 )
             }
