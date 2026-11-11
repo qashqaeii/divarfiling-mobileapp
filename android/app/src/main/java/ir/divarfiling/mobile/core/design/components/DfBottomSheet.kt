@@ -582,7 +582,11 @@ fun DfSheetActions(
                 modifier = Modifier.weight(1f),
             )
         }
-        DfGlassTextButton(text = secondaryText, onClick = onSecondary)
+        DfGlassTextButton(
+            text = secondaryText,
+            onClick = onSecondary,
+            enabled = !isSubmitting,
+        )
     }
 }
 
