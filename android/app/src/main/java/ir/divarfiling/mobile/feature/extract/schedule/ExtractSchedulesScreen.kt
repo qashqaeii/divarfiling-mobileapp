@@ -46,9 +46,11 @@ fun ExtractSchedulesScreen(
             snackbar.showSnackbar(it)
             viewModel.clearMessage()
         }
-        state.error?.let {
-            snackbar.showSnackbar(it)
-            viewModel.clearMessage()
+        if (state.schedules.isNotEmpty()) {
+            state.error?.let {
+                snackbar.showSnackbar(it)
+                viewModel.clearMessage()
+            }
         }
     }
 
@@ -106,10 +108,14 @@ fun ExtractSchedulesScreen(
                             )
                         }
                         DfEmptyState(
-                            title = "زمان‌بندی فعالی ندارید",
-                            subtitle = "از صفحه استخراج، فیلترها را ذخیره کنید تا به‌صورت خودکار اجرا شود",
-                            variant = DfEmptyVariant.Empty,
+                            title = if (state.error != null) "دریافت زمان‌بندی‌ها ناموفق بود"
+                                else "زمان‌بندی فعالی ندارید",
+                            subtitle = if (state.error != null) "اتصال را بررسی کنید و دوباره تلاش کنید."
+                                else "از صفحه استخراج، فیلترها را ذخیره کنید تا به‌صورت خودکار اجرا شود",
+                            variant = if (state.error != null) DfEmptyVariant.Error else DfEmptyVariant.Empty,
                             icon = DfIcons.Timer,
+                            actionLabel = if (state.error != null) "تلاش مجدد" else null,
+                            onAction = if (state.error != null) viewModel::refresh else null,
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                         )
                     }
