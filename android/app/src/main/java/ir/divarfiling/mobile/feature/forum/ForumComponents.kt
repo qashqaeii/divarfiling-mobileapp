@@ -3,6 +3,9 @@
 package ir.divarfiling.mobile.feature.forum
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -27,7 +30,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -176,110 +184,187 @@ fun ForumComposerBar(
     pendingFailed: Boolean,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    replyPreview: String? = null,
+    onDismissFailed: () -> Unit = {},
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(DfThemeColors.surface())
-            .padding(top = AppSpacing.sm, start = AppSpacing.sm, end = AppSpacing.sm, bottom = AppSpacing.xs),
+    val focusRequester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(replyLabel, editMode) {
+        if (replyLabel != null || editMode) {
+            focusRequester.requestFocus()
+            keyboard?.show()
+        }
+    }
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = DfThemeColors.surface(),
+        shadowElevation = 5.dp,
+        border = BorderStroke(0.5.dp, DfThemeColors.outlineSubtle()),
+        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
     ) {
-        if (pendingFailed) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("ارسال ناموفق", style = AppTypography.labelSmall, color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = onRetry) { Text("تلاش مجدد") }
-            }
-        }
-        if (editMode) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("ویرایش پیام", style = AppTypography.labelLarge)
-                TextButton(onClick = onCancelEdit) { Text("لغو") }
-            }
-        }
-        replyLabel?.let { label ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(DfThemeColors.primary().copy(alpha = 0.07f))
-                    .padding(AppSpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 3.dp, height = 36.dp)
-                        .background(DfThemeColors.primary()),
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = AppSpacing.sm),
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(
+                start = AppSpacing.sm,
+                end = AppSpacing.sm,
+                top = AppSpacing.sm,
+                bottom = AppSpacing.sm,
+            ),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
+            if (pendingFailed) {
+                Surface(
+                    shape = AppShapes.CardSmall,
+                    color = DfThemeColors.errorContainer().copy(alpha = 0.45f),
                 ) {
-                    Text("پاسخ", style = AppTypography.labelSmall, color = DfThemeColors.primary())
-                    Text(
-                        text = label,
-                        style = AppTypography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            DfIcons.CircleAlert, contentDescription = null,
+                            tint = DfThemeColors.error(), modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            "ارسال پیام ناموفق بود",
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.error(),
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = onRetry, enabled = !isSending) { Text("تلاش مجدد") }
+                        IconButton(
+                            onClick = onDismissFailed,
+                            enabled = !isSending,
+                            modifier = Modifier.size(36.dp),
+                        ) {
+                            Icon(DfIcons.X, contentDescription = "لغو ارسال ناموفق",
+                                tint = DfThemeColors.textSecondary())
+                        }
+                    }
+                }
+            }
+            if (editMode || replyLabel != null) {
+                Surface(
+                    shape = AppShapes.CardSmall,
+                    color = DfThemeColors.primaryContainer().copy(alpha = 0.38f),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = 3.dp, height = 44.dp)
+                                .background(DfThemeColors.primary()),
+                        )
+                        Icon(
+                            if (editMode) DfIcons.Pencil else DfIcons.MessageCircle,
+                            contentDescription = null,
+                            tint = DfThemeColors.primary(),
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                if (editMode) "ویرایش پیام" else "پاسخ به ${replyLabel.orEmpty()}",
+                                style = AppTypography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = DfThemeColors.primary(),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (!editMode && !replyPreview.isNullOrBlank()) {
+                                Text(
+                                    replyPreview,
+                                    style = AppTypography.labelSmall,
+                                    color = DfThemeColors.textSecondary(),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = if (editMode) onCancelEdit else onCancelReply,
+                            modifier = Modifier.size(40.dp),
+                        ) {
+                            Icon(
+                                DfIcons.X,
+                                contentDescription = if (editMode) "لغو ویرایش" else "لغو پاسخ",
+                                tint = DfThemeColors.textSecondary(),
+                            )
+                        }
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = DfThemeColors.surfaceVariant().copy(alpha = 0.35f),
+                    border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                ) {
+                    BasicTextField(
+                        value = text,
+                        onValueChange = onTextChange,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(focusRequester)
+                            .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+                        textStyle = AppTypography.body.copy(color = DfThemeColors.textPrimary()),
+                        enabled = !isSending,
+                        minLines = 1,
+                        maxLines = 5,
+                        decorationBox = { innerTextField ->
+                            Box(
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 28.dp),
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
+                                if (text.isEmpty()) {
+                                    Text(
+                                        placeholder,
+                                        style = AppTypography.body,
+                                        color = DfThemeColors.textMuted(),
+                                        maxLines = 1,
+                                    )
+                                }
+                                innerTextField()
+                            }
+                        },
                     )
                 }
-                IconButton(onClick = onCancelReply, modifier = Modifier.size(32.dp)) {
-                    Icon(DfIcons.X, contentDescription = "لغو پاسخ", tint = DfThemeColors.textSecondary())
-                }
-            }
-        }
-        Surface(
-            shape = AppShapes.ButtonPill,
-            color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(
-                verticalAlignment = Alignment.Bottom,
-                modifier = Modifier.padding(start = AppSpacing.sm, end = AppSpacing.xxs, top = AppSpacing.xxs, bottom = AppSpacing.xxs),
-            ) {
-                androidx.compose.material3.OutlinedTextField(
-                    value = text,
-                    onValueChange = onTextChange,
-                    modifier = Modifier.weight(1f),
-                    placeholder = { Text(placeholder, style = AppTypography.body) },
-                    minLines = 1,
-                    maxLines = 5,
-                    shape = AppShapes.Field,
-                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = DfThemeColors.surface(),
-                        unfocusedContainerColor = DfThemeColors.surface(),
-                    ),
-                )
                 Surface(
                     onClick = onSend,
-                    enabled = sendEnabled,
-                    shape = CircleShape,
-                    color = if (sendEnabled) DfThemeColors.primary() else DfThemeColors.surfaceVariant(),
-                    modifier = Modifier.padding(start = AppSpacing.xs, bottom = 4.dp),
+                    enabled = sendEnabled && !isSending,
+                    modifier = Modifier.size(52.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    color = if (sendEnabled) DfThemeColors.primary()
+                        else DfThemeColors.surfaceVariant(),
+                    shadowElevation = if (sendEnabled) 2.dp else 0.dp,
                 ) {
-                    Icon(
-                        DfIcons.Send,
-                        contentDescription = "ارسال",
-                        tint = if (sendEnabled) androidx.compose.ui.graphics.Color.White else DfThemeColors.textSecondary(),
-                        modifier = Modifier.padding(10.dp).size(20.dp),
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        if (isSending) {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                modifier = Modifier.size(21.dp),
+                                color = androidx.compose.ui.graphics.Color.White,
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            Icon(
+                                if (editMode) DfIcons.Check else DfIcons.Send,
+                                contentDescription = if (editMode) "ذخیره ویرایش" else "ارسال پیام",
+                                tint = if (sendEnabled) androidx.compose.ui.graphics.Color.White
+                                else DfThemeColors.textSecondary(),
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
                 }
             }
-        }
-        if (isSending) {
-            Text(
-                text = "در حال ارسال…",
-                style = AppTypography.labelSmall,
-                color = DfThemeColors.textSecondary(),
-                modifier = Modifier.padding(top = AppSpacing.xxs),
-            )
         }
     }
 }
@@ -403,7 +488,7 @@ fun ForumTopBar(
             Column {
                 Text("تالار گفتگو", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
                 Text(
-                    "نگه‌داشتن روی پیام · منوی اقدام",
+                    "برای واکنش لمس کنید · برای پاسخ بکشید",
                     style = AppTypography.meta,
                     color = DfThemeColors.textSecondary(),
                 )
