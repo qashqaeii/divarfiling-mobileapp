@@ -116,18 +116,23 @@ fun CloudExtractScreen(
                             )
                             CityDropdown(state.cities, state.cityName, viewModel::onCityChange)
                             CategoryDropdown(subcategories.map { it.label }, state.categoryLabel, viewModel::onCategoryLabelChange)
-                            OutlinedTextField(
+                            ir.divarfiling.mobile.core.design.components.DfTextField(
                                 value = state.maxItems,
                                 onValueChange = viewModel::onMaxItemsChange,
-                                label = { Text("حداکثر آگهی") },
+                                label = "حداکثر تعداد آگهی",
+                                helperText = "تعداد موردنیاز برای این درخواست",
                                 modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                                shape = AppShapes.Field,
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                                ),
                             )
                             DfPrimaryButton(
                                 text = "شروع استخراج ابری",
                                 onClick = viewModel::createJob,
                                 loading = state.isSubmitting,
+                                enabled = !state.isSubmitting && state.cityName.isNotBlank() &&
+                                    state.categoryLabel.isNotBlank() &&
+                                    (state.maxItems.toIntOrNull() ?: 0) > 0,
                             )
                         }
                     }
@@ -259,7 +264,9 @@ private fun CloudJobCard(
 
     DfCard(
         modifier = modifier.fillMaxWidth(),
-        onClick = job.datasetId?.takeIf { job.status == "success" }?.let { { onOpenDataset(it) } },
+        onClick = job.datasetId?.takeIf {
+            job.status.lowercase() in setOf("success", "completed", "done")
+        }?.let { { onOpenDataset(it) } },
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -333,7 +340,7 @@ private fun CloudJobCard(
                 DfStatusBanner(message = it, tone = DfStatusTone.Error)
             }
 
-            if (job.status == "success" && job.datasetId != null) {
+            if (statusTone == DfStatusTone.Success && job.datasetId != null) {
                 Text(
                     text = "برای باز کردن فایل، کارت را بزنید",
                     style = AppTypography.labelSmall,
