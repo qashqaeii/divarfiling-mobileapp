@@ -52,8 +52,6 @@ import ir.divarfiling.mobile.core.design.AppSpacing
 
 import ir.divarfiling.mobile.core.design.AppTypography
 
-import ir.divarfiling.mobile.core.design.DfColors
-
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 
@@ -111,7 +109,10 @@ fun ContactSmartMessageSheet(
 
 
 
-    DfModalBottomSheet(onDismissRequest = onDismiss) {
+    DfModalBottomSheet(
+        onDismissRequest = { if (!state.isGenerating) onDismiss() },
+        dismissOnScrimOrSwipe = !state.isGenerating,
+    ) {
 
         DfSheetScaffold(
 
@@ -127,7 +128,8 @@ fun ContactSmartMessageSheet(
 
             iconTint = DfThemeColors.primary(),
 
-            onClose = onDismiss,
+            onClose = if (state.isGenerating) null else onDismiss,
+            bodyHeightFraction = 0.84f,
 
             footer = {
 
@@ -143,7 +145,7 @@ fun ContactSmartMessageSheet(
 
                     secondaryText = "انصراف",
 
-                    onSecondary = onDismiss,
+                    onSecondary = { if (!state.isGenerating) onDismiss() },
 
                 )
 
@@ -153,7 +155,7 @@ fun ContactSmartMessageSheet(
 
             state.quotaHint?.let {
 
-                Text(it, style = AppTypography.labelSmall, color = DfColors.TextMuted, modifier = Modifier.padding(bottom = AppSpacing.xs))
+                Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textMuted(), modifier = Modifier.padding(bottom = AppSpacing.xs))
 
             }
 
@@ -167,7 +169,7 @@ fun ContactSmartMessageSheet(
 
                         style = AppTypography.bodyDescription,
 
-                        color = DfColors.TextSecondary,
+                        color = DfThemeColors.textSecondary(),
 
                         modifier = Modifier.padding(AppSpacing.cardPadding),
 
@@ -254,7 +256,7 @@ fun ContactSmartMessageSheet(
 
                         CircularProgressIndicator(strokeWidth = 2.dp)
 
-                        Text("در حال ساخت پیام…", style = AppTypography.bodyDescription, color = DfColors.TextSecondary)
+                        Text("در حال ساخت پیام…", style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
 
                     }
 
@@ -302,7 +304,7 @@ fun ContactSmartMessageSheet(
 
                         style = AppTypography.bodyDescription,
 
-                        color = DfColors.TextMuted,
+                        color = DfThemeColors.textMuted(),
 
                     )
 
