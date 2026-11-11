@@ -40,7 +40,8 @@ class PostCallNotifier @Inject constructor(
             .setSmallIcon(R.drawable.ic_stat_divarfiling)
             .setColor(context.getColor(R.color.notification_brand))
             .setContentTitle(notificationTitle(metadata.callEndKind))
-            .setContentText("ثبت سریع در CRM")
+            .setContentText(notificationActionHint(metadata.callEndKind))
+            .setSubText("دستیار فایلینگ دیوار")
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setContentIntent(pending)
@@ -62,7 +63,8 @@ class PostCallNotifier @Inject constructor(
             .setSmallIcon(R.drawable.ic_stat_divarfiling)
             .setColor(context.getColor(R.color.notification_brand))
             .setContentTitle("تماس پایان یافت")
-            .setContentText("برای ثبت در CRM، اعلان را باز کنید")
+            .setContentText("برای ثبت نتیجه تماس، پس از بازکردن قفل وارد شوید")
+            .setSubText("دستیار فایلینگ دیوار")
             .setAutoCancel(true)
             .setContentIntent(pending)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -108,6 +110,13 @@ class PostCallNotifier @Inject constructor(
             description = "یادآور ثبت مخاطب یا یادداشت بعد از تماس"
         }
         manager.createNotificationChannel(channel)
+    }
+
+    private fun notificationActionHint(kind: PostCallLogic.CallEndKind): String = when (kind) {
+        PostCallLogic.CallEndKind.Missed -> "زمان تماس مجدد را انتخاب کنید"
+        PostCallLogic.CallEndKind.Outgoing -> "نتیجه تماس یا مخاطب جدید را ثبت کنید"
+        PostCallLogic.CallEndKind.Answered -> "نتیجه گفتگو را در CRM ثبت کنید"
+        PostCallLogic.CallEndKind.Ignored -> "اطلاعات تماس را بررسی کنید"
     }
 
     private fun notificationTitle(kind: PostCallLogic.CallEndKind): String = when (kind) {
