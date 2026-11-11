@@ -521,32 +521,85 @@ fun ContractDetailHandoverBlock(
     summary: String,
     actionLabel: String?,
     onAction: () -> Unit,
+    handoverTypeLabel: String = "",
+    handoverDate: String? = null,
+    status: String = "",
+    enabled: Boolean = true,
 ) {
-    if (!exists) {
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(DfIcons.ClipboardList, contentDescription = null, tint = DfThemeColors.textMuted())
-                Text("صورت‌جلسه تحویل هنوز ثبت نشده", style = AppTypography.bodyDescription, color = DfThemeColors.textMuted())
-            }
-            if (!actionLabel.isNullOrBlank()) {
-                DfPrimaryButton(text = actionLabel, onClick = onAction, modifier = Modifier.fillMaxWidth())
-            }
-        }
-        return
+    val finished = status in setOf("published", "finalized", "confirmed", "accepted")
+    val accent = when {
+        !exists -> DfThemeColors.primary()
+        finished -> DfThemeColors.success()
+        status in setOf("cancelled", "rejected") -> DfThemeColors.error()
+        else -> DfThemeColors.warning()
+    }
+    val label = when {
+        !exists -> "شروع صورت‌جلسه تحویل"
+        statusLabel.isNotBlank() -> statusLabel
+        finished -> "نهایی‌شده"
+        else -> "در حال تکمیل"
     }
     Surface(
-        shape = AppShapes.CardSmall,
-        color = DfThemeColors.successContainer().copy(alpha = 0.35f),
-        border = BorderStroke(1.dp, DfThemeColors.success().copy(alpha = 0.25f)),
+        modifier = Modifier.fillMaxWidth(),
+        shape = AppShapes.Card,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.2f)),
+        shadowElevation = 1.dp,
     ) {
-        Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(statusLabel, style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold, color = DfThemeColors.success())
-            if (summary.isNotBlank()) {
-                Text(summary, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
+            HandoverSectionHeading(
+                title = if (exists) handoverTypeLabel.ifBlank { "صورت‌جلسه تحویل ملک" }
+                    else "صورت‌جلسه تحویل جدید",
+                subtitle = if (exists) "سوابق و اطلاعات تحویل این قرارداد"
+                    else "زمان، کلیدها، کنتورها و وضعیت ملک را مستند کنید.",
+                icon = DfIcons.ClipboardList,
+                accent = accent,
+            )
+            Surface(
+                color = accent.copy(alpha = 0.1f),
+                shape = AppShapes.Chip,
+            ) {
+                Text(
+                    label,
+                    style = AppTypography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = accent,
+                    modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+                )
             }
-            if (!actionLabel.isNullOrBlank()) {
-                DfSecondaryButton(text = actionLabel, onClick = onAction, modifier = Modifier.fillMaxWidth())
+            if (exists) {
+                handoverDate?.takeIf { it.isNotBlank() }?.let {
+                    HandoverLabelValue("تاریخ تحویل", it)
+                }
+                if (summary.isNotBlank()) {
+                    Text(
+                        summary,
+                        style = AppTypography.bodyDescription,
+                        color = DfThemeColors.textSecondary(),
+                        maxLines = 5,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            } else {
+                Text(
+                    "در این قرارداد هنوز صورت‌جلسه‌ای ثبت نشده است. برای مستندسازی تحویل ملک، از این قسمت شروع کنید.",
+                    style = AppTypography.bodyDescription,
+                    color = DfThemeColors.textSecondary(),
+                )
             }
+            ContractPremiumButton(
+                text = actionLabel?.takeIf { it.isNotBlank() } ?: when {
+                    !exists -> "ایجاد صورت‌جلسه تحویل"
+                    finished -> "مشاهده اطلاعات تحویل"
+                    else -> "ادامه تکمیل صورت‌جلسه"
+                },
+                onClick = onAction,
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
