@@ -777,6 +777,7 @@ fun HandoverReviewStepContent(
             HandoverLabelValue(
                 "تاریخ تحویل",
                 ContractDateDisplay.date(deliveryDate)
+                    ?: ContractDateDisplay.dateTime(deliveryDate)
                     ?: if (deliveryDate.isBlank()) "" else "تاریخ نامعتبر",
             )
             HandoverLabelValue(
