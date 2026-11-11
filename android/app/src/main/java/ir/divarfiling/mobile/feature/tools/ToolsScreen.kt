@@ -30,6 +30,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -240,7 +244,7 @@ fun ToolsScreen(
                     item(key = "empty") {
                         DfEmptyState(
                             title = "ابزاری پیدا نشد",
-                            subtitle = "نام دیگری جست‌وجو کنید یا دسته‌بندی را تغییر دهید.",
+                            subtitle = "نام ابزار را کوتاه‌تر کنید یا فیلتر دسته‌بندی را پاک کنید.",
                             variant = DfEmptyVariant.NoResults,
                             actionLabel = "نمایش همه ابزارها",
                             onAction = { search = ""; group = null },
@@ -335,7 +339,10 @@ private fun ToolsCategoryChip(
 ) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.heightIn(min = 48.dp),
+        modifier = Modifier.heightIn(min = 48.dp).semantics {
+            role = Role.Tab
+            this.selected = selected
+        },
         shape = AppShapes.Chip,
         color = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
         border = BorderStroke(
