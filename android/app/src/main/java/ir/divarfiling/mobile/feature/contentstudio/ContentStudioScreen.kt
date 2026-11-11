@@ -76,7 +76,7 @@ fun ContentStudioScreen(
             title = { Text("تغییرات ذخیره نشده") },
             text = { Text(
                 if (state.saveStatus == PcsSaveStatus.Saving)
-                    "ذخیره‌سازی در حال انجام است. تا پایان آن صبر کنید یا بدون ذخیره خارج شوید."
+                    "ذخیره‌سازی در حال انجام است؛ پس از اتمام می‌توانید ادامه دهید یا خارج شوید."
                 else "تغییرات هنوز با موفقیت ذخیره نشده‌اند. دوباره ذخیره کنید یا بدون ذخیره خارج شوید."
             ) },
             confirmButton = {
@@ -88,10 +88,15 @@ fun ContentStudioScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showExitDialog = false; onBack() }) {
-                    Text("خروج")
+                TextButton(
+                    onClick = { showExitDialog = false; onBack() },
+                    enabled = state.saveStatus != PcsSaveStatus.Saving,
+                ) {
+                    Text("خروج بدون ذخیره")
                 }
             },
+            shape = ir.divarfiling.mobile.core.design.AppShapes.Card,
+            containerColor = DfThemeColors.surface(),
         )
     }
 
