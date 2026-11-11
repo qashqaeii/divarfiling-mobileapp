@@ -1,40 +1,62 @@
 package ir.divarfiling.mobile.feature.tools
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
-import ir.divarfiling.mobile.core.AppLinks
+import androidx.compose.ui.unit.dp
+import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
-import ir.divarfiling.mobile.core.design.FormatUtils
+import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DateUtils
+import ir.divarfiling.mobile.core.design.DfIcons
+import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfMoneyField
-import ir.divarfiling.mobile.core.design.components.DfCard
-import ir.divarfiling.mobile.core.design.components.DfContinueOnWebRow
-import ir.divarfiling.mobile.core.design.components.DfDetailPageHeader
-import ir.divarfiling.mobile.core.design.components.DfHeaderSections
-import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
-import ir.divarfiling.mobile.core.design.components.DfStatusBanner
-import ir.divarfiling.mobile.core.design.components.DfStatusTone
 import ir.divarfiling.mobile.core.design.components.DfTextField
 
 fun smartToolIdFromKey(key: String): SmartToolId? =
     SmartToolId.entries.firstOrNull { it.key == key }
 
+/**
+ * Native premium forms for all 8 arithmetic utilities. The five market tools
+ * require real Django data; their catalog entries open the authenticated
+ * workspace tool through the existing bridge instead of generating fake data.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SmartToolCalculatorScreen(
@@ -42,269 +64,447 @@ fun SmartToolCalculatorScreen(
     onBack: () -> Unit,
 ) {
     val tool = smartToolsCatalog.first { it.id == toolId }
-    var resultText by remember(toolId) { mutableStateOf<String?>(null) }
+    var isRentCompare by rememberSaveable(toolId.key) { mutableStateOf(false) }
+    val fields = remember(toolId, isRentCompare) {
+        ToolCalculations.fields(toolId, isRentCompare)
+    }
+    var values by remember(toolId, isRentCompare) {
+        mutableStateOf(fields.associate { it.key to it.default })
+    }
+    var computation by remember(toolId, isRentCompare) {
+        mutableStateOf<ToolCalculation?>(null)
+    }
+    val listState = rememberLazyListState()
+    LaunchedEffect(computation) {
+        if (computation is ToolCalculation.Ready) {
+            listState.animateScrollToItem(3)
+        }
+    }
 
-    Scaffold(containerColor = DfScreenContainerColor) { padding ->
+    Scaffold(
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+        containerColor = DfScreenContainerColor,
+    ) { padding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .statusBarsPadding(),
-            contentPadding = PaddingValues(bottom = AppSpacing.xxxl),
+            state = listState,
+            modifier = Modifier.fillMaxSize().padding(padding).statusBarsPadding(),
+            contentPadding = PaddingValues(bottom = AppSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
         ) {
-            item {
-                DfDetailPageHeader(
-                    title = tool.title,
-                    subtitle = tool.subtitle,
-                    sectionLabel = DfHeaderSections.TOOLS,
-                    titleIcon = tool.icon,
+            item(key = "header") {
+                ToolPremiumHeader(
+                    tool = tool,
                     onBack = onBack,
                 )
             }
-            item {
-                DfStatusBanner(
-                    message = "مبالغ را به تومان وارد کنید؛ نتیجه فقط برای تخمین سریع است.",
-                    tone = DfStatusTone.Info,
-                    title = "راهنما",
-                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                )
+            item(key = "tip") {
+                ToolGuideNote(tool)
             }
-            if (toolId == SmartToolId.Compare) {
-                item {
-                    DfContinueOnWebRow(
-                        title = "مقایسه پیشرفته در وب",
-                        subtitle = "Compare کامل آگهی‌ها در میزکار",
-                        url = AppLinks.WORKSPACE_COMPARE,
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                    )
+            if (tool.requiresMarketData) {
+                item(key = "market-info") {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(horizontal = AppSpacing.screenHorizontal),
+                        shape = AppShapes.Card,
+                        color = DfThemeColors.surface(),
+                        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(AppSpacing.md),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                        ) {
+                            Text(
+                                "نیازمند داده زنده فایلینگ",
+                                style = AppTypography.cardTitle,
+                                fontWeight = FontWeight.Bold,
+                                color = DfThemeColors.textPrimary(),
+                            )
+                            Text(
+                                "این ابزار در فهرست ابزارها از طریق اتصال امن به میزکار جنگو اجرا می‌شود. برای شروع، به فهرست برگردید و ابزار را انتخاب کنید.",
+                                style = AppTypography.bodyDescription,
+                                color = DfThemeColors.textSecondary(),
+                            )
+                            ToolPrimaryButton(
+                                label = "بازگشت به فهرست ابزارها",
+                                onClick = onBack,
+                            )
+                        }
+                    }
+                }
+            } else {
+                item(key = "form") {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(horizontal = AppSpacing.screenHorizontal),
+                        shape = AppShapes.Hero,
+                        color = DfThemeColors.surface(),
+                        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                        shadowElevation = 1.dp,
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                        ) {
+                            Text(
+                                "اطلاعات محاسبه",
+                                style = AppTypography.cardTitle,
+                                fontWeight = FontWeight.Bold,
+                                color = DfThemeColors.textPrimary(),
+                            )
+                            Text(
+                                "مبلغ‌ها به تومان هستند و درصدها قابل ویرایش‌اند.",
+                                style = AppTypography.labelSmall,
+                                color = DfThemeColors.textMuted(),
+                            )
+                            if (toolId == SmartToolId.Compare) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                                ) {
+                                    ToolModeChip(
+                                        text = "مقایسه فروش",
+                                        selected = !isRentCompare,
+                                        onClick = { isRentCompare = false },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    ToolModeChip(
+                                        text = "مقایسه اجاره",
+                                        selected = isRentCompare,
+                                        onClick = { isRentCompare = true },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
+                            fields.forEach { field ->
+                                val value = values[field.key].orEmpty()
+                                if (field.money) {
+                                    DfMoneyField(
+                                        value = value,
+                                        onValueChange = {
+                                            values = values + (field.key to it)
+                                            computation = null
+                                        },
+                                        label = field.label,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                } else {
+                                    DfTextField(
+                                        value = value,
+                                        onValueChange = {
+                                            values = values + (field.key to it)
+                                            computation = null
+                                        },
+                                        label = field.label,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(
+                                            keyboardType = KeyboardType.Decimal,
+                                        ),
+                                    )
+                                }
+                            }
+                            val error = computation as? ToolCalculation.Invalid
+                            if (error != null) {
+                                Surface(
+                                    shape = AppShapes.CardSmall,
+                                    color = DfThemeColors.errorContainer().copy(alpha = 0.65f),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+                                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Icon(
+                                            DfIcons.CircleAlert, contentDescription = null,
+                                            tint = DfThemeColors.error(),
+                                        )
+                                        Text(
+                                            error.message,
+                                            style = AppTypography.labelSmall,
+                                            color = DfThemeColors.error(),
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                }
+                            }
+                            ToolPrimaryButton(
+                                label = when (toolId) {
+                                    SmartToolId.DepositConvert, SmartToolId.MixedRent -> "محاسبه معادل"
+                                    SmartToolId.Compare -> "مقایسه دو آگهی"
+                                    else -> "محاسبه نتیجه"
+                                },
+                                onClick = {
+                                    computation = ToolCalculations.calculate(
+                                        toolId, values, isRentCompare,
+                                    )
+                                },
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    values = fields.associate { it.key to it.default }
+                                    computation = null
+                                },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                shape = AppShapes.Button,
+                                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                            ) {
+                                Text(
+                                    "پاک‌کردن و شروع دوباره",
+                                    color = DfThemeColors.textSecondary(),
+                                    style = AppTypography.labelSmall,
+                                )
+                            }
+                        }
+                    }
                 }
             }
-            item {
-                when (toolId) {
-                    SmartToolId.RentCommission -> RentCommissionForm { resultText = it }
-                    SmartToolId.DepositConvert -> DepositConvertForm { resultText = it }
-                    SmartToolId.Compare -> CompareForm { resultText = it }
-                    SmartToolId.AreaPrice -> AreaPriceForm { resultText = it }
-                    SmartToolId.Discount -> DiscountForm { resultText = it }
-                    SmartToolId.SalesCommission -> SalesCommissionForm { resultText = it }
-                }
-            }
-            resultText?.let { text ->
-                item {
-                    DfStatusBanner(
-                        message = text,
-                        tone = DfStatusTone.Success,
-                        title = "نتیجه محاسبه",
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                    )
+            val output = (computation as? ToolCalculation.Ready)?.value
+            if (output != null) {
+                item(key = "result") {
+                    ToolResultCard(output)
                 }
             }
         }
     }
 }
 
-private data class ToolField(
-    val key: String,
-    val label: String,
-    val placeholder: String? = null,
-    val money: Boolean = false,
-)
-
 @Composable
-private fun ToolFormCard(
-    fields: List<ToolField>,
-    buttonLabel: String,
-    onCalculate: (Map<String, String>) -> Unit,
+private fun ToolPremiumHeader(
+    tool: SmartTool,
+    onBack: () -> Unit,
 ) {
-    var values by remember(fields) { mutableStateOf(fields.associate { it.key to "" }) }
-    DfCard(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) {
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-            fields.forEach { field ->
-                if (field.money) {
-                    DfMoneyField(
-                        value = values[field.key].orEmpty(),
-                        onValueChange = { values = values + (field.key to it) },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = field.label,
+    Surface(
+        modifier = Modifier.fillMaxWidth()
+            .padding(horizontal = AppSpacing.screenHorizontal),
+        shape = AppShapes.Hero,
+        color = DfThemeColors.surface().copy(alpha = 0.96f),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(shape = AppShapes.IconContainer, color = tool.background) {
+                    Box(modifier = Modifier.size(46.dp), contentAlignment = Alignment.Center) {
+                        Icon(
+                            tool.icon, contentDescription = null,
+                            tint = tool.tint,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        tool.group.label,
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.primary(),
+                        fontWeight = FontWeight.SemiBold,
                     )
-                } else {
-                    DfTextField(
-                        value = values[field.key].orEmpty(),
-                        onValueChange = { values = values + (field.key to it) },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = field.label,
-                        placeholder = field.placeholder,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    Text(
+                        tool.title,
+                        style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
+                    Icon(
+                        DfIcons.ArrowRight,
+                        contentDescription = "بازگشت به ابزارها",
+                        tint = DfThemeColors.textPrimary(),
                     )
                 }
             }
-            DfPrimaryButton(
-                text = buttonLabel,
-                onClick = { onCalculate(values) },
-                modifier = Modifier.fillMaxWidth(),
+            Text(
+                tool.subtitle,
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textSecondary(),
+                maxLines = 2,
             )
         }
     }
 }
 
 @Composable
-private fun RentCommissionForm(onResult: (String) -> Unit) {
-    ToolFormCard(
-        fields = listOf(
-            ToolField("rent", "اجاره ماهانه", money = true),
-            ToolField("tenant", "سهم مستأجر (٪)", "۵۰"),
-            ToolField("landlord", "سهم مالک (٪)", "۵۰"),
+private fun ToolGuideNote(tool: SmartTool) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+        shape = AppShapes.CardSmall,
+        color = DfThemeColors.primaryContainer().copy(alpha = 0.42f),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                DfIcons.Info, contentDescription = null,
+                tint = DfThemeColors.primary(), modifier = Modifier.size(19.dp),
+            )
+            Text(
+                if (tool.requiresMarketData) {
+                    "نتیجه از داده واقعی آگهی‌های فایلینگ و جنگو دریافت می‌شود."
+                } else {
+                    "مبلغ‌ها به تومان وارد شوند. نتیجه صرفاً برای برآورد است."
+                },
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textSecondary(),
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ToolPrimaryButton(
+    label: String,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+        shape = AppShapes.Button,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = DfThemeColors.primary(),
+            contentColor = Color.White,
         ),
-        buttonLabel = "محاسبه کمیسیون",
-    ) { values ->
-        val rent = values["rent"]?.toLongOrNull() ?: return@ToolFormCard
-        val tenant = values["tenant"]?.toDoubleOrNull() ?: 50.0
-        val landlord = values["landlord"]?.toDoubleOrNull() ?: 50.0
-        val r = SmartToolsEngine.rentCommissionCalc(rent, tenant, landlord)
-        onResult(
-            buildString {
-                appendLine("اجاره ماهانه: ${FormatUtils.formatPriceToman(r.monthlyRent)}")
-                appendLine("کمیسیون مستأجر: ${FormatUtils.formatPriceToman(r.tenantCommission)}")
-                appendLine("کمیسیون مالک: ${FormatUtils.formatPriceToman(r.landlordCommission)}")
-                append("جمع کمیسیون: ${FormatUtils.formatPriceToman(r.totalCommission)}")
-            },
+    ) {
+        Text(
+            label,
+            style = AppTypography.button,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
         )
     }
 }
 
 @Composable
-private fun DepositConvertForm(onResult: (String) -> Unit) {
-    ToolFormCard(
-        fields = listOf(
-            ToolField("deposit", "رهن کامل — یا خالی", money = true),
-            ToolField("rent", "اجاره ماهانه — یا خالی", money = true),
-            ToolField("rate", "نرخ تبدیل", "۳۰"),
+private fun ToolModeChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = AppShapes.CardSmall,
+        color = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant(),
+        border = BorderStroke(
+            1.dp,
+            if (selected) DfThemeColors.primary().copy(alpha = 0.4f)
+            else DfThemeColors.outlineSubtle(),
         ),
-        buttonLabel = "تبدیل",
-    ) { values ->
-        val rate = values["rate"]?.toIntOrNull() ?: 30
-        val deposit = values["deposit"]?.toLongOrNull()
-        val rent = values["rent"]?.toLongOrNull()
-        val r = SmartToolsEngine.depositRentConvert(deposit, rent, rate)
-        if (r.fullDeposit == null && r.monthlyRent == null) return@ToolFormCard
-        onResult(
-            buildString {
-                appendLine("نرخ تبدیل: ۱ به $rate")
-                r.fullDeposit?.let { appendLine("رهن کامل: ${FormatUtils.formatPriceToman(it)}") }
-                r.monthlyRent?.let { appendLine("اجاره ماهانه: ${FormatUtils.formatPriceToman(it)}") }
-                val mixed = SmartToolsEngine.mixedRentCalc(deposit, rent, rate)
-                mixed?.let {
-                    appendLine("رهن کامل معادل: ${FormatUtils.formatPriceToman(it.fullDeposit)}")
-                    append("اجاره کامل معادل: ${FormatUtils.formatPriceToman(it.fullRent)}")
+    ) {
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.xs),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text,
+                style = AppTypography.labelSmall,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) DfThemeColors.primary()
+                    else DfThemeColors.textSecondary(),
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ToolResultCard(result: ToolResult) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+        shape = AppShapes.Hero,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.success().copy(alpha = 0.25f)),
+        shadowElevation = 2.dp,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    DfIcons.CircleCheck,
+                    contentDescription = null,
+                    tint = DfThemeColors.success(),
+                )
+                Text(
+                    result.title,
+                    style = AppTypography.cardTitle,
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.textPrimary(),
+                )
+            }
+            result.rows.forEachIndexed { index, (label, rawValue) ->
+                if (index == result.highlight) {
+                    Surface(
+                        shape = AppShapes.CardSmall,
+                        color = DfThemeColors.successContainer().copy(alpha = 0.48f),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                label,
+                                style = AppTypography.labelSmall,
+                                color = DfThemeColors.textSecondary(),
+                            )
+                            Text(
+                                DateUtils.toPersianDigits(rawValue),
+                                style = AppTypography.cardTitle,
+                                fontWeight = FontWeight.Bold,
+                                color = DfThemeColors.textPrimary(),
+                                maxLines = 3,
+                            )
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            label,
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textSecondary(),
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            DateUtils.toPersianDigits(rawValue),
+                            style = AppTypography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = DfThemeColors.textPrimary(),
+                            maxLines = 3,
+                            modifier = Modifier.weight(1.4f),
+                        )
+                    }
+                    if (index < result.rows.lastIndex) {
+                        HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                    }
                 }
-            },
-        )
-    }
-}
-
-@Composable
-private fun CompareForm(onResult: (String) -> Unit) {
-    ToolFormCard(
-        fields = listOf(
-            ToolField("a_price", "آگهی الف — قیمت/رهن", money = true),
-            ToolField("a_area", "آگهی الف — متراژ"),
-            ToolField("b_price", "آگهی ب — قیمت/رهن", money = true),
-            ToolField("b_area", "آگهی ب — متراژ"),
-            ToolField("rate", "نرخ رهن/اجاره (اجاره)", "۳۰"),
-        ),
-        buttonLabel = "مقایسه",
-    ) { values ->
-        val rate = values["rate"]?.toIntOrNull() ?: 30
-        val isRent = false
-        val a = CompareInput(
-            label = "آگهی الف",
-            price = values["a_price"]?.toLongOrNull(),
-            area = values["a_area"]?.toDoubleOrNull(),
-        )
-        val b = CompareInput(
-            label = "آگهی ب",
-            price = values["b_price"]?.toLongOrNull(),
-            area = values["b_area"]?.toDoubleOrNull(),
-        )
-        val r = SmartToolsEngine.compareProperties(a, b, isRent, rate)
-        onResult(
-            buildString {
-                r.a?.let { appendLine("الف: ${FormatUtils.formatPriceToman(it.perSqm)} / متر") }
-                r.b?.let { appendLine("ب: ${FormatUtils.formatPriceToman(it.perSqm)} / متر") }
-                r.verdict?.let { append(it) }
-            },
-        )
-    }
-}
-
-@Composable
-private fun AreaPriceForm(onResult: (String) -> Unit) {
-    ToolFormCard(
-        fields = listOf(
-            ToolField("pps", "قیمت هر متر — یا خالی", money = true),
-            ToolField("area", "متراژ — یا خالی"),
-            ToolField("total", "قیمت کل — یا خالی", money = true),
-        ),
-        buttonLabel = "محاسبه",
-    ) { values ->
-        val r = SmartToolsEngine.areaPriceCalc(
-            pricePerSqm = values["pps"]?.toDoubleOrNull(),
-            area = values["area"]?.toDoubleOrNull(),
-            totalPrice = values["total"]?.toLongOrNull(),
-        ) ?: return@ToolFormCard
-        onResult(
-            buildString {
-                r.pricePerSqm?.let { appendLine("قیمت هر متر: ${FormatUtils.formatPriceToman(it.toLong())}") }
-                r.area?.let { appendLine("متراژ: $it متر") }
-                r.totalPrice?.let { append("قیمت کل: ${FormatUtils.formatPriceToman(it)}") }
-            },
-        )
-    }
-}
-
-@Composable
-private fun DiscountForm(onResult: (String) -> Unit) {
-    ToolFormCard(
-        fields = listOf(
-            ToolField("price", "قیمت آگهی", money = true),
-            ToolField("pct", "درصد تخفیف"),
-        ),
-        buttonLabel = "محاسبه تخفیف",
-    ) { values ->
-        val price = values["price"]?.toLongOrNull() ?: return@ToolFormCard
-        val pct = values["pct"]?.toDoubleOrNull() ?: return@ToolFormCard
-        val r = SmartToolsEngine.discountCalc(price, pct)
-        onResult(
-            buildString {
-                appendLine("قیمت اولیه: ${FormatUtils.formatPriceToman(r.listPrice)}")
-                appendLine("تخفیف ${r.discountPct}%: ${FormatUtils.formatPriceToman(r.savings)}")
-                append("قیمت نهایی: ${FormatUtils.formatPriceToman(r.finalPrice)}")
-            },
-        )
-    }
-}
-
-@Composable
-private fun SalesCommissionForm(onResult: (String) -> Unit) {
-    ToolFormCard(
-        fields = listOf(
-            ToolField("price", "قیمت معامله", money = true),
-            ToolField("buyer", "کمیسیون خریدار (٪)", "۱"),
-            ToolField("seller", "کمیسیون فروشنده (٪)", "۱"),
-        ),
-        buttonLabel = "محاسبه کمیسیون",
-    ) { values ->
-        val price = values["price"]?.toLongOrNull() ?: return@ToolFormCard
-        val buyer = values["buyer"]?.toDoubleOrNull() ?: 1.0
-        val seller = values["seller"]?.toDoubleOrNull() ?: 1.0
-        val r = SmartToolsEngine.commissionCalc(price, buyer, seller)
-        onResult(
-            buildString {
-                appendLine("کمیسیون خریدار: ${FormatUtils.formatPriceToman(r.buyerCommission)}")
-                appendLine("کمیسیون فروشنده: ${FormatUtils.formatPriceToman(r.sellerCommission)}")
-                append("جمع: ${FormatUtils.formatPriceToman(r.totalCommission)}")
-            },
-        )
+            }
+            if (result.explanation.isNotBlank()) {
+                Text(
+                    result.explanation,
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary(),
+                )
+            }
+        }
     }
 }
