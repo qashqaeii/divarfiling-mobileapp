@@ -298,6 +298,8 @@ fun DivarFilingNavHost(
                     Routes.CRM_DEALS,
                     Routes.CRM_DEAL_DETAIL,
                     Routes.CRM_DEALS_FINANCE,
+                    Routes.TOOLS,
+                    Routes.TOOL_CALCULATOR,
                 )
             val context = LocalContext.current
             val postCallEventHub = remember(context) {
@@ -326,7 +328,9 @@ fun DivarFilingNavHost(
                                 // Do not highlight the wrong global destination.
                                 currentRoute == Routes.CRM_DEALS ||
                                     currentRoute == Routes.CRM_DEAL_DETAIL ||
-                                    currentRoute == Routes.CRM_DEALS_FINANCE -> ""
+                                    currentRoute == Routes.CRM_DEALS_FINANCE ||
+                                    currentRoute == Routes.TOOLS ||
+                                    currentRoute == Routes.TOOL_CALCULATOR -> ""
                                 else -> currentRoute ?: Routes.HOME
                             },
                             onItemClick = { route ->
@@ -1077,6 +1081,9 @@ fun DivarFilingNavHost(
                             onNavigateSettings = { navController.navigate(Routes.SETTINGS) },
                             onToolClick = { toolId ->
                                 navController.navigate(Routes.toolCalculator(toolId.key))
+                            },
+                            onWebBridge = { bridgeUrl ->
+                                navController.navigate(Routes.workspaceWeb(bridgeUrl, "ابزارهای بازار"))
                             },
                         )
                     }
