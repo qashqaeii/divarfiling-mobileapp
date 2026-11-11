@@ -3,6 +3,7 @@ package ir.divarfiling.mobile.feature.forum
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -185,6 +186,10 @@ fun ForumScreen(
                     }
                 }.forEach { viewModel.onMessageVisible(it) }
             }
+    }
+
+    BackHandler(enabled = state.showReactionPickerFor != null) {
+        viewModel.showReactionPicker(null)
     }
 
     state.selectedMessageId?.let { selectedId ->
@@ -402,7 +407,27 @@ fun ForumScreen(
                                                             showSenderName = item.showSenderName,
                                                             showAvatar = item.showAvatar,
                                                             isContextTarget = item.isContextTarget,
+                                                            showQuickActions = state.showReactionPickerFor == item.message.id,
+                                                            onTap = { viewModel.showReactionPicker(item.message.id) },
                                                             onLongPress = { viewModel.selectMessage(item.message.id) },
+                                                            onSwipeReply = { viewModel.startReply(item.message) },
+                                                            onReply = { viewModel.startReply(item.message) },
+                                                            onMore = { viewModel.selectMessage(item.message.id) },
+                                                            onQuoteClick = { quotedMessageId ->
+                                                                val idx = chatItems.indexOfFirst { entry ->
+                                                                    entry is ForumChatListItem.Message &&
+                                                                        entry.message.id == quotedMessageId
+                                                                }
+                                                                if (idx >= 0) {
+                                                                    scope.launch { listState.animateScrollToItem(idx) }
+                                                                } else {
+                                                                    scope.launch {
+                                                                        snackbar.showSnackbar(
+                                                                            "پیام اصلی در پیام‌های بارگذاری‌شده نیست. برای دیدنش به بالا بروید."
+                                                                        )
+                                                                    }
+                                                                }
+                                                            },
                                                             onReactionClick = { emoji ->
                                                                 viewModel.react(item.message.id, emoji)
                                                             },
@@ -424,8 +449,8 @@ fun ForumScreen(
                                                 }
                                             },
                                             modifier = Modifier
-                                                .align(Alignment.TopCenter)
-                                                .padding(top = AppSpacing.sm),
+                                                .align(Alignment.BottomCenter)
+                                                .padding(bottom = AppSpacing.md),
                                         )
                                     }
                                 }
