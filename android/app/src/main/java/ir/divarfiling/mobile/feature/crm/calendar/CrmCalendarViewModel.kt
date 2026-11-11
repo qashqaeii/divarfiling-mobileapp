@@ -351,7 +351,7 @@ fun LocalDate.toJalaliLabel(): String {
 }
 
 fun LocalDate.toJalaliMonthTitle(): String {
-    val (jy, jm, _) = DateUtils.gregorianToJalali(year, monthValue, 1)
+    val (jy, jm, _) = DateUtils.gregorianToJalali(year, monthValue, dayOfMonth)
     return "${DateUtils.jalaliMonthName(jm)} ${DateUtils.toPersianDigits(jy.toString())}"
 }
 
