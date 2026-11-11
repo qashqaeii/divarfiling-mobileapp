@@ -591,7 +591,8 @@ fun ContractDetailScreen(
                     val propLine = remember(detail) { propertySummary(detail) }
                     val timelineItems = state.timeline.take(20)
                     LazyColumn(
-                        modifier = Modifier.fillMaxSize().statusBarsPadding(),
+                        // The detail header owns the top status-bar inset.
+                        modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = AppSpacing.lg),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
                     ) {
