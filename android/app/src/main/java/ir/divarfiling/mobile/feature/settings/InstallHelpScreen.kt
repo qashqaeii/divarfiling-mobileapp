@@ -21,7 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.AppLinks
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
-import ir.divarfiling.mobile.core.design.DfColors
+import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfCard
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfHeaderSections
@@ -100,7 +100,7 @@ fun InstallHelpScreen(
                             text = "لینک‌های لازم",
                             style = AppTypography.cardTitle,
                             fontWeight = FontWeight.Bold,
-                            color = DfColors.TextPrimary,
+                            color = DfThemeColors.textPrimary(),
                         )
                         DfPrimaryButton(
                             text = "باز کردن سایت اصلی",
@@ -135,12 +135,12 @@ private fun HelpCard(
                 text = title,
                 style = AppTypography.cardTitle,
                 fontWeight = FontWeight.Bold,
-                color = DfColors.TextPrimary,
+                color = DfThemeColors.textPrimary(),
             )
             Text(
                 text = body,
                 style = AppTypography.bodyDescription,
-                color = DfColors.TextSecondary,
+                color = DfThemeColors.textSecondary(),
             )
         }
     }
