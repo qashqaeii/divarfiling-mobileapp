@@ -64,6 +64,7 @@ data class ForumUiState(
     val showProfileSheet: Boolean = false,
     val showWelcomeSheet: Boolean = false,
     val reportMessageId: Long? = null,
+    val isReporting: Boolean = false,
     val selectedMessageId: Long? = null,
     val showReactionPickerFor: Long? = null,
     val pinnedExpanded: Boolean = false,
@@ -419,13 +420,21 @@ class ForumViewModel @Inject constructor(
     }
 
     fun report(messageId: Long, reason: String, note: String) {
+        if (reason.isBlank() || _uiState.value.isReporting) return
         viewModelScope.launch {
-            when (val result = repository.reportMessage(messageId, reason, note)) {
-                is ApiResult.Error -> showError(result.message)
-                is ApiResult.Success -> {
-                    _uiState.update { it.copy(reportMessageId = null, selectedMessageId = null) }
-                    showSnackbar("گزارش ثبت شد")
+            _uiState.update { it.copy(isReporting = true) }
+            try {
+                when (val result = repository.reportMessage(messageId, reason, note.trim())) {
+                    is ApiResult.Error -> showError(result.message)
+                    is ApiResult.Success -> {
+                        _uiState.update {
+                            it.copy(reportMessageId = null, selectedMessageId = null)
+                        }
+                        showSnackbar("گزارش ثبت شد")
+                    }
                 }
+            } finally {
+                _uiState.update { it.copy(isReporting = false) }
             }
         }
     }
