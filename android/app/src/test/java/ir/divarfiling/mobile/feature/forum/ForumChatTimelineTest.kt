@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.feature.forum
 
+import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.network.ForumMessageDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -48,6 +49,15 @@ class ForumChatTimelineTest {
             .filterIsInstance<ForumChatListItem.Message>()
         assertTrue(entries[0].showSenderName)
         assertTrue(entries[1].showSenderName)
+    }
+
+    @Test
+    fun dateSeparatorUsesLocalTehranDateEvenAcrossUtcMidnight() {
+        val afterMidnightLocal = "2026-07-01T20:35:00Z"
+        assertEquals(
+            DateUtils.formatJalaliDate("2026-07-02"),
+            ForumChatTimeline.dayLabel(afterMidnightLocal),
+        )
     }
 
     @Test
