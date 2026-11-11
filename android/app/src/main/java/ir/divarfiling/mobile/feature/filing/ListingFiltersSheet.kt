@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
+import ir.divarfiling.mobile.core.design.FormatUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfFilterChipRow
@@ -71,16 +72,33 @@ fun ListingFiltersSheet(
         mutableStateOf(state.yearMax?.toString().orEmpty())
     }
 
+    fun parseInt(raw: String): Int? =
+        FormatUtils.parseLocalizedLong(raw)?.takeIf { it <= Int.MAX_VALUE }?.toInt()
+
     fun syncNumericDraft(): ListingFilterState = draft.copy(
-        priceMin = priceMinText.toLongOrNull(),
-        priceMax = priceMaxText.toLongOrNull(),
-        areaMin = areaMinText.toIntOrNull(),
-        areaMax = areaMaxText.toIntOrNull(),
-        yearMin = yearMinText.toIntOrNull(),
-        yearMax = yearMaxText.toIntOrNull(),
+        priceMin = FormatUtils.parseLocalizedLong(priceMinText),
+        priceMax = FormatUtils.parseLocalizedLong(priceMaxText),
+        areaMin = parseInt(areaMinText),
+        areaMax = parseInt(areaMaxText),
+        yearMin = parseInt(yearMinText),
+        yearMax = parseInt(yearMaxText),
     )
 
-    val draftActiveCount = syncNumericDraft().activeCount(includeSort = true)
+    val numeric = syncNumericDraft()
+    val numericInputsValid = listOf(
+        priceMinText to numeric.priceMin,
+        priceMaxText to numeric.priceMax,
+        areaMinText to numeric.areaMin,
+        areaMaxText to numeric.areaMax,
+        yearMinText to numeric.yearMin,
+        yearMaxText to numeric.yearMax,
+    ).all { (raw, parsed) -> raw.isBlank() || parsed != null }
+    val rangesValid = (numeric.priceMin == null || numeric.priceMax == null ||
+        numeric.priceMin <= numeric.priceMax) &&
+        (numeric.areaMin == null || numeric.areaMax == null || numeric.areaMin <= numeric.areaMax) &&
+        (numeric.yearMin == null || numeric.yearMax == null || numeric.yearMin <= numeric.yearMax)
+    val canApply = numericInputsValid && rangesValid
+    val draftActiveCount = numeric.activeCount(includeSort = true)
 
     DfModalBottomSheet(onDismissRequest = onDismiss) {
         DfSheetScaffold(
@@ -99,7 +117,7 @@ fun ListingFiltersSheet(
                     if (onSaveFilter != null) {
                         DfTextButton(
                             text = "ذخیره این فیلتر برای استفاده مجدد",
-                            onClick = { onSaveFilter(syncNumericDraft()) },
+                            onClick = { if (canApply) onSaveFilter(numeric) },
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -128,15 +146,32 @@ fun ListingFiltersSheet(
                                 "اعمال فیلتر"
                             },
                             onClick = {
-                                onApply(syncNumericDraft())
-                                onDismiss()
+                                if (canApply) {
+                                    onApply(numeric)
+                                    onDismiss()
+                                }
                             },
+                            enabled = canApply,
                             modifier = Modifier.weight(1.15f),
                         )
                     }
                 }
             },
         ) {
+            if (!canApply) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = DfThemeColors.warningContainer(),
+                    shape = ir.divarfiling.mobile.core.design.AppShapes.CardSmall,
+                ) {
+                    Text(
+                        "محدوده‌های عددی را بررسی کنید؛ حداقل نباید از حداکثر بیشتر باشد.",
+                        modifier = Modifier.padding(AppSpacing.md),
+                        style = AppTypography.bodyDescription,
+                        color = DfThemeColors.textPrimary(),
+                    )
+                }
+            }
             if (draftActiveCount > 0) {
                 FilterActiveSummary(
                     count = draftActiveCount,
