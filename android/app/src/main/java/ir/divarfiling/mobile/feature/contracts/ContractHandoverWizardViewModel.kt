@@ -9,6 +9,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.divarfiling.mobile.data.repository.ApiResult
 import ir.divarfiling.mobile.data.repository.ContractsRepository
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -83,6 +84,7 @@ class ContractHandoverWizardViewModel @Inject constructor(
     val handoverId: Long = savedStateHandle.get<Long>("handoverId") ?: 0L
     private val _uiState = MutableStateFlow(HandoverWizardUiState())
     val uiState: StateFlow<HandoverWizardUiState> = _uiState.asStateFlow()
+    private var loadJob: Job? = null
 
     val currentStep: String
         get() = _uiState.value.wizard?.get("handover_step")?.jsonPrimitive?.contentOrNull ?: "basic"
@@ -96,7 +98,8 @@ class ContractHandoverWizardViewModel @Inject constructor(
             _uiState.update { it.copy(snackbar = "پیش از بارگذاری مجدد، تغییرات را ذخیره کنید.") }
             return
         }
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             when (val result = repository.getHandoverWizard(contractId, handoverId, step)) {
                 is ApiResult.Success -> {
@@ -365,7 +368,8 @@ class ContractHandoverWizardViewModel @Inject constructor(
     }
 
     fun goToStep(step: String) {
-        if (step.isBlank() || step == currentStep || _uiState.value.isSaving) return
+        if (step.isBlank() || step == currentStep || _uiState.value.isSaving ||
+            _uiState.value.isUploadingPhoto) return
         if (_uiState.value.isDirty) {
             _uiState.update {
                 it.copy(pendingStep = step, pendingExit = false, showUnsavedPrompt = true)
@@ -374,7 +378,7 @@ class ContractHandoverWizardViewModel @Inject constructor(
     }
 
     fun requestExit() {
-        if (_uiState.value.isSaving) return
+        if (_uiState.value.isSaving || _uiState.value.isUploadingPhoto) return
         if (_uiState.value.isDirty) {
             _uiState.update {
                 it.copy(pendingStep = null, pendingExit = true, showUnsavedPrompt = true)
@@ -399,8 +403,8 @@ class ContractHandoverWizardViewModel @Inject constructor(
     fun consumeNavigateBack() = _uiState.update { it.copy(navigateBack = false) }
 
     fun saveStep(advance: Boolean = true, publish: Boolean = false) {
-        if (_uiState.value.isSaving) return
-        if (!_uiState.value.canEdit && !publish) return
+        if (_uiState.value.isSaving || _uiState.value.isUploadingPhoto) return
+        if (!_uiState.value.canEdit || _uiState.value.published) return
         val step = currentStep
         if (publish && (!_uiState.value.creatorAck || _uiState.value.sendDisabled)) return
         val payload = buildJsonObject {
