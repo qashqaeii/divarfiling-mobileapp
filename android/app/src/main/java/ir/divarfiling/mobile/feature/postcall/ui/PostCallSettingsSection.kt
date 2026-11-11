@@ -103,15 +103,13 @@ fun PostCallSettingsBlock(
 }
 
 private fun buildPermissionSummary(snap: PostCallPermissionSnapshot): String {
-    val parts = mutableListOf<String>()
-    parts += if (snap.phoneStateGranted) "وضعیت تماس: بله" else "وضعیت تماس: خیر"
-    parts += if (snap.callLogRuntimeAvailable) "گزارش تماس: بله" else "گزارش تماس: محدود"
-    parts += if (snap.canShowOverlay) "Overlay: بله" else "Overlay: خیر"
-    if (snap.isXiaomiFamilyDevice) {
-        parts += when (snap.miuiBackgroundPopupStatus) {
-            MiuiBackgroundPopupStatus.UserAcknowledged -> "پنجره پس‌زمینه MIUI: تأیید دستی"
-            else -> "پنجره پس‌زمینه MIUI: نیازمند تأیید دستی"
-        }
+    if (!snap.phoneStateGranted || !snap.canShowOverlay) {
+        return "برای عملکرد کامل دستیار، مجوزهای تماس و نمایش را از بخش زیر تکمیل کنید."
     }
-    return parts.joinToString(" · ")
+    if (snap.isXiaomiFamilyDevice &&
+        snap.miuiBackgroundPopupStatus != MiuiBackgroundPopupStatus.UserAcknowledged
+    ) {
+        return "مجوزهای اصلی آماده‌اند؛ پنجره پس‌زمینه MIUI هنوز نیازمند تأیید دستی است."
+    }
+    return "مجوزهای اصلی دستیار فعال‌اند. وضعیت جزئیات را در بخش سلامت بررسی کنید."
 }
