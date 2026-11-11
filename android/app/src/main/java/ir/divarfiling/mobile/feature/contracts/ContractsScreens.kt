@@ -476,6 +476,7 @@ fun ContractDetailScreen(
     onNavigateWebBridge: (String) -> Unit,
     onNavigateWizard: (Long) -> Unit = {},
     onNavigateHandover: (Long, Long) -> Unit = { _, _ -> },
+    onOpenHandoverPdf: (Long, Long) -> Unit = { _, _ -> },
     onOpenPdf: (Long, String) -> Unit,
     onNavigateDeal: (Long) -> Unit,
     hybridRefreshPending: Boolean = false,
@@ -520,6 +521,12 @@ fun ContractDetailScreen(
         state.openHandover?.let { nav ->
             onNavigateHandover(nav.contractId, nav.handoverId)
             viewModel.consumeOpenHandover()
+        }
+    }
+    LaunchedEffect(state.openHandoverPdf) {
+        state.openHandoverPdf?.let { nav ->
+            onOpenHandoverPdf(nav.contractId, nav.handoverId)
+            viewModel.consumeOpenHandoverPdf()
         }
     }
     var showNewVersionConfirm by rememberSaveable { mutableStateOf(false) }
@@ -823,7 +830,7 @@ fun ContractDetailScreen(
                                 statusLabel = detail.handover.statusLabel,
                                 summary = detail.handover.summary,
                                 actionLabel = detail.handover.nextAction?.label,
-                                onAction = viewModel::onPrimaryAction,
+                                onAction = viewModel::onHandoverAction,
                             )
                             }
                         }
