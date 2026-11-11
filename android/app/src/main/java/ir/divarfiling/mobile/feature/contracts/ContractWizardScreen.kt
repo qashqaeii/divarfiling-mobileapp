@@ -166,23 +166,65 @@ fun ContractWizardScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding)
-                        .padding(AppSpacing.screenHorizontal),
+                        .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.xl),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
                 ) {
-                    DfErrorBanner(message = state.error.orEmpty())
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = AppShapes.Card,
+                        color = DfThemeColors.surface(),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp, DfThemeColors.outlineSubtle(),
+                        ),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(AppSpacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Surface(
+                                color = DfThemeColors.error().copy(alpha = 0.10f),
+                                shape = AppShapes.IconContainer,
+                            ) {
+                                androidx.compose.material3.Icon(
+                                    ir.divarfiling.mobile.core.design.DfIcons.CircleAlert,
+                                    contentDescription = null,
+                                    tint = DfThemeColors.error(),
+                                    modifier = Modifier.padding(AppSpacing.md),
+                                )
+                            }
+                            Text(
+                                "دریافت اطلاعات قرارداد انجام نشد",
+                                style = AppTypography.sectionTitle,
+                                fontWeight = FontWeight.Bold,
+                                color = DfThemeColors.textPrimary(),
+                            )
+                            Text(
+                                "اطلاعات قرارداد در این صفحه حذف نشده است. برای ادامه، اتصال را بررسی کنید و دوباره تلاش کنید.",
+                                style = AppTypography.bodyDescription,
+                                color = DfThemeColors.textSecondary(),
+                            )
+                            DfErrorBanner(message = state.error.orEmpty())
+                            DfPrimaryButton(
+                                text = "تلاش مجدد برای دریافت اطلاعات",
+                                onClick = { viewModel.load() },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            if (state.workspaceWizardPath.isNotBlank()) {
+                                DfSecondaryButton(
+                                    text = "ادامه در میزکار وب",
+                                    onClick = viewModel::openWebFallback,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                    }
                     DfSecondaryButton(
-                        text = "تلاش مجدد",
-                        onClick = { viewModel.load() },
+                        text = "بازگشت به قرارداد",
+                        onClick = onBack,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    if (state.workspaceWizardPath.isNotBlank()) {
-                        DfSecondaryButton(
-                            text = "ادامه از طریق میزکار وب",
-                            onClick = viewModel::openWebFallback,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                    DfSecondaryButton(text = "بازگشت به قرارداد", onClick = onBack)
                 }
             }
             else -> {
