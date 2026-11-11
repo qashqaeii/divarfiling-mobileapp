@@ -1,7 +1,6 @@
 package ir.divarfiling.mobile.feature.tools
 
 import ir.divarfiling.mobile.core.design.FormatUtils
-import kotlin.math.abs
 
 /** UI field metadata: defaults are REAL values, not placeholder-only text. */
 data class ToolFieldSpec(
@@ -93,7 +92,7 @@ object ToolCalculations {
         fun positive(key: String) = long(key)?.takeIf { it > 0L }
         fun positiveNumber(key: String) = number(key)?.takeIf { it > 0.0 && it.isFinite() }
         fun pct(key: String): Double? = number(key)?.takeIf { it.isFinite() && it in 0.0..100.0 }
-        fun rate(): Int? = long("rate")?.takeIf { it in 1..100000 }?.toInt()
+        fun rate(): Int? = long("rate")?.takeIf { it in 1L..100_000L }?.toInt()
         fun money(value: Long): String = FormatUtils.formatPriceToman(value)
         fun need(message: String): ToolCalculation = ToolCalculation.Invalid(message)
         fun ready(title: String, rows: List<Pair<String,String>>, highlight: Int, explanation: String = "") =
