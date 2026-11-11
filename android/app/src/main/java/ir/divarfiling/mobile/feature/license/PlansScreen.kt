@@ -75,12 +75,8 @@ fun PlansScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(state.successMessage, state.error) {
+    LaunchedEffect(state.successMessage) {
         state.successMessage?.let {
-            snackbar.showSnackbar(it)
-            viewModel.clearMessage()
-        }
-        state.error?.let {
             snackbar.showSnackbar(it)
             viewModel.clearMessage()
         }
@@ -159,6 +155,17 @@ fun PlansScreen(
                             else -> DfStatusTone.Info
                         },
                         title = "وضعیت پرداخت",
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                    )
+                }
+            }
+
+            state.error?.takeIf { it.isNotBlank() }?.let { err ->
+                item {
+                    DfStatusBanner(
+                        title = "مشکل در فرآیند خرید",
+                        message = err,
+                        tone = DfStatusTone.Error,
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                     )
                 }
