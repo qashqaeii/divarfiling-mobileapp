@@ -1,11 +1,16 @@
 package ir.divarfiling.mobile.feature.contracts
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -19,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfTextField
@@ -31,13 +37,24 @@ import kotlinx.serialization.json.jsonPrimitive
 
 @Composable
 fun WizardSectionTitle(title: String) {
-    Text(
-        title,
-        style = AppTypography.labelLarge,
-        fontWeight = FontWeight.Bold,
-        color = DfThemeColors.primary(),
-        modifier = Modifier.padding(top = AppSpacing.xs),
-    )
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(
+            shape = AppShapes.Chip,
+            color = DfThemeColors.primaryContainer(),
+        ) {
+            Box(modifier = Modifier.size(width = 4.dp, height = 24.dp))
+        }
+        Text(
+            title,
+            style = AppTypography.cardTitle,
+            fontWeight = FontWeight.Bold,
+            color = DfThemeColors.textPrimary(),
+        )
+    }
 }
 
 @Composable
@@ -61,14 +78,33 @@ fun WizardField(
 }
 
 @Composable
-fun WizardToggle(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabled: Boolean = true) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+fun WizardToggle(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        shape = AppShapes.CardSmall,
+        color = if (checked) DfThemeColors.primaryContainer().copy(alpha = 0.25f)
+            else DfThemeColors.surfaceVariant().copy(alpha = 0.3f),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
-        Text(label, style = AppTypography.labelSmall)
-        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.sm),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                label,
+                style = AppTypography.labelLarge,
+                color = DfThemeColors.textPrimary(),
+                fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Medium,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+        }
     }
 }
 
@@ -109,7 +145,13 @@ fun WizardPartiesStep(
     val roleOptions = choices.labeledOptions("party_roles")
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
         parties.forEachIndexed { index, party ->
-            Surface(shape = AppShapes.Card, color = DfThemeColors.surface()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = AppShapes.Card,
+                color = DfThemeColors.surface(),
+                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                shadowElevation = 1.dp,
+            ) {
                 Column(
                     Modifier.padding(AppSpacing.sm),
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -605,7 +647,13 @@ fun WizardWitnessesStep(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
         witnesses.forEachIndexed { index, w ->
-            Surface(shape = AppShapes.Card, color = DfThemeColors.surface()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = AppShapes.Card,
+                color = DfThemeColors.surface(),
+                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                shadowElevation = 1.dp,
+            ) {
                 Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                     Text(w.witnessRole, fontWeight = FontWeight.SemiBold)
                     WizardField("نام", w.firstName, { onChange(index, w.copy(firstName = it)) }, enabled = canEdit)
@@ -704,7 +752,13 @@ fun WizardReviewStep(
 
 @Composable
 private fun ReviewSection(title: String, summary: String, onEdit: () -> Unit) {
-    Surface(shape = AppShapes.Card, color = DfThemeColors.surface()) {
+    Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = AppShapes.Card,
+                color = DfThemeColors.surface(),
+                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                shadowElevation = 1.dp,
+            ) {
         Row(
             Modifier
                 .fillMaxWidth()
