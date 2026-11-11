@@ -177,8 +177,20 @@ class AgencyContractsViewModel @Inject constructor(
     }
 
     fun onQueryChange(value: String) {
-        _uiState.update { it.copy(query = value) }
+        if (_uiState.value.query == value) return
         searchJob?.cancel()
+        loadJob?.cancel()
+        // Keep the previous result out of view while the new query is pending.
+        _uiState.update {
+            it.copy(
+                query = value,
+                items = emptyList(),
+                isLoading = true,
+                isRefreshing = false,
+                error = null,
+                hasMore = false,
+            )
+        }
         searchJob = viewModelScope.launch {
             delay(350)
             load(refresh = true)
@@ -317,10 +329,23 @@ fun AgencyContractsScreen(
                             } else if (state.items.isEmpty()) {
                                 item {
                                     DfEmptyState(
-                                        title = if (state.isFilteredEmpty) "قراردادی مطابق فیلتر نیست" else "قراردادی ثبت نشده",
-                                        subtitle = if (state.isFilteredEmpty) "جستجو یا فیلتر مشاور را تغییر دهید"
-                                        else "قراردادهای مشاوران پس از ثبت اینجا نمایش داده می‌شوند.",
-                                        variant = if (state.isFilteredEmpty) DfEmptyVariant.NoResults else DfEmptyVariant.Empty,
+                                        title = when {
+                                            state.error != null -> "دریافت قراردادها ناموفق بود"
+                                            state.isFilteredEmpty -> "قراردادی مطابق فیلتر نیست"
+                                            else -> "قراردادی ثبت نشده"
+                                        },
+                                        subtitle = when {
+                                            state.error != null -> "اتصال را بررسی و دوباره تلاش کنید."
+                                            state.isFilteredEmpty -> "جستجو یا فیلتر مشاور را تغییر دهید"
+                                            else -> "قراردادهای مشاوران پس از ثبت اینجا نمایش داده می‌شوند."
+                                        },
+                                        variant = when {
+                                            state.error != null -> DfEmptyVariant.Error
+                                            state.isFilteredEmpty -> DfEmptyVariant.NoResults
+                                            else -> DfEmptyVariant.Empty
+                                        },
+                                        actionLabel = if (state.error != null) "تلاش مجدد" else null,
+                                        onAction = if (state.error != null) ({ viewModel.load(refresh = true) }) else null,
                                         modifier = Modifier.padding(horizontal = pad),
                                     )
                                 }
