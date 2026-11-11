@@ -5,6 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextAlign
+import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DfThemeColors
 import androidx.compose.ui.Modifier
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
@@ -51,6 +55,8 @@ fun PostCallStickyActions(
             }
             state.mode == PostCallUiMode.New -> {
                 val needsFollowUp = state.leadSaved && !PostCallSessionPolicy.isSessionComplete(state)
+                val isSaving = state.isSubmittingLead || state.isSubmittingSession || state.isSubmittingNote ||
+                    state.isSubmittingOutcome || state.isSubmittingReminder
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
@@ -62,17 +68,27 @@ fun PostCallStickyActions(
                             else -> "ثبت مخاطب"
                         },
                         onClick = viewModel::submitPrimaryAction,
-                        enabled = !state.isSubmittingLead &&
+                        enabled = !isSaving &&
                             (needsFollowUp || (!state.leadSaved && state.leadName.isNotBlank())),
-                        loading = state.isSubmittingLead,
+                        loading = isSaving,
                         compact = true,
                         modifier = Modifier.weight(1f),
                     )
                     DfSecondaryButton(
                         text = "بعداً",
                         onClick = onDismiss,
+                        enabled = !isSaving,
                         compact = true,
                         modifier = Modifier.weight(0.42f),
+                    )
+                }
+                if (!state.leadSaved && state.leadName.isBlank()) {
+                    Text(
+                        "برای ثبت، نام مخاطب را وارد کنید. «بعداً» اطلاعات واردشده را برای ادامه نگه می‌دارد.",
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textSecondary(),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
@@ -92,8 +108,10 @@ private fun PostCallExistingFooter(
     val hasOutcome = !isMissed && state.selectedOutcome != null
     val hasNote = state.note.isNotBlank()
     val wantsReminder = PostCallSessionPolicy.wantsReminderOnSubmit(state)
+    val isSaving = state.isSubmittingSession || state.isSubmittingLead || state.isSubmittingNote ||
+        state.isSubmittingOutcome || state.isSubmittingReminder
     val canSubmit = when {
-        state.isSubmittingSession -> false
+        isSaving -> false
         isMissed -> !state.reminderSaved && wantsReminder
         hasOutcome -> !state.outcomeSaved
         hasNote -> !state.noteSaved
@@ -121,13 +139,14 @@ private fun PostCallExistingFooter(
                     if (canSubmit) viewModel.submitCallSession() else onDismiss()
                 },
                 enabled = canSubmit,
-                loading = state.isSubmittingSession,
+                loading = isSaving,
                 compact = true,
                 modifier = Modifier.weight(1f),
             )
             DfSecondaryButton(
                 text = "بعداً",
                 onClick = onDismiss,
+                enabled = !isSaving,
                 compact = true,
                 modifier = Modifier.weight(0.42f),
             )
