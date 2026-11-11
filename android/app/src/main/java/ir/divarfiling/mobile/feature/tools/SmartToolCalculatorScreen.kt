@@ -35,6 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
@@ -68,11 +70,15 @@ fun SmartToolCalculatorScreen(
     advancedCompareError: String? = null,
 ) {
     val tool = smartToolsCatalog.first { it.id == toolId }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     var isRentCompare by rememberSaveable(toolId.key) { mutableStateOf(false) }
     val fields = remember(toolId, isRentCompare) {
         ToolCalculations.fields(toolId, isRentCompare)
     }
-    var values by remember(toolId, isRentCompare) {
+    // Keep entered amounts across rotation/recreation without retaining
+    // outdated calculation results. Compare modes have independent field sets.
+    var values by rememberSaveable(toolId.key, isRentCompare) {
         mutableStateOf(fields.associate { it.key to it.default })
     }
     var computation by remember(toolId, isRentCompare) {
@@ -298,6 +304,8 @@ fun SmartToolCalculatorScreen(
                                     else -> "محاسبه نتیجه"
                                 },
                                 onClick = {
+                                    focusManager.clearFocus()
+                                    keyboardController?.hide()
                                     computation = ToolCalculations.calculate(
                                         toolId, values, isRentCompare,
                                     )
