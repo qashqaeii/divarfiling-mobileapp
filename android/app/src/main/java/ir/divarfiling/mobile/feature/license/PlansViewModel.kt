@@ -73,7 +73,9 @@ data class PlansUiState(
         }
 
     val needsDiscountConfirmation: Boolean
-        get() = discountCode.isNotBlank() && effectivePricingPreview?.code.isNullOrBlank()
+        get() = discountCode.isNotBlank() &&
+            (effectivePricingPreview?.code.isNullOrBlank() ||
+                effectivePricingPreview?.finalPrice == null)
 
     val isAgencyPriceVerified: Boolean
         get() = !canChooseQuantity || effectivePricingPreview?.finalPrice != null
