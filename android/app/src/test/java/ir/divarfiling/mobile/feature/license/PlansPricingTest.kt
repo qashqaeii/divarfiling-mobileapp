@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.feature.license
 
+import ir.divarfiling.mobile.core.license.LicenseState
 import ir.divarfiling.mobile.core.network.ShopDiscountPreviewData
 import ir.divarfiling.mobile.core.network.ShopPlanDto
 import org.junit.Assert.assertEquals
@@ -52,4 +53,42 @@ class PlansPricingTest {
         assertEquals(0, planTypeSortKey("monthly"))
         assertEquals(2, planTypeSortKey("yearly"))
     }
+    @Test
+    fun agencyNewPurchaseReflectsQuantityInTotal() {
+        val plan = agencyPlan(unitFinal = 891_000L)
+        val state = PlansUiState(
+            plans = listOf(plan), selectedPlanId = plan.id,
+            planMode = PlanMode.Agency, planQuantities = mapOf(plan.id to 5),
+        )
+        assertEquals(5, state.selectedQuantity)
+        assertEquals(4_455_000L, state.checkoutTotal)
+        assertEquals(true, state.canChooseQuantity)
+    }
+
+    @Test
+    fun renewalDoesNotMisrepresentBulkSeatPrice() {
+        val plan = agencyPlan(unitFinal = 891_000L)
+        val state = PlansUiState(
+            plans = listOf(plan), selectedPlanId = plan.id,
+            planMode = PlanMode.Agency, planQuantities = mapOf(plan.id to 5),
+            license = LicenseState(canRenew = true), renewCurrentLicense = true,
+        )
+        assertEquals(1, state.selectedQuantity)
+        assertEquals(891_000L, state.checkoutTotal)
+        assertEquals(false, state.canChooseQuantity)
+    }
+
+    @Test
+    fun outdatedPricePreviewDoesNotOverwriteNewSeatCount() {
+        val plan = agencyPlan(unitFinal = 891_000L)
+        val state = PlansUiState(
+            plans = listOf(plan), selectedPlanId = plan.id,
+            planMode = PlanMode.Agency, planQuantities = mapOf(plan.id to 5),
+            discountPreview = ShopDiscountPreviewData(
+                planId = plan.id, quantity = 2, finalPrice = 1_782_000L,
+            ),
+        )
+        assertEquals(4_455_000L, state.checkoutTotal)
+    }
+
 }
