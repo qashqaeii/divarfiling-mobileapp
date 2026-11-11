@@ -72,7 +72,9 @@ object SmartToolsEngine {
         if (ppsA <= 0 || ppsB <= 0) {
             return CompareResult(isRent = isRent, rate = rate, a = rowA, b = rowB)
         }
-        val diffPct = ((ppsB - ppsA).toDouble() / ppsA * 100).roundToInt() / 10.0
+        // Match Django: round(((B - A) / A) * 100, 1), rather than dividing
+        // the real percentage by ten.
+        val diffPct = ((ppsB - ppsA).toDouble() / ppsA * 1000).roundToInt() / 10.0
         val (winner, verdict) = when {
             diffPct < -1 -> "b" to "${b.label.ifBlank { "آگهی ب" }} ارزان‌تر است"
             diffPct > 1 -> "a" to "${a.label.ifBlank { "آگهی الف" }} ارزان‌تر است"
