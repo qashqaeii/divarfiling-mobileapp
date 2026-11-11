@@ -132,7 +132,7 @@ fun CloudExtractScreen(
                                 loading = state.isSubmitting,
                                 enabled = !state.isSubmitting && state.cityName.isNotBlank() &&
                                     state.categoryLabel.isNotBlank() &&
-                                    (state.maxItems.toIntOrNull() ?: 0) > 0,
+                                    (ir.divarfiling.mobile.core.design.FormatUtils.parseLocalizedLong(state.maxItems) ?: 0L) > 0L,
                             )
                         }
                     }
