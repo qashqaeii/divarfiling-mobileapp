@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.feature.contracts
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,14 +19,16 @@ import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfStatusBanner
 import ir.divarfiling.mobile.core.design.components.DfStatusTone
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 private fun JsonObject.str(key: String): String =
-    get(key)?.jsonPrimitive?.contentOrNull.orEmpty()
+    (get(key) as? JsonPrimitive)?.contentOrNull.orEmpty()
 
 @Composable
 fun WizardReviewStepRich(
@@ -41,7 +44,17 @@ fun WizardReviewStepRich(
 ) {
     val ctx = reviewContext
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-        Text("مرور نهایی", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
+        Text(
+            "بازبینی نهایی قرارداد",
+            style = AppTypography.sectionTitle,
+            fontWeight = FontWeight.Bold,
+            color = DfThemeColors.textPrimary(),
+        )
+        Text(
+            "مشخصات طرفین و بندها را پیش از ارسال بررسی کنید.",
+            style = AppTypography.labelSmall,
+            color = DfThemeColors.textSecondary(),
+        )
         if (statusLabel.isNotBlank()) {
             Text("وضعیت: $statusLabel", color = DfThemeColors.textSecondary())
         }
@@ -62,7 +75,7 @@ fun WizardReviewStepRich(
             },
             tone = tone,
         )
-        ctx?.get("contract_meta")?.jsonObject?.let { meta ->
+        (ctx?.get("contract_meta") as? JsonObject)?.let { meta ->
             val internal = meta.str("internal_number")
             val version = meta.str("version_number")
             if (internal.isNotBlank() || version.isNotBlank()) {
@@ -79,12 +92,16 @@ fun WizardReviewStepRich(
                 )
             }
         }
-        ctx?.get("issues")?.jsonArray?.forEach { el ->
-            val issue = el.jsonObject
+        (ctx?.get("issues") as? JsonArray)?.forEach { el ->
+            val issue = el as? JsonObject ?: return@forEach
             val msg = issue.str("message")
             val step = issue.str("edit_step")
             if (msg.isNotBlank()) {
-                Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surface()) {
+                Surface(
+                    shape = AppShapes.CardSmall,
+                    color = DfThemeColors.warningContainer().copy(alpha = 0.33f),
+                    border = BorderStroke(1.dp, DfThemeColors.warning().copy(alpha = 0.2f)),
+                ) {
                     Column(Modifier.padding(AppSpacing.sm)) {
                         Text(msg, style = AppTypography.labelSmall, color = DfThemeColors.warning())
                         if (step.isNotBlank()) {
@@ -97,12 +114,16 @@ fun WizardReviewStepRich(
         validationErrors.forEach { err ->
             Text("• $err", color = DfThemeColors.warning(), style = AppTypography.labelSmall)
         }
-        ctx?.get("document_sections")?.jsonArray?.forEach { secEl ->
-            val sec = secEl.jsonObject
+        (ctx?.get("document_sections") as? JsonArray)?.forEach { secEl ->
+            val sec = secEl as? JsonObject ?: return@forEach
             val title = sec.str("title")
             val body = sec.str("body")
             if (title.isNotBlank() || body.isNotBlank()) {
-                Surface(shape = AppShapes.Card, color = DfThemeColors.surface()) {
+                Surface(
+                    shape = AppShapes.Card,
+                    color = DfThemeColors.surface(),
+                    border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                ) {
                     Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         RowWithEdit(title.ifBlank { "بخش قرارداد" }, sec.str("edit_step"), onEditStep)
                         if (body.isNotBlank()) {
@@ -120,10 +141,12 @@ fun WizardReviewStepRich(
             )
         }
         if (onPrepareSend != null && prepareSendEnabled) {
-            DfSecondaryButton(
+            ContractPremiumButton(
                 text = if (prepareSendLoading) "در حال ارسال…" else "آماده‌سازی و ارسال برای طرفین",
                 onClick = onPrepareSend,
-                enabled = !prepareSendLoading && validationErrors.isEmpty(),
+                enabled = !prepareSendLoading && validationErrors.isEmpty() &&
+                    readiness != "attention",
+                loading = prepareSendLoading,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
