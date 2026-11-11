@@ -582,6 +582,9 @@ fun DivarFilingNavHost(
                             onNavigateHandover = { cId, hoId ->
                                 navController.navigate(Routes.contractHandover(cId, hoId))
                             },
+                            onOpenHandoverPdf = { cId, hoId ->
+                                navController.navigate(Routes.contractPdf(cId, "صورت‌جلسه تحویل", hoId))
+                            },
                             onOpenPdf = { id, title -> navController.navigate(Routes.contractPdf(id, title)) },
                             onNavigateDeal = { dealId -> navController.navigate(Routes.dealDetail(dealId)) },
                             hybridRefreshPending = hybridRefresh,
