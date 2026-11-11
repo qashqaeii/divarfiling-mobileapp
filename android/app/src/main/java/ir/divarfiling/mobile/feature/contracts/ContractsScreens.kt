@@ -529,6 +529,21 @@ fun ContractDetailScreen(
             viewModel.consumeOpenHandoverPdf()
         }
     }
+    var showCreateHandoverConfirm by rememberSaveable { mutableStateOf(false) }
+    if (showCreateHandoverConfirm) {
+        DfConfirmBottomSheet(
+            title = "ایجاد صورت‌جلسه تحویل",
+            message = "یک پرونده صورت‌جلسه برای ثبت تاریخ تحویل، وضعیت ملک، کلیدها، کنتورها، تجهیزات و تصاویر ایجاد می‌شود. اطلاعات را می‌توانید مرحله‌به‌مرحله ذخیره کنید.",
+            sectionLabel = "قراردادها",
+            confirmText = "ایجاد صورت‌جلسه",
+            onConfirm = {
+                showCreateHandoverConfirm = false
+                viewModel.onHandoverAction()
+            },
+            onDismiss = { showCreateHandoverConfirm = false },
+            dismissOnScrimOrSwipe = false,
+        )
+    }
     var showNewVersionConfirm by rememberSaveable { mutableStateOf(false) }
     if (showNewVersionConfirm) {
         DfConfirmBottomSheet(
@@ -830,7 +845,10 @@ fun ContractDetailScreen(
                                 statusLabel = detail.handover.statusLabel,
                                 summary = detail.handover.summary,
                                 actionLabel = detail.handover.nextAction?.label,
-                                onAction = viewModel::onHandoverAction,
+                                onAction = {
+                                    if (!detail.handover.exists) showCreateHandoverConfirm = true
+                                    else viewModel.onHandoverAction()
+                                },
                                 handoverTypeLabel = detail.handover.handoverTypeLabel,
                                 handoverDate = detail.handover.handoverDate,
                                 status = detail.handover.status,
