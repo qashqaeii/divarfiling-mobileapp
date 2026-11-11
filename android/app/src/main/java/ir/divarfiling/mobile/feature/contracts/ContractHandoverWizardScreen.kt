@@ -65,6 +65,7 @@ fun ContractHandoverWizardScreen(
     var showResetConfirm by rememberSaveable { mutableStateOf(false) }
     var showAllHealthyConfirm by rememberSaveable { mutableStateOf(false) }
     var equipmentToRemove by rememberSaveable { mutableIntStateOf(-1) }
+    var customKeyToRemove by rememberSaveable { mutableIntStateOf(-1) }
     val step = viewModel.currentStep
     val wizard = state.wizard
     val steps = wizard.handoverSteps()
@@ -142,6 +143,20 @@ fun ContractHandoverWizardScreen(
                 viewModel.markAllConditionsOk()
             },
             onDismiss = { showAllHealthyConfirm = false },
+        )
+    }
+    if (customKeyToRemove >= 0) {
+        DfConfirmBottomSheet(
+            title = "حذف کلید سفارشی",
+            message = "این کلید از فهرست تحویل حذف می‌شود. تغییرات پس از ذخیره مرحله اعمال خواهند شد.",
+            sectionLabel = "صورت‌جلسه تحویل",
+            confirmText = "حذف کلید",
+            onConfirm = {
+                viewModel.removeCustomKey(customKeyToRemove)
+                customKeyToRemove = -1
+            },
+            onDismiss = { customKeyToRemove = -1 },
+            destructive = true,
         )
     }
     if (equipmentToRemove >= 0) {
@@ -313,6 +328,7 @@ fun ContractHandoverWizardScreen(
                             onCustomTypeChange = viewModel::setCustomKeyType,
                             onAddCustom = viewModel::addCustomKey,
                             onKeyTypeChange = { index, value -> viewModel.updateKey(index, type = value) },
+                            onRemoveCustom = { customKeyToRemove = it },
                         )
                         "meters" -> HandoverMetersStepContent(state, editable, viewModel::updateMeter)
                         "conditions" -> Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
