@@ -414,7 +414,7 @@ private fun FilterActiveSummary(
                     fontWeight = FontWeight.Medium,
                 )
             }
-            DfTextButton(text = "بازنشانی", onClick = onClear, compact = true)
+            DfGlassTextButton(text = "بازنشانی", onClick = onClear, compact = true)
         }
     }
 }
