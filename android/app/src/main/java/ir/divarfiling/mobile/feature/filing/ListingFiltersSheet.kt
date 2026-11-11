@@ -35,7 +35,7 @@ import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSoftChip
-import ir.divarfiling.mobile.core.design.components.DfTextButton
+import ir.divarfiling.mobile.core.design.components.DfGlassTextButton
 import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 
@@ -115,9 +115,10 @@ fun ListingFiltersSheet(
             footer = {
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                     if (onSaveFilter != null) {
-                        DfTextButton(
+                        DfGlassTextButton(
                             text = "ذخیره این فیلتر برای استفاده مجدد",
-                            onClick = { if (canApply) onSaveFilter(numeric) },
+                            onClick = { onSaveFilter(numeric) },
+                            enabled = canApply,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
