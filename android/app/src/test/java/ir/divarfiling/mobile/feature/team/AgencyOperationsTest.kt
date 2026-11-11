@@ -98,6 +98,22 @@ class AgencyOperationsTest {
     }
 
     @Test
+    fun attentionWithoutActivityNavigatesToPerformance() {
+        assertEquals("performance", agencyAttentionDestination("inactive_members", "عضو بدون فعالیت: Fa"))
+        assertEquals("performance", agencyAttentionDestination("member_inactivity", "مشاور"))
+        assertEquals("performance", agencyAttentionDestination("unknown", "عضو بدون فعالیت: Fa"))
+        assertEquals("performance", agencyAttentionDestination("idle_members", "اعضا"))
+    }
+
+    @Test
+    fun attentionDestinationsRetainExistingRoutesAndNeverBecomeNoOp() {
+        assertEquals("members", agencyAttentionDestination("pending_invites", "دعوت‌ها"))
+        assertEquals("seats", agencyAttentionDestination("members_without_seat", "بدون صندلی"))
+        assertEquals("inbox", agencyAttentionDestination("inbox_leads", "سرنخ‌ها"))
+        assertEquals("members", agencyAttentionDestination("future_kind", "هشدار جدید"))
+    }
+
+    @Test
     fun performanceRangeDays() {
         assertEquals(1, AgencyPerformanceRange.daysFor("today"))
         assertEquals(7, AgencyPerformanceRange.daysFor("week"))
