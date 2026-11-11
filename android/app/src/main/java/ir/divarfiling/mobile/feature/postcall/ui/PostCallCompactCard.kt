@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -65,10 +67,11 @@ fun PostCallCompactCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(12.dp, RoundedCornerShape(22.dp), clip = false),
-        shape = RoundedCornerShape(22.dp),
+            .shadow(8.dp, RoundedCornerShape(20.dp), clip = false),
+        shape = RoundedCornerShape(20.dp),
         color = DfThemeColors.surface(),
-        tonalElevation = 1.dp,
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
@@ -76,19 +79,19 @@ fun PostCallCompactCard(
                 modifier = Modifier
                     .matchParentSize()
                     .align(Alignment.CenterStart)
-                    .width(5.dp)
+                    .width(3.dp)
                     .background(
                         Brush.verticalGradient(
                             listOf(visual.gradientStart, visual.gradientEnd),
                         ),
-                        RoundedCornerShape(topStart = 22.dp, bottomStart = 22.dp),
+                        RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp),
                     ),
             )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = AppSpacing.sm + 5.dp, end = AppSpacing.md, top = AppSpacing.md, bottom = AppSpacing.md),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    .padding(start = AppSpacing.sm + 3.dp, end = AppSpacing.md, top = AppSpacing.sm, bottom = AppSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
@@ -107,14 +110,14 @@ fun PostCallCompactCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Surface(
-                        modifier = Modifier.size(48.dp).clip(CircleShape),
+                        modifier = Modifier.size(42.dp).clip(CircleShape),
                         color = visual.accent.copy(alpha = 0.14f),
                     ) {
                         Icon(
                             visual.icon,
                             contentDescription = null,
                             tint = visual.accent,
-                            modifier = Modifier.padding(12.dp),
+                            modifier = Modifier.padding(10.dp),
                         )
                     }
                     Column(
@@ -148,30 +151,35 @@ fun PostCallCompactCard(
                             modifier = Modifier.padding(top = AppSpacing.xxs),
                         )
                     }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = statusBadgeColor(mode, visual),
-                        ) {
-                            Text(
-                                statusLabel,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                style = AppTypography.labelSmall,
-                                color = statusBadgeTextColor(mode),
-                            )
-                        }
-                        IconButton(onClick = onDismiss) {
-                            Icon(DfIcons.X, contentDescription = "بستن", tint = DfThemeColors.textSecondary())
-                        }
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(44.dp)) {
+                        Icon(DfIcons.X, contentDescription = "بستن پیشنهاد پس از تماس",
+                            tint = DfThemeColors.textSecondary())
                     }
                 }
-                contact?.customerType?.takeIf { it.isNotBlank() }?.let {
-                    Text(
-                        "نقش: $it",
-                        style = AppTypography.labelSmall,
-                        color = visual.accent,
-                        fontWeight = FontWeight.Medium,
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = statusBadgeColor(mode, visual),
+                    ) {
+                        Text(
+                            statusLabel,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            style = AppTypography.labelSmall,
+                            color = statusBadgeTextColor(mode),
+                        )
+                    }
+                    contact?.customerType?.takeIf { it.isNotBlank() }?.let {
+                        Text(
+                            it,
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textSecondary(),
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
