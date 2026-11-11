@@ -49,6 +49,7 @@ import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.components.DfErrorBanner
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -57,6 +58,7 @@ fun AvatarPickerSheet(
     selectedKey: String?,
     canSave: Boolean,
     isSaving: Boolean,
+    error: String? = null,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
     onSave: () -> Unit,
@@ -65,12 +67,15 @@ fun AvatarPickerSheet(
     val columns = if (LocalConfiguration.current.screenWidthDp >= 400) 4 else 3
     val effectiveSelection = AvatarCatalog.normalizeKey(selectedKey ?: AvatarCatalog.DEFAULT_KEY)
 
-    DfModalBottomSheet(onDismissRequest = onDismiss) {
+    DfModalBottomSheet(
+        onDismissRequest = { if (!isSaving) onDismiss() },
+        dismissOnScrimOrSwipe = !isSaving,
+    ) {
         DfSheetScaffold(
             title = "انتخاب آواتار",
             subtitle = "یک تصویر برای پروفایل خود انتخاب کنید",
             icon = DfIcons.User,
-            onClose = onDismiss,
+            onClose = if (isSaving) null else onDismiss,
             scrollable = true,
             bodyHeightFraction = 0.78f,
             footer = {
@@ -79,10 +84,16 @@ fun AvatarPickerSheet(
                     onPrimary = onSave,
                     primaryEnabled = canSave && !isSaving,
                     isSubmitting = isSaving,
-                    onSecondary = onDismiss,
+                    onSecondary = { if (!isSaving) onDismiss() },
                 )
             },
         ) {
+            error?.takeIf { it.isNotBlank() }?.let { message ->
+                DfErrorBanner(
+                    message = message,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = AppShapes.Card,
@@ -126,7 +137,7 @@ fun AvatarPickerSheet(
                         avatarKey = key,
                         index = index + 1,
                         selected = key == effectiveSelection,
-                        onClick = { onSelect(key) },
+                        onClick = { if (!isSaving) onSelect(key) },
                     )
                 }
             }
