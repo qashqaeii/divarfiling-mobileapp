@@ -99,7 +99,9 @@ fun PlansScreen(
                     discountPreview = state.discountPreview,
                     isCheckingOut = state.isCheckingOut,
                     isVerifying = state.isVerifying,
-                    canCheckout = state.selectedPlanId != null && state.phoneVerified,
+                    canCheckout = state.selectedPlanId != null &&
+                        state.phoneVerified && !state.isPricingLoading &&
+                        !state.isApplyingDiscount && state.selectedPlan?.purchaseBlocked != true,
                     showStartUsing = state.license.valid,
                     checkoutLabel = buildCheckoutButtonLabel(selectedPlan, selectedQuantity, checkoutTotal),
                     onCheckout = { viewModel.startCheckout { url -> ExternalBrowser.open(context, url) } },
