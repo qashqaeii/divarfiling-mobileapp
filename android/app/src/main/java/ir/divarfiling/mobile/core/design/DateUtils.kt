@@ -31,7 +31,7 @@ object DateUtils {
         if (trimmed.isBlank()) return null
         val latin = fromPersianDigits(trimmed)
         if (jalaliDatePattern.matches(latin) || jalaliDateFlexible.matches(latin)) {
-            return toPersianDigits(normalizeJalaliYmd(latin) ?: latin)
+            return normalizeJalaliYmd(latin)?.let(::toPersianDigits)
         }
         val datePart = when {
             latin.length >= 10 && isoDatePrefix.containsMatchIn(latin) -> latin.take(10)
@@ -320,8 +320,14 @@ object DateUtils {
     }
 
     fun isJalaliLeapYear(jy: Int): Boolean {
-        val r = (jy + 12) % 33
-        return r in setOf(1, 5, 9, 13, 17, 22, 26, 30)
+        // The old 33-year residue table rejects legitimate 30 Esfand dates
+        // (e.g. 1403/12/30). Derive the year length from the conversion's
+        // own year boundaries so parsing and formatting agree.
+        val (y1, m1, d1) = jalaliToGregorian(jy, 1, 1)
+        val (y2, m2, d2) = jalaliToGregorian(jy + 1, 1, 1)
+        val start = LocalDate.of(y1, m1, d1)
+        val next = LocalDate.of(y2, m2, d2)
+        return ChronoUnit.DAYS.between(start, next) == 366L
     }
 
     fun jalaliToGregorian(jy: Int, jm: Int, jd: Int): Triple<Int, Int, Int> {
@@ -371,8 +377,8 @@ object DateUtils {
 
     private fun parseGregorianDate(isoDate: String): Triple<Int, Int, Int>? =
         runCatching {
-            val parts = isoDate.split('-')
-            Triple(parts[0].toInt(), parts[1].toInt(), parts[2].toInt())
+            val valid = LocalDate.parse(isoDate, DateTimeFormatter.ISO_LOCAL_DATE)
+            Triple(valid.year, valid.monthValue, valid.dayOfMonth)
         }.getOrNull()
 
     fun gregorianToJalali(gy: Int, gm: Int, gd: Int): Triple<Int, Int, Int> {
@@ -403,8 +409,14 @@ object DateUtils {
         }
 
         var jm = 1
-        while (jm <= 12 && jDayNo >= jDaysInMonth[jm]) {
-            jDayNo -= jDaysInMonth[jm]
+        while (jm <= 12) {
+            val daysInMonth = if (jm == 12 && isJalaliLeapYear(jy)) {
+                30
+            } else {
+                jDaysInMonth[jm]
+            }
+            if (jDayNo < daysInMonth) break
+            jDayNo -= daysInMonth
             jm++
         }
         val jd = jDayNo + 1
