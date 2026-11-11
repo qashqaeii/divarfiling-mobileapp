@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
@@ -55,11 +56,18 @@ fun PcsStudioTopBar(
     onExport: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    val compact = LocalConfiguration.current.screenWidthDp < 390
+    val saveLabel = when (saveStatus) {
+        PcsSaveStatus.Saving -> "در حال ذخیره"
+        PcsSaveStatus.Unsaved -> "ذخیره‌نشده"
+        PcsSaveStatus.Error -> "خطای ذخیره"
+        PcsSaveStatus.Saved -> "ذخیره‌شده"
+    }
     TopAppBar(
         title = {
             Column {
                 Text(
-                    text = "استودیوی محتوا",
+                    text = if (compact) "استودیوی محتوا · $saveLabel" else "استودیوی محتوا",
                     style = AppTypography.labelSmall,
                     color = DfThemeColors.textSecondary(),
                 )
@@ -78,8 +86,10 @@ fun PcsStudioTopBar(
             }
         },
         actions = {
-            PcsSaveStatusBadge(saveStatus)
-            Spacer(Modifier.width(AppSpacing.xxs))
+            if (!compact) {
+                PcsSaveStatusBadge(saveStatus)
+                Spacer(Modifier.width(AppSpacing.xxs))
+            }
             Surface(
                 onClick = onExport,
                 enabled = canExport && !exporting,
@@ -97,7 +107,7 @@ fun PcsStudioTopBar(
                 ) {
                     Icon(
                         DfIcons.Download,
-                        contentDescription = null,
+                        contentDescription = "خروجی PNG پوستر",
                         tint = if (canExport && !exporting) Color.White else DfThemeColors.textSecondary(),
                         modifier = Modifier.size(16.dp),
                     )
