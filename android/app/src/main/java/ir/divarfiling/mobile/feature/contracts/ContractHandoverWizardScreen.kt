@@ -73,8 +73,9 @@ fun ContractHandoverWizardScreen(
     LaunchedEffect(state.snackbar) {
         state.snackbar?.let { snackbar.showSnackbar(it); viewModel.consumeSnackbar() }
     }
-    LaunchedEffect(state.published) {
-        if (state.published) onFinished()
+    LaunchedEffect(state.justPublished) {
+        // Viewing an already-published handover is not a new publish event.
+        if (state.justPublished) onFinished()
     }
     LaunchedEffect(state.navigateBack) {
         if (state.navigateBack) {
@@ -82,7 +83,7 @@ fun ContractHandoverWizardScreen(
             onBack()
         }
     }
-    BackHandler(enabled = !state.published) { viewModel.requestExit() }
+    BackHandler { viewModel.requestExit() }
 
     if (state.showUnsavedPrompt) {
         DfConfirmBottomSheet(
