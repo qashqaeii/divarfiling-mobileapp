@@ -39,6 +39,13 @@ class HandoverPresentationTest {
     }
 
     @Test
+    fun alreadyPublishedHandoverRemainsOpenForViewing() {
+        assertEquals(false, handoverPublishedNow(submittedHere = false, isPublished = true))
+        assertEquals(true, handoverPublishedNow(submittedHere = true, isPublished = true))
+        assertEquals(false, handoverPublishedNow(submittedHere = true, isPublished = false))
+    }
+
+    @Test
     fun handoverStatusTonesRemainStable() {
         assertEquals("success", handoverStatusTone("ok"))
         assertEquals("error", handoverStatusTone("damaged"))
