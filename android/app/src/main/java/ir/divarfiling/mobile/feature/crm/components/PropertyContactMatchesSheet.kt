@@ -116,14 +116,17 @@ fun PropertyContactMatchesSheet(
         }
     }
 
-    DfModalBottomSheet(onDismissRequest = onDismiss) {
+    DfModalBottomSheet(
+        onDismissRequest = { if (!isSubmitting) onDismiss() },
+        dismissOnScrimOrSwipe = !isSubmitting,
+    ) {
         DfSheetScaffold(
             title = "مخاطب‌های پیشنهادی",
             subtitle = "مشتریانی که با این فایل شخصی هم‌خوانی دارند — انتخاب کنید و ارسال کنید",
             icon = DfIcons.Users,
             iconContainerColor = DfThemeColors.primaryContainer(),
             iconTint = DfThemeColors.primary(),
-            onClose = onDismiss,
+            onClose = if (isSubmitting) null else onDismiss,
             bodyHeightFraction = 0.88f,
             footer = if (!isLoading && matches?.eligible != false && matches?.forbidden != true && allMatches.isNotEmpty()) {
                 {
@@ -135,12 +138,14 @@ fun PropertyContactMatchesSheet(
                         isSubmitting = isSubmitting,
                         shareChannels = shareChannels,
                         shareExpanded = shareExpanded,
-                        onToggleShareExpanded = { shareExpanded = !shareExpanded },
+                        onToggleShareExpanded = { if (!isSubmitting) shareExpanded = !shareExpanded },
                         onToggleSelectAll = {
-                            selected = if (allSelected) emptySet() else allMatches.map { it.customerId }.toSet()
+                            if (!isSubmitting) {
+                                selected = if (allSelected) emptySet() else allMatches.map { it.customerId }.toSet()
+                            }
                         },
                         onSelectTop = {
-                            selected = topMatches.map { it.customerId }.toSet()
+                            if (!isSubmitting) selected = topMatches.map { it.customerId }.toSet()
                         },
                         onSuggest = { onSuggest(selectedMatches, null) },
                         onSuggestViaChannel = { channel -> onSuggest(selectedMatches, channel) },
@@ -200,7 +205,7 @@ fun PropertyContactMatchesSheet(
                             match = match,
                             selected = match.customerId in selected,
                             onToggle = {
-                                selected = if (match.customerId in selected) {
+                                if (!isSubmitting) selected = if (match.customerId in selected) {
                                     selected - match.customerId
                                 } else {
                                     selected + match.customerId
@@ -287,11 +292,13 @@ private fun PropertyMatchSuggestFooter(
                 overflow = TextOverflow.Ellipsis,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                DfGlassTextButton(text = "۳ برتر", onClick = onSelectTop, compact = true)
+                DfGlassTextButton(text = "۳ برتر", onClick = onSelectTop, compact = true,
+                    enabled = !isSubmitting)
                 DfGlassTextButton(
                     text = if (allSelected) "لغو" else "همه",
                     onClick = onToggleSelectAll,
                     compact = true,
+                    enabled = !isSubmitting,
                 )
             }
         }
