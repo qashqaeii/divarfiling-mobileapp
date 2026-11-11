@@ -6,6 +6,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -135,18 +136,19 @@ fun DfDateTimeSelector(
                 enabled = enabled,
                 modifier = Modifier.weight(1f),
                 shape = AppShapes.Chip,
-                color = DfColors.PurpleContainer.copy(alpha = 0.55f),
+                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                color = DfThemeColors.primaryContainer().copy(alpha = 0.75f),
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Text(dateLabel, style = AppTypography.labelSmall, color = DfColors.TextMuted)
+                    Text(dateLabel, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                     Text(
                         dateText,
                         style = AppTypography.bodyDescription,
                         fontWeight = FontWeight.SemiBold,
-                        color = DfColors.TextPrimary,
+                        color = DfThemeColors.textPrimary(),
                     )
                 }
             }
@@ -155,18 +157,19 @@ fun DfDateTimeSelector(
                 enabled = enabled,
                 modifier = Modifier.weight(1f),
                 shape = AppShapes.Chip,
-                color = DfColors.PurpleContainer.copy(alpha = 0.55f),
+                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                color = DfThemeColors.primaryContainer().copy(alpha = 0.75f),
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Text(timeLabel, style = AppTypography.labelSmall, color = DfColors.TextMuted)
+                    Text(timeLabel, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                     Text(
                         timeText,
                         style = AppTypography.bodyDescription,
                         fontWeight = FontWeight.SemiBold,
-                        color = DfColors.TextPrimary,
+                        color = DfThemeColors.textPrimary(),
                     )
                 }
             }
@@ -451,12 +454,14 @@ fun DfDateTimePickerDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = true),
+        shape = AppShapes.Card,
+        containerColor = DfThemeColors.surface(),
         title = {
             Text(
                 text = title,
                 style = AppTypography.sectionTitle,
                 fontWeight = FontWeight.Bold,
-                color = DfColors.TextPrimary,
+                color = DfThemeColors.textPrimary(),
             )
         },
         text = {
@@ -464,19 +469,29 @@ fun DfDateTimePickerDialog(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
-                Text(
-                    text = "انتخاب‌شده: ${DateUtils.formatJalaliDateTimeFromMillis(previewMillis, zone)}",
-                    style = AppTypography.bodyDescription,
-                    color = DfColors.TextSecondary,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center,
-                )
+                Surface(
+                    shape = AppShapes.CardSmall,
+                    color = DfThemeColors.primaryContainer(),
+                    border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.16f)),
+                ) {
+                    Text(
+                        text = "انتخاب‌شده: ${DateUtils.formatJalaliDateTimeFromMillis(previewMillis, zone)}",
+                        style = AppTypography.bodyDescription,
+                        fontWeight = FontWeight.SemiBold,
+                        color = DfThemeColors.onPrimaryContainer(),
+                        modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                        textAlign = TextAlign.Center,
+                    )
+                }
                 if (mode != DfDateTimePickerMode.Time) {
                     DfJalaliDateFields(
                         year = jalaliYear,
                         month = jalaliMonth,
                         day = jalaliDay,
-                        onYearChange = { jalaliYear = it },
+                        onYearChange = { year ->
+                            jalaliYear = year
+                            jalaliDay = jalaliDay.coerceAtMost(DateUtils.jalaliDaysInMonth(year, jalaliMonth))
+                        },
                         onMonthChange = { month ->
                             jalaliMonth = month
                             val maxDay = DateUtils.jalaliDaysInMonth(jalaliYear, month)
@@ -530,7 +545,7 @@ internal fun DfJalaliDateFields(
     modifier: Modifier = Modifier,
 ) {
     val currentJy = DateUtils.millisToJalali(System.currentTimeMillis()).first
-    val yearOptions = (currentJy - 1..currentJy + 5).map {
+    val yearOptions = (minOf(currentJy - 1, year - 1)..maxOf(currentJy + 5, year + 1)).map {
         DateUtils.toPersianDigits(it.toString())
     }
     val monthOptions = DateUtils.jalaliMonthNames

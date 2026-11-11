@@ -56,8 +56,8 @@ fun ContactReminderSheet(
         icon = DfIcons.AlarmClock,
         iconContainerColor = DfThemeColors.warningContainer(),
         iconTint = DfThemeColors.warning(),
-        onClose = onDismiss,
-        bodyHeightFraction = 0.68f,
+        onClose = { if (!isSubmitting) onDismiss() },
+        bodyHeightFraction = 0.74f,
         footer = {
             DfSheetActions(
                 primaryText = if (isSubmitting) "در حال ثبت…" else primaryText,
