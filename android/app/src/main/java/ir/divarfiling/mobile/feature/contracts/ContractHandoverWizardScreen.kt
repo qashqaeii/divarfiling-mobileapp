@@ -222,6 +222,14 @@ fun ContractHandoverWizardScreen(
                                 )
                             }
                         }
+                        if (editable && step != "review" && state.isDirty) {
+                            DfSecondaryButton(
+                                text = "ذخیره همین مرحله (بدون ادامه)",
+                                onClick = { viewModel.saveStep(advance = false) },
+                                enabled = !state.isSaving,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                     }
                 }
             }
