@@ -1,13 +1,14 @@
 package ir.divarfiling.mobile.feature.contracts
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,37 +16,37 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import ir.divarfiling.mobile.core.design.components.DfDetailPageHeader
 import ir.divarfiling.mobile.core.design.components.DfConfirmBottomSheet
+import ir.divarfiling.mobile.core.design.components.DfDetailPageHeader
+import ir.divarfiling.mobile.core.design.components.DfEmptyState
+import ir.divarfiling.mobile.core.design.components.DfEmptyVariant
 import ir.divarfiling.mobile.core.design.components.DfErrorBanner
-import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfStatusBanner
 import ir.divarfiling.mobile.core.design.components.DfStatusTone
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 @Composable
 fun ContractHandoverWizardScreen(
@@ -57,39 +58,51 @@ fun ContractHandoverWizardScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-        uri?.let { viewModel.uploadPhoto(it) }
+        uri?.let(viewModel::uploadPhoto)
     }
+    var showPublishConfirm by rememberSaveable { mutableStateOf(false) }
+    var showResetConfirm by rememberSaveable { mutableStateOf(false) }
+    var showAllHealthyConfirm by rememberSaveable { mutableStateOf(false) }
+    var equipmentToRemove by rememberSaveable { mutableIntStateOf(-1) }
+    val step = viewModel.currentStep
+    val wizard = state.wizard
+    val steps = wizard.handoverSteps()
+    val stepLabel = steps.firstOrNull { it.key == step }?.title ?: handoverStepTitle(step)
+    val editable = state.canEdit && !state.published
+
     LaunchedEffect(state.snackbar) {
         state.snackbar?.let { snackbar.showSnackbar(it); viewModel.consumeSnackbar() }
     }
     LaunchedEffect(state.published) {
         if (state.published) onFinished()
     }
-    val step = viewModel.currentStep
-    val wizard = state.wizard
-    // Some backend versions return a list of objects, others pairs. A
-    // missing label must never crash the handover editor.
-    val stepLabel = runCatching {
-        (wizard?.get("display_steps") as? JsonArray)?.firstOrNull { el ->
-            val obj = el as? JsonObject
-            val pair = el as? JsonArray
-            val key = obj?.get("key")?.jsonPrimitive?.contentOrNull
-                ?: pair?.getOrNull(0)?.jsonPrimitive?.contentOrNull
-            key == step
-        }?.let { el ->
-            (el as? JsonObject)?.get("label")?.jsonPrimitive?.contentOrNull
-                ?: (el as? JsonArray)?.getOrNull(1)?.jsonPrimitive?.contentOrNull
+    LaunchedEffect(state.navigateBack) {
+        if (state.navigateBack) {
+            viewModel.consumeNavigateBack()
+            onBack()
         }
-    }.getOrNull().orEmpty().ifBlank { localizedContractStep(step) }
-    val enabled = state.canEdit
-    var showPublishConfirm by rememberSaveable { mutableStateOf(false) }
+    }
+    BackHandler(enabled = !state.published) { viewModel.requestExit() }
 
+    if (state.showUnsavedPrompt) {
+        DfConfirmBottomSheet(
+            title = "ذخیره تغییرات صورت‌جلسه",
+            message = "اطلاعات این مرحله هنوز ذخیره نشده است. ابتدا تغییرات را ذخیره کنید تا هنگام خروج یا رفتن به مرحله دیگر از دست نروند.",
+            sectionLabel = "صورت‌جلسه تحویل",
+            confirmText = "ذخیره و ادامه",
+            cancelText = "ادامه ویرایش",
+            onConfirm = viewModel::confirmSaveBeforeNavigation,
+            onDismiss = viewModel::dismissUnsavedPrompt,
+            dismissOnScrimOrSwipe = false,
+        )
+    }
     if (showPublishConfirm) {
         DfConfirmBottomSheet(
             title = "ارسال صورت‌جلسه تحویل",
-            message = "پس از بررسی تعداد کلیدها، کنتورها، وضعیت تجهیزات و تصاویر، صورت‌جلسه برای تأیید طرفین ارسال خواهد شد.",
-            sectionLabel = "قراردادها",
+            message = "نسخه ثبت‌شده را برای تأیید طرفین ارسال می‌کنید. پیش از ارسال از صحت اطلاعات، کلیدها، تجهیزات و وضعیت ملک مطمئن شوید.",
+            sectionLabel = "صورت‌جلسه تحویل",
             confirmText = "تأیید و ارسال",
+            cancelText = "بازبینی مجدد",
             onConfirm = {
                 showPublishConfirm = false
                 viewModel.saveStep(advance = false, publish = true)
@@ -98,127 +111,203 @@ fun ContractHandoverWizardScreen(
             dismissOnScrimOrSwipe = false,
         )
     }
+    if (showResetConfirm) {
+        DfConfirmBottomSheet(
+            title = "بازنشانی بررسی ملک",
+            message = "وضعیت تمام بخش‌های بررسی ملک به «بررسی نشده» برمی‌گردد و توضیحات ثبت‌شده این مرحله پاک می‌شوند. این تغییر تا هنگام ذخیره به سرور ارسال نمی‌شود.",
+            sectionLabel = "صورت‌جلسه تحویل",
+            confirmText = "بازنشانی موارد",
+            onConfirm = {
+                showResetConfirm = false
+                viewModel.resetConditions()
+            },
+            onDismiss = { showResetConfirm = false },
+            destructive = true,
+        )
+    }
+    if (showAllHealthyConfirm) {
+        DfConfirmBottomSheet(
+            title = "ثبت همه موارد به‌عنوان سالم",
+            message = "وضعیت تمام قسمت‌های بررسی‌شده، ازجمله مواردی که قبلاً آسیب یا نیاز به تعمیر داشته‌اند، به «سالم» تغییر می‌کند. از بررسی حضوری مطمئن شوید.",
+            sectionLabel = "صورت‌جلسه تحویل",
+            confirmText = "همه موارد سالم‌اند",
+            onConfirm = {
+                showAllHealthyConfirm = false
+                viewModel.markAllConditionsOk()
+            },
+            onDismiss = { showAllHealthyConfirm = false },
+        )
+    }
+    if (equipmentToRemove >= 0) {
+        DfConfirmBottomSheet(
+            title = "حذف تجهیز",
+            message = "این مورد از فهرست تجهیزات صورت‌جلسه حذف خواهد شد. سایر تجهیزات تغییر نمی‌کنند.",
+            sectionLabel = "صورت‌جلسه تحویل",
+            confirmText = "حذف مورد",
+            onConfirm = {
+                viewModel.removeEquipment(equipmentToRemove)
+                equipmentToRemove = -1
+            },
+            onDismiss = { equipmentToRemove = -1 },
+            destructive = true,
+        )
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            DfDetailPageHeader(
+                title = "صورت‌جلسه تحویل ملک",
+                subtitle = stepLabel,
+                sectionLabel = "قراردادها",
+                onBack = viewModel::requestExit,
+                modifier = Modifier.statusBarsPadding(),
+            )
+        },
         bottomBar = {
-            if (!state.isLoading && state.error == null && wizard != null) {
+            if (!state.isLoading && wizard != null) {
                 Surface(
                     color = DfThemeColors.surface(),
-                    shadowElevation = 5.dp,
+                    shadowElevation = 6.dp,
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(
-                            horizontal = AppSpacing.screenHorizontal,
-                            vertical = AppSpacing.sm,
-                        ),
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     ) {
-                        val previous = (wizard["prev_step"])?.jsonPrimitive?.contentOrNull.orEmpty()
-                        if (previous.isNotBlank() && step != "review") {
-                            DfSecondaryButton(
-                                text = "قبلی",
-                                onClick = { viewModel.goToStep(previous) },
-                                modifier = Modifier.weight(0.7f),
+                        if (state.isDirty && editable) {
+                            Text(
+                                "تغییرات این مرحله هنوز ذخیره نشده‌اند",
+                                style = AppTypography.labelSmall,
+                                color = DfThemeColors.warning(),
                             )
                         }
-                        if (step == "review") {
-                            ContractPremiumButton(
-                                text = if (state.isSaving) "در حال ارسال…" else "ارسال برای تأیید طرفین",
-                                onClick = { showPublishConfirm = true },
-                                enabled = enabled && !state.isSaving && state.creatorAck && !state.sendDisabled,
-                                loading = state.isSaving,
-                                modifier = Modifier.weight(1.6f),
-                            )
-                        } else if (enabled) {
-                            ContractPremiumButton(
-                                text = if (state.isSaving) "در حال ذخیره…" else "ذخیره و ادامه",
-                                onClick = { viewModel.saveStep(advance = true) },
-                                enabled = !state.isSaving,
-                                loading = state.isSaving,
-                                modifier = Modifier.weight(1.6f),
-                            )
-                        } else {
-                            DfSecondaryButton(
-                                text = "بازگشت",
-                                onClick = onBack,
-                                modifier = Modifier.weight(1f),
-                            )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        ) {
+                            val prev = (wizard["prev_step"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+                            if (prev.isNotBlank() && step != "review") {
+                                DfSecondaryButton(
+                                    text = "قبلی",
+                                    onClick = { viewModel.goToStep(prev) },
+                                    enabled = !state.isSaving,
+                                    modifier = Modifier.weight(0.65f),
+                                )
+                            }
+                            if (step == "review" && editable) {
+                                ContractPremiumButton(
+                                    text = if (state.isSaving) "در حال ارسال…" else "ارسال برای تأیید طرفین",
+                                    onClick = { showPublishConfirm = true },
+                                    enabled = !state.isSaving && !state.isDirty &&
+                                        state.creatorAck && !state.sendDisabled,
+                                    loading = state.isSaving,
+                                    modifier = Modifier.weight(1.6f),
+                                )
+                            } else if (editable) {
+                                ContractPremiumButton(
+                                    text = if (state.isSaving) "در حال ذخیره…" else "ذخیره و ادامه",
+                                    onClick = { viewModel.saveStep(advance = true) },
+                                    enabled = !state.isSaving,
+                                    loading = state.isSaving,
+                                    modifier = Modifier.weight(1.6f),
+                                )
+                            } else {
+                                DfSecondaryButton(
+                                    text = "بازگشت به قرارداد",
+                                    onClick = viewModel::requestExit,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
                         }
                     }
                 }
             }
         },
-        topBar = {
-            DfDetailPageHeader(
-                title = "صورت‌جلسه تحویل",
-                subtitle = stepLabel,
-                modifier = Modifier.statusBarsPadding(),
-                onBack = onBack,
-            )
-        },
     ) { padding ->
-        if (state.isLoading) {
-            LinearProgressIndicator(Modifier.fillMaxWidth().padding(padding))
-            return@Scaffold
-        }
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            state.error?.let { DfErrorBanner(message = it, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) }
-            if (wizard != null && !enabled) {
-                DfStatusBanner(
-                    message = buildString {
-                        append("این صورت‌جلسه قابل ویرایش نیست.")
-                        state.statusLabel.takeIf { it.isNotBlank() }?.let { append('\n').append(it) }
-                    },
-                    tone = DfStatusTone.Warning,
-                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.xs),
+        when {
+            state.isLoading -> Column(
+                modifier = Modifier.fillMaxSize().padding(padding)
+                    .padding(horizontal = AppSpacing.screenHorizontal),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+            ) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = DfThemeColors.primary(),
+                )
+                Text(
+                    "در حال آماده‌سازی اطلاعات صورت‌جلسه…",
+                    style = AppTypography.bodyDescription,
+                    color = DfThemeColors.textSecondary(),
                 )
             }
-            if (wizard == null && state.error != null) {
-                Column(
-                    modifier = Modifier.fillMaxWidth()
-                        .padding(horizontal = AppSpacing.screenHorizontal),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                ) {
-                    DfSecondaryButton(
-                        text = "تلاش مجدد",
-                        onClick = { viewModel.load() },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    DfSecondaryButton(text = "بازگشت به قرارداد", onClick = onBack)
-                }
-            } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(AppSpacing.screenHorizontal),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            wizard == null -> Column(
+                modifier = Modifier.fillMaxSize().padding(padding)
+                    .padding(horizontal = AppSpacing.screenHorizontal),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
             ) {
-                item {
-                    HandoverWizardStepper(wizard, step) { viewModel.goToStep(it) }
+                DfEmptyState(
+                    title = "اطلاعات صورت‌جلسه بارگذاری نشد",
+                    subtitle = state.error ?: "ارتباط را بررسی کرده و دوباره تلاش کنید.",
+                    variant = DfEmptyVariant.Error,
+                    actionLabel = "تلاش مجدد",
+                    onAction = { viewModel.load() },
+                )
+                DfSecondaryButton(
+                    text = "بازگشت به قرارداد",
+                    onClick = viewModel::requestExit,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            else -> LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(
+                    horizontal = AppSpacing.screenHorizontal,
+                    vertical = AppSpacing.md,
+                ),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+            ) {
+                item(key = "handover-progress") {
+                    HandoverWizardStepper(wizard, step, viewModel::goToStep)
                 }
-                item {
+                if (!editable) {
+                    item(key = "handover-readonly") {
+                        DfStatusBanner(
+                            title = "حالت فقط نمایش",
+                            message = state.statusLabel.ifBlank {
+                                "این صورت‌جلسه دیگر قابل ویرایش نیست."
+                            },
+                            tone = DfStatusTone.Info,
+                        )
+                    }
+                }
+                state.error?.let { message ->
+                    item(key = "handover-error") {
+                        DfErrorBanner(message = message)
+                    }
+                }
+                item(key = "handover-step-$step") {
                     when (step) {
-                        "basic" -> HandoverBasicStepContent(state, enabled, viewModel::updateBasic)
+                        "basic" -> HandoverBasicStepContent(state, editable, viewModel::updateBasic)
                         "keys" -> HandoverKeysStepContent(
-                            state = state,
-                            enabled = enabled,
+                            state, editable,
                             onCountDelta = viewModel::incrementKey,
-                            onNotes = { i, v -> viewModel.updateKey(i, notes = v) },
+                            onNotes = { index, value -> viewModel.updateKey(index, notes = value) },
                             onCustomTypeChange = viewModel::setCustomKeyType,
                             onAddCustom = viewModel::addCustomKey,
-                            onKeyTypeChange = { i, v -> viewModel.updateKey(i, type = v) },
+                            onKeyTypeChange = { index, value -> viewModel.updateKey(index, type = value) },
                         )
-                        "meters" -> HandoverMetersStepContent(state, enabled, viewModel::updateMeter)
-                        "conditions" -> Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                        "meters" -> HandoverMetersStepContent(state, editable, viewModel::updateMeter)
+                        "conditions" -> Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
                             HandoverConditionsStepContent(
                                 state = state,
-                                enabled = enabled,
-                                onStatus = { i, s -> viewModel.updateCondition(i, status = s) },
-                                onNote = { i, n -> viewModel.updateCondition(i, note = n) },
-                                onMarkAllOk = viewModel::markAllConditionsOk,
-                                onReset = viewModel::resetConditions,
+                                enabled = editable,
+                                onStatus = { index, status -> viewModel.updateCondition(index, status = status) },
+                                onNote = { index, note -> viewModel.updateCondition(index, note = note) },
+                                onMarkAllOk = { showAllHealthyConfirm = true },
+                                onReset = { showResetConfirm = true },
                                 onUploadPhoto = { photoPicker.launch("image/*") },
                                 photoCaption = state.photoCaption,
                                 onPhotoCaption = viewModel::setPhotoCaption,
@@ -231,23 +320,25 @@ fun ContractHandoverWizardScreen(
                         }
                         "equipment" -> HandoverEquipmentStepContent(
                             state = state,
-                            enabled = enabled,
+                            enabled = editable,
                             onChip = viewModel::addEquipmentFromChip,
                             onUpdate = viewModel::updateEquipment,
                             onAddRow = viewModel::addEquipmentRow,
-                            onRemove = viewModel::removeEquipment,
+                            onRemove = { equipmentToRemove = it },
                         )
                         "review" -> HandoverReviewStepContent(
                             state = state,
-                            enabled = enabled,
+                            enabled = editable,
                             onEditStep = viewModel::goToStep,
                             onOpenPdf = { onOpenPdf(viewModel.contractId, viewModel.handoverId) },
                             onAckChange = viewModel::setCreatorAck,
                         )
-                        else -> Text("مرحله $step", style = AppTypography.bodyDescription)
+                        else -> DfEmptyState(
+                            title = "مرحله ناشناخته",
+                            subtitle = "از نوار مراحل بخش دیگری را انتخاب کنید.",
+                        )
                     }
                 }
-            }
             }
         }
     }
