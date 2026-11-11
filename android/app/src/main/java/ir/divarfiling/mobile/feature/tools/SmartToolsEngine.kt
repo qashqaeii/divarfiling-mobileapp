@@ -1,6 +1,7 @@
 package ir.divarfiling.mobile.feature.tools
 
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 object SmartToolsEngine {
 
@@ -167,7 +168,7 @@ object SmartToolsEngine {
             area = area,
             marketMedianPps = marketMedianPps,
             adjustmentPct = adjustmentPct,
-            suggestedPps = suggestedPps.roundToInt().toLong(),
+            suggestedPps = suggestedPps.roundToLong(),
             suggestedTotal = (suggestedPps * area).toLong(),
         )
     }
@@ -230,7 +231,7 @@ object SmartToolsEngine {
                 label = input.label,
                 area = area,
                 fullDeposit = fd,
-                perSqm = (fd.toDouble() / area).roundToInt().toLong(),
+                perSqm = (fd.toDouble() / area).roundToLong(),
                 metric = "full_deposit",
             )
         } else {
@@ -239,7 +240,7 @@ object SmartToolsEngine {
                 label = input.label,
                 area = area,
                 price = price,
-                perSqm = (price.toDouble() / area).roundToInt().toLong(),
+                perSqm = (price.toDouble() / area).roundToLong(),
                 metric = "price",
             )
         }
