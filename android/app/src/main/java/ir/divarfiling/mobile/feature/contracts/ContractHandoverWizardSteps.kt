@@ -1,6 +1,14 @@
 package ir.divarfiling.mobile.feature.contracts
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -21,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
+import ir.divarfiling.mobile.core.design.DateUtils
+import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfThemeColors
@@ -42,33 +52,63 @@ fun HandoverWizardStepper(
     currentStep: String,
     onStepClick: (String) -> Unit,
 ) {
-    val steps = wizard?.get("display_steps")?.jsonArray?.mapNotNull { el ->
-        val o = el as? kotlinx.serialization.json.JsonObject
-        if (o != null) {
-            o.get("key")?.jsonPrimitive?.contentOrNull to o.get("label")?.jsonPrimitive?.contentOrNull
-        } else {
-            val arr = el as? kotlinx.serialization.json.JsonArray
-            arr?.getOrNull(0)?.jsonPrimitive?.contentOrNull to arr?.getOrNull(1)?.jsonPrimitive?.contentOrNull
-        }
-    }.orEmpty()
-    val progress = wizard?.get("progress_pct")?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0
-    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-        androidx.compose.material3.LinearProgressIndicator(
-            progress = { progress / 100f },
+    val steps = wizard.handoverSteps()
+    val currentIndex = steps.indexOfFirst { it.key == currentStep }.coerceAtLeast(0)
+    val percent = handoverCompletionPercent(wizard, currentStep)
+    HandoverHeroSurface {
+        HandoverSectionHeading(
+            title = "صورت‌جلسه تحویل",
+            subtitle = "ثبت دقیق وضعیت ملک هنگام تحویل",
+            icon = DfIcons.ClipboardList,
+            accessory = {
+                Surface(
+                    shape = AppShapes.Chip,
+                    color = DfThemeColors.primaryContainer(),
+                ) {
+                    Text(
+                        "${DateUtils.toPersianDigits(percent.toString())}٪",
+                        modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+                        style = AppTypography.labelLarge,
+                        color = DfThemeColors.primary(),
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            },
+        )
+        LinearProgressIndicator(
+            progress = { percent / 100f },
             modifier = Modifier.fillMaxWidth(),
+            color = DfThemeColors.primary(),
+            trackColor = DfThemeColors.primaryContainer(),
         )
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                steps.getOrNull(currentIndex)?.title ?: handoverStepTitle(currentStep),
+                style = AppTypography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.textPrimary(),
+            )
+            if (steps.isNotEmpty()) {
+                Text(
+                    "مرحله ${DateUtils.toPersianDigits((currentIndex + 1).toString())} از " +
+                        DateUtils.toPersianDigits(steps.size.toString()),
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary(),
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
-            steps.forEach { (key, label) ->
-                if (key.isNullOrBlank()) return@forEach
+            steps.forEach { info ->
                 DfSoftChip(
-                    text = label ?: key,
-                    selected = key == currentStep,
-                    onClick = { onStepClick(key) },
+                    text = info.title,
+                    selected = info.key == currentStep,
+                    onClick = { onStepClick(info.key) },
                 )
             }
         }
@@ -81,43 +121,73 @@ fun HandoverBasicStepContent(
     enabled: Boolean,
     onChange: (String?, String?, Int?, Int?, String?) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-        Text("مشخصات تحویل", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
-        DfTextField(
-            value = state.handoverDate,
-            onValueChange = { onChange(it, null, null, null, null) },
-            label = "تاریخ تحویل (شمسی)",
-            enabled = enabled,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        DfTextField(
-            value = state.handoverTime,
-            onValueChange = { onChange(null, it, null, null, null) },
-            label = "ساعت (HH:MM)",
-            enabled = enabled,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        PartyPickSection("تحویل‌دهنده", state.delivererCards, state.deliveredIdx, enabled) {
-            onChange(null, null, it, null, null)
-        }
-        PartyPickSection("تحویل‌گیرنده", state.receiverCards, state.receivedIdx, enabled) {
-            onChange(null, null, null, it, null)
-        }
-        if (state.deliveredIdx == state.receivedIdx && state.delivererCards.isNotEmpty()) {
-            DfStatusBanner(
-                message = "تحویل‌دهنده و گیرنده یک نفر انتخاب شده‌اند.",
-                tone = DfStatusTone.Warning,
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+        HandoverPanel {
+            HandoverSectionHeading(
+                title = "زمان و مکان تحویل",
+                subtitle = "تاریخ و ساعت دقیق تحویل را مطابق صورت‌جلسه وارد کنید.",
+                icon = DfIcons.Calendar,
+            )
+            DfTextField(
+                value = state.handoverDate,
+                onValueChange = { onChange(it, null, null, null, null) },
+                label = "تاریخ تحویل (شمسی)",
+                placeholder = "۱۴۰۵/۰۸/۲۰",
+                enabled = enabled,
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            DfTextField(
+                value = state.handoverTime,
+                onValueChange = { onChange(null, it, null, null, null) },
+                label = "ساعت تحویل",
+                placeholder = "۱۴:۳۰",
+                enabled = enabled,
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
-        DfTextField(
-            value = state.notes,
-            onValueChange = { onChange(null, null, null, null, it) },
-            label = "یادداشت تحویل",
-            enabled = enabled,
-            minLines = 2,
-            singleLine = false,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        HandoverPanel {
+            HandoverSectionHeading(
+                title = "طرفین تحویل",
+                subtitle = "تحویل‌دهنده و تحویل‌گیرنده باید مطابق اطلاعات قرارداد باشند.",
+                icon = DfIcons.Users,
+            )
+            PartyPickSection("تحویل‌دهنده", state.delivererCards, state.deliveredIdx, enabled) {
+                onChange(null, null, it, null, null)
+            }
+            PartyPickSection("تحویل‌گیرنده", state.receiverCards, state.receivedIdx, enabled) {
+                onChange(null, null, null, it, null)
+            }
+            val sameParty = state.delivererCards.getOrNull(state.deliveredIdx)?.name?.let { name ->
+                state.receiverCards.getOrNull(state.receivedIdx)?.name == name &&
+                    name.isNotBlank()
+            } ?: false
+            if (sameParty) {
+                DfStatusBanner(
+                    title = "طرفین یکسان",
+                    message = "تحویل‌دهنده و تحویل‌گیرنده یک نفر انتخاب شده‌اند؛ مشخصات را بررسی کنید.",
+                    tone = DfStatusTone.Warning,
+                )
+            }
+        }
+        HandoverPanel {
+            HandoverSectionHeading(
+                title = "توضیحات تحویل",
+                subtitle = "موارد قابل توجه، توافق‌های شفاهی و توضیحات تکمیلی.",
+                icon = DfIcons.StickyNote,
+            )
+            DfTextField(
+                value = state.notes,
+                onValueChange = { onChange(null, null, null, null, it) },
+                label = "توضیحات (اختیاری)",
+                placeholder = "شرایط تحویل را بنویسید…",
+                enabled = enabled,
+                minLines = 3,
+                singleLine = false,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 
@@ -129,19 +199,65 @@ private fun PartyPickSection(
     enabled: Boolean,
     onSelect: (Int) -> Unit,
 ) {
-    Text(title, fontWeight = FontWeight.SemiBold)
+    Text(
+        title,
+        style = AppTypography.labelLarge,
+        fontWeight = FontWeight.Bold,
+        color = DfThemeColors.textPrimary(),
+    )
+    if (cards.isEmpty()) {
+        DfStatusBanner(
+            message = "طرف قابل انتخابی در اطلاعات قرارداد یافت نشد. ابتدا اطلاعات قرارداد را تکمیل کنید.",
+            tone = DfStatusTone.Warning,
+        )
+    }
     cards.forEach { card ->
         val selected = card.index == selectedIdx
         Surface(
-            onClick = { if (enabled) onSelect(card.index) },
+            onClick = { onSelect(card.index) },
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
             shape = AppShapes.CardSmall,
-            color = if (selected) DfThemeColors.primaryContainer().copy(alpha = 0.35f) else DfThemeColors.surface(),
-            modifier = Modifier.fillMaxWidth(),
+            color = if (selected) DfThemeColors.primaryContainer().copy(alpha = 0.48f)
+                else DfThemeColors.surfaceVariant().copy(alpha = 0.35f),
+            border = BorderStroke(
+                if (selected) 1.5.dp else 1.dp,
+                if (selected) DfThemeColors.primary().copy(alpha = 0.5f)
+                else DfThemeColors.outlineSubtle(),
+            ),
         ) {
-            Column(Modifier.padding(AppSpacing.sm)) {
-                Text(card.name.ifBlank { "—" }, fontWeight = FontWeight.Medium)
-                Text(card.roleLabel, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                Text(card.mobile.ifBlank { "—" }, style = AppTypography.labelSmall)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    shape = AppShapes.IconContainer,
+                    color = if (selected) DfThemeColors.primaryContainer()
+                    else DfThemeColors.surfaceVariant(),
+                ) {
+                    Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                        Icon(DfIcons.User, contentDescription = null,
+                            tint = if (selected) DfThemeColors.primary()
+                            else DfThemeColors.textSecondary())
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(
+                        card.name.ifBlank { "نام ثبت نشده" },
+                        style = AppTypography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = DfThemeColors.textPrimary(),
+                    )
+                    Text(card.roleLabel, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                }
+                if (selected) {
+                    Icon(DfIcons.CircleCheck, contentDescription = "انتخاب‌شده",
+                        tint = DfThemeColors.primary(), modifier = Modifier.size(21.dp))
+                }
             }
         }
     }
