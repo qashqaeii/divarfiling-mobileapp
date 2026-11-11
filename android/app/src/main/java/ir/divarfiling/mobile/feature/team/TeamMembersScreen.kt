@@ -90,9 +90,11 @@ fun TeamMembersScreen(
         onPauseOrDispose { }
     }
 
-    LaunchedEffect(state.successMessage, state.error) {
+    LaunchedEffect(state.successMessage, state.error, state.showInvite) {
         state.successMessage?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
-        state.error?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
+        if (!state.showInvite) {
+            state.error?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
+        }
     }
 
     if (state.pendingCancelInvitationId != null) {
@@ -141,6 +143,12 @@ fun TeamMembersScreen(
                     )
                 },
             ) {
+                state.error?.let { message ->
+                    ir.divarfiling.mobile.core.design.components.DfErrorBanner(
+                        message = message,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                     Text(
                         "نقش عضو در آژانس",
