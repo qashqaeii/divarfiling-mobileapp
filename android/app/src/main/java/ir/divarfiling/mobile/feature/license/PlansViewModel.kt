@@ -160,10 +160,15 @@ class PlansViewModel @Inject constructor(
             val quantity = checkoutQuantity(state)
             when (val result = shopRepository.previewDiscount(planId, code, quantity)) {
                 is ApiResult.Success -> _uiState.update {
-                    it.copy(isApplyingDiscount = false, discountPreview = result.data, error = null)
+                    if (it.selectedPlanId != planId || checkoutQuantity(it) != quantity ||
+                        it.discountCode.trim() != code) {
+                        it.copy(isApplyingDiscount = false)
+                    } else it.copy(isApplyingDiscount = false, discountPreview = result.data, error = null)
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(isApplyingDiscount = false, discountPreview = null, error = result.message)
+                    if (it.selectedPlanId != planId || checkoutQuantity(it) != quantity) {
+                        it.copy(isApplyingDiscount = false)
+                    } else it.copy(isApplyingDiscount = false, discountPreview = null, error = result.message)
                 }
             }
         }
@@ -178,6 +183,11 @@ class PlansViewModel @Inject constructor(
                 isPricingLoading = false,
                 error = null,
             )
+        }
+        if (!enabled) {
+            _uiState.value.selectedPlan?.takeIf { it.isAgencyPlan() }?.let { plan ->
+                refreshPricingPreview(plan.id, _uiState.value.selectedQuantity)
+            }
         }
     }
 
@@ -200,7 +210,7 @@ class PlansViewModel @Inject constructor(
             PlanMode.Agency -> current.isAgencyPlan()
         }
         if (alreadyInMode) {
-            if (mode == PlanMode.Agency && current != null && !state.isRenewalCheckout) {
+            if (mode == PlanMode.Agency && current != null && !_uiState.value.isRenewalCheckout) {
                 refreshPricingPreview(current.id, state.selectedQuantity)
             }
             return
