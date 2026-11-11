@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -111,7 +114,8 @@ fun PcsStudioToolSheets(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = DfThemeColors.surface(),
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        tonalElevation = 0.dp,
     ) {
         val toolTitle = when (activeTool) {
             PcsStudioToolTab.Images -> "تصاویر و برش"
@@ -121,7 +125,12 @@ fun PcsStudioToolSheets(
             PcsStudioToolTab.Ai -> "دستیار هوشمند محتوا"
             else -> "ابزارهای استودیو"
         }
-        Column(modifier = Modifier.fillMaxWidth().heightIn(max = 690.dp)) {
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.85f).dp)
+                .navigationBarsPadding()
+                .imePadding(),
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
