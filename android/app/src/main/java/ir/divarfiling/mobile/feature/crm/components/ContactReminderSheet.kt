@@ -40,6 +40,7 @@ fun ContactReminderSheet(
     isSubmitting: Boolean,
     sheetTitle: String = "یادآور جدید",
     primaryText: String = "ثبت یادآور",
+    errorMessage: String? = null,
     onDelete: (() -> Unit)? = null,
     onTitleChange: (String) -> Unit,
     onNoteChange: (String) -> Unit,
@@ -68,6 +69,13 @@ fun ContactReminderSheet(
             )
         },
     ) {
+        errorMessage?.takeIf { it.isNotBlank() }?.let { message ->
+            DfSheetNotice(
+                text = message,
+                tone = DfStatusTone.Error,
+                icon = DfIcons.CircleAlert,
+            )
+        }
         DfSheetNotice(
             text = "یادآور در صف امروز و تقویم پیگیری نمایش داده می‌شود.",
             tone = DfStatusTone.Warning,
@@ -119,10 +127,11 @@ fun ContactReminderSheet(
                 style = AppTypography.meta,
                 color = DfThemeColors.textMuted(),
             )
-            onDelete?.let {
+            onDelete?.takeIf { !isSubmitting }?.let { delete ->
                 DfGlassTextButton(
                     text = "حذف یادآور",
-                    onClick = it,
+                    onClick = delete,
+                    accent = DfThemeColors.error(),
                 )
             }
         }

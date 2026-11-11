@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,6 +34,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -81,6 +84,7 @@ fun CrmCalendarScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    var deleteTargetId by remember { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(state.successMessage, state.error) {
         state.successMessage?.let { snackbar.showSnackbar(it); viewModel.clearMessage() }
@@ -89,24 +93,62 @@ fun CrmCalendarScreen(
         }
     }
 
+    deleteTargetId?.let { reminderId ->
+        AlertDialog(
+            onDismissRequest = { if (!state.isSubmitting) deleteTargetId = null },
+            title = { Text("حذف یادآور", style = AppTypography.sectionTitle, color = DfThemeColors.textPrimary()) },
+            text = {
+                Text(
+                    "این یادآور حذف می‌شود و قابل بازگردانی نیست. مطمئن هستید؟",
+                    style = AppTypography.bodyDescription,
+                    color = DfThemeColors.textSecondary(),
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    enabled = !state.isSubmitting,
+                    onClick = {
+                        deleteTargetId = null
+                        viewModel.deleteReminder(reminderId)
+                    },
+                ) {
+                    Text("حذف", color = DfThemeColors.error())
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(
+                    enabled = !state.isSubmitting,
+                    onClick = { deleteTargetId = null },
+                ) {
+                    Text("انصراف", color = DfThemeColors.textSecondary())
+                }
+            },
+            shape = AppShapes.Card,
+            containerColor = DfThemeColors.surface(),
+        )
+    }
+
     if (state.showCreateSheet) {
-        DfModalBottomSheet(onDismissRequest = { viewModel.toggleCreateSheet(false) }) {
+        DfModalBottomSheet(
+            onDismissRequest = { if (!state.isSubmitting && deleteTargetId == null) viewModel.toggleCreateSheet(false) },
+        ) {
             ContactReminderSheet(
                 title = state.draftTitle,
                 note = state.draftNote,
                 dueMillis = state.draftDueMillis,
                 recurrence = state.draftRecurrence,
                 isSubmitting = state.isSubmitting,
+                errorMessage = state.error,
                 sheetTitle = if (state.editingReminderId == null) "یادآور جدید" else "ویرایش یادآور",
                 primaryText = if (state.editingReminderId == null) "ثبت یادآور" else "ذخیره تغییرات",
                 onDelete = state.editingReminderId?.let { reminderId ->
-                    { viewModel.deleteReminder(reminderId) }
+                    { deleteTargetId = reminderId }
                 },
                 onTitleChange = viewModel::onDraftTitle,
                 onNoteChange = viewModel::onDraftNote,
                 onDueChange = viewModel::onDraftDue,
                 onRecurrenceChange = viewModel::onDraftRecurrence,
-                onDismiss = { viewModel.toggleCreateSheet(false) },
+                onDismiss = { if (!state.isSubmitting) viewModel.toggleCreateSheet(false) },
                 onSubmit = viewModel::submitReminder,
             )
         }
@@ -266,6 +308,7 @@ fun CrmCalendarScreen(
                             onSnooze = { reminder.id?.let { viewModel.snoozeReminder(it) } },
                             onEdit = { viewModel.openEditReminder(reminder) },
                             onOpenContact = { id -> onOpenContact(id) },
+                            busy = state.busyReminderId != null,
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                         )
                     }
@@ -397,6 +440,8 @@ private fun CalendarPeriodNavigation(
         DfTextButton(text = "قبلی", onClick = onPrev, compact = true)
         Text(
             title,
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.Center,
             style = AppTypography.bodyDescription,
             fontWeight = FontWeight.Bold,
             color = DfThemeColors.textPrimary(),
@@ -557,94 +602,116 @@ private fun ReminderCard(
     onSnooze: () -> Unit,
     onEdit: () -> Unit,
     onOpenContact: (Long) -> Unit,
+    busy: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val overdue = reminder.dueAt?.let(::dueDate)?.isBefore(LocalDate.now()) == true
+    val accent = if (overdue) DfThemeColors.error() else DfThemeColors.primary()
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(4.dp)
-                    .fillMaxHeight()
-                    .background(DfThemeColors.primary()),
-            )
+        Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            Box(modifier = Modifier.width(3.dp).fillMaxHeight().background(accent))
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(AppSpacing.sm),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                modifier = Modifier.weight(1f).padding(AppSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
-            Text(
-                reminder.title,
-                style = AppTypography.cardTitle,
-                fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.textPrimary(),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (reminder.contactName.isNotBlank()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        if (overdue) "پیگیری عقب‌افتاده" else "پیگیری برنامه‌ریزی‌شده",
+                        style = AppTypography.meta,
+                        color = accent,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    reminder.dueAt?.let {
+                        Text(
+                            DateUtils.formatForDisplay(it),
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textSecondary(),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
                 Text(
-                    reminder.contactName,
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textSecondary(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.clickable {
-                        reminder.contactId?.let(onOpenContact)
-                    },
-                )
-            }
-            reminder.dueAt?.let {
-                Text(
-                    DateUtils.formatForDisplay(it),
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
-                )
-            }
-            if (reminder.recurrence.isNotBlank()) {
-                DfBadge(
-                    text = ReminderRecurrenceLabel(reminder.recurrence),
-                    color = DfThemeColors.primaryContainer(),
-                    textColor = DfThemeColors.onPrimaryContainer(),
-                )
-            }
-            if (!reminder.note.isNullOrBlank()) {
-                Text(
-                    reminder.note,
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textSecondary(),
-                    maxLines = 3,
+                    reminder.title,
+                    style = AppTypography.cardTitle,
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.textPrimary(),
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            ) {
-                DfSecondaryButton(
-                    text = "انجام شد",
-                    onClick = onComplete,
-                    modifier = Modifier.weight(1f),
-                )
-                DfSecondaryButton(
-                    text = "تعویق ۱ ساعته",
-                    onClick = onSnooze,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            DfTextButton(
-                text = "ویرایش یا حذف",
-                onClick = onEdit,
-                compact = true,
-            )
+                if (reminder.contactName.isNotBlank()) {
+                    val contactId = reminder.contactId
+                    if (contactId != null) {
+                        Surface(
+                            onClick = { onOpenContact(contactId) },
+                            shape = AppShapes.Chip,
+                            color = DfThemeColors.surfaceVariant().copy(alpha = 0.65f),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+                                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(DfIcons.User, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
+                                Text(
+                                    reminder.contactName,
+                                    style = AppTypography.labelSmall,
+                                    color = DfThemeColors.textPrimary(),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    } else {
+                        Text(reminder.contactName, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                    }
+                }
+                if (!reminder.note.isNullOrBlank()) {
+                    Text(
+                        reminder.note,
+                        style = AppTypography.bodyDescription,
+                        color = DfThemeColors.textSecondary(),
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (reminder.recurrence.isNotBlank()) {
+                    DfBadge(
+                        text = ReminderRecurrenceLabel(reminder.recurrence),
+                        color = DfThemeColors.primaryContainer(),
+                        textColor = DfThemeColors.onPrimaryContainer(),
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DfSecondaryButton(
+                        text = "انجام شد",
+                        onClick = onComplete,
+                        enabled = !busy,
+                        compact = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    DfSecondaryButton(
+                        text = "۱ ساعت بعد",
+                        onClick = onSnooze,
+                        enabled = !busy,
+                        compact = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    DfTextButton(text = "ویرایش", onClick = onEdit, compact = true)
+                }
             }
         }
     }

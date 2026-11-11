@@ -32,6 +32,7 @@ data class CrmCalendarUiState(
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val isSubmitting: Boolean = false,
+    val busyReminderId: Long? = null,
     val showCreateSheet: Boolean = false,
     val editingReminderId: Long? = null,
     val draftTitle: String = "",
@@ -117,6 +118,7 @@ class CrmCalendarViewModel @Inject constructor(
                     draftTitle = "",
                     draftNote = "",
                     draftRecurrence = "",
+                    error = null,
                     draftDueMillis = it.selectedDate.atTime(10, 0).atZone(zone).toInstant().toEpochMilli(),
                 )
             }
@@ -128,6 +130,7 @@ class CrmCalendarViewModel @Inject constructor(
                     draftTitle = "",
                     draftNote = "",
                     draftRecurrence = "",
+                    error = null,
                 )
             }
         }
@@ -138,6 +141,7 @@ class CrmCalendarViewModel @Inject constructor(
             it.copy(
                 showCreateSheet = true,
                 editingReminderId = reminder.id,
+                error = null,
                 draftTitle = reminder.title,
                 draftNote = reminder.note.orEmpty(),
                 draftRecurrence = reminder.recurrence,
@@ -228,30 +232,42 @@ class CrmCalendarViewModel @Inject constructor(
     }
 
     fun completeReminder(id: Long) {
+        if (_uiState.value.busyReminderId != null) return
+        _uiState.update { it.copy(busyReminderId = id) }
         viewModelScope.launch {
-            when (val result = crmRepository.patchReminder(id, ReminderPatchRequest(action = "complete"))) {
-                is ApiResult.Success -> {
-                    _uiState.update { it.copy(successMessage = "انجام شد") }
-                    loadForVisibleRange()
+            try {
+                when (val result = crmRepository.patchReminder(id, ReminderPatchRequest(action = "complete"))) {
+                    is ApiResult.Success -> {
+                        _uiState.update { it.copy(successMessage = "انجام شد") }
+                        loadForVisibleRange()
+                    }
+                    is ApiResult.Error -> _uiState.update { it.copy(error = result.message) }
                 }
-                is ApiResult.Error -> _uiState.update { it.copy(error = result.message) }
+            } finally {
+                _uiState.update { it.copy(busyReminderId = null) }
             }
         }
     }
 
     fun snoozeReminder(id: Long, hours: Int = 1) {
+        if (_uiState.value.busyReminderId != null) return
+        _uiState.update { it.copy(busyReminderId = id) }
         viewModelScope.launch {
-            when (
-                val result = crmRepository.patchReminder(
-                    id,
-                    ReminderPatchRequest(action = "snooze", hours = hours),
-                )
-            ) {
-                is ApiResult.Success -> {
-                    _uiState.update { it.copy(successMessage = "یادآور به تعویق افتاد") }
-                    loadForVisibleRange()
+            try {
+                when (
+                    val result = crmRepository.patchReminder(
+                        id,
+                        ReminderPatchRequest(action = "snooze", hours = hours),
+                    )
+                ) {
+                    is ApiResult.Success -> {
+                        _uiState.update { it.copy(successMessage = "یادآور به تعویق افتاد") }
+                        loadForVisibleRange()
+                    }
+                    is ApiResult.Error -> _uiState.update { it.copy(error = result.message) }
                 }
-                is ApiResult.Error -> _uiState.update { it.copy(error = result.message) }
+            } finally {
+                _uiState.update { it.copy(busyReminderId = null) }
             }
         }
     }
