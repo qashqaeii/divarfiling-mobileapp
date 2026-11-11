@@ -9,6 +9,7 @@ import ir.divarfiling.mobile.core.network.ReminderDto
 import ir.divarfiling.mobile.core.network.ReminderPatchRequest
 import ir.divarfiling.mobile.data.repository.ApiResult
 import ir.divarfiling.mobile.data.repository.CrmRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,7 +27,7 @@ enum class CalendarMode { Day, Week, Month }
 data class CrmCalendarUiState(
     val mode: CalendarMode = CalendarMode.Month,
     val selectedDate: LocalDate = LocalDate.now(),
-    val visibleMonth: LocalDate = LocalDate.now().withDayOfMonth(1),
+    val visibleMonth: LocalDate = jalaliMonthWindow(LocalDate.now()).firstDay,
     val reminders: List<ReminderDto> = emptyList(),
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
@@ -58,6 +59,7 @@ class CrmCalendarViewModel @Inject constructor(
     val uiState: StateFlow<CrmCalendarUiState> = _uiState.asStateFlow()
     private val zone = ZoneId.systemDefault()
     private val iso = DateTimeFormatter.ISO_OFFSET_DATE_TIME
+    private var loadJob: Job? = null
 
     init { loadForVisibleRange() }
 
@@ -68,25 +70,37 @@ class CrmCalendarViewModel @Inject constructor(
     }
 
     fun selectDate(date: LocalDate) {
+        val previous = _uiState.value
+        val monthStart = jalaliMonthWindow(date).firstDay
         _uiState.update {
             it.copy(
                 selectedDate = date,
-                visibleMonth = date.withDayOfMonth(1),
+                visibleMonth = monthStart,
                 draftDueMillis = date.atTime(10, 0).atZone(zone).toInstant().toEpochMilli(),
             )
+        }
+        // Within the loaded month, switching the day only filters local reminders.
+        // Day/week modes and a new Jalali month require a fresh API range.
+        if (previous.mode != CalendarMode.Month || previous.visibleMonth != monthStart) {
+            loadForVisibleRange()
         }
     }
 
     fun shiftMonth(delta: Long) {
-        val next = _uiState.value.visibleMonth.plusMonths(delta)
-        _uiState.update { it.copy(visibleMonth = next) }
+        val next = shiftJalaliMonth(_uiState.value.visibleMonth, delta)
+        _uiState.update {
+            it.copy(
+                visibleMonth = next,
+                selectedDate = next,
+                draftDueMillis = next.atTime(10, 0).atZone(zone).toInstant().toEpochMilli(),
+            )
+        }
         loadForVisibleRange()
     }
 
     fun shiftWeek(delta: Long) {
         val next = _uiState.value.selectedDate.plusWeeks(delta)
         selectDate(next)
-        loadForVisibleRange()
     }
 
     fun refresh() {
@@ -245,12 +259,13 @@ class CrmCalendarViewModel @Inject constructor(
     fun clearMessage() = _uiState.update { it.copy(error = null, successMessage = null) }
 
     private fun loadForVisibleRange() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             val state = _uiState.value
             val (from, to) = when (state.mode) {
                 CalendarMode.Month -> {
-                    val start = state.visibleMonth.withDayOfMonth(1)
-                    start to start.plusMonths(1).minusDays(1)
+                    val month = jalaliMonthWindow(state.visibleMonth)
+                    month.firstDay to month.lastDay
                 }
                 CalendarMode.Week -> {
                     val start = state.selectedDate.minusDays(
@@ -261,7 +276,7 @@ class CrmCalendarViewModel @Inject constructor(
                 CalendarMode.Day -> state.selectedDate to state.selectedDate
             }
             _uiState.update {
-                it.copy(isLoading = it.reminders.isEmpty() && !it.isRefreshing, error = null)
+                it.copy(isLoading = !it.isRefreshing, error = null)
             }
             val dueFrom = from.atStartOfDay(zone).format(iso)
             val dueTo = to.atTime(LocalTime.MAX).atZone(zone).format(iso)
@@ -289,7 +304,7 @@ private fun isoToMillis(value: String): Long? {
 
 internal fun dueDate(isoDue: String): LocalDate? {
     return runCatching {
-        java.time.OffsetDateTime.parse(isoDue).toLocalDate()
+        java.time.OffsetDateTime.parse(isoDue).atZoneSameInstant(ZoneId.systemDefault()).toLocalDate()
     }.recoverCatching {
         Instant.parse(isoDue).atZone(ZoneId.systemDefault()).toLocalDate()
     }.recoverCatching {
@@ -305,4 +320,33 @@ fun LocalDate.toJalaliLabel(): String {
 fun LocalDate.toJalaliMonthTitle(): String {
     val (jy, jm, _) = DateUtils.gregorianToJalali(year, monthValue, 1)
     return "${DateUtils.jalaliMonthName(jm)} ${DateUtils.toPersianDigits(jy.toString())}"
+}
+
+/** Calendar windows are Jalali civil months, while repository queries stay ISO/Gregorian. */
+internal data class JalaliMonthWindow(
+    val year: Int,
+    val month: Int,
+    val firstDay: LocalDate,
+    val lastDay: LocalDate,
+)
+
+internal fun jalaliMonthWindow(date: LocalDate): JalaliMonthWindow {
+    val (year, month, _) = DateUtils.gregorianToJalali(date.year, date.monthValue, date.dayOfMonth)
+    val (gy, gm, gd) = DateUtils.jalaliToGregorian(year, month, 1)
+    val first = LocalDate.of(gy, gm, gd)
+    return JalaliMonthWindow(
+        year = year,
+        month = month,
+        firstDay = first,
+        lastDay = first.plusDays(DateUtils.jalaliDaysInMonth(year, month).toLong() - 1),
+    )
+}
+
+internal fun shiftJalaliMonth(date: LocalDate, delta: Long): LocalDate {
+    val month = jalaliMonthWindow(date)
+    val index = month.year * 12L + (month.month - 1) + delta
+    val nextYear = Math.floorDiv(index, 12L).toInt()
+    val nextMonth = Math.floorMod(index, 12L).toInt() + 1
+    val (gy, gm, gd) = DateUtils.jalaliToGregorian(nextYear, nextMonth, 1)
+    return LocalDate.of(gy, gm, gd)
 }

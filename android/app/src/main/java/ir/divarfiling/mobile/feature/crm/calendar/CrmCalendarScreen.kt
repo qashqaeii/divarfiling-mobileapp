@@ -235,12 +235,13 @@ private fun MonthGrid(
     onSelect: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val first = visibleMonth.withDayOfMonth(1)
-    val daysInMonth = first.lengthOfMonth()
+    val month = jalaliMonthWindow(visibleMonth)
+    val first = month.firstDay
+    val daysInMonth = DateUtils.jalaliDaysInMonth(month.year, month.month)
     val lead = first.dayOfWeek.value % 7
-    val cells = buildList {
+    val cells = buildList<LocalDate?> {
         repeat(lead) { add(null) }
-        for (d in 1..daysInMonth) add(first.withDayOfMonth(d))
+        for (d in 0 until daysInMonth) add(first.plusDays(d.toLong()))
     }
     DfCard(
         modifier = modifier.fillMaxWidth(),
