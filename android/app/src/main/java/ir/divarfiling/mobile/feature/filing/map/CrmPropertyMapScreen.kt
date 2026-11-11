@@ -48,6 +48,8 @@ import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfDetailPageHeader
 import ir.divarfiling.mobile.core.design.components.DfDetailSkeleton
 import ir.divarfiling.mobile.core.design.components.DfErrorBanner
+import ir.divarfiling.mobile.core.design.components.DfEmptyState
+import ir.divarfiling.mobile.core.design.components.DfEmptyVariant
 import ir.divarfiling.mobile.core.design.components.DfHeaderSections
 import ir.divarfiling.mobile.core.design.components.DfPullRefresh
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
@@ -123,6 +125,14 @@ fun CrmPropertyMapScreen(
                             onBack = onBack,
                         )
                         DfErrorBanner(state.error!!)
+                        DfEmptyState(
+                            title = "نقشه فایل‌های شخصی بارگذاری نشد",
+                            subtitle = "اتصال را بررسی کنید و دوباره تلاش کنید.",
+                            variant = DfEmptyVariant.Error,
+                            actionLabel = "تلاش مجدد",
+                            onAction = viewModel::refresh,
+                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                        )
                     }
                 }
                 else -> {
