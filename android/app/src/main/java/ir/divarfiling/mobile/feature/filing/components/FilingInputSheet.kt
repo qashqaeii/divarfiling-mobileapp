@@ -44,26 +44,32 @@ fun FilingInputSheet(
     if (!visible) return
     val focusManager = LocalFocusManager.current
 
-    DfModalBottomSheet(onDismissRequest = onDismiss, modifier = modifier) {
+    DfModalBottomSheet(
+        onDismissRequest = { if (!isSubmitting) onDismiss() },
+        modifier = modifier,
+        dismissOnScrimOrSwipe = !isSubmitting,
+    ) {
         DfSheetScaffold(
             title = title,
             subtitle = subtitle,
             sectionLabel = sectionLabel,
             icon = icon,
-            onClose = onDismiss,
+            onClose = if (isSubmitting) null else onDismiss,
             scrollable = false,
-            bodyHeightFraction = 0.42f,
+            bodyHeightFraction = 0.48f,
             footer = {
                 DfSheetActions(
                     primaryText = confirmText,
                     onPrimary = {
-                        focusManager.clearFocus()
-                        onConfirm()
+                        if (confirmEnabled && value.isNotBlank() && !isSubmitting) {
+                            focusManager.clearFocus()
+                            onConfirm()
+                        }
                     },
                     primaryEnabled = confirmEnabled && value.isNotBlank() && !isSubmitting,
                     isSubmitting = isSubmitting,
                     secondaryText = cancelText,
-                    onSecondary = onDismiss,
+                    onSecondary = { if (!isSubmitting) onDismiss() },
                 )
             },
         ) {
