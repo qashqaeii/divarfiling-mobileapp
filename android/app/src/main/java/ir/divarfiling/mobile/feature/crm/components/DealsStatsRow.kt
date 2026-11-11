@@ -22,12 +22,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.DivarFilingTheme
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -164,5 +166,20 @@ private fun DealStatCard(stat: DealStat, modifier: Modifier = Modifier) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, name = "Deals KPIs 360")
+@Preview(showBackground = true, widthDp = 412, name = "Deals KPIs 412")
+@Composable
+private fun DealsStatsRowPreview() {
+    DivarFilingTheme {
+        DealsStatsRow(
+            activeCount = 2,
+            pipelineValueLabel = "۹۴ میلیارد تومان",
+            weightedForecastLabel = "۵۶ میلیارد تومان",
+            closedCommissionLabel = "۴۴۰ میلیون تومان",
+            closingRate = 50,
+        )
     }
 }
