@@ -93,7 +93,9 @@ fun StatsSection(
             remaining = remaining,
             meta = heroMeta,
             progress = progress,
-            showProgress = stats.todayTasksTotal > 0 || progress > 0,
+            completed = stats.todayTasksDone,
+            total = stats.todayTasksTotal,
+            showProgress = stats.todayTasksTotal > 0,
             entranceIndex = 0,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -234,6 +236,8 @@ private fun HomeKpiHeroCard(
     remaining: Int,
     meta: String,
     progress: Int,
+    completed: Int,
+    total: Int,
     showProgress: Boolean,
     entranceIndex: Int,
     modifier: Modifier = Modifier,
@@ -241,7 +245,9 @@ private fun HomeKpiHeroCard(
     val entrance = rememberDfReveal(index = entranceIndex)
     val displayRemaining = rememberKpiCount(remaining, entrance.started)
     val animatedProgress = rememberKpiProgress(progress, entrance.started && showProgress)
-    val displayProgress = (animatedProgress * 100f).toInt().coerceIn(0, 100)
+    val displayProgress = kotlin.math.round(animatedProgress * 100f).toInt().coerceIn(0, 100)
+    val doneLabel = DateUtils.toPersianDigits(completed.toString())
+    val totalLabel = DateUtils.toPersianDigits(total.toString())
     val gradient = Brush.linearGradient(
         colors = listOf(
             Color(0xFF6B5CE7),
@@ -251,7 +257,7 @@ private fun HomeKpiHeroCard(
     )
     Surface(
         modifier = modifier
-            .heightIn(min = 148.dp)
+            .heightIn(min = 158.dp)
             .dfReveal(entrance),
         shape = HomeChrome.shape,
         shadowElevation = HomeChrome.elevationRaised,
@@ -347,7 +353,8 @@ private fun HomeKpiHeroCard(
                                 modifier = Modifier.size(12.dp),
                             )
                             Text(
-                                text = "${DateUtils.toPersianDigits(displayProgress.toString())}٪ پیشرفت روزانه",
+                                text = if (completed == 0) "هنوز تکمیل نشده · ۰ از $totalLabel"
+                                else "$doneLabel از $totalLabel کار · ${DateUtils.toPersianDigits(displayProgress.toString())}٪",
                                 style = AppTypography.labelSmall,
                                 fontWeight = FontWeight.Medium,
                                 color = Color.White.copy(alpha = 0.86f),
@@ -360,8 +367,8 @@ private fun HomeKpiHeroCard(
 
                 KpiHouseVisual(
                     modifier = Modifier
-                        .width(172.dp)
-                        .height(140.dp),
+                        .width(180.dp)
+                        .height(152.dp),
                 )
             }
         }
@@ -378,7 +385,7 @@ private fun KpiHouseVisual(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 4.dp)
-                .size(120.dp)
+                .size(132.dp)
                 .background(
                     brush = Brush.radialGradient(
                         colors = listOf(
@@ -397,8 +404,8 @@ private fun KpiHouseVisual(modifier: Modifier = Modifier) {
             contentScale = ContentScale.Fit,
             // Slightly enlarge the house without shrinking the KPI text area.
             modifier = Modifier.fillMaxSize().graphicsLayer {
-                scaleX = 1.10f
-                scaleY = 1.10f
+                scaleX = 1.20f
+                scaleY = 1.20f
             },
         )
     }
