@@ -76,6 +76,8 @@ import ir.divarfiling.mobile.feature.support.SupportTicketDetailScreen
 import ir.divarfiling.mobile.feature.support.SupportTicketsScreen
 import ir.divarfiling.mobile.feature.tools.SmartToolCalculatorScreen
 import ir.divarfiling.mobile.feature.tools.ToolsScreen
+import ir.divarfiling.mobile.feature.tools.ToolsViewModel
+import ir.divarfiling.mobile.feature.tools.SmartToolId
 import ir.divarfiling.mobile.feature.tools.smartToolIdFromKey
 import ir.divarfiling.mobile.feature.team.AgencyActivityScreen
 import ir.divarfiling.mobile.feature.team.AgencyAdvancedSettingsScreen
@@ -292,7 +294,8 @@ fun DivarFilingNavHost(
             // Keep global tabs for authenticated market tools without changing
             // behavior of unrelated WorkspaceWeb screens (contracts, imports).
             val isMarketToolsWeb = currentRoute == Routes.WORKSPACE_WEB &&
-                navBackStack?.arguments?.getString("webTitle") == "ابزارهای بازار"
+                navBackStack?.arguments?.getString("webTitle") in
+                    setOf("ابزارهای بازار", "مقایسه پیشرفته")
             // Deals are part of the workspace, not a full-screen flow.
             // Keep the *same* global bottom navigation visible on list,
             // finance and deal dossier screens; their local sticky actions
@@ -1100,10 +1103,30 @@ fun DivarFilingNavHost(
                         val key = entry.arguments?.getString("toolId").orEmpty()
                         val toolId = smartToolIdFromKey(key)
                         if (toolId != null) {
-                            SmartToolCalculatorScreen(
-                                toolId = toolId,
-                                onBack = { navController.popBackStack() },
-                            )
+                            if (toolId == SmartToolId.Compare) {
+                                val toolsViewModel: ToolsViewModel = hiltViewModel()
+                                val toolState by toolsViewModel.uiState.collectAsStateWithLifecycle()
+                                LaunchedEffect(toolState.marketBridgeUrl) {
+                                    toolState.marketBridgeUrl?.let { url ->
+                                        toolsViewModel.consumeMarketToolNavigation()
+                                        navController.navigate(
+                                            Routes.workspaceWeb(url, "مقایسه پیشرفته")
+                                        )
+                                    }
+                                }
+                                SmartToolCalculatorScreen(
+                                    toolId = toolId,
+                                    onBack = { navController.popBackStack() },
+                                    onAdvancedCompare = toolsViewModel::openAdvancedCompare,
+                                    advancedCompareLoading = toolState.isOpeningMarketTool,
+                                    advancedCompareError = toolState.marketToolError,
+                                )
+                            } else {
+                                SmartToolCalculatorScreen(
+                                    toolId = toolId,
+                                    onBack = { navController.popBackStack() },
+                                )
+                            }
                         }
                     }
                 }
