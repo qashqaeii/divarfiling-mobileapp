@@ -159,6 +159,7 @@ fun PostCallEnableWizard(
                 progress = { (stepIndex + 1).toFloat() / steps.size.toFloat() },
                 modifier = Modifier.fillMaxWidth(),
                 color = DfThemeColors.primary(),
+                trackColor = DfThemeColors.surfaceVariant(),
             )
             Surface(
                 shape = AppShapes.Card,
@@ -241,7 +242,7 @@ fun PostCallEnableWizard(
                             modifier = Modifier.weight(1f),
                         )
                         DfSecondaryButton(
-                            text = "تأیید دستی انجام شد",
+                            text = "مجوز را دستی فعال کردم",
                             onClick = {
                                 permissionManager.setMiuiBackgroundPopupUserAcknowledged(true)
                                 refresh()
@@ -277,6 +278,21 @@ fun PostCallEnableWizard(
                         )
                     }
                 }
+            }
+            if (stepIndex > 0 && step != WizardStep.Summary) {
+                DfSecondaryButton(
+                    text = "بازگشت به مرحله قبل",
+                    onClick = { stepIndex = (stepIndex - 1).coerceAtLeast(0) },
+                    modifier = Modifier.fillMaxWidth(),
+                    compact = true,
+                )
+            }
+            if (step == WizardStep.Summary && !snapshot.overlayGranted && !snapshot.notificationsGranted) {
+                Text(
+                    "برای نمایش دستیار خارج از برنامه، دسترسی اعلان یا پنجره شناور را فعال کنید.",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.warning(),
+                )
             }
         }
     }
@@ -330,7 +346,17 @@ private fun WizardTextBlock(title: String, body: String, status: String) {
         Text(title, style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold)
         Text(body, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
         if (status.isNotBlank()) {
-            Text(status, style = AppTypography.labelSmall, color = DfColors.Purple)
+            Surface(
+                shape = AppShapes.Chip,
+                color = DfThemeColors.primaryContainer(),
+            ) {
+                Text(
+                    status,
+                    modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.onPrimaryContainer(),
+                )
+            }
         }
     }
 }
