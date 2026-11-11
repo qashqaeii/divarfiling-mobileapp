@@ -32,15 +32,14 @@ fun ContractFiltersBottomSheet(
     onClear: () -> Unit,
     onApply: () -> Unit,
 ) {
-    // The API consumes ISO Gregorian dates. Do not silently send Jalali dates.
-    val datePattern = Regex("""\d{4}-\d{2}-\d{2}""")
-    val datesValid = listOf(draft.dateFrom, draft.dateTo).all {
-        it.isBlank() || (datePattern.matches(it) && runCatching {
-            java.time.LocalDate.parse(it)
-        }.isSuccess)
-    }
-    val rangeValid = !datesValid || draft.dateFrom.isBlank() || draft.dateTo.isBlank() ||
-        draft.dateFrom <= draft.dateTo
+    // Date input is always Jalali. Convert only at the network boundary.
+    val fromIso = draft.dateFrom.takeIf { it.isNotBlank() }
+        ?.let(ContractDateDisplay::filterIso)
+    val toIso = draft.dateTo.takeIf { it.isNotBlank() }
+        ?.let(ContractDateDisplay::filterIso)
+    val datesValid = (draft.dateFrom.isBlank() || fromIso != null) &&
+        (draft.dateTo.isBlank() || toIso != null)
+    val rangeValid = fromIso == null || toIso == null || fromIso <= toIso
     DfModalBottomSheet(onDismissRequest = onDismiss) {
         DfSheetScaffold(
             title = "فیلتر قراردادها",
@@ -107,22 +106,22 @@ fun ContractFiltersBottomSheet(
             }
             DfSheetSection(title = "بازه تاریخ") {
                 Text(
-                    "در حال حاضر تاریخ‌ها به‌صورت میلادی و با قالب 2026-11-11 وارد می‌شوند.",
+                    "تاریخ‌ها را شمسی وارد کنید. نمونه: ۱۴۰۵/۰۸/۲۰",
                     style = AppTypography.labelSmall,
                     color = DfThemeColors.textSecondary(),
                 )
                 DfTextField(
                     value = draft.dateFrom,
                     onValueChange = { onDraftChange(draft.copy(dateFrom = it)) },
-                    label = "از تاریخ میلادی",
-                    placeholder = "YYYY-MM-DD",
+                    label = "از تاریخ شمسی",
+                    placeholder = "۱۴۰۵/۰۸/۲۰",
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 DfTextField(
                     value = draft.dateTo,
                     onValueChange = { onDraftChange(draft.copy(dateTo = it)) },
-                    label = "تا تاریخ میلادی",
+                    label = "تا تاریخ شمسی",
                     placeholder = "YYYY-MM-DD",
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
