@@ -80,7 +80,7 @@ fun SmartToolCalculatorScreen(
     val listState = rememberLazyListState()
     LaunchedEffect(computation) {
         if (computation is ToolCalculation.Ready) {
-            listState.animateScrollToItem(3)
+            listState.animateScrollToItem(if (toolId == SmartToolId.Compare) 4 else 3)
         }
     }
 
