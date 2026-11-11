@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
@@ -86,10 +87,10 @@ fun CrmCalendarScreen(
     val snackbar = remember { SnackbarHostState() }
     var deleteTargetId by remember { mutableStateOf<Long?>(null) }
 
-    LaunchedEffect(state.successMessage, state.error) {
-        state.successMessage?.let { snackbar.showSnackbar(it); viewModel.clearMessage() }
-        state.error?.takeIf { state.showCreateSheet.not() }?.let {
-            snackbar.showSnackbar(it); viewModel.clearMessage()
+    LaunchedEffect(state.successMessage) {
+        state.successMessage?.let {
+            snackbar.showSnackbar(it)
+            viewModel.clearMessage()
         }
     }
 
@@ -201,6 +202,7 @@ fun CrmCalendarScreen(
                     CalendarOverview(
                         dayCount = state.selectedDayReminders.size,
                         rangeCount = state.reminders.size,
+                        isLoading = state.isLoading,
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                     )
                 }
@@ -393,6 +395,7 @@ private fun CalendarViewToolbar(
 private fun CalendarOverview(
     dayCount: Int,
     rangeCount: Int,
+    isLoading: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -409,7 +412,7 @@ private fun CalendarOverview(
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text("روز انتخاب‌شده", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                 Text(
-                    "${DateUtils.toPersianDigits(dayCount.toString())} پیگیری",
+                    if (isLoading) "در حال بررسی…" else "${DateUtils.toPersianDigits(dayCount.toString())} پیگیری",
                     style = AppTypography.bodyDescription,
                     fontWeight = FontWeight.Bold,
                     color = DfThemeColors.primary(),
@@ -419,7 +422,7 @@ private fun CalendarOverview(
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text("در بازه فعلی", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                 Text(
-                    "${DateUtils.toPersianDigits(rangeCount.toString())} یادآور فعال",
+                    if (isLoading) "در حال دریافت…" else "${DateUtils.toPersianDigits(rangeCount.toString())} یادآور فعال",
                     style = AppTypography.bodyDescription,
                     fontWeight = FontWeight.Bold,
                     color = DfThemeColors.textPrimary(),
@@ -524,7 +527,10 @@ private fun CalendarDayCell(
         onClick = onClick,
         modifier = modifier
             .height(if (weekday == null) 52.dp else 76.dp)
-            .semantics { contentDescription = spoken },
+            .semantics {
+                contentDescription = spoken
+                this.selected = selected
+            },
         shape = AppShapes.Chip,
         color = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant().copy(alpha = 0.35f),
         border = if (isToday) BorderStroke(1.dp, DfThemeColors.primary()) else null,
@@ -713,7 +719,7 @@ private fun ReminderCard(
                         compact = true,
                         modifier = Modifier.weight(1f),
                     )
-                    DfTextButton(text = "ویرایش", onClick = onEdit, compact = true)
+                    DfTextButton(text = "ویرایش", onClick = { if (!busy) onEdit() }, compact = true)
                 }
             }
         }
