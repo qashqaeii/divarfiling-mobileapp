@@ -2,6 +2,10 @@ package ir.divarfiling.mobile.feature.contentstudio.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -78,19 +82,23 @@ private fun PcsStudioToolChip(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val bg = if (selected) DfThemeColors.primaryContainer().copy(alpha = 0.55f) else DfThemeColors.surfaceVariant().copy(alpha = 0.35f)
+    val bg = if (selected) DfThemeColors.primaryContainer().copy(alpha = 0.60f) else DfThemeColors.surface()
     val content = if (selected) DfThemeColors.primary() else DfThemeColors.textSecondary()
     Column(
         modifier = Modifier
             .clip(AppShapes.Chip)
             .background(bg)
             .clickable(onClick = onClick)
-            .defaultMinSize(minWidth = 76.dp, minHeight = 64.dp)
+            .semantics {
+                role = Role.Tab
+                this.selected = selected
+            }
+            .defaultMinSize(minWidth = 72.dp, minHeight = 56.dp)
             .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Icon(icon, contentDescription = label, tint = content, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(21.dp))
         Text(
             text = label,
             style = AppTypography.labelSmall,
