@@ -18,7 +18,15 @@ internal fun localizedContractStep(key: String): String = when (key.trim().lower
     else -> key.replace('_', ' ')
 }
 
-internal fun contractListTitle(typeLabel: String, title: String, propertyTitle: String): String =
-    title.takeIf { it.isNotBlank() && it.trim() != typeLabel.trim() }
-        ?: propertyTitle.takeIf { it.isNotBlank() && it.trim() != typeLabel.trim() }
-        ?: typeLabel.ifBlank { "قرارداد" }
+internal fun contractListTitle(typeLabel: String, title: String, propertyTitle: String): String {
+    val cleaned = title.trim()
+    val type = typeLabel.trim()
+    val defaultTitle = cleaned == type ||
+        cleaned == "قرارداد $type" ||
+        cleaned == "قراردادِ $type"
+    return when {
+        cleaned.isNotBlank() && !defaultTitle -> cleaned
+        propertyTitle.isNotBlank() && propertyTitle.trim() != type -> propertyTitle.trim()
+        else -> type.ifBlank { "قرارداد" }
+    }
+}
