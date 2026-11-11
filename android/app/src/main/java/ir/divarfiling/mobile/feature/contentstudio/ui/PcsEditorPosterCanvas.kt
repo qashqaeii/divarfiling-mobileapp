@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +52,12 @@ fun PcsEditorPosterCanvas(
     var pan by remember { mutableStateOf(Offset.Zero) }
     var boxSize by remember { mutableStateOf(IntSize.Zero) }
 
+    LaunchedEffect(sceneWidth, sceneHeight) {
+        // A new poster must never inherit the previous poster's zoom or offset.
+        userScale = 1f
+        pan = Offset.Zero
+    }
+
     fun viewport(): PcsPosterViewportTransform.Viewport? =
         PcsPosterViewportTransform.computeViewport(
             boxSize.width,
@@ -65,7 +72,14 @@ fun PcsEditorPosterCanvas(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .onSizeChanged { boxSize = it }
+            .onSizeChanged { nextSize ->
+                boxSize = nextSize
+                val (x, y) = PcsPosterViewportTransform.clampPan(
+                    nextSize.width, nextSize.height, sceneWidth, sceneHeight,
+                    userScale, pan.x, pan.y,
+                )
+                pan = Offset(x, y)
+            }
             .pointerInput(interactionMode, boxSize, sceneWidth, sceneHeight) {
                 coroutineScope {
                     when (interactionMode) {
@@ -135,8 +149,12 @@ fun PcsEditorPosterCanvas(
                             launch {
                                 detectTransformGestures { _, panChange, zoom, _ ->
                                     userScale = (userScale * zoom).coerceIn(1f, 4f)
-                                    pan = if (userScale > 1f) pan + panChange else Offset.Zero
-                                    if (userScale <= 1f) pan = Offset.Zero
+                                    val desired = if (userScale > 1f) pan + panChange else Offset.Zero
+                                    val (x, y) = PcsPosterViewportTransform.clampPan(
+                                        boxSize.width, boxSize.height,
+                                        sceneWidth, sceneHeight, userScale, desired.x, desired.y,
+                                    )
+                                    pan = Offset(x, y)
                                 }
                             }
                             launch {
