@@ -39,6 +39,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -392,7 +396,10 @@ fun DfSheetExpandableSection(
     ) {
         Surface(
             onClick = onToggle,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().semantics {
+                role = Role.Button
+                stateDescription = if (expanded) "باز" else "بسته"
+            },
             shape = AppShapes.Chip,
             color = DfThemeColors.primaryContainer().copy(alpha = if (expanded) 0.55f else 0.35f),
         ) {
