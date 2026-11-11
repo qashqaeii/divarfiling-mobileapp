@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 import javax.inject.Inject
 
 data class MoreHubUiState(
@@ -39,6 +40,8 @@ class MoreHubViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(MoreHubUiState())
     val uiState: StateFlow<MoreHubUiState> = _uiState.asStateFlow()
 
+    private var refreshJob: Job? = null
+
     init {
         viewModelScope.launch {
             sessionStore.currentUser.collect { user ->
@@ -47,22 +50,21 @@ class MoreHubViewModel @Inject constructor(
                 }
             }
         }
-        viewModelScope.launch {
-            refresh()
-        }
+        refresh()
     }
 
     fun refresh() {
-        viewModelScope.launch {
+        if (refreshJob?.isActive == true) return
+        refreshJob = viewModelScope.launch {
             _uiState.update { it.copy(isRefreshing = true) }
             val dashboard = dashboardRepository.getDashboard()
             val teamUnread = when (val unread = teamRepository.getUnread()) {
                 is ApiResult.Success -> unread.data.total
-                is ApiResult.Error -> 0
+                is ApiResult.Error -> _uiState.value.teamUnreadCount
             }
             val forumUnread = when (val unread = forumRepository.unread()) {
                 is ApiResult.Success -> unread.data.unread
-                is ApiResult.Error -> 0
+                is ApiResult.Error -> _uiState.value.forumUnreadCount
             }
             val agencyHome = when (val home = teamRepository.getAgencyHome()) {
                 is ApiResult.Success -> home.data
