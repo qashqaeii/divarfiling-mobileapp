@@ -190,6 +190,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun openAvatarPicker(fromProfileEdit: Boolean = false) {
+        if (_uiState.value.isSavingAvatarKey) return
         _uiState.update { state ->
             val seed = AvatarPickerLogic.seedKey(state.user)
             val touched = AvatarPickerLogic.initialPickerTouched(state.user)
@@ -197,6 +198,7 @@ class SettingsViewModel @Inject constructor(
                 showProfileSheet = if (fromProfileEdit) false else state.showProfileSheet,
                 reopenProfileAfterAvatarPicker = fromProfileEdit,
                 showAvatarPicker = true,
+                error = null,
                 pendingAvatarKey = seed,
                 avatarPickerTouched = touched,
             ).recomputeAvatarSave()
@@ -204,6 +206,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun dismissAvatarPicker() {
+        if (_uiState.value.isSavingAvatarKey) return
         _uiState.update { state ->
             state.copy(
                 showAvatarPicker = false,
@@ -214,10 +217,12 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun onPendingAvatarKeyChange(key: String) {
+        if (_uiState.value.isSavingAvatarKey) return
         _uiState.update {
             it.copy(
                 pendingAvatarKey = AvatarCatalog.normalizeKey(key),
                 avatarPickerTouched = true,
+                error = null,
             ).recomputeAvatarSave()
         }
     }
@@ -234,16 +239,18 @@ class SettingsViewModel @Inject constructor(
 
     fun saveAvatarKey() {
         val state = _uiState.value
-        if (!state.canSaveAvatarPicker) return
+        if (state.isSavingAvatarKey || !state.showAvatarPicker || !state.canSaveAvatarPicker) return
         val key = state.pendingAvatarKey ?: return
+        // Take the lock before launching the coroutine: double taps send only one POST.
+        _uiState.update { it.copy(isSavingAvatarKey = true, error = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSavingAvatarKey = true, error = null) }
             when (val result = settingsRepository.setAvatarKey(key)) {
                 is ApiResult.Success -> _uiState.update {
                     it.copy(
                         isSavingAvatarKey = false,
                         user = result.data,
                         showAvatarPicker = false,
+                        showProfileSheet = it.showProfileSheet || it.reopenProfileAfterAvatarPicker,
                         reopenProfileAfterAvatarPicker = false,
                         successMessage = "آواتار شما تغییر کرد",
                     ).recomputeAvatarSave()
