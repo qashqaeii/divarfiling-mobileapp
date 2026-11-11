@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.design.AppShapes
+import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfThemeColors
@@ -128,7 +129,7 @@ fun GlobalSearchScreen(
                             ) {
                                 state.groups.forEach { group ->
                                     Text(
-                                        text = group.label,
+                                        text = "${group.label} · ${DateUtils.toPersianDigits(group.items.size.toString())}",
                                         style = AppTypography.sectionTitle,
                                         fontWeight = FontWeight.Bold,
                                         color = DfThemeColors.textPrimary(),
@@ -196,11 +197,11 @@ private fun GlobalSearchRow(
 
 fun routeForDestination(dest: GlobalSearchDestinationDto): String {
     return when (dest.kind.ifBlank { dest.id.orEmpty() }) {
-        "contact" -> Routes.contactDetail(dest.contactId ?: 0)
-        "property" -> Routes.propertyDetail(dest.propertyId ?: 0)
-        "deal" -> Routes.dealDetail(dest.dealId ?: 0)
-        "listing" -> Routes.listingDetail(dest.token.orEmpty())
-        "dataset" -> Routes.listings(dest.datasetId.orEmpty())
+        "contact" -> dest.contactId?.takeIf { it > 0 }?.let(Routes::contactDetail) ?: Routes.HOME
+        "property" -> dest.propertyId?.takeIf { it > 0 }?.let(Routes::propertyDetail) ?: Routes.HOME
+        "deal" -> dest.dealId?.takeIf { it > 0 }?.let(Routes::dealDetail) ?: Routes.HOME
+        "listing" -> dest.token?.takeIf { it.isNotBlank() }?.let(Routes::listingDetail) ?: Routes.HOME
+        "dataset" -> dest.datasetId?.takeIf { it.isNotBlank() }?.let(Routes::listings) ?: Routes.HOME
         else -> when {
             dest.contactId != null -> Routes.contactDetail(dest.contactId)
             dest.propertyId != null -> Routes.propertyDetail(dest.propertyId)
