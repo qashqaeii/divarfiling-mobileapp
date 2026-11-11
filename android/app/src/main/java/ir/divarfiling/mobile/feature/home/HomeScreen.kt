@@ -89,6 +89,7 @@ fun HomeScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 viewModel.refreshPostCallPromo()
+                viewModel.refreshDashboardOnResume()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
