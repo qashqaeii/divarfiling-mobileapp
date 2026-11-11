@@ -133,7 +133,9 @@ fun DealJourneyStickyBar(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth().navigationBarsPadding(),
+        // The parent navigation Scaffold already consumes system navigation insets.
+        // Adding navigationBarsPadding() here creates an unwanted blank strip.
+        modifier = modifier.fillMaxWidth(),
         shadowElevation = 8.dp,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
