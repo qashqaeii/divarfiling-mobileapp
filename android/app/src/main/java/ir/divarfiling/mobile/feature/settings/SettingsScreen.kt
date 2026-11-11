@@ -69,14 +69,17 @@ fun SettingsScreen(
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     }
 
-    LaunchedEffect(state.successMessage, state.error) {
+    LaunchedEffect(state.successMessage, state.error, state.showAvatarPicker) {
         state.successMessage?.let {
             snackbar.showSnackbar(it)
             viewModel.clearMessage()
         }
-        state.error?.let {
-            snackbar.showSnackbar(it)
-            viewModel.clearMessage()
+        // Keep avatar save failures visible inside the open picker.
+        if (!state.showAvatarPicker) {
+            state.error?.let {
+                snackbar.showSnackbar(it)
+                viewModel.clearMessage()
+            }
         }
     }
 
@@ -92,6 +95,7 @@ fun SettingsScreen(
         selectedKey = state.pendingAvatarKey,
         canSave = state.canSaveAvatarPicker,
         isSaving = state.isSavingAvatarKey,
+        error = state.error,
         onSelect = viewModel::onPendingAvatarKeyChange,
         onDismiss = viewModel::dismissAvatarPicker,
         onSave = viewModel::saveAvatarKey,
