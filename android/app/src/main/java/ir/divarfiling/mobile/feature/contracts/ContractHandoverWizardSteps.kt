@@ -129,7 +129,7 @@ fun HandoverBasicStepContent(
                 icon = DfIcons.Calendar,
             )
             DfTextField(
-                value = state.handoverDate,
+                value = ContractDateDisplay.date(state.handoverDate) ?: state.handoverDate,
                 onValueChange = { onChange(it, null, null, null, null) },
                 label = "تاریخ تحویل (شمسی)",
                 placeholder = "۱۴۰۵/۰۸/۲۰",
@@ -772,10 +772,18 @@ fun HandoverReviewStepContent(
             }
         }
         HandoverReviewSection("تحویل و طرفین", "basic", enabled, onEditStep) {
-            HandoverLabelValue("تاریخ تحویل", review?.reviewString("date_display")
-                .orEmpty().ifBlank { state.handoverDate })
-            HandoverLabelValue("ساعت تحویل", review?.reviewString("time_display")
-                .orEmpty().ifBlank { state.handoverTime })
+            val deliveryDate = review?.reviewString("date_display")
+                .orEmpty().ifBlank { state.handoverDate }
+            HandoverLabelValue(
+                "تاریخ تحویل",
+                ContractDateDisplay.date(deliveryDate)
+                    ?: if (deliveryDate.isBlank()) "" else "تاریخ نامعتبر",
+            )
+            HandoverLabelValue(
+                "ساعت تحویل",
+                DateUtils.toPersianDigits(review?.reviewString("time_display")
+                    .orEmpty().ifBlank { state.handoverTime }),
+            )
             val delivered = (review?.get("delivered") as? JsonObject)?.reviewString("name")
                 .orEmpty().ifBlank {
                     state.delivererCards.firstOrNull { it.index == state.deliveredIdx }?.name.orEmpty()
