@@ -249,6 +249,24 @@ fun SmartToolCalculatorScreen(
                                 }
                             }
                             fields.forEach { field ->
+                                // A/B comparison has two independent dossiers. Give each
+                                // block its own label instead of one long undifferentiated form.
+                                val compareGroup = if (toolId == SmartToolId.Compare) {
+                                    when (field.key) {
+                                        "a_price", "a_deposit" -> "آگهی اول"
+                                        "b_price", "b_deposit" -> "آگهی دوم"
+                                        else -> null
+                                    }
+                                } else null
+                                if (compareGroup != null) {
+                                    HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                                    Text(
+                                        compareGroup,
+                                        style = AppTypography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = DfThemeColors.primary(),
+                                    )
+                                }
                                 val value = values[field.key].orEmpty()
                                 if (field.money) {
                                     DfMoneyField(
