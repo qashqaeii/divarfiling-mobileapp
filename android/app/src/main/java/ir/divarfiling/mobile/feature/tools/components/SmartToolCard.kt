@@ -1,14 +1,18 @@
 package ir.divarfiling.mobile.feature.tools.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -18,22 +22,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import ir.divarfiling.mobile.core.design.AppColors
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
-import ir.divarfiling.mobile.core.design.components.DfCard
-import ir.divarfiling.mobile.core.design.components.DfDecorIcons
-import ir.divarfiling.mobile.core.design.components.DfDecorImage
 import ir.divarfiling.mobile.feature.tools.SmartTool
 import ir.divarfiling.mobile.feature.tools.SmartToolId
 import ir.divarfiling.mobile.feature.tools.smartToolsCatalog
-import java.text.NumberFormat
-import java.util.Locale
 
+/** Native category cards: one hierarchy, subtle accents, no stock-art tiles. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SmartToolCard(
@@ -41,45 +41,45 @@ fun SmartToolCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val numberFormat = NumberFormat.getNumberInstance(Locale("fa", "IR"))
-    DfCard(
+    Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        containerColor = DfThemeColors.surface(),
+        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 104.dp),
+        shape = AppShapes.Hero,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        shadowElevation = 1.dp,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SmartToolIllustration(toolId = tool.id)
-
+            SmartToolIllustration(tool = tool)
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.titleSubtitleGap),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = tool.title,
                         style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         color = DfThemeColors.textPrimary(),
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
+                        modifier = Modifier.weight(1f),
                     )
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clip(AppShapes.Chip)
-                            .background(tool.background),
-                        contentAlignment = Alignment.Center,
+                    Surface(
+                        shape = AppShapes.Chip,
+                        color = tool.background.copy(alpha = 0.75f),
                     ) {
                         Text(
-                            text = numberFormat.format(tool.number),
+                            DateUtils.toPersianDigits(tool.number.toString()),
+                            modifier = Modifier.padding(horizontal = AppSpacing.xs, vertical = 4.dp),
                             style = AppTypography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = tool.tint,
@@ -88,18 +88,17 @@ fun SmartToolCard(
                 }
                 Text(
                     text = tool.subtitle,
-                    style = AppTypography.bodyDescription,
+                    style = AppTypography.labelSmall,
                     color = DfThemeColors.textSecondary(),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-
             Icon(
                 imageVector = DfIcons.ChevronLeft,
-                contentDescription = null,
+                contentDescription = "باز کردن ابزار",
                 tint = DfThemeColors.textMuted(),
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(19.dp),
             )
         }
     }
@@ -107,36 +106,31 @@ fun SmartToolCard(
 
 @Composable
 fun SmartToolIllustration(
-    toolId: SmartToolId,
+    tool: SmartTool,
     modifier: Modifier = Modifier,
 ) {
-    val (_, background, iconRes) = when (toolId) {
-        SmartToolId.RentCommission -> Triple(AppColors.Purple, AppColors.PurpleContainer, DfDecorIcons.Calculator)
-        SmartToolId.DepositConvert -> Triple(AppColors.Blue, AppColors.BlueLight, DfDecorIcons.RotateCcw)
-        SmartToolId.Compare -> Triple(AppColors.Green, AppColors.GreenLight, DfDecorIcons.Scale)
-        SmartToolId.AreaPrice -> Triple(AppColors.Amber, AppColors.AmberLight, DfDecorIcons.BarChart)
-        SmartToolId.Discount -> Triple(AppColors.Pink, AppColors.PinkLight, DfDecorIcons.Percent)
-        SmartToolId.SalesCommission -> Triple(AppColors.Green, AppColors.GreenLight, DfDecorIcons.Calculator)
-    }
     Box(
-        modifier = modifier
-            .size(48.dp)
-            .clip(AppShapes.IconContainer)
-            .background(background),
+        modifier = modifier.size(52.dp).clip(AppShapes.IconContainer)
+            .background(tool.background.copy(alpha = 0.84f)),
         contentAlignment = Alignment.Center,
     ) {
-        DfDecorImage(resId = iconRes, size = 28.dp)
+        Icon(
+            tool.icon,
+            contentDescription = null,
+            tint = tool.tint,
+            modifier = Modifier.size(25.dp),
+        )
     }
 }
 
 @Preview(showBackground = true, widthDp = 360)
+@Preview(showBackground = true, widthDp = 412)
 @Composable
 private fun SmartToolCardPreview() {
     DivarFilingTheme {
         SmartToolCard(
             tool = smartToolsCatalog.first(),
             onClick = {},
-            modifier = Modifier,
         )
     }
 }
