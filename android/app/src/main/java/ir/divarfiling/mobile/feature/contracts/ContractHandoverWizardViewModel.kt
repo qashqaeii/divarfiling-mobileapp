@@ -250,6 +250,18 @@ class ContractHandoverWizardViewModel @Inject constructor(
         updateKey(index, count = (cur + delta).coerceAtLeast(0).toString())
     }
 
+    fun removeCustomKey(index: Int) {
+        _uiState.update { state ->
+            val key = state.keys.getOrNull(index) ?: return@update state
+            if (!state.canEdit || !key.isCustom) return@update state
+            state.copy(
+                keys = state.keys.filterIndexed { position, _ -> position != index },
+                isDirty = true,
+                creatorAck = false,
+            )
+        }
+    }
+
     fun setCustomKeyType(value: String) = _uiState.update { it.copy(customKeyType = value) }
 
     fun addCustomKey() {
