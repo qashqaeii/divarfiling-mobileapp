@@ -60,21 +60,25 @@ fun SmartToolCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
+                Text(
+                    text = tool.title,
+                    style = AppTypography.cardTitle,
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.textPrimary(),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = tool.subtitle,
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary(),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = tool.title,
-                        style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.Bold,
-                        color = DfThemeColors.textPrimary(),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    // Clear tool type is more useful than a decorative list index.
                     Surface(
                         shape = AppShapes.Chip,
                         color = tool.background.copy(alpha = 0.75f),
@@ -85,24 +89,17 @@ fun SmartToolCard(
                             style = AppTypography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = tool.tint,
-                            maxLines = 1,
                         )
                     }
-                }
-                Text(
-                    text = tool.subtitle,
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textSecondary(),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (tool.requiresMarketData) {
-                    Text(
-                        "با داده واقعی فایلینگ · اتصال امن به میزکار",
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.primary(),
-                        maxLines = 2,
-                    )
+                    if (tool.requiresMarketData) {
+                        Text(
+                            "داده واقعی · میزکار",
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textSecondary(),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
             Icon(
