@@ -226,6 +226,7 @@ fun PlansScreen(
                         onQuantityChange = { qty ->
                             state.selectedPlanId?.let { viewModel.setQuantity(it, qty) }
                         },
+                        onEnableBulkPurchase = { viewModel.setRenewCurrentLicense(false) },
                         showQuantity = state.canChooseQuantity,
                         enabled = !state.isCheckingOut,
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
