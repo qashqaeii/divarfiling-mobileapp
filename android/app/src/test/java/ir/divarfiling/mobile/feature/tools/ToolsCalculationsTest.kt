@@ -141,6 +141,69 @@ class ToolsCalculationsTest {
     }
 
     @Test
+    fun allDjangoToolsHaveUniqueAndroidEntriesAndMarketToolsAreNotFakeNative() {
+        assertEquals(smartToolsCatalog.size, smartToolsCatalog.map { it.id }.distinct().size)
+        assertEquals(djangoWorkspaceToolKeys + setOf("compare"),
+            smartToolsCatalog.map { it.id.key }.toSet())
+        smartToolsCatalog.filter { it.requiresMarketData }.forEach { tool ->
+            assertTrue(ToolCalculations.calculate(tool.id, emptyMap()) is ToolCalculation.Invalid)
+        }
+    }
+
+    @Test
+    fun budgetWithPricePerMeterAndAreaShowsAffordability() {
+        val result = ToolCalculations.calculate(
+            SmartToolId.Budget,
+            mapOf(
+                "budget" to "۵٬۰۰۰٬۰۰۰٬۰۰۰",
+                "pps" to "۱۰۰٬۰۰۰٬۰۰۰",
+                "area" to "۵۵",
+            ),
+        )
+        assertTrue(result is ToolCalculation.Ready)
+        val rows = (result as ToolCalculation.Ready).value.rows
+        assertTrue(rows.any { it.first == "وضعیت" && it.second == "بالاتر از بودجه" })
+        assertTrue(rows.any { it.first == "کمبود بودجه" })
+    }
+
+    @Test
+    fun rentCommissionBlocksNegativeRatesAndPreservesEditableShares() {
+        val invalid = ToolCalculations.calculate(
+            SmartToolId.RentCommission,
+            mapOf("rent" to "۲۰۰۰۰۰۰۰", "tenant" to "-۵", "landlord" to "۵۰"),
+        )
+        assertTrue(invalid is ToolCalculation.Invalid)
+        val valid = ToolCalculations.calculate(
+            SmartToolId.RentCommission,
+            mapOf("rent" to "۲۰۰۰۰۰۰۰", "tenant" to "۳۰", "landlord" to "۴۰"),
+        )
+        assertTrue(valid is ToolCalculation.Ready)
+        assertEquals(14_000_000L,
+            SmartToolsEngine.rentCommissionCalc(20_000_000L, 30.0, 40.0).totalCommission)
+    }
+
+    @Test
+    fun mixedRentRejectsAmountsThatWouldOverflowLong() {
+        val result = ToolCalculations.calculate(
+            SmartToolId.MixedRent,
+            mapOf("deposit" to "1", "rent" to Long.MAX_VALUE.toString(), "rate" to "30"),
+        )
+        assertTrue(result is ToolCalculation.Invalid)
+    }
+
+    @Test
+    fun areaPriceCanInferMissingAreaWithoutTruncatingPropertyPrice() {
+        val result = ToolCalculations.calculate(
+            SmartToolId.AreaPrice,
+            mapOf("total" to "9000000000", "pps" to "100000000"),
+        )
+        assertTrue(result is ToolCalculation.Ready)
+        assertTrue((result as ToolCalculation.Ready).value.rows.any {
+            it.first == "متراژ" && it.second.contains("90")
+        })
+    }
+
+    @Test
     fun rejectZeroConversionRatioRatherThanDivideByZero() {
         val result = ToolCalculations.calculate(
             SmartToolId.MixedRent,
