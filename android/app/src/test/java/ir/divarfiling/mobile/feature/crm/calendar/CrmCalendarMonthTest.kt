@@ -43,6 +43,18 @@ class CrmCalendarMonthTest {
         assertEquals(selected, shiftSelectedJalaliMonth(moved, -1).plusDays(1))
     }
 
+    @Test fun jalaliMonthTitleUsesActualDateNotFirstGregorianDay() {
+        val (gy, gm, gd) = DateUtils.jalaliToGregorian(1405, 8, 1)
+        val firstDay = LocalDate.of(gy, gm, gd)
+        val title = firstDay.toJalaliMonthTitle()
+        assertEquals(
+            "${DateUtils.jalaliMonthName(8)} ${DateUtils.toPersianDigits("1405")}",
+            title,
+        )
+        // The first Gregorian day of this month is still in the previous Jalali month.
+        assertTrue(gd > 1)
+    }
+
     @Test fun leapEsfandRetainsThirtyDays() {
         val (y, m, d) = DateUtils.jalaliToGregorian(1403, 12, 1)
         val window = jalaliMonthWindow(LocalDate.of(y, m, d))
