@@ -213,7 +213,7 @@ fun ContractDetailHero(
                     ) {
                         Icon(DfIcons.Clock, contentDescription = null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(14.dp))
                         Text(
-                            DateUtils.formatJalaliDateTimeLatinFromMillis(ms),
+                            ContractDateDisplay.dateTime(iso).orEmpty(),
                             style = AppTypography.labelSmall,
                             color = DfThemeColors.textMuted(),
                         )
@@ -572,11 +572,11 @@ fun ContractDetailHandoverBlock(
             }
             if (exists) {
                 handoverDate?.takeIf { it.isNotBlank() }?.let {
-                    HandoverLabelValue("تاریخ تحویل", it)
+                    HandoverLabelValue("تاریخ تحویل", ContractDateDisplay.date(it) ?: "تاریخ نامعتبر")
                 }
                 if (summary.isNotBlank()) {
                     Text(
-                        summary,
+                        ContractDateDisplay.text(summary),
                         style = AppTypography.bodyDescription,
                         color = DfThemeColors.textSecondary(),
                         maxLines = 5,
@@ -634,7 +634,7 @@ fun ContractDetailTimelineItem(
     isLast: Boolean,
 ) {
     val whenText = event.createdAt?.let { iso ->
-        DateUtils.parseInstantMillis(iso)?.let(DateUtils::formatJalaliDateTimeLatinFromMillis)
+        ContractDateDisplay.dateTime(iso)
     } ?: ""
     Row(
         modifier = Modifier
