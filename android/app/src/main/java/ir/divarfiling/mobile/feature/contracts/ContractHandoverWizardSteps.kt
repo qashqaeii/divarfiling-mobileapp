@@ -273,55 +273,106 @@ fun HandoverKeysStepContent(
     onAddCustom: () -> Unit,
     onKeyTypeChange: (Int, String) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-        Text("کلیدها و دسترسی‌ها", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
-        Text(
-            "تعداد هر مورد را مشخص کنید؛ صفر ذخیره نمی‌شود.",
-            style = AppTypography.bodyDescription,
-            color = DfThemeColors.textSecondary(),
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+        HandoverSectionHeading(
+            title = "کلیدها و دسترسی‌ها",
+            subtitle = "تعداد کلیدهای تحویل‌شده را برای هر محل به‌صورت جداگانه ثبت کنید.",
+            icon = DfIcons.KeyRound,
         )
+        if (state.keys.isEmpty()) {
+            DfStatusBanner(
+                title = "فهرست کلیدها خالی است",
+                message = "در صورت وجود کلید یا ریموت، آن را به فهرست اضافه کنید.",
+                tone = DfStatusTone.Info,
+            )
+        }
         state.keys.forEachIndexed { index, key ->
-            DfCard(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                    if (key.isCustom) {
-                        DfTextField(
-                            value = key.type,
-                            onValueChange = { onKeyTypeChange(index, it) },
-                            label = "نوع کلید",
-                            enabled = enabled,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    } else {
-                        Text(key.type, fontWeight = FontWeight.SemiBold)
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { if (enabled) onCountDelta(index, -1) }, enabled = enabled) {
-                            Text("−", style = AppTypography.sectionTitle)
-                        }
-                        Text(key.count, modifier = Modifier.padding(horizontal = AppSpacing.md))
-                        IconButton(onClick = { if (enabled) onCountDelta(index, 1) }, enabled = enabled) {
-                            Text("+", style = AppTypography.sectionTitle)
-                        }
-                    }
+            HandoverPanel {
+                HandoverSectionHeading(
+                    title = if (key.isCustom) "کلید سفارشی" else key.type,
+                    subtitle = "تعداد تحویل‌شده و توضیحات",
+                    icon = DfIcons.KeyRound,
+                )
+                if (key.isCustom) {
                     DfTextField(
-                        value = key.notes,
-                        onValueChange = { onNotes(index, it) },
-                        label = "یادداشت",
+                        value = key.type,
+                        onValueChange = { onKeyTypeChange(index, it) },
+                        label = "عنوان کلید",
                         enabled = enabled,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("تعداد", style = AppTypography.labelLarge, color = DfThemeColors.textSecondary())
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(
+                            onClick = { onCountDelta(index, -1) },
+                            enabled = enabled && (key.count.toIntOrNull() ?: 0) > 0,
+                            modifier = Modifier.size(44.dp),
+                            shape = AppShapes.IconContainer,
+                            color = DfThemeColors.surfaceVariant(),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text("−", style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
+                            }
+                        }
+                        Text(
+                            DateUtils.toPersianDigits(key.count),
+                            style = AppTypography.sectionTitle,
+                            fontWeight = FontWeight.Bold,
+                            color = DfThemeColors.textPrimary(),
+                        )
+                        Surface(
+                            onClick = { onCountDelta(index, 1) },
+                            enabled = enabled,
+                            modifier = Modifier.size(44.dp),
+                            shape = AppShapes.IconContainer,
+                            color = DfThemeColors.primaryContainer(),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(DfIcons.Plus, contentDescription = "افزایش تعداد",
+                                    tint = DfThemeColors.primary())
+                            }
+                        }
+                    }
+                }
+                DfTextField(
+                    value = key.notes,
+                    onValueChange = { onNotes(index, it) },
+                    label = "یادداشت یا محل استفاده (اختیاری)",
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
-            DfTextField(
-                value = state.customKeyType,
-                onValueChange = onCustomTypeChange,
-                label = "کلید سفارشی",
-                enabled = enabled,
-                modifier = Modifier.weight(1f),
-            )
-            DfSecondaryButton(text = "افزودن", onClick = onAddCustom, enabled = enabled)
+        if (enabled) {
+            HandoverPanel {
+                HandoverSectionHeading(
+                    title = "افزودن کلید دیگر",
+                    subtitle = "برای کلیدهای اختصاصی، ریموت یا دسترسی‌های خاص",
+                    icon = DfIcons.Plus,
+                )
+                DfTextField(
+                    value = state.customKeyType,
+                    onValueChange = onCustomTypeChange,
+                    label = "عنوان کلید یا ریموت",
+                    placeholder = "مثلاً ریموت پارکینگ",
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                DfSecondaryButton(
+                    text = "افزودن به فهرست",
+                    onClick = onAddCustom,
+                    enabled = state.customKeyType.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }
@@ -332,36 +383,57 @@ fun HandoverMetersStepContent(
     enabled: Boolean,
     onUpdate: (Int, String?, String?, String?) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-        Text("قرائت کنتور", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+        HandoverSectionHeading(
+            title = "قرائت کنتورها",
+            subtitle = "شماره و میزان مصرف هر کنتور را در لحظه تحویل ثبت کنید.",
+            icon = DfIcons.Zap,
+        )
+        if (state.meters.isEmpty()) {
+            DfStatusBanner(
+                title = "کنتوری برای ثبت وجود ندارد",
+                message = "فهرست کنتورها از اطلاعات قرارداد تهیه می‌شود.",
+                tone = DfStatusTone.Info,
+            )
+        }
         state.meters.forEachIndexed { index, meter ->
-            DfCard(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                    Text(meter.label, fontWeight = FontWeight.Bold)
-                    DfTextField(
-                        value = meter.reading,
-                        onValueChange = { onUpdate(index, null, it, null) },
-                        label = "عدد فعلی",
-                        enabled = enabled,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    DfTextField(
-                        value = meter.number,
-                        onValueChange = { onUpdate(index, it, null, null) },
-                        label = "شماره کنتور",
-                        enabled = enabled,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    DfTextField(
-                        value = meter.notes,
-                        onValueChange = { onUpdate(index, null, null, it) },
-                        label = "یادداشت",
-                        enabled = enabled,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+            HandoverPanel {
+                HandoverSectionHeading(
+                    title = meter.label.ifBlank { meter.utility.ifBlank { "کنتور" } },
+                    subtitle = "اطلاعات قرائت و شناسه کنتور",
+                    icon = DfIcons.Zap,
+                    accent = DfThemeColors.info(),
+                )
+                DfTextField(
+                    value = meter.reading,
+                    onValueChange = { onUpdate(index, null, it, null) },
+                    label = "عدد فعلی کنتور",
+                    placeholder = "مقدار ثبت‌شده روی کنتور",
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                DfTextField(
+                    value = meter.number,
+                    onValueChange = { onUpdate(index, it, null, null) },
+                    label = "شماره یا شناسه کنتور",
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                DfTextField(
+                    value = meter.notes,
+                    onValueChange = { onUpdate(index, null, null, it) },
+                    label = "توضیح (اختیاری)",
+                    enabled = enabled,
+                    singleLine = false,
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
+        DfStatusBanner(
+            message = "برای جلوگیری از اختلاف، عدد ثبت‌شده را با کنتور واقعی تطبیق دهید.",
+            tone = DfStatusTone.Info,
+        )
     }
 }
 
