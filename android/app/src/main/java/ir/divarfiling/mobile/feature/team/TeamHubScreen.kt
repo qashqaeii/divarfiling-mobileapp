@@ -61,6 +61,7 @@ import ir.divarfiling.mobile.core.network.TeamPanelNotificationDto
  */
 internal fun agencyAttentionDestination(kind: String, title: String): String {
     val normalized = kind.trim().lowercase()
+    val description = title.trim().lowercase()
     return when {
         normalized == "pending_invites" -> "members"
         normalized == "members_without_seat" -> "seats"
@@ -70,8 +71,13 @@ internal fun agencyAttentionDestination(kind: String, title: String): String {
             normalized.contains("without_activity") ||
             normalized.contains("no_activity") ||
             normalized.contains("low_activity") ||
-            title.contains("بدون فعالیت") ||
-            title.contains("عدم فعالیت") -> "performance"
+            description.contains("بدون فعالیت") ||
+            description.contains("عدم فعالیت") ||
+            description.contains("غیرفعال") ||
+            description.contains("inactive") ||
+            description.contains("idle") ||
+            normalized.contains("member_activity") ||
+            normalized.contains("member_inactivity") -> "performance"
         // Unknown API kinds remain actionable instead of a silent no-op.
         else -> "members"
     }
@@ -87,7 +93,7 @@ private fun agencyAttentionAction(
 ): () -> Unit = when (agencyAttentionDestination(item.kind, item.title)) {
     "seats" -> if (perms.canManageSeats) onOpenSeats else onOpenMembers
     "inbox" -> if (perms.canOperateInbox) onOpenInbox else onOpenMembers
-    "performance" -> if (perms.canManage) onOpenPerformance else onOpenMembers
+    "performance" -> onOpenPerformance
     else -> onOpenMembers
 }
 
