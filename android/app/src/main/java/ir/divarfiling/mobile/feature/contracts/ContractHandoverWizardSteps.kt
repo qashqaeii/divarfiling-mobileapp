@@ -450,58 +450,133 @@ fun HandoverConditionsStepContent(
     photoCaption: String,
     onPhotoCaption: (String) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-        Text("وضعیت ملک", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-            DfSecondaryButton(text = "همه سالم", onClick = onMarkAllOk, enabled = enabled)
-            TextButton(onClick = onReset, enabled = enabled) { Text("بازنشانی") }
-        }
-        state.conditions.forEachIndexed { index, cond ->
-            DfCard(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                    Text(cond.item, fontWeight = FontWeight.SemiBold)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        val statuses = state.conditionStatuses.ifEmpty {
-                            listOf(
-                                "ok" to "سالم",
-                                "minor" to "جزئی",
-                                "repair" to "تعمیر",
-                                "damaged" to "آسیب",
-                                "unchecked" to "بررسی نشده",
-                            )
-                        }
-                        statuses.forEach { (value, label) ->
-                            FilterChip(
-                                selected = cond.status == value,
-                                onClick = { if (enabled) onStatus(index, value) },
-                                label = { Text(label, style = AppTypography.labelSmall) },
-                                enabled = enabled,
-                            )
-                        }
-                    }
-                    DfTextField(
-                        value = cond.note,
-                        onValueChange = { onNote(index, it) },
-                        label = "توضیح",
-                        enabled = enabled,
-                        modifier = Modifier.fillMaxWidth(),
+    val checked = state.conditions.count { it.status != "unchecked" && it.status.isNotBlank() }
+    val attention = state.conditions.count { handoverStatusTone(it.status) == "error" }
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+        HandoverHeroSurface {
+            HandoverSectionHeading(
+                title = "بررسی وضعیت ملک",
+                subtitle = "هر قسمت را مطابق شرایط واقعی ملک در لحظه تحویل بررسی کنید.",
+                icon = DfIcons.Building,
+                accent = DfThemeColors.info(),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    "${DateUtils.toPersianDigits(checked.toString())} از " +
+                        DateUtils.toPersianDigits(state.conditions.size.toString()) + " مورد بررسی‌شده",
+                    style = AppTypography.labelLarge,
+                    color = DfThemeColors.textPrimary(),
+                    fontWeight = FontWeight.SemiBold,
+                )
+                if (attention > 0) {
+                    Text(
+                        "${DateUtils.toPersianDigits(attention.toString())} مورد نیازمند رسیدگی",
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.error(),
+                    )
+                }
+            }
+            if (enabled) {
+                Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                    DfSecondaryButton(
+                        text = "همه سالم",
+                        onClick = onMarkAllOk,
+                        enabled = state.conditions.isNotEmpty(),
+                        modifier = Modifier.weight(1f),
+                    )
+                    DfSecondaryButton(
+                        text = "بازنشانی",
+                        onClick = onReset,
+                        enabled = checked > 0,
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
         }
-        DfTextField(
-            value = photoCaption,
-            onValueChange = onPhotoCaption,
-            label = "عنوان عکس جدید",
-            enabled = enabled,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        DfSecondaryButton(
-            text = if (state.isUploadingPhoto) "در حال آپلود…" else "انتخاب عکس",
-            onClick = onUploadPhoto,
-            enabled = enabled && !state.isUploadingPhoto,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        val statuses = state.conditionStatuses.ifEmpty {
+            listOf(
+                "ok" to "سالم",
+                "minor" to "ایراد جزئی",
+                "repair" to "نیازمند تعمیر",
+                "damaged" to "آسیب‌دیده",
+                "unchecked" to "بررسی نشده",
+            )
+        }
+        state.conditions.forEachIndexed { index, item ->
+            val accent = when (handoverStatusTone(item.status)) {
+                "success" -> DfThemeColors.success()
+                "error" -> DfThemeColors.error()
+                "warning" -> DfThemeColors.warning()
+                else -> DfThemeColors.primary()
+            }
+            HandoverPanel(accent = accent) {
+                HandoverSectionHeading(
+                    title = item.item,
+                    subtitle = statuses.firstOrNull { it.first == item.status }?.second ?: "انتخاب وضعیت",
+                    icon = if (item.status == "ok") DfIcons.CircleCheck
+                    else if (item.status in setOf("damaged", "repair")) DfIcons.TriangleAlert
+                    else DfIcons.ClipboardList,
+                    accent = accent,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    statuses.forEach { (value, label) ->
+                        FilterChip(
+                            selected = item.status == value,
+                            onClick = { onStatus(index, value) },
+                            label = { Text(label, style = AppTypography.labelSmall) },
+                            enabled = enabled,
+                            shape = AppShapes.Chip,
+                        )
+                    }
+                }
+                DfTextField(
+                    value = item.note,
+                    onValueChange = { onNote(index, it) },
+                    label = "شرح وضعیت و آسیب احتمالی",
+                    placeholder = "مشاهدات خود را ثبت کنید…",
+                    enabled = enabled,
+                    singleLine = false,
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+        HandoverPanel {
+            HandoverSectionHeading(
+                title = "مستندات تصویری",
+                subtitle = "تصاویر ثبت‌شده، وضعیت واقعی ملک هنگام تحویل را مستند می‌کنند.",
+                icon = DfIcons.Upload,
+            )
+            if (state.isDirty && enabled) {
+                DfStatusBanner(
+                    message = "برای افزودن عکس، ابتدا تغییرات همین مرحله را با دکمه «ذخیره و ادامه» ثبت کنید.",
+                    tone = DfStatusTone.Warning,
+                )
+            }
+            if (enabled) {
+                DfTextField(
+                    value = photoCaption,
+                    onValueChange = onPhotoCaption,
+                    label = "عنوان تصویر (اختیاری)",
+                    placeholder = "مثلاً کنتور آب یا دیوار پذیرایی",
+                    enabled = !state.isUploadingPhoto,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                ContractPremiumButton(
+                    text = if (state.isUploadingPhoto) "در حال بارگذاری تصویر…" else "افزودن تصویر ملک",
+                    onClick = onUploadPhoto,
+                    enabled = !state.isUploadingPhoto && !state.isDirty,
+                    loading = state.isUploadingPhoto,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
 }
 
@@ -515,64 +590,103 @@ fun HandoverEquipmentStepContent(
     onAddRow: () -> Unit,
     onRemove: (Int) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-        Text("تجهیزات تحویلی", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            state.commonEquipment.forEach { name ->
-                FilterChip(
-                    selected = state.equipment.any { it.name == name },
-                    onClick = { if (enabled) onChip(name) },
-                    label = { Text(name, style = AppTypography.labelSmall) },
-                    enabled = enabled,
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+        HandoverSectionHeading(
+            title = "تجهیزات و ملحقات تحویلی",
+            subtitle = "اقلام و تجهیزات موجود را با تعداد و وضعیت دقیق آن‌ها ثبت کنید.",
+            icon = DfIcons.Wrench,
+        )
+        if (state.commonEquipment.isNotEmpty() && enabled) {
+            HandoverPanel {
+                Text(
+                    "افزودن سریع اقلام رایج",
+                    style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textPrimary(),
                 )
-            }
-        }
-        state.equipment.forEachIndexed { index, eq ->
-            DfCard(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                    DfTextField(
-                        value = eq.name,
-                        onValueChange = { onUpdate(index, it, null, null, null) },
-                        label = "نام",
-                        enabled = enabled,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                        DfTextField(
-                            value = eq.count,
-                            onValueChange = { onUpdate(index, null, it, null, null) },
-                            label = "تعداد",
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    state.commonEquipment.forEach { name ->
+                        FilterChip(
+                            selected = state.equipment.any { it.name == name },
+                            onClick = { onChip(name) },
+                            label = { Text(name, style = AppTypography.labelSmall) },
                             enabled = enabled,
-                            modifier = Modifier.weight(1f),
+                            shape = AppShapes.Chip,
                         )
-                        val statusOptions = state.conditionStatuses.filter { it.first != "unchecked" }
-                            .ifEmpty { listOf("ok" to "سالم", "minor" to "جزئی", "repair" to "تعمیر", "damaged" to "آسیب") }
-                        Column(Modifier.weight(1f)) {
-                            Text("وضعیت", style = AppTypography.labelSmall)
-                            FlowRow {
-                                statusOptions.forEach { (value, label) ->
-                                    FilterChip(
-                                        selected = eq.status == value,
-                                        onClick = { if (enabled) onUpdate(index, null, null, value, null) },
-                                        label = { Text(label, style = AppTypography.labelSmall) },
-                                        enabled = enabled,
-                                    )
-                                }
-                            }
-                        }
                     }
-                    DfTextField(
-                        value = eq.notes,
-                        onValueChange = { onUpdate(index, null, null, null, it) },
-                        label = "یادداشت",
-                        enabled = enabled,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    TextButton(onClick = { onRemove(index) }, enabled = enabled) { Text("حذف") }
                 }
             }
         }
-        DfSecondaryButton(text = "افزودن تجهیز", onClick = onAddRow, enabled = enabled)
+        val options = state.conditionStatuses.filter { it.first != "unchecked" }.ifEmpty {
+            listOf("ok" to "سالم", "minor" to "ایراد جزئی",
+                "repair" to "نیازمند تعمیر", "damaged" to "آسیب‌دیده")
+        }
+        state.equipment.forEachIndexed { index, equipment ->
+            HandoverPanel {
+                HandoverSectionHeading(
+                    title = equipment.name.ifBlank { "تجهیز جدید" },
+                    subtitle = "تعداد، سلامت و توضیحات",
+                    icon = DfIcons.Wrench,
+                    accessory = {
+                        if (enabled) {
+                            TextButton(onClick = { onRemove(index) }) {
+                                Text("حذف", color = DfThemeColors.error(),
+                                    style = AppTypography.labelSmall)
+                            }
+                        }
+                    },
+                )
+                DfTextField(
+                    value = equipment.name,
+                    onValueChange = { onUpdate(index, it, null, null, null) },
+                    label = "نام تجهیز",
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                DfTextField(
+                    value = equipment.count,
+                    onValueChange = { onUpdate(index, null, it, null, null) },
+                    label = "تعداد",
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text("وضعیت هنگام تحویل", style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.SemiBold)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    options.forEach { (value, label) ->
+                        FilterChip(
+                            selected = equipment.status == value,
+                            onClick = { onUpdate(index, null, null, value, null) },
+                            label = { Text(label, style = AppTypography.labelSmall) },
+                            enabled = enabled,
+                            shape = AppShapes.Chip,
+                        )
+                    }
+                }
+                DfTextField(
+                    value = equipment.notes,
+                    onValueChange = { onUpdate(index, null, null, null, it) },
+                    label = "یادداشت وضعیت",
+                    singleLine = false,
+                    minLines = 2,
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+        if (enabled) {
+            DfSecondaryButton(
+                text = "افزودن تجهیز جدید",
+                onClick = onAddRow,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 
