@@ -241,24 +241,12 @@ fun ForumScreen(
     }
 
     state.reportMessageId?.let { reportId ->
-        val reasons = state.bootstrap?.reportReasons.orEmpty()
-        DfModalBottomSheet(onDismissRequest = { viewModel.dismissReport() }) {
-            DfSheetScaffold(
-                title = "گزارش پیام",
-                subtitle = "دلیل را انتخاب کنید",
-                icon = DfIcons.MessageCircle,
-                onClose = { viewModel.dismissReport() },
-            ) {
-                reasons.forEach { reason ->
-                    TextButton(
-                        onClick = { viewModel.report(reportId, reason.id, "") },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(reason.label, modifier = Modifier.fillMaxWidth())
-                    }
-                }
-            }
-        }
+        ForumReportSheet(
+            reasons = state.bootstrap?.reportReasons.orEmpty(),
+            submitting = state.isReporting,
+            onDismiss = { if (!state.isReporting) viewModel.dismissReport() },
+            onConfirm = { reason, note -> viewModel.report(reportId, reason, note) },
+        )
     }
 
     if (state.showProfileSheet) {
