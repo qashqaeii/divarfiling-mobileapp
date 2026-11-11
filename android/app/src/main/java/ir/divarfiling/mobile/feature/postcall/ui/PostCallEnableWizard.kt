@@ -5,6 +5,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,6 +17,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Icon
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -21,6 +28,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import ir.divarfiling.mobile.core.design.AppShapes
+import ir.divarfiling.mobile.core.design.DfIcons
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
@@ -110,24 +121,57 @@ fun PostCallEnableWizard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(max = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.87f).dp)
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
                 .padding(horizontal = AppSpacing.lg)
                 .padding(bottom = AppSpacing.xl),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
         ) {
-            Text(
-                "راه‌اندازی دستیار پس از تماس",
-                style = AppTypography.cardTitle,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Surface(
+                color = DfThemeColors.primaryContainer(),
+                shape = AppShapes.CardSmall,
+                border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.18f)),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                ) {
+                    Icon(DfIcons.Phone, contentDescription = null,
+                        tint = DfThemeColors.primary())
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "راه‌اندازی دستیار پس از تماس",
+                            style = AppTypography.cardTitle,
+                            fontWeight = FontWeight.Bold,
+                            color = DfThemeColors.textPrimary(),
+                        )
+                        Text(
+                            "مرحله ${stepIndex + 1} از ${steps.size} · تنظیم دسترسی‌ها",
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textSecondary(),
+                        )
+                    }
+                }
+            }
             LinearProgressIndicator(
                 progress = { (stepIndex + 1).toFloat() / steps.size.toFloat() },
                 modifier = Modifier.fillMaxWidth(),
-                color = DfColors.Purple,
+                color = DfThemeColors.primary(),
             )
-            WizardStepContent(
-                step = step,
-                snapshot = snapshot,
-            )
+            Surface(
+                shape = AppShapes.Card,
+                color = DfThemeColors.surface(),
+                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                ) {
+                    WizardStepContent(step = step, snapshot = snapshot)
+                }
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
