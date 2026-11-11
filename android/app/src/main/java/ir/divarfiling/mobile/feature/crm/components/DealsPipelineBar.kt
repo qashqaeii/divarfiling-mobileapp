@@ -62,13 +62,13 @@ fun DealsPipelineBar(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
-                        "نمای کلی قیف فروش",
+                        "مراحل فروش",
                         style = AppTypography.cardTitle,
                         fontWeight = FontWeight.Bold,
                         color = DfThemeColors.textPrimary(),
                     )
                     Text(
-                        "برای نمایش معاملات هر مرحله، روی آن بزنید",
+                        "برای دیدن پرونده‌های هر مرحله، آن را انتخاب کنید",
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textMuted(),
                     )
