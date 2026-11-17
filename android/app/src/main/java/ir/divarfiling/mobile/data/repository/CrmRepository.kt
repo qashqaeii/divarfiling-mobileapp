@@ -75,6 +75,7 @@ class CrmRepository @Inject constructor(
         sort: String? = null,
         tag: String? = null,
         archiveScope: String? = null,
+        archiveDue: String? = null,
     ): ApiResult<PaginatedResult<ContactDto>> {
         val scopeAllowsActiveCache = archiveScope.isNullOrBlank() || archiveScope == "active"
         return try {
@@ -89,6 +90,7 @@ class CrmRepository @Inject constructor(
                 sort = sort?.ifBlank { null },
                 tag = tag?.ifBlank { null },
                 archiveScope = archiveScope?.ifBlank { null },
+                archiveDue = archiveDue?.ifBlank { null },
             )
             if (!response.ok) {
                 if (page == 1 && scopeAllowsActiveCache) {
@@ -105,7 +107,15 @@ class CrmRepository @Inject constructor(
             if (page == 1 && scopeAllowsActiveCache) contactCache.upsertAll(list.map { it.toEntity() })
             val total = response.meta?.total ?: list.size
             val hasMore = page * pageSize < total
-            ApiResult.Success(PaginatedResult(list, page, total, hasMore))
+            ApiResult.Success(
+                PaginatedResult(
+                    items = list,
+                    page = page,
+                    total = total,
+                    hasMore = hasMore,
+                    archiveKpi = response.meta?.archiveKpi,
+                ),
+            )
         } catch (e: Exception) {
             if (page == 1 && scopeAllowsActiveCache) {
                 val cached = contactCache.getAll().map { it.toDto() }
@@ -115,6 +125,27 @@ class CrmRepository @Inject constructor(
             }
             ApiResult.Error(e.message ?: "خطای شبکه")
         }
+    }
+
+    suspend fun setContactArchiveReactivationDue(
+        contactId: Long,
+        reactivationDueJalali: String? = null,
+        clear: Boolean = false,
+    ): ApiResult<ContactDto> = try {
+        val response = api.updateContact(
+            contactId,
+            ContactUpdateRequest(
+                reactivationDueJalali = when {
+                    clear -> ""
+                    else -> reactivationDueJalali
+                },
+                clearArchiveReactivationDue = if (clear) true else null,
+            ),
+        )
+        if (!response.ok) ApiResult.Error(response.error ?: "ثبت سررسید ناموفق بود")
+        else ApiResult.Success(response.requireData(json))
+    } catch (e: Exception) {
+        ApiResult.Error(e.message ?: "خطای شبکه")
     }
 
     suspend fun getContactDetail(contactId: Long): ApiResult<ContactDetailData> {

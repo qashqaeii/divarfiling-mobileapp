@@ -97,6 +97,8 @@ fun PropertyDetailTabbedContent(
     onDelete: () -> Unit,
     onArchive: (() -> Unit)? = null,
     onRestore: (() -> Unit)? = null,
+    onEditArchiveDue: (() -> Unit)? = null,
+    archiveDueLabel: String? = null,
     rentalRenewal: ir.divarfiling.mobile.core.network.PropertyRentalRenewalDto? = null,
     onRentalRenewalSetup: (() -> Unit)? = null,
     onDuplicate: (() -> Unit)? = null,
@@ -344,6 +346,8 @@ fun PropertyDetailTabbedContent(
                         isSubmitting = isSubmitting,
                         onArchive = onArchive,
                         onRestore = onRestore,
+                        onEditArchiveDue = onEditArchiveDue,
+                        archiveDueLabel = archiveDueLabel,
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                     )
                 }
@@ -1404,14 +1408,43 @@ fun PropertyArchiveActionsSection(
     isSubmitting: Boolean,
     onArchive: (() -> Unit)?,
     onRestore: (() -> Unit)?,
+    onEditArchiveDue: (() -> Unit)? = null,
+    archiveDueLabel: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val action = if (isArchived) onRestore else onArchive
-    if (action == null) return
+    if (action == null && !(isArchived && onEditArchiveDue != null)) return
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (isArchived && onEditArchiveDue != null) {
+            Surface(
+                onClick = onEditArchiveDue,
+                enabled = !isSubmitting,
+                shape = AppShapes.Card,
+                color = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
+                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.md, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(DfIcons.Clock, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(18.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = archiveDueLabel ?: "بدون سررسید",
+                            style = AppTypography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text("تغییر سررسید بازبینی", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                    }
+                }
+            }
+        }
+        if (action != null) {
     Surface(
         onClick = action,
         enabled = !isSubmitting,
-        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp),
+        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp),
         shape = AppShapes.Card,
         color = DfThemeColors.surface().copy(alpha = 0.9f),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
@@ -1443,6 +1476,8 @@ fun PropertyArchiveActionsSection(
                 )
             }
             Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(18.dp))
+        }
+    }
         }
     }
 }

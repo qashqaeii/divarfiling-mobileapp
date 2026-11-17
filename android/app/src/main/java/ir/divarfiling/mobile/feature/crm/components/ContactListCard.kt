@@ -56,15 +56,18 @@ fun ContactListCard(
     selectionMode: Boolean = false,
     selected: Boolean = false,
     onToggleSelect: (() -> Unit)? = null,
+    onArchiveDueClick: (() -> Unit)? = null,
 ) {
     val archived = contact.isArchived
     val statusText = if (archived) contact.displayStatus.orEmpty() else contact.status.orEmpty()
     val statusStyle = statusColors(statusText)
+    val archiveDueColor = if (archived) archiveDueColorFromStatus(contact.archiveDueStatus) else statusStyle.first
     val typeVisual = ContactTypeVisuals.visualFor(contact.customerType)
     val followUpLabel = if (archived) {
-        contact.archivedAt?.let {
-            DateUtils.formatJalaliDateTime(it) ?: DateUtils.formatJalaliDate(it)
-        }?.let { "بایگانی $it" }
+        contact.archiveDueStatus?.label?.takeIf { it.isNotBlank() }
+            ?: contact.archivedAt?.let {
+                DateUtils.formatJalaliDateTime(it) ?: DateUtils.formatJalaliDate(it)
+            }?.let { "بایگانی $it" }
     } else {
         contact.nextFollowUpAt?.let { next ->
             DateUtils.formatRelativeTimeUntil(next)
@@ -112,8 +115,8 @@ fun ContactListCard(
                     .background(
                         Brush.horizontalGradient(
                             listOf(
-                                statusStyle.first,
-                                statusStyle.first.copy(alpha = 0.12f),
+                                archiveDueColor,
+                                archiveDueColor.copy(alpha = 0.12f),
                                 Color.Transparent,
                             ),
                         ),
@@ -158,6 +161,17 @@ fun ContactListCard(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
+                        }
+                        if (archived) {
+                            contact.archiveReason?.takeIf { it.isNotBlank() }?.let { reason ->
+                                Text(
+                                    text = reason,
+                                    style = AppTypography.meta,
+                                    color = DfThemeColors.textSecondary(),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -275,9 +289,12 @@ fun ContactListCard(
 
                 when {
                     followUpLabel != null -> {
+                        val followTint = if (archived) archiveDueColor else DfThemeColors.warning()
                         Surface(
+                            onClick = { if (archived) onArchiveDueClick?.invoke() },
+                            enabled = archived && onArchiveDueClick != null,
                             shape = RoundedCornerShape(100.dp),
-                            color = DfThemeColors.warning().copy(alpha = 0.10f),
+                            color = followTint.copy(alpha = 0.10f),
                             shadowElevation = 0.dp,
                         ) {
                             Row(
@@ -288,17 +305,27 @@ fun ContactListCard(
                                 Icon(
                                     imageVector = DfIcons.Clock,
                                     contentDescription = null,
-                                    tint = DfThemeColors.warning(),
+                                    tint = followTint,
                                     modifier = Modifier.size(13.dp),
                                 )
                                 Text(
                                     text = followUpLabel,
                                     style = AppTypography.meta,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = DfThemeColors.warning(),
+                                    color = followTint,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
+                                if (archived) {
+                                    contact.archiveDueStatus?.jalali?.takeIf { it.isNotBlank() }?.let { jalali ->
+                                        Text(
+                                            text = "· $jalali",
+                                            style = AppTypography.labelSmall,
+                                            color = DfThemeColors.textMuted(),
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

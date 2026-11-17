@@ -252,6 +252,7 @@ class DealsRepository @Inject constructor(
         folderId: Long? = null,
         cabinetId: String? = null,
         archiveScope: String? = null,
+        archiveDue: String? = null,
         page: Int = 1,
         pageSize: Int = 20,
     ): ApiResult<PaginatedResult<PropertyDto>> = paginatedProperties {
@@ -264,9 +265,31 @@ class DealsRepository @Inject constructor(
             folderId = folderId,
             cabinetId = cabinetId?.ifBlank { null },
             archiveScope = archiveScope?.ifBlank { null },
+            archiveDue = archiveDue?.ifBlank { null },
             page = page,
             pageSize = pageSize,
         )
+    }
+
+    suspend fun setPropertyArchiveReactivationDue(
+        propertyId: Long,
+        reactivationDueJalali: String? = null,
+        clear: Boolean = false,
+    ): ApiResult<PropertyDto> = try {
+        val response = api.updateProperty(
+            propertyId,
+            ir.divarfiling.mobile.core.network.PropertyUpdateRequest(
+                reactivationDueJalali = when {
+                    clear -> ""
+                    else -> reactivationDueJalali
+                },
+                clearArchiveReactivationDue = if (clear) true else null,
+            ),
+        )
+        if (!response.ok) ApiResult.Error(response.error ?: "ثبت سررسید ناموفق بود")
+        else ApiResult.Success(response.requireData(json))
+    } catch (e: Exception) {
+        ApiResult.Error(e.message ?: "خطای شبکه")
     }
 
     suspend fun getProperty(propertyId: Long): ApiResult<PropertyDetailData> = try {
@@ -439,11 +462,13 @@ class DealsRepository @Inject constructor(
         contractEndJalali: String? = null,
         createReminder: Boolean? = null,
         skipContractEnd: Boolean? = null,
+        reactivationDueJalali: String? = null,
     ): ApiResult<PropertyDto> = single {
         api.archiveProperty(
             propertyId,
             PropertyArchiveRequest(
                 reason = reason,
+                reactivationDueJalali = reactivationDueJalali,
                 contractEndJalali = contractEndJalali,
                 createReminder = createReminder,
                 skipContractEnd = skipContractEnd,
@@ -529,7 +554,15 @@ class DealsRepository @Inject constructor(
             val total = response.meta?.total ?: list.size
             val pageSize = response.meta?.pageSize ?: list.size
             val hasMore = list.isNotEmpty() && pageSize > 0 && page * pageSize < total
-            ApiResult.Success(PaginatedResult(list, page, total, hasMore))
+            ApiResult.Success(
+                PaginatedResult(
+                    items = list,
+                    page = page,
+                    total = total,
+                    hasMore = hasMore,
+                    archiveKpi = response.meta?.archiveKpi,
+                ),
+            )
         } catch (e: Exception) {
             ApiResult.Error(e.message ?: "خطای شبکه")
         }

@@ -54,6 +54,9 @@ import ir.divarfiling.mobile.core.design.components.DfMoreActionsSheet
 import ir.divarfiling.mobile.feature.crm.components.ContactsHeader
 import ir.divarfiling.mobile.feature.crm.components.ContactsSearchFilterPanel
 import ir.divarfiling.mobile.feature.crm.components.ContactsFilters
+import ir.divarfiling.mobile.feature.crm.components.ArchiveDueFilterStrip
+import ir.divarfiling.mobile.feature.crm.components.ArchiveReactivationDueSheet
+import ir.divarfiling.mobile.feature.crm.components.ArchiveSmartKpiGrid
 import ir.divarfiling.mobile.feature.crm.components.ContactsArchiveScopeBar
 import ir.divarfiling.mobile.feature.crm.components.ContactsListSectionHeader
 import ir.divarfiling.mobile.feature.crm.components.ContactsStatsRow
@@ -351,6 +354,21 @@ fun ContactsScreen(
         }
     }
 
+    if (state.showArchiveDueSheet) {
+        DfModalBottomSheet(onDismissRequest = viewModel::dismissArchiveDueSheet) {
+            ArchiveReactivationDueSheet(
+                title = "سررسید بازبینی",
+                subtitle = state.archiveDueTargetLabel.ifBlank { "مخاطب بایگانی" },
+                reactivationDueJalali = state.archiveDueJalali,
+                isSubmitting = state.archiveDueSubmitting,
+                onDueChange = viewModel::onArchiveDueJalaliChange,
+                onSave = viewModel::saveArchiveDue,
+                onClear = viewModel::clearArchiveDue,
+                onDismiss = viewModel::dismissArchiveDueSheet,
+            )
+        }
+    }
+
     Scaffold(
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
@@ -489,6 +507,23 @@ fun ContactsScreen(
                         selected = state.archiveScope,
                         onSelect = viewModel::onArchiveScopeChange,
                     )
+                }
+                if (state.archiveScope == ContactArchiveScope.ARCHIVED) {
+                    state.archiveKpi?.let { kpi ->
+                        item {
+                            ArchiveSmartKpiGrid(
+                                kpi = kpi,
+                                selectedFilter = state.archiveDueFilter,
+                                onFilterSelect = viewModel::onArchiveDueFilterChange,
+                            )
+                        }
+                    }
+                    item {
+                        ArchiveDueFilterStrip(
+                            selectedFilter = state.archiveDueFilter,
+                            onFilterSelect = viewModel::onArchiveDueFilterChange,
+                        )
+                    }
                 }
                 if (state.archiveScope == ContactArchiveScope.ACTIVE) {
                     item {
@@ -740,6 +775,11 @@ fun ContactsScreen(
                             selectionMode = state.selectMode,
                             selected = contact.id in state.selectedContactIds,
                             onToggleSelect = { viewModel.toggleContactSelected(contact.id) },
+                            onArchiveDueClick = if (contact.isArchived && !state.selectMode) {
+                                { viewModel.openArchiveDueSheet(contact) }
+                            } else {
+                                null
+                            },
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                         )
                     }

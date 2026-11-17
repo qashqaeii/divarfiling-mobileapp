@@ -120,6 +120,8 @@ data class ContactDetailUiState(
     val reactivationDueJalali: String = "",
     val showRestoreSheet: Boolean = false,
     val restoreStatus: String = CrmConstants.COMMUNICATION_STATUSES[1],
+    val showArchiveDueEditSheet: Boolean = false,
+    val archiveDueEditJalali: String = "",
 )
 
 @HiltViewModel
@@ -530,6 +532,70 @@ class ContactDetailViewModel @Inject constructor(
     }
 
     fun onRestoreStatusChange(value: String) = _uiState.update { it.copy(restoreStatus = value) }
+
+    fun toggleArchiveDueEditSheet(show: Boolean) {
+        if (show && _uiState.value.data?.canEdit != true) return
+        val contact = _uiState.value.data?.contact
+        _uiState.update {
+            it.copy(
+                showArchiveDueEditSheet = show,
+                archiveDueEditJalali = if (show) {
+                    contact?.archiveDueStatus?.jalali?.takeIf { j -> j.isNotBlank() }
+                        ?: contact?.archiveReactivationDue?.let { iso ->
+                            ir.divarfiling.mobile.core.design.DateUtils.formatJalaliDate(iso).orEmpty()
+                        }.orEmpty()
+                } else {
+                    it.archiveDueEditJalali
+                },
+            )
+        }
+    }
+
+    fun onArchiveDueEditJalaliChange(value: String) = _uiState.update { it.copy(archiveDueEditJalali = value) }
+
+    fun saveArchiveDueEdit() {
+        if (_uiState.value.isSubmitting) return
+        val jalali = _uiState.value.archiveDueEditJalali.trim()
+        if (jalali.isBlank()) {
+            _uiState.update { it.copy(error = "تاریخ سررسید را وارد کنید") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, error = null) }
+            when (val result = crmRepository.setContactArchiveReactivationDue(contactId, reactivationDueJalali = jalali)) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            showArchiveDueEditSheet = false,
+                            successMessage = "سررسید بازبینی ثبت شد",
+                        )
+                    }
+                    load()
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isSubmitting = false, error = result.message) }
+            }
+        }
+    }
+
+    fun clearArchiveDueEdit() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, error = null) }
+            when (val result = crmRepository.setContactArchiveReactivationDue(contactId, clear = true)) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            showArchiveDueEditSheet = false,
+                            successMessage = "سررسید حذف شد",
+                        )
+                    }
+                    load()
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isSubmitting = false, error = result.message) }
+            }
+        }
+    }
 
     fun restoreContact() {
         if (_uiState.value.isSubmitting) return

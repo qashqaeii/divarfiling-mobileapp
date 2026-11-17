@@ -56,11 +56,14 @@ fun PropertyListCard(
     selectionMode: Boolean = false,
     selected: Boolean = false,
     onToggleSelect: (() -> Unit)? = null,
+    onArchiveDueClick: (() -> Unit)? = null,
 ) {
     val txStatus = property.transactionStatus ?: "فعال"
     val archived = property.isArchived
     val (statusColor, statusBg) = PropertyFilters.txStatusColors(txStatus)
     val dealAccent = PropertyFilters.dealModeAccent(property)
+    val archiveDueColor = if (archived) archiveDueColorFromStatus(property.archiveDueStatus) else dealAccent
+    val archiveDueLabel = property.archiveDueStatus?.label?.takeIf { it.isNotBlank() }
     val location = PropertyFilters.locationLabel(property)
     val cover = property.thumbnailUrl?.takeIf { it.isNotBlank() }
         ?: property.images.firstOrNull()
@@ -89,7 +92,10 @@ fun PropertyListCard(
                     .height(2.dp)
                     .background(
                         Brush.horizontalGradient(
-                            listOf(dealAccent, statusColor.copy(alpha = 0.55f)),
+                            listOf(
+                                if (archived) archiveDueColor else dealAccent,
+                                if (archived) archiveDueColor.copy(alpha = 0.35f) else statusColor.copy(alpha = 0.55f),
+                            ),
                         ),
                     ),
             )
@@ -190,14 +196,59 @@ fun PropertyListCard(
                     }
 
                     if (archived) {
-                        val archivedLabel = DateUtils.formatJalaliDateTime(property.archivedAt)
-                            ?: DateUtils.formatJalaliDate(property.archivedAt)
-                        if (!archivedLabel.isNullOrBlank()) {
+                        property.archiveReason?.takeIf { it.isNotBlank() }?.let { reason ->
                             Text(
-                                text = "بایگانی: $archivedLabel",
+                                text = reason,
                                 style = AppTypography.labelSmall,
-                                color = DfThemeColors.textMuted(),
+                                color = DfThemeColors.textSecondary(),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                             )
+                        }
+                        if (archiveDueLabel != null || property.archiveReactivationDue != null) {
+                            Surface(
+                                onClick = { onArchiveDueClick?.invoke() },
+                                enabled = onArchiveDueClick != null,
+                                shape = AppShapes.Chip,
+                                color = archiveDueColor.copy(alpha = 0.12f),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        imageVector = DfIcons.Clock,
+                                        contentDescription = null,
+                                        tint = archiveDueColor,
+                                        modifier = Modifier.size(12.dp),
+                                    )
+                                    Text(
+                                        text = buildString {
+                                            append(archiveDueLabel ?: "بدون سررسید")
+                                            property.archiveDueStatus?.jalali?.takeIf { it.isNotBlank() }?.let {
+                                                append(" · ")
+                                                append(it)
+                                            }
+                                        },
+                                        style = AppTypography.labelSmall,
+                                        color = archiveDueColor,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        } else {
+                            val archivedLabel = DateUtils.formatJalaliDateTime(property.archivedAt)
+                                ?: DateUtils.formatJalaliDate(property.archivedAt)
+                            if (!archivedLabel.isNullOrBlank()) {
+                                Text(
+                                    text = "بایگانی: $archivedLabel",
+                                    style = AppTypography.labelSmall,
+                                    color = DfThemeColors.textMuted(),
+                                )
+                            }
                         }
                     }
 

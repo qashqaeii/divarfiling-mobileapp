@@ -144,6 +144,7 @@ interface MobileApi {
         @Query("sort") sort: String? = null,
         @Query("tag") tag: String? = null,
         @Query("archive_scope") archiveScope: String? = null,
+        @Query("archive_due") archiveDue: String? = null,
     ): ApiEnvelope
 
     @POST("crm/contacts/bulk-archive")
@@ -465,6 +466,7 @@ interface MobileApi {
         @Query("folder_id") folderId: Long? = null,
         @Query("cabinet_id") cabinetId: String? = null,
         @Query("archive_scope") archiveScope: String? = null,
+        @Query("archive_due") archiveDue: String? = null,
         @Query("page") page: Int = 1,
         @Query("page_size") pageSize: Int = 20,
     ): ApiEnvelope

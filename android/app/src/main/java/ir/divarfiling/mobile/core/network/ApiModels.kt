@@ -24,6 +24,7 @@ data class ApiMeta(
     val neighborhoods: List<String> = emptyList(),
     val sort: String? = null,
     val stats: SupportTicketStatsDto? = null,
+    @SerialName("archive_kpi") val archiveKpi: ArchiveKpiDto? = null,
 )
 
 @Serializable
@@ -328,6 +329,24 @@ data class ReminderLocalDeliveredRequest(
 )
 
 @Serializable
+data class ArchiveDueStatusDto(
+    val tier: Int = 6,
+    val tone: String = "none",
+    val color: String = "#6b7280",
+    @SerialName("days_delta") val daysDelta: Int? = null,
+    val label: String = "",
+    val jalali: String = "",
+)
+
+@Serializable
+data class ArchiveKpiDto(
+    @SerialName("archive_total") val archiveTotal: Int = 0,
+    @SerialName("archive_past_due") val archivePastDue: Int = 0,
+    @SerialName("archive_due_today") val archiveDueToday: Int = 0,
+    @SerialName("archive_due_week") val archiveDueWeek: Int = 0,
+)
+
+@Serializable
 data class ContactDto(
     val id: Long,
     @SerialName("full_name") val fullName: String,
@@ -390,6 +409,8 @@ data class ContactDto(
     @SerialName("is_archived") val isArchived: Boolean = false,
     @SerialName("archived_at") val archivedAt: String? = null,
     @SerialName("archive_reason") val archiveReason: String? = null,
+    @SerialName("archive_reactivation_due") val archiveReactivationDue: String? = null,
+    @SerialName("archive_due_status") val archiveDueStatus: ArchiveDueStatusDto? = null,
     @SerialName("display_status") val displayStatus: String? = null,
     @SerialName("last_communication_status") val lastCommunicationStatus: String? = null,
 )
@@ -1170,6 +1191,8 @@ data class PropertyDto(
     @SerialName("is_archived") val isArchived: Boolean = false,
     @SerialName("archived_at") val archivedAt: String? = null,
     @SerialName("archive_reason") val archiveReason: String? = null,
+    @SerialName("archive_reactivation_due") val archiveReactivationDue: String? = null,
+    @SerialName("archive_due_status") val archiveDueStatus: ArchiveDueStatusDto? = null,
     @SerialName("rental_contract_end_date") val rentalContractEndDate: String? = null,
     val folders: List<PropertyFolderBriefDto> = emptyList(),
     @SerialName("already_added") val alreadyAdded: Boolean = false,
@@ -1182,6 +1205,7 @@ data class PropertyArchiveRequest(
     @SerialName("contract_end_jalali") val contractEndJalali: String? = null,
     @SerialName("create_reminder") val createReminder: Boolean? = null,
     @SerialName("skip_contract_end") val skipContractEnd: Boolean? = null,
+    @SerialName("reactivation_due_jalali") val reactivationDueJalali: String? = null,
 )
 
 @Serializable
@@ -1396,6 +1420,8 @@ data class PropertyUpdateRequest(
     @SerialName("business_type") val businessType: String? = null,
     val images: List<String>? = null,
     @SerialName("feature_data") val featureData: Map<String, String>? = null,
+    @SerialName("reactivation_due_jalali") val reactivationDueJalali: String? = null,
+    @SerialName("clear_archive_reactivation_due") val clearArchiveReactivationDue: Boolean? = null,
 )
 
 @Serializable
@@ -2194,6 +2220,8 @@ data class ContactUpdateRequest(
     @SerialName("want_elevator") val wantElevator: Boolean? = null,
     @SerialName("social_links") val socialLinks: Map<String, String>? = null,
     @SerialName("active_channels") val activeChannels: List<String>? = null,
+    @SerialName("reactivation_due_jalali") val reactivationDueJalali: String? = null,
+    @SerialName("clear_archive_reactivation_due") val clearArchiveReactivationDue: Boolean? = null,
 )
 
 @Serializable
@@ -2237,6 +2265,7 @@ data class PaginatedResult<T>(
     val hasMore: Boolean,
     val neighborhoods: List<String> = emptyList(),
     val sort: String? = null,
+    val archiveKpi: ArchiveKpiDto? = null,
 )
 
 @Serializable

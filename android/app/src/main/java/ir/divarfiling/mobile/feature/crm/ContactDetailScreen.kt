@@ -56,7 +56,9 @@ import ir.divarfiling.mobile.core.share.DossierShareActions
 import ir.divarfiling.mobile.feature.ai.message.ContactSmartMessageSheet
 import ir.divarfiling.mobile.feature.crm.components.ActivityLogSheet
 import ir.divarfiling.mobile.feature.crm.components.ContactActivityTimeline
+import ir.divarfiling.mobile.feature.crm.components.ArchiveReactivationDueSheet
 import ir.divarfiling.mobile.feature.crm.components.ContactArchiveSheet
+import ir.divarfiling.mobile.feature.crm.components.archiveDueColorFromStatus
 import ir.divarfiling.mobile.feature.crm.components.ContactDealCard
 import ir.divarfiling.mobile.feature.crm.components.ContactDetailEmptyActionCard
 import ir.divarfiling.mobile.feature.crm.components.ContactDetailHero
@@ -187,7 +189,11 @@ fun ContactDetailScreen(
                         }
                         if (contactInfo.isArchived) {
                             item {
-                                ContactArchivedSummary(contact = contactInfo)
+                                ContactArchivedSummary(
+                                    contact = contactInfo,
+                                    canEdit = detail.canEdit,
+                                    onEditDue = { viewModel.toggleArchiveDueEditSheet(true) },
+                                )
                             }
                         }
                         detail.agencySpaceProvenance?.let { prov ->
@@ -594,6 +600,21 @@ fun ContactDetailScreen(
         }
     }
 
+    if (state.showArchiveDueEditSheet && contact != null) {
+        DfModalBottomSheet(onDismissRequest = { if (!state.isSubmitting) viewModel.toggleArchiveDueEditSheet(false) }) {
+            ArchiveReactivationDueSheet(
+                title = "سررسید بازبینی",
+                subtitle = contact.fullName,
+                reactivationDueJalali = state.archiveDueEditJalali,
+                isSubmitting = state.isSubmitting,
+                onDueChange = viewModel::onArchiveDueEditJalaliChange,
+                onSave = viewModel::saveArchiveDueEdit,
+                onClear = viewModel::clearArchiveDueEdit,
+                onDismiss = { if (!state.isSubmitting) viewModel.toggleArchiveDueEditSheet(false) },
+            )
+        }
+    }
+
     if (state.showRestoreSheet && contact != null) {
         DfModalBottomSheet(onDismissRequest = { if (!state.isSubmitting) viewModel.toggleRestoreSheet(false) }) {
             ContactRestoreSheet(
@@ -617,10 +638,15 @@ private fun contactCommunicationStatus(contact: ir.divarfiling.mobile.core.netwo
 }
 
 @Composable
-private fun ContactArchivedSummary(contact: ir.divarfiling.mobile.core.network.ContactDto) {
+private fun ContactArchivedSummary(
+    contact: ir.divarfiling.mobile.core.network.ContactDto,
+    canEdit: Boolean,
+    onEditDue: () -> Unit,
+) {
     val archivedLabel = DateUtils.formatJalaliDateTime(contact.archivedAt)
         ?: DateUtils.formatJalaliDate(contact.archivedAt)
     val reason = contact.archiveReason?.trim().orEmpty()
+    val dueTint = archiveDueColorFromStatus(contact.archiveDueStatus)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -660,6 +686,37 @@ private fun ContactArchivedSummary(contact: ir.divarfiling.mobile.core.network.C
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textMuted(),
                     )
+                }
+                val dueLabel = contact.archiveDueStatus?.label?.takeIf { it.isNotBlank() } ?: "بدون سررسید"
+                val dueJalali = contact.archiveDueStatus?.jalali?.takeIf { it.isNotBlank() }
+                Surface(
+                    onClick = onEditDue,
+                    enabled = canEdit,
+                    shape = ir.divarfiling.mobile.feature.filing.components.FilingChrome.shapeSmall,
+                    color = dueTint.copy(alpha = 0.10f),
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                        Text(
+                            text = dueLabel,
+                            style = AppTypography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = dueTint,
+                        )
+                        if (!dueJalali.isNullOrBlank()) {
+                            Text(
+                                text = dueJalali,
+                                style = AppTypography.labelSmall,
+                                color = DfThemeColors.textSecondary(),
+                            )
+                        }
+                        if (canEdit) {
+                            Text(
+                                text = "تغییر سررسید",
+                                style = AppTypography.labelSmall,
+                                color = DfThemeColors.primary(),
+                            )
+                        }
+                    }
                 }
             }
         }

@@ -1419,6 +1419,14 @@ data class PropertiesUiState(
     val bulkArchiveReason: String = "",
     val bulkSubmitting: Boolean = false,
     val successMessage: String? = null,
+    val archiveDueFilter: ir.divarfiling.mobile.feature.crm.components.ArchiveDueFilter =
+        ir.divarfiling.mobile.feature.crm.components.ArchiveDueFilter.ALL,
+    val archiveKpi: ir.divarfiling.mobile.core.network.ArchiveKpiDto? = null,
+    val showArchiveDueSheet: Boolean = false,
+    val archiveDueTargetId: Long? = null,
+    val archiveDueTargetLabel: String = "",
+    val archiveDueJalali: String = "",
+    val archiveDueSubmitting: Boolean = false,
 )
 
 object PropertyConstants {
@@ -1546,6 +1554,9 @@ class PropertiesViewModel @Inject constructor(
                 it.copy(isLoading = !refreshing && it.properties.isEmpty(), isRefreshing = refreshing)
             }
             val snapshot = _uiState.value
+            val archiveDueParam = snapshot.archiveDueFilter.apiValue?.takeIf {
+                snapshot.archiveScope == PropertyArchiveScope.ARCHIVED
+            }
             when (val result = repository.getProperties(
                 query = snapshot.query,
                 dealMode = snapshot.dealMode,
@@ -1555,6 +1566,7 @@ class PropertiesViewModel @Inject constructor(
                 folderId = folderIdParam(),
                 cabinetId = cabinetIdParam(),
                 archiveScope = snapshot.archiveScope.apiValue,
+                archiveDue = archiveDueParam,
                 page = 1,
                 pageSize = pageSize,
             )) {
@@ -1567,6 +1579,7 @@ class PropertiesViewModel @Inject constructor(
                             properties = result.data.items,
                             propertiesTotal = result.data.total,
                             hasMore = result.data.hasMore,
+                            archiveKpi = result.data.archiveKpi ?: it.archiveKpi,
                             isLoading = false,
                             isRefreshing = false,
                             isLoadingMore = false,
@@ -1591,6 +1604,9 @@ class PropertiesViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoadingMore = true) }
             val snapshot = _uiState.value
+            val archiveDueParam = snapshot.archiveDueFilter.apiValue?.takeIf {
+                snapshot.archiveScope == PropertyArchiveScope.ARCHIVED
+            }
             when (val result = repository.getProperties(
                 query = snapshot.query,
                 dealMode = snapshot.dealMode,
@@ -1600,6 +1616,7 @@ class PropertiesViewModel @Inject constructor(
                 folderId = folderIdParam(),
                 cabinetId = cabinetIdParam(),
                 archiveScope = snapshot.archiveScope.apiValue,
+                archiveDue = archiveDueParam,
                 page = nextPage,
                 pageSize = pageSize,
             )) {
@@ -1610,6 +1627,7 @@ class PropertiesViewModel @Inject constructor(
                             properties = (it.properties + result.data.items).distinctBy { property -> property.id },
                             propertiesTotal = result.data.total,
                             hasMore = result.data.hasMore,
+                            archiveKpi = result.data.archiveKpi ?: it.archiveKpi,
                             isLoadingMore = false,
                         )
                     }
@@ -2151,6 +2169,7 @@ class PropertiesViewModel @Inject constructor(
             scopeFromParams == "all" -> PropertyArchiveScope.ALL
             else -> PropertyArchiveScope.ACTIVE
         }
+        val archiveDue = ir.divarfiling.mobile.feature.crm.components.ArchiveDueFilter.fromApiValue(params["archive_due"])
         _uiState.update {
             it.copy(
                 query = params["q"].orEmpty(),
@@ -2162,6 +2181,7 @@ class PropertiesViewModel @Inject constructor(
                 activeSavedFilterId = filter.id,
                 selectedFolderId = params["folder_id"]?.toLongOrNull(),
                 archiveScope = archiveScope,
+                archiveDueFilter = archiveDue,
                 selectedPropertyIds = emptySet(),
                 selectMode = false,
             )
@@ -2191,6 +2211,9 @@ class PropertiesViewModel @Inject constructor(
             state.selectedFolderId?.let { put("folder_id", it.toString()) }
             if (state.archiveScope != PropertyArchiveScope.ACTIVE) {
                 put("archive_scope", state.archiveScope.apiValue)
+            }
+            if (state.archiveScope == PropertyArchiveScope.ARCHIVED && state.archiveDueFilter != ir.divarfiling.mobile.feature.crm.components.ArchiveDueFilter.ALL) {
+                state.archiveDueFilter.apiValue?.let { put("archive_due", it) }
             }
         }
         if (params.isEmpty()) {
@@ -2449,6 +2472,8 @@ class PropertiesViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 archiveScope = scope,
+                archiveDueFilter = if (scope == PropertyArchiveScope.ARCHIVED) it.archiveDueFilter else ir.divarfiling.mobile.feature.crm.components.ArchiveDueFilter.ALL,
+                archiveKpi = if (scope == PropertyArchiveScope.ARCHIVED) it.archiveKpi else null,
                 properties = emptyList(),
                 selectedPropertyIds = emptySet(),
                 selectMode = false,
@@ -2456,6 +2481,89 @@ class PropertiesViewModel @Inject constructor(
             )
         }
         load()
+    }
+
+    fun onArchiveDueFilterChange(filter: ir.divarfiling.mobile.feature.crm.components.ArchiveDueFilter) {
+        if (_uiState.value.archiveDueFilter == filter) return
+        _uiState.update {
+            it.copy(
+                archiveDueFilter = filter,
+                properties = emptyList(),
+            )
+        }
+        load()
+    }
+
+    fun openArchiveDueSheet(property: PropertyDto) {
+        _uiState.update {
+            it.copy(
+                showArchiveDueSheet = true,
+                archiveDueTargetId = property.id,
+                archiveDueTargetLabel = property.title,
+                archiveDueJalali = property.archiveDueStatus?.jalali?.takeIf { j -> j.isNotBlank() }
+                    ?: property.archiveReactivationDue?.let { iso ->
+                        ir.divarfiling.mobile.core.design.DateUtils.formatJalaliDate(iso).orEmpty()
+                    }.orEmpty(),
+            )
+        }
+    }
+
+    fun dismissArchiveDueSheet() {
+        _uiState.update {
+            it.copy(
+                showArchiveDueSheet = false,
+                archiveDueTargetId = null,
+                archiveDueTargetLabel = "",
+                archiveDueJalali = "",
+                archiveDueSubmitting = false,
+            )
+        }
+    }
+
+    fun onArchiveDueJalaliChange(value: String) = _uiState.update { it.copy(archiveDueJalali = value) }
+
+    fun saveArchiveDue() {
+        val state = _uiState.value
+        val propertyId = state.archiveDueTargetId ?: return
+        if (state.archiveDueJalali.trim().isBlank()) {
+            _uiState.update { it.copy(error = "تاریخ سررسید را وارد کنید یا حذف سررسید را بزنید") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(archiveDueSubmitting = true, error = null) }
+            when (
+                val result = repository.setPropertyArchiveReactivationDue(
+                    propertyId = propertyId,
+                    reactivationDueJalali = state.archiveDueJalali.trim(),
+                )
+            ) {
+                is ApiResult.Success -> {
+                    dismissArchiveDueSheet()
+                    _uiState.update { it.copy(exportMessage = "سررسید بازبینی ثبت شد") }
+                    load(refreshing = true)
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(archiveDueSubmitting = false, error = result.message)
+                }
+            }
+        }
+    }
+
+    fun clearArchiveDue() {
+        val propertyId = _uiState.value.archiveDueTargetId ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(archiveDueSubmitting = true, error = null) }
+            when (val result = repository.setPropertyArchiveReactivationDue(propertyId = propertyId, clear = true)) {
+                is ApiResult.Success -> {
+                    dismissArchiveDueSheet()
+                    _uiState.update { it.copy(exportMessage = "سررسید حذف شد") }
+                    load(refreshing = true)
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(archiveDueSubmitting = false, error = result.message)
+                }
+            }
+        }
     }
 
     fun toggleSelectMode() {
@@ -2671,6 +2779,9 @@ data class PropertyDetailUiState(
     val agencySpaceSubmitting: Boolean = false,
     val showArchiveSheet: Boolean = false,
     val archiveReason: String = "",
+    val archiveReactivationDueJalali: String = "",
+    val showArchiveDueEditSheet: Boolean = false,
+    val archiveDueEditJalali: String = "",
     val archiveRentalMode: PropertyArchiveRentalMode = PropertyArchiveRentalMode.UNCHANGED,
     val archiveRentalContractEndJalali: String = "",
     val archiveRentalReminderEnabled: Boolean = true,
@@ -2823,6 +2934,8 @@ class PropertyDetailViewModel @Inject constructor(
 
     fun onArchiveReasonChange(value: String) = _uiState.update { it.copy(archiveReason = value) }
 
+    fun onArchiveReactivationDueChange(value: String) = _uiState.update { it.copy(archiveReactivationDueJalali = value) }
+
     fun onArchiveRentalModeChange(mode: PropertyArchiveRentalMode) = _uiState.update {
         it.copy(archiveRentalMode = mode)
     }
@@ -2904,6 +3017,70 @@ class PropertyDetailViewModel @Inject constructor(
         }
     }
 
+    fun toggleArchiveDueEditSheet(show: Boolean) {
+        if (show && _uiState.value.detail?.canEdit != true) return
+        val property = _uiState.value.detail?.property
+        _uiState.update {
+            it.copy(
+                showArchiveDueEditSheet = show,
+                archiveDueEditJalali = if (show) {
+                    property?.archiveDueStatus?.jalali?.takeIf { j -> j.isNotBlank() }
+                        ?: property?.archiveReactivationDue?.let { iso ->
+                            ir.divarfiling.mobile.core.design.DateUtils.formatJalaliDate(iso).orEmpty()
+                        }.orEmpty()
+                } else {
+                    it.archiveDueEditJalali
+                },
+            )
+        }
+    }
+
+    fun onArchiveDueEditJalaliChange(value: String) = _uiState.update { it.copy(archiveDueEditJalali = value) }
+
+    fun saveArchiveDueEdit() {
+        if (_uiState.value.isSubmitting) return
+        val jalali = _uiState.value.archiveDueEditJalali.trim()
+        if (jalali.isBlank()) {
+            _uiState.update { it.copy(error = "تاریخ سررسید را وارد کنید") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, error = null) }
+            when (val result = repository.setPropertyArchiveReactivationDue(propertyId, reactivationDueJalali = jalali)) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            showArchiveDueEditSheet = false,
+                            successMessage = "سررسید بازبینی ثبت شد",
+                        )
+                    }
+                    load()
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isSubmitting = false, error = result.message) }
+            }
+        }
+    }
+
+    fun clearArchiveDueEdit() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, error = null) }
+            when (val result = repository.setPropertyArchiveReactivationDue(propertyId, clear = true)) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            showArchiveDueEditSheet = false,
+                            successMessage = "سررسید حذف شد",
+                        )
+                    }
+                    load()
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isSubmitting = false, error = result.message) }
+            }
+        }
+    }
+
     fun archiveProperty() {
         if (_uiState.value.isSubmitting || propertyId <= 0) return
         val state = _uiState.value
@@ -2930,6 +3107,7 @@ class PropertyDetailViewModel @Inject constructor(
                     },
                     createReminder = if (configure) state.archiveRentalReminderEnabled else null,
                     skipContractEnd = if (skipContract) true else null,
+                    reactivationDueJalali = state.archiveReactivationDueJalali.trim().ifBlank { null },
                 )
             ) {
                 is ApiResult.Success -> {

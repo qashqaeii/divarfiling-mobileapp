@@ -95,6 +95,9 @@ import ir.divarfiling.mobile.feature.crm.components.PropertyCabinetsManageSheet
 import ir.divarfiling.mobile.feature.crm.components.PropertyFilingNav
 import ir.divarfiling.mobile.feature.crm.components.PropertyFolderFormSheet
 import ir.divarfiling.mobile.feature.crm.components.PropertyFoldersManageSheet
+import ir.divarfiling.mobile.feature.crm.components.ArchiveDueFilterStrip
+import ir.divarfiling.mobile.feature.crm.components.ArchiveReactivationDueSheet
+import ir.divarfiling.mobile.feature.crm.components.ArchiveSmartKpiGrid
 import ir.divarfiling.mobile.feature.crm.components.PropertyListCard
 import ir.divarfiling.mobile.feature.ai.smartcommand.SmartCommandHost
 import ir.divarfiling.mobile.feature.ai.smartcommand.SmartCommandProfileKey
@@ -217,6 +220,21 @@ fun PropertiesScreen(
         state.successMessage?.let {
             snackbar.showSnackbar(it)
             viewModel.clearSuccessMessage()
+        }
+    }
+
+    if (state.showArchiveDueSheet) {
+        DfModalBottomSheet(onDismissRequest = viewModel::dismissArchiveDueSheet) {
+            ArchiveReactivationDueSheet(
+                title = "سررسید بازبینی فایل",
+                subtitle = state.archiveDueTargetLabel.ifBlank { "فایل بایگانی" },
+                reactivationDueJalali = state.archiveDueJalali,
+                isSubmitting = state.archiveDueSubmitting,
+                onDueChange = viewModel::onArchiveDueJalaliChange,
+                onSave = viewModel::saveArchiveDue,
+                onClear = viewModel::clearArchiveDue,
+                onDismiss = viewModel::dismissArchiveDueSheet,
+            )
         }
     }
 
@@ -402,6 +420,23 @@ fun PropertiesScreen(
                                 }
                             }
                         }
+                    }
+                }
+                if (state.archiveScope == PropertyArchiveScope.ARCHIVED) {
+                    state.archiveKpi?.let { kpi ->
+                        item {
+                            ArchiveSmartKpiGrid(
+                                kpi = kpi,
+                                selectedFilter = state.archiveDueFilter,
+                                onFilterSelect = viewModel::onArchiveDueFilterChange,
+                            )
+                        }
+                    }
+                    item {
+                        ArchiveDueFilterStrip(
+                            selectedFilter = state.archiveDueFilter,
+                            onFilterSelect = viewModel::onArchiveDueFilterChange,
+                        )
                     }
                 }
                 item {
@@ -606,6 +641,11 @@ fun PropertiesScreen(
                             selectionMode = state.selectMode,
                             selected = prop.id in state.selectedPropertyIds,
                             onToggleSelect = { viewModel.togglePropertySelected(prop.id) },
+                            onArchiveDueClick = if (prop.isArchived && !state.selectMode) {
+                                { viewModel.openArchiveDueSheet(prop) }
+                            } else {
+                                null
+                            },
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                         )
                     }
@@ -880,6 +920,12 @@ fun PropertyDetailScreen(
                         } else {
                             null
                         },
+                        onEditArchiveDue = if (detail.canEdit && property.isArchived) {
+                            { viewModel.toggleArchiveDueEditSheet(true) }
+                        } else {
+                            null
+                        },
+                        archiveDueLabel = property.archiveDueStatus?.label?.takeIf { it.isNotBlank() },
                         rentalRenewal = detail.rentalRenewal,
                         onRentalRenewalSetup = if (detail.canEdit) {
                             viewModel::openRentalRenewalSheet
@@ -1050,6 +1096,21 @@ fun PropertyDetailScreen(
         )
     }
 
+    if (state.showArchiveDueEditSheet && property != null) {
+        DfModalBottomSheet(onDismissRequest = { if (!state.isSubmitting) viewModel.toggleArchiveDueEditSheet(false) }) {
+            ArchiveReactivationDueSheet(
+                title = "سررسید بازبینی فایل",
+                subtitle = property.title,
+                reactivationDueJalali = state.archiveDueEditJalali,
+                isSubmitting = state.isSubmitting,
+                onDueChange = viewModel::onArchiveDueEditJalaliChange,
+                onSave = viewModel::saveArchiveDueEdit,
+                onClear = viewModel::clearArchiveDueEdit,
+                onDismiss = { if (!state.isSubmitting) viewModel.toggleArchiveDueEditSheet(false) },
+            )
+        }
+    }
+
     if (state.showArchiveSheet && property != null) {
         val rentalRenewal = detail?.rentalRenewal
         val isRentalArchive = rentalRenewal?.isRental == true
@@ -1107,6 +1168,13 @@ fun PropertyDetailScreen(
                     label = { Text("دلیل (اختیاری)") },
                     enabled = !state.isSubmitting,
                     singleLine = true,
+                )
+                ir.divarfiling.mobile.core.design.components.DfJalaliDateField(
+                    value = state.archiveReactivationDueJalali,
+                    onValueChange = viewModel::onArchiveReactivationDueChange,
+                    label = "سررسید بازبینی",
+                    placeholder = "اختیاری — تقویم شمسی",
+                    enabled = !state.isSubmitting,
                 )
                 if (isRentalArchive) {
                     Text(

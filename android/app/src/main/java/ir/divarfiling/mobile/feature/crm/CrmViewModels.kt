@@ -8,8 +8,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.divarfiling.mobile.core.export.ExportFormat
 import ir.divarfiling.mobile.core.export.ExportShareHelper
 import ir.divarfiling.mobile.core.design.FormatUtils
+import ir.divarfiling.mobile.core.network.ArchiveKpiDto
 import ir.divarfiling.mobile.core.network.ContactDto
 import ir.divarfiling.mobile.core.network.TodayData
+import ir.divarfiling.mobile.feature.crm.components.ArchiveDueFilter
 import ir.divarfiling.mobile.core.datastore.SessionStore
 import ir.divarfiling.mobile.core.network.ContactUpdateRequest
 import ir.divarfiling.mobile.data.repository.ApiResult
@@ -99,6 +101,13 @@ data class ContactsUiState(
     val bulkArchiveReason: String = "",
     val bulkRestoreStatus: String = "",
     val bulkSubmitting: Boolean = false,
+    val archiveDueFilter: ArchiveDueFilter = ArchiveDueFilter.ALL,
+    val archiveKpi: ArchiveKpiDto? = null,
+    val showArchiveDueSheet: Boolean = false,
+    val archiveDueTargetId: Long? = null,
+    val archiveDueTargetLabel: String = "",
+    val archiveDueJalali: String = "",
+    val archiveDueSubmitting: Boolean = false,
 )
 
 @HiltViewModel
@@ -168,6 +177,9 @@ class ContactsViewModel @Inject constructor(
                 state.archiveScope != ContactArchiveScope.ACTIVE -> state.archiveScope.apiValue
                 else -> null
             }
+            val archiveDueParam = state.archiveDueFilter.apiValue?.takeIf {
+                state.archiveScope == ContactArchiveScope.ARCHIVED
+            }
             when (
                 val result = crmRepository.getContacts(
                     query = state.query,
@@ -175,6 +187,7 @@ class ContactsViewModel @Inject constructor(
                     status = apiStatus,
                     customerType = state.customerTypeFilter,
                     archiveScope = archiveScopeParam,
+                    archiveDue = archiveDueParam,
                 )
             ) {
                 is ApiResult.Success -> {
@@ -186,6 +199,7 @@ class ContactsViewModel @Inject constructor(
                             contactsTotal = result.data.total,
                             page = page,
                             hasMore = result.data.hasMore,
+                            archiveKpi = result.data.archiveKpi ?: it.archiveKpi,
                             isLoading = false,
                             isRefreshing = false,
                             isLoadingMore = false,
@@ -248,6 +262,7 @@ class ContactsViewModel @Inject constructor(
         val params = filter.resolvedParams
         val savedStatus = params["status"]?.ifBlank { null }
         val archiveScope = resolveContactArchiveScopeFromSavedParams(params, savedStatus)
+        val archiveDue = ArchiveDueFilter.fromApiValue(params["archive_due"])
         val statusFilter = if (savedStatus == CrmConstants.LEGACY_ARCHIVE_STATUS) null else savedStatus
         _uiState.update {
             it.copy(
@@ -256,6 +271,7 @@ class ContactsViewModel @Inject constructor(
                 customerTypeFilter = params["customer_type"]?.ifBlank { null },
                 activeSavedFilterId = filter.id,
                 archiveScope = archiveScope,
+                archiveDueFilter = archiveDue,
                 page = 1,
                 contacts = emptyList(),
                 selectedContactIds = emptySet(),
@@ -288,6 +304,9 @@ class ContactsViewModel @Inject constructor(
             state.customerTypeFilter?.takeIf { it.isNotBlank() }?.let { put("customer_type", it) }
             if (state.archiveScope != ContactArchiveScope.ACTIVE) {
                 put("archive_scope", state.archiveScope.apiValue)
+            }
+            if (state.archiveScope == ContactArchiveScope.ARCHIVED && state.archiveDueFilter != ArchiveDueFilter.ALL) {
+                state.archiveDueFilter.apiValue?.let { put("archive_due", it) }
             }
         }
         if (params.isEmpty() || name.isBlank()) {
@@ -710,6 +729,8 @@ class ContactsViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 archiveScope = scope,
+                archiveDueFilter = if (scope == ContactArchiveScope.ARCHIVED) it.archiveDueFilter else ArchiveDueFilter.ALL,
+                archiveKpi = if (scope == ContactArchiveScope.ARCHIVED) it.archiveKpi else null,
                 contacts = emptyList(),
                 page = 1,
                 selectedContactIds = emptySet(),
@@ -718,6 +739,90 @@ class ContactsViewModel @Inject constructor(
             )
         }
         load(reset = true)
+    }
+
+    fun onArchiveDueFilterChange(filter: ArchiveDueFilter) {
+        if (_uiState.value.archiveDueFilter == filter) return
+        _uiState.update {
+            it.copy(
+                archiveDueFilter = filter,
+                page = 1,
+                contacts = emptyList(),
+            )
+        }
+        load(reset = true)
+    }
+
+    fun openArchiveDueSheet(contact: ContactDto) {
+        _uiState.update {
+            it.copy(
+                showArchiveDueSheet = true,
+                archiveDueTargetId = contact.id,
+                archiveDueTargetLabel = contact.fullName,
+                archiveDueJalali = contact.archiveDueStatus?.jalali?.takeIf { j -> j.isNotBlank() }
+                    ?: contact.archiveReactivationDue?.let { iso ->
+                        ir.divarfiling.mobile.core.design.DateUtils.formatJalaliDate(iso).orEmpty()
+                    }.orEmpty(),
+            )
+        }
+    }
+
+    fun dismissArchiveDueSheet() {
+        _uiState.update {
+            it.copy(
+                showArchiveDueSheet = false,
+                archiveDueTargetId = null,
+                archiveDueTargetLabel = "",
+                archiveDueJalali = "",
+                archiveDueSubmitting = false,
+            )
+        }
+    }
+
+    fun onArchiveDueJalaliChange(value: String) = _uiState.update { it.copy(archiveDueJalali = value) }
+
+    fun saveArchiveDue() {
+        val state = _uiState.value
+        val contactId = state.archiveDueTargetId ?: return
+        if (state.archiveDueJalali.trim().isBlank()) {
+            _uiState.update { it.copy(error = "تاریخ سررسید را وارد کنید یا حذف سررسید را بزنید") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(archiveDueSubmitting = true, error = null) }
+            when (
+                val result = crmRepository.setContactArchiveReactivationDue(
+                    contactId = contactId,
+                    reactivationDueJalali = state.archiveDueJalali.trim(),
+                )
+            ) {
+                is ApiResult.Success -> {
+                    dismissArchiveDueSheet()
+                    _uiState.update { it.copy(successMessage = "سررسید بازبینی ثبت شد") }
+                    refresh()
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(archiveDueSubmitting = false, error = result.message)
+                }
+            }
+        }
+    }
+
+    fun clearArchiveDue() {
+        val contactId = _uiState.value.archiveDueTargetId ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(archiveDueSubmitting = true, error = null) }
+            when (val result = crmRepository.setContactArchiveReactivationDue(contactId = contactId, clear = true)) {
+                is ApiResult.Success -> {
+                    dismissArchiveDueSheet()
+                    _uiState.update { it.copy(successMessage = "سررسید حذف شد") }
+                    refresh()
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(archiveDueSubmitting = false, error = result.message)
+                }
+            }
+        }
     }
 
     fun toggleSelectMode() {
