@@ -38,7 +38,8 @@ object DateUtils {
             else -> return null
         }
         return parseGregorianDate(datePart)?.let { (y, m, d) ->
-            toPersianDigits(formatJalali(y, m, d))
+            val (jy, jm, jd) = gregorianToJalali(y, m, d)
+            toPersianDigits(formatJalali(jy, jm, jd))
         }
     }
 
@@ -319,16 +320,8 @@ object DateUtils {
         else -> 30
     }
 
-    fun isJalaliLeapYear(jy: Int): Boolean {
-        // The old 33-year residue table rejects legitimate 30 Esfand dates
-        // (e.g. 1403/12/30). Derive the year length from the conversion's
-        // own year boundaries so parsing and formatting agree.
-        val (y1, m1, d1) = jalaliToGregorian(jy, 1, 1)
-        val (y2, m2, d2) = jalaliToGregorian(jy + 1, 1, 1)
-        val start = LocalDate.of(y1, m1, d1)
-        val next = LocalDate.of(y2, m2, d2)
-        return ChronoUnit.DAYS.between(start, next) == 366L
-    }
+    fun isJalaliLeapYear(jy: Int): Boolean =
+        jy % 33 in setOf(1, 5, 9, 13, 17, 22, 26, 30)
 
     fun jalaliToGregorian(jy: Int, jm: Int, jd: Int): Triple<Int, Int, Int> {
         val jDaysInMonth = intArrayOf(0, 31, 31, 31, 31, 31, 31, 30, 30, 30, 30, 30, 29)
