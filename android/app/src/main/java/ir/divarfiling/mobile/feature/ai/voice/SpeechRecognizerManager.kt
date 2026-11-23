@@ -37,7 +37,6 @@ class SpeechRecognizerManager @Inject constructor(
     private var lastPartial = ""
     private var recognitionActive = false
     private var cycleGeneration = 0
-    private var lastDeliveredText = ""
     private var finalCallback: ((String) -> Unit)? = null
     private var listeningCallback: ((Boolean) -> Unit)? = null
 
@@ -62,7 +61,6 @@ class SpeechRecognizerManager @Inject constructor(
         finalCallback = onFinal
         listeningCallback = onListeningChanged
         val token = generation
-        lastDeliveredText = ""
         onListeningChanged(true)
 
         fun cycle() {
@@ -83,8 +81,7 @@ class SpeechRecognizerManager @Inject constructor(
                 if (terminal || token != generation || cycleId != cycleGeneration) return
                 terminal = true
                 recognitionActive = false
-                if (text.isNotBlank() && text != lastDeliveredText) {
-                    lastDeliveredText = text
+                if (text.isNotBlank()) {
                     failures = 0
                     silentCycles = 0
                     onFinal(text)
@@ -227,7 +224,6 @@ class SpeechRecognizerManager @Inject constructor(
         finalCallback = null
         listeningCallback = null
         lastPartial = ""
-        lastDeliveredText = ""
         recognitionActive = false
         cycleGeneration++
     }
