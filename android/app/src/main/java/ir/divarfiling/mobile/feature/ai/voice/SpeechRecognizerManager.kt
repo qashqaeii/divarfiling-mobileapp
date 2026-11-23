@@ -52,6 +52,7 @@ class SpeechRecognizerManager @Inject constructor(
         onFinal: (String) -> Unit,
         onError: (VoiceSpeechError) -> Unit,
         onListeningChanged: (Boolean) -> Unit,
+        onAudioLevel: (Float) -> Unit = {},
     ) {
         cancel()
         continuous = true
@@ -122,7 +123,11 @@ class SpeechRecognizerManager @Inject constructor(
             sr.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) = Unit
                 override fun onBeginningOfSpeech() = Unit
-                override fun onRmsChanged(rmsdB: Float) = Unit
+                override fun onRmsChanged(rmsdB: Float) {
+                    if (!terminal && token == generation && cycleId == cycleGeneration && !stopping) {
+                        onAudioLevel(((rmsdB + 2f) / 12f).coerceIn(0f, 1f))
+                    }
+                }
                 override fun onBufferReceived(buffer: ByteArray?) = Unit
                 override fun onEndOfSpeech() = Unit
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
@@ -169,10 +174,7 @@ class SpeechRecognizerManager @Inject constructor(
 
     /** Stop the session, but allow the recognizer to deliver its last final result. */
     fun stopListening() {
-        if (!continuous) {
-            recognizer?.stopListening()
-            return
-        }
+        if (!continuous || stopping) return
         stopping = true
         restartTask?.let(handler::removeCallbacks)
         restartTask = null
@@ -229,7 +231,7 @@ class SpeechRecognizerManager @Inject constructor(
     }
 
     private fun stopInternal() {
-        recognizer?.destroy()
+        try { recognizer?.destroy() } catch (_: Exception) { }
         recognizer = null
     }
 
