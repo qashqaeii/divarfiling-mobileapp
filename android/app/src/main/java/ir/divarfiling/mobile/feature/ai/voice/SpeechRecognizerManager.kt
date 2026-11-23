@@ -2,7 +2,9 @@ package ir.divarfiling.mobile.feature.ai.voice
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.os.Handler
 import android.os.Looper
 import android.speech.RecognitionListener
@@ -37,6 +39,10 @@ class SpeechRecognizerManager @Inject constructor(
     private var lastPartial = ""
     private var recognitionActive = false
     private var cycleGeneration = 0
+    private var segmentedMode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    private var segmentedSupported = true
+    private var cycleRestarts = 0
+    private var hasSpeechInCycle = false
     private var finalCallback: ((String) -> Unit)? = null
     private var listeningCallback: ((Boolean) -> Unit)? = null
 
@@ -59,6 +65,8 @@ class SpeechRecognizerManager @Inject constructor(
         stopping = false
         failures = 0
         silentCycles = 0
+        cycleRestarts = 0
+        segmentedMode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && segmentedSupported
         finalCallback = onFinal
         listeningCallback = onListeningChanged
         val token = generation
@@ -69,6 +77,7 @@ class SpeechRecognizerManager @Inject constructor(
             lastPartial = ""
             val cycleId = ++cycleGeneration
             recognitionActive = true
+            hasSpeechInCycle = false
             val sr = recognizer ?: try {
                 SpeechRecognizer.createSpeechRecognizer(appContext).also { recognizer = it }
             } catch (_: Exception) {
@@ -83,6 +92,7 @@ class SpeechRecognizerManager @Inject constructor(
                 terminal = true
                 recognitionActive = false
                 if (text.isNotBlank()) {
+                    hasSpeechInCycle = true
                     failures = 0
                     silentCycles = 0
                     onFinal(text)
@@ -92,7 +102,7 @@ class SpeechRecognizerManager @Inject constructor(
                     return
                 }
                 if (!continuous) return
-                if (error == VoiceSpeechError.PermissionDenied || error == VoiceSpeechError.Generic) {
+                if (error == VoiceSpeechError.PermissionDenied || error == VoiceSpeechError.Generic || error == VoiceSpeechError.Network) {
                     continuous = false
                     onListeningChanged(false)
                     onError(error)
@@ -112,17 +122,23 @@ class SpeechRecognizerManager @Inject constructor(
                         return
                     }
                 }
-                // Avoid rapid recognition churn on devices that return NO_MATCH immediately.
-                val delay = when {
-                    failures > 0 -> minOf(5000L, 650L * (1L shl minOf(failures - 1, 3)))
-                    silentCycles > 2 -> minOf(5000L, 750L * silentCycles)
-                    else -> 550L
+                // Never churn the microphone every second. A short, bounded retry is
+                // allowed for a real utterance; otherwise finish with the transcript intact.
+                cycleRestarts++
+                if (cycleRestarts > 2 || silentCycles > 1) {
+                    continuous = false
+                    onListeningChanged(false)
+                    if (error != null && error != VoiceSpeechError.NoSpeech && error != VoiceSpeechError.Timeout) onError(error)
+                    stopInternal()
+                    return
                 }
-                scheduleNext(token, delay) { cycle() }
+                scheduleNext(token, 2_500L) { cycle() }
             }
             sr.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) = Unit
-                override fun onBeginningOfSpeech() = Unit
+                override fun onBeginningOfSpeech() {
+                    hasSpeechInCycle = true
+                }
                 override fun onRmsChanged(rmsdB: Float) {
                     if (!terminal && token == generation && cycleId == cycleGeneration && !stopping) {
                         onAudioLevel(((rmsdB + 2f) / 12f).coerceIn(0f, 1f))
@@ -141,20 +157,45 @@ class SpeechRecognizerManager @Inject constructor(
                         }
                     }
                 }
+                override fun onSegmentResults(segmentResults: Bundle) {
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || terminal || token != generation || cycleId != cycleGeneration) return
+                    val text = segmentResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull().orEmpty().trim()
+                    if (text.isNotBlank()) {
+                        lastPartial = ""
+                        hasSpeechInCycle = true
+                        failures = 0
+                        silentCycles = 0
+                        onFinal(text)
+                    }
+                }
+                override fun onEndOfSegmentedSession() {
+                    complete(null)
+                }
                 override fun onResults(results: Bundle?) {
                     val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                         ?.firstOrNull().orEmpty().trim()
+                    if (segmentedMode && text.isNotBlank()) {
+                        // Provider used the regular callback: segmented mode was ignored.
+                        segmentedSupported = false
+                        segmentedMode = false
+                    }
                     complete(if (text.isBlank()) VoiceSpeechError.NoSpeech else null, text)
                 }
                 override fun onError(error: Int) {
                     val mapped = SpeechErrorMapper.fromAndroidCode(error)
                     // A user-initiated stop may result in ERROR_CLIENT instead of onResults.
+                    Log.d("DivarVoice", "recognizer error=$error segmented=$segmentedMode")
                     if (stopping) complete(null, lastPartial)
-                    else complete(mapped, if (mapped == VoiceSpeechError.NoSpeech || mapped == VoiceSpeechError.Timeout) lastPartial else "")
+                    else if (segmentedMode && (error == SpeechRecognizer.ERROR_CLIENT || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY)) {
+                        segmentedSupported = false
+                        segmentedMode = false
+                        complete(mapped, lastPartial)
+                    } else complete(mapped, if (mapped == VoiceSpeechError.NoSpeech || mapped == VoiceSpeechError.Timeout) lastPartial else "")
                 }
             })
             try {
-                sr.startListening(buildIntent())
+                sr.startListening(buildIntent(segmentedMode))
             } catch (_: Exception) {
                 complete(VoiceSpeechError.Unavailable)
             }
@@ -235,7 +276,7 @@ class SpeechRecognizerManager @Inject constructor(
         recognizer = null
     }
 
-    private fun buildIntent(): Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+    private fun buildIntent(segmented: Boolean): Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
         putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
@@ -244,6 +285,9 @@ class SpeechRecognizerManager @Inject constructor(
         putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 6_000L)
         putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 5_000L)
         putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 0L)
+        if (segmented && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS)
+        }
     }
 }
 
