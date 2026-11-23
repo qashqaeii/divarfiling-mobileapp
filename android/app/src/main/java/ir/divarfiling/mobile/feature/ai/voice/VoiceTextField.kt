@@ -122,7 +122,7 @@ fun VoiceTextField(
                 voiceError = err.userMessage
             },
             onListeningChanged = { listening ->
-                voicePhase = if (listening) VoiceInputPhase.Listening else VoiceInputPhase.ProcessingSpeech
+                voicePhase = if (listening) VoiceInputPhase.Listening else VoiceInputPhase.Ready
             },
         )
     }
@@ -163,7 +163,7 @@ fun VoiceTextField(
                         when (voicePhase) {
                             VoiceInputPhase.Listening -> {
                                 manager.stopListening()
-                                voicePhase = VoiceInputPhase.Ready
+                                voicePhase = VoiceInputPhase.ProcessingSpeech
                             }
                             else -> startListening()
                         }
