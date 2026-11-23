@@ -122,6 +122,7 @@ private fun SmartCommandSheet(
     val lifecycleOwner = LocalLifecycleOwner.current
     val sttAvailable = remember { speechManager.isAvailable() }
     var pendingMic by remember { mutableStateOf(false) }
+    var voiceAudioLevel by remember { mutableStateOf(0f) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -147,7 +148,7 @@ private fun SmartCommandSheet(
 
     if (pendingMic) {
         pendingMic = false
-        startSmartCommandVoice(speechManager, viewModel)
+        startSmartCommandVoice(speechManager, viewModel) { voiceAudioLevel = it }
     }
 
     DfModalBottomSheet(onDismissRequest = onDismiss, dismissOnScrimOrSwipe = false) {
@@ -171,6 +172,7 @@ private fun SmartCommandSheet(
             else -> InputAndPreviewStep(
                 state = state,
                 sttAvailable = sttAvailable,
+                audioLevel = voiceAudioLevel,
                 onDismiss = onDismiss,
                 onInputChange = viewModel::onInputChange,
                 onParse = { viewModel.parse() },
@@ -200,10 +202,12 @@ private fun SmartCommandSheet(
                     }
                 },
                 onMicStop = {
-                    speechManager.stopListening()
                     viewModel.onVoicePhase(VoiceInputPhase.ProcessingSpeech)
+                    voiceAudioLevel = 0f
+                    speechManager.stopListening()
                 },
                 onMicCancel = {
+                    voiceAudioLevel = 0f
                     speechManager.cancel()
                     viewModel.onVoicePhase(VoiceInputPhase.Idle)
                 },
@@ -218,6 +222,7 @@ private fun SmartCommandSheet(
 private fun InputAndPreviewStep(
     state: SmartCommandUiState,
     sttAvailable: Boolean,
+    audioLevel: Float,
     onDismiss: () -> Unit,
     onInputChange: (String) -> Unit,
     onParse: () -> Unit,
@@ -337,13 +342,16 @@ private fun InputAndPreviewStep(
             },
             minLines = if (hasStructuredPreview) 2 else 3,
             voicePhase = state.voicePhase,
+            audioLevel = audioLevel,
             sttAvailable = sttAvailable,
             onMicClick = onMicClick,
             onMicStop = onMicStop,
             onMicCancel = onMicCancel,
             helperText = when {
                 state.voicePhase == VoiceInputPhase.Listening ->
-                    "می‌توانید بین جمله‌ها مکث کنید؛ برای پایان دوباره میکروفن را بزنید."
+                    "در حال گوش دادن… برای پایان دکمه توقف را بزنید."
+                state.voicePhase == VoiceInputPhase.ProcessingSpeech ->
+                    "در حال ثبت آخرین کلمات… متن شما حفظ می‌شود."
                 state.voicePhase == VoiceInputPhase.Error && state.voiceError != null -> state.voiceError
                 else -> null
             },
@@ -698,6 +706,7 @@ private fun maskPhone(phone: String): String {
 private fun startSmartCommandVoice(
     manager: SpeechRecognizerManager,
     viewModel: SmartCommandViewModel,
+    onAudioLevel: (Float) -> Unit,
 ) {
     if (!manager.isAvailable()) return
     viewModel.beginVoiceInputSession()
@@ -707,10 +716,12 @@ private fun startSmartCommandVoice(
         onFinal = { final -> viewModel.finalizeVoiceInput(final) },
         onError = { err -> viewModel.onVoiceError(err) },
         onListeningChanged = { listening ->
+            if (!listening) onAudioLevel(0f)
             viewModel.onVoicePhase(
                 if (listening) VoiceInputPhase.Listening else VoiceInputPhase.Ready,
             )
         },
+        onAudioLevel = onAudioLevel,
     )
 
 }
