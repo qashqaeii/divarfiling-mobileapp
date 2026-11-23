@@ -82,7 +82,7 @@ class SmartCommandViewModel @Inject constructor(
     fun finalizeVoiceInput(final: String) {
         voiceCommittedTranscript = ir.divarfiling.mobile.feature.ai.voice.VoiceTranscriptMerge.appendTranscriptSegmentSafe(voiceCommittedTranscript, final)
         onInputChange(SmartCommandStateLogic.voiceTextFromBaseline(voiceInputBaseline, voiceCommittedTranscript))
-        _uiState.update { it.copy(voicePhase = VoiceInputPhase.Listening, voiceError = null) }
+        _uiState.update { it.copy(voiceError = null) }
     }
 
     fun bindProfile(profile: SmartCommandProfileKey) {
