@@ -27,12 +27,24 @@ class SpeechRecognizerManager @Inject constructor(
 ) {
     private var recognizer: SpeechRecognizer? = null
     private val handler = Handler(Looper.getMainLooper())
-    private var sessionGeneration = 0
+    private var generation = 0
     private var continuous = false
+    private var stopping = false
     private var failures = 0
+    private var silentCycles = 0
     private var restartTask: Runnable? = null
+    private var stopTask: Runnable? = null
+    private var lastPartial = ""
+    private var finalCallback: ((String) -> Unit)? = null
+    private var listeningCallback: ((Boolean) -> Unit)? = null
 
-    /** Keep dictation open across recognizer silence and normal cycle completion. */
+    fun isAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(appContext)
+
+    /**
+     * One user-controlled session; recognition cycles are internal and never
+     * toggle the UI off between utterances. The platform recognizer may still
+     * release/reacquire the microphone on silence.
+     */
     fun startContinuousListening(
         onPartial: (String) -> Unit,
         onFinal: (String) -> Unit,
@@ -41,141 +53,169 @@ class SpeechRecognizerManager @Inject constructor(
     ) {
         cancel()
         continuous = true
+        stopping = false
         failures = 0
-        val generation = sessionGeneration
-        fun nextCycle() {
-            if (!continuous || generation != sessionGeneration) return
-            val listener = createListener(
-                onPartial = { if (generation == sessionGeneration) onPartial(it) },
-                onFinal = {
-                    if (generation == sessionGeneration && continuous) {
-                        failures = 0
-                        onFinal(it)
-                        scheduleNext(generation, 250L) { nextCycle() }
-                    }
-                },
-                onError = { error ->
-                    if (generation == sessionGeneration && continuous) {
-                        if (error == VoiceSpeechError.NoSpeech || error == VoiceSpeechError.Timeout) {
-                            scheduleNext(generation, 400L) { nextCycle() }
-                        } else if (error == VoiceSpeechError.Network || error == VoiceSpeechError.Unavailable) {
-                            failures++
-                            if (failures <= 4) {
-                                val delay = minOf(4000L, 500L * (1L shl (failures - 1)))
-                                scheduleNext(generation, delay) { nextCycle() }
-                            } else {
-                                continuous = false
-                                onError(error)
-                            }
-                        } else {
-                            continuous = false
-                            onError(error)
-                        }
-                    }
-                },
-                onListeningChanged = {
-                    if (generation == sessionGeneration && continuous) onListeningChanged(it)
-                },
-            )
-            try {
-                startListening(listener)
+        silentCycles = 0
+        finalCallback = onFinal
+        listeningCallback = onListeningChanged
+        val token = generation
+        onListeningChanged(true)
+
+        fun cycle() {
+            if (!continuous || stopping || token != generation) return
+            lastPartial = ""
+            val sr = recognizer ?: try {
+                SpeechRecognizer.createSpeechRecognizer(appContext).also { recognizer = it }
             } catch (_: Exception) {
                 continuous = false
+                onListeningChanged(false)
                 onError(VoiceSpeechError.Unavailable)
+                return
+            }
+            var terminal = false
+            fun complete(error: VoiceSpeechError?, text: String = "") {
+                if (terminal || token != generation) return
+                terminal = true
+                if (text.isNotBlank()) {
+                    failures = 0
+                    silentCycles = 0
+                    onFinal(text)
+                }
+                if (stopping) {
+                    finishStop()
+                    return
+                }
+                if (!continuous) return
+                if (error == VoiceSpeechError.PermissionDenied || error == VoiceSpeechError.Generic) {
+                    continuous = false
+                    onListeningChanged(false)
+                    onError(error)
+                    return
+                }
+                if (error == VoiceSpeechError.NoSpeech || error == VoiceSpeechError.Timeout) {
+                    silentCycles++
+                } else if (error != null) {
+                    failures++
+                    if (failures > 4) {
+                        continuous = false
+                        onListeningChanged(false)
+                        onError(error)
+                        return
+                    }
+                }
+                // Avoid rapid recognition churn on devices that return NO_MATCH immediately.
+                val delay = when {
+                    failures > 0 -> minOf(5000L, 650L * (1L shl minOf(failures - 1, 3)))
+                    silentCycles > 2 -> minOf(5000L, 750L * silentCycles)
+                    else -> 550L
+                }
+                scheduleNext(token, delay) { cycle() }
+            }
+            sr.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) = Unit
+                override fun onBeginningOfSpeech() = Unit
+                override fun onRmsChanged(rmsdB: Float) = Unit
+                override fun onBufferReceived(buffer: ByteArray?) = Unit
+                override fun onEndOfSpeech() = Unit
+                override fun onEvent(eventType: Int, params: Bundle?) = Unit
+                override fun onPartialResults(results: Bundle?) {
+                    if (!terminal && token == generation && !stopping) {
+                        val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                            ?.firstOrNull().orEmpty().trim()
+                        if (text.isNotBlank()) {
+                            lastPartial = text
+                            onPartial(text)
+                        }
+                    }
+                }
+                override fun onResults(results: Bundle?) {
+                    val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull().orEmpty().trim()
+                    complete(if (text.isBlank()) VoiceSpeechError.NoSpeech else null, text)
+                }
+                override fun onError(error: Int) {
+                    val mapped = SpeechErrorMapper.fromAndroidCode(error)
+                    // A user-initiated stop may result in ERROR_CLIENT instead of onResults.
+                    if (stopping) complete(null, lastPartial)
+                    else complete(mapped)
+                }
+            })
+            try {
+                sr.startListening(buildIntent())
+            } catch (_: Exception) {
+                complete(VoiceSpeechError.Unavailable)
             }
         }
-        nextCycle()
+        cycle()
     }
 
-    private fun scheduleNext(generation: Int, delay: Long, action: () -> Unit) {
+    private fun scheduleNext(token: Int, delay: Long, action: () -> Unit) {
         restartTask?.let(handler::removeCallbacks)
         val task = Runnable {
             restartTask = null
-            if (continuous && sessionGeneration == generation) action()
+            if (continuous && !stopping && generation == token) action()
         }
         restartTask = task
         handler.postDelayed(task, delay)
     }
 
-    private fun invalidateSession() {
-        continuous = false
-        sessionGeneration++
+    /** Stop the session, but allow the recognizer to deliver its last final result. */
+    fun stopListening() {
+        if (!continuous) {
+            recognizer?.stopListening()
+            return
+        }
+        stopping = true
         restartTask?.let(handler::removeCallbacks)
         restartTask = null
-    }
-
-    fun isAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(appContext)
-
-    fun createListener(
-        onPartial: (String) -> Unit,
-        onFinal: (String) -> Unit,
-        onError: (VoiceSpeechError) -> Unit,
-        onListeningChanged: (Boolean) -> Unit,
-    ): RecognitionListener = object : RecognitionListener {
-        override fun onReadyForSpeech(params: Bundle?) {
-            onListeningChanged(true)
+        if (recognizer == null) {
+            finishStop()
+            return
         }
-
-        override fun onBeginningOfSpeech() = Unit
-
-        override fun onRmsChanged(rmsdB: Float) = Unit
-
-        override fun onBufferReceived(buffer: ByteArray?) = Unit
-
-        override fun onEndOfSpeech() {
-            onListeningChanged(false)
+        try {
+            recognizer?.stopListening()
+        } catch (_: Exception) {
+            finishStop()
+            return
         }
-
-        override fun onError(error: Int) {
-            onListeningChanged(false)
-            onError(SpeechErrorMapper.fromAndroidCode(error))
-        }
-
-        override fun onResults(results: Bundle?) {
-            onListeningChanged(false)
-            val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                ?.firstOrNull()
-                ?.trim()
-                .orEmpty()
-            if (text.isNotBlank()) {
-                onFinal(text)
-            } else {
-                onError(VoiceSpeechError.NoSpeech)
+        stopTask?.let(handler::removeCallbacks)
+        val token = generation
+        val task = Runnable {
+            if (generation == token && stopping) {
+                if (lastPartial.isNotBlank()) finalCallback?.invoke(lastPartial)
+                finishStop()
             }
         }
-
-        override fun onPartialResults(partialResults: Bundle?) {
-            val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                ?.firstOrNull()
-                ?.trim()
-                .orEmpty()
-            if (text.isNotBlank()) onPartial(text)
-        }
-
-        override fun onEvent(eventType: Int, params: Bundle?) = Unit
+        stopTask = task
+        handler.postDelayed(task, 1600L)
     }
 
-    fun startListening(listener: RecognitionListener) {
-        stopInternal()
-        val sr = SpeechRecognizer.createSpeechRecognizer(appContext)
-        recognizer = sr
-        sr.setRecognitionListener(listener)
-        sr.startListening(buildIntent())
-    }
-
-    fun stopListening() {
+    private fun finishStop() {
+        if (!stopping) return
+        listeningCallback?.invoke(false)
         invalidateSession()
-        recognizer?.stopListening()
+        stopInternal()
     }
 
     fun cancel() {
         invalidateSession()
-        recognizer?.cancel()
+        try { recognizer?.cancel() } catch (_: Exception) { }
+        stopInternal()
     }
 
-    fun destroy() {
-        invalidateSession()
-        stopInternal()
+    fun destroy() = cancel()
+
+    private fun invalidateSession() {
+        continuous = false
+        stopping = false
+        generation++
+        restartTask?.let(handler::removeCallbacks)
+        stopTask?.let(handler::removeCallbacks)
+        restartTask = null
+        stopTask = null
+        finalCallback = null
+        listeningCallback = null
+        lastPartial = ""
     }
 
     private fun stopInternal() {
