@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -256,6 +257,7 @@ fun SmartCommandComposer(
     fieldHint: String?,
     minLines: Int,
     voicePhase: VoiceInputPhase,
+    audioLevel: Float,
     sttAvailable: Boolean,
     onMicClick: () -> Unit,
     onMicStop: () -> Unit,
@@ -317,7 +319,7 @@ fun SmartCommandComposer(
                             VoiceMicButton(
                                 phase = voicePhase,
                                 onClick = {
-                                    if (listening) onMicStop() else onMicClick()
+                                    if (listening) onMicStop() else if (voicePhase != VoiceInputPhase.ProcessingSpeech) onMicClick()
                                 },
                                 onCancel = onMicCancel,
                             )
@@ -339,6 +341,12 @@ fun SmartCommandComposer(
                 )
                 if (listening) {
                     SmartCommandListeningBadge()
+                    if (audioLevel > 0f) {
+                        LinearProgressIndicator(
+                            progress = { audioLevel.coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.sm),
+                        )
+                    }
                 }
                 helperText?.let {
                     Text(
