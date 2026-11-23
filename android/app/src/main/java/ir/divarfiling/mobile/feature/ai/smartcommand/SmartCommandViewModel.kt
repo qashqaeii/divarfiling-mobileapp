@@ -67,17 +67,22 @@ class SmartCommandViewModel @Inject constructor(
     private var parseSlowJob: Job? = null
     private var voiceInputBaseline: String = ""
 
+    private var voiceCommittedTranscript = ""
+
     fun beginVoiceInputSession() {
         voiceInputBaseline = _uiState.value.inputText.trim()
+        voiceCommittedTranscript = ""
     }
 
     fun updateVoicePartial(partial: String) {
-        onInputChange(SmartCommandStateLogic.voiceTextFromBaseline(voiceInputBaseline, partial))
+        val live = ir.divarfiling.mobile.feature.ai.voice.VoiceTranscriptMerge.appendTranscriptSegmentSafe(voiceCommittedTranscript, partial)
+        onInputChange(SmartCommandStateLogic.voiceTextFromBaseline(voiceInputBaseline, live))
     }
 
     fun finalizeVoiceInput(final: String) {
-        onInputChange(SmartCommandStateLogic.voiceTextFromBaseline(voiceInputBaseline, final))
-        _uiState.update { it.copy(voicePhase = VoiceInputPhase.Ready, voiceError = null) }
+        voiceCommittedTranscript = ir.divarfiling.mobile.feature.ai.voice.VoiceTranscriptMerge.appendTranscriptSegmentSafe(voiceCommittedTranscript, final)
+        onInputChange(SmartCommandStateLogic.voiceTextFromBaseline(voiceInputBaseline, voiceCommittedTranscript))
+        _uiState.update { it.copy(voicePhase = VoiceInputPhase.Listening, voiceError = null) }
     }
 
     fun bindProfile(profile: SmartCommandProfileKey) {
