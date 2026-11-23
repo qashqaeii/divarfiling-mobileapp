@@ -67,6 +67,7 @@ fun VoiceTextField(
 
     var showSettingsCta by remember { mutableStateOf(false) }
     var voiceSessionBaseline by remember { mutableStateOf("") }
+    var committedVoice by remember { mutableStateOf("") }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -95,25 +96,26 @@ fun VoiceTextField(
             return
         }
         voiceSessionBaseline = value.trim()
+        committedVoice = ""
         voicePhase = VoiceInputPhase.Listening
-        val listener = manager.createListener(
+        manager.startContinuousListening(
             onPartial = { partial ->
                 voicePhase = VoiceInputPhase.Listening
+                val live = VoiceTranscriptMerge.appendTranscriptSegmentSafe(committedVoice, partial)
                 val merged = when (insertPolicy) {
-                    VoiceFieldInsertPolicy.Replace -> partial.trim()
-                    VoiceFieldInsertPolicy.Append ->
-                        SmartCommandStateLogic.voiceTextFromBaseline(voiceSessionBaseline, partial)
+                    VoiceFieldInsertPolicy.Replace -> live
+                    VoiceFieldInsertPolicy.Append -> SmartCommandStateLogic.voiceTextFromBaseline(voiceSessionBaseline, live)
                 }
-                onValueChange(merged.take(SmartCommandMapping.MAX_INPUT_CHARS))
+                onValueChange(merged)
             },
             onFinal = { final ->
-                voicePhase = VoiceInputPhase.Ready
+                committedVoice = VoiceTranscriptMerge.appendTranscriptSegmentSafe(committedVoice, final)
+                voicePhase = VoiceInputPhase.Listening
                 val merged = when (insertPolicy) {
-                    VoiceFieldInsertPolicy.Replace -> final.trim()
-                    VoiceFieldInsertPolicy.Append ->
-                        SmartCommandStateLogic.voiceTextFromBaseline(voiceSessionBaseline, final)
+                    VoiceFieldInsertPolicy.Replace -> committedVoice
+                    VoiceFieldInsertPolicy.Append -> SmartCommandStateLogic.voiceTextFromBaseline(voiceSessionBaseline, committedVoice)
                 }
-                onValueChange(merged.take(SmartCommandMapping.MAX_INPUT_CHARS))
+                onValueChange(merged)
             },
             onError = { err ->
                 voicePhase = VoiceInputPhase.Error
@@ -123,7 +125,6 @@ fun VoiceTextField(
                 voicePhase = if (listening) VoiceInputPhase.Listening else VoiceInputPhase.ProcessingSpeech
             },
         )
-        manager.startListening(listener)
     }
 
     DisposableEffect(Unit) {
@@ -160,7 +161,10 @@ fun VoiceTextField(
                     phase = voicePhase,
                     onClick = {
                         when (voicePhase) {
-                            VoiceInputPhase.Listening -> manager.stopListening()
+                            VoiceInputPhase.Listening -> {
+                                manager.stopListening()
+                                voicePhase = VoiceInputPhase.Ready
+                            }
                             else -> startListening()
                         }
                     },
@@ -175,7 +179,7 @@ fun VoiceTextField(
         },
         helperText = when {
             voicePhase == VoiceInputPhase.Listening ->
-                "در حال گوش دادن… برای پایان، دوباره میکروفن را بزنید."
+                "در حال گوش دادن… مکث بین جمله‌ها مجاز است؛ برای پایان میکروفن را بزنید."
             voiceError != null -> voiceError
             else -> null
         },
