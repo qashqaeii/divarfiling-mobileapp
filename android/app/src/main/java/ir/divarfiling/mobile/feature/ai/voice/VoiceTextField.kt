@@ -107,7 +107,7 @@ fun VoiceTextField(
         voicePhase = VoiceInputPhase.Listening
         manager.startContinuousListening(
             onPartial = { partial ->
-                voicePhase = VoiceInputPhase.Listening
+                if (voicePhase != VoiceInputPhase.ProcessingSpeech) voicePhase = VoiceInputPhase.Listening
                 val live = VoiceTranscriptMerge.appendTranscriptSegmentSafe(committedVoice, partial)
                 val merged = when (insertPolicy) {
                     VoiceFieldInsertPolicy.Replace -> live
@@ -117,7 +117,7 @@ fun VoiceTextField(
             },
             onFinal = { final ->
                 committedVoice = VoiceTranscriptMerge.appendTranscriptSegmentSafe(committedVoice, final)
-                voicePhase = VoiceInputPhase.Listening
+                if (voicePhase != VoiceInputPhase.ProcessingSpeech) voicePhase = VoiceInputPhase.Listening
                 val merged = when (insertPolicy) {
                     VoiceFieldInsertPolicy.Replace -> committedVoice
                     VoiceFieldInsertPolicy.Append -> SmartCommandStateLogic.voiceTextFromBaseline(voiceSessionBaseline, committedVoice)
@@ -184,8 +184,8 @@ fun VoiceTextField(
                     onClick = {
                         when (voicePhase) {
                             VoiceInputPhase.Listening -> {
-                                manager.stopListening()
                                 voicePhase = VoiceInputPhase.ProcessingSpeech
+                                manager.stopListening()
                             }
                             VoiceInputPhase.ProcessingSpeech -> Unit
                             else -> startListening()
