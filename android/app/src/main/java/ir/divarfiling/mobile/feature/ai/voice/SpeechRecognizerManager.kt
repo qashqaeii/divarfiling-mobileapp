@@ -35,6 +35,9 @@ class SpeechRecognizerManager @Inject constructor(
     private var restartTask: Runnable? = null
     private var stopTask: Runnable? = null
     private var lastPartial = ""
+    private var recognitionActive = false
+    private var cycleGeneration = 0
+    private var lastDeliveredText = ""
     private var finalCallback: ((String) -> Unit)? = null
     private var listeningCallback: ((Boolean) -> Unit)? = null
 
@@ -59,11 +62,14 @@ class SpeechRecognizerManager @Inject constructor(
         finalCallback = onFinal
         listeningCallback = onListeningChanged
         val token = generation
+        lastDeliveredText = ""
         onListeningChanged(true)
 
         fun cycle() {
             if (!continuous || stopping || token != generation) return
             lastPartial = ""
+            val cycleId = ++cycleGeneration
+            recognitionActive = true
             val sr = recognizer ?: try {
                 SpeechRecognizer.createSpeechRecognizer(appContext).also { recognizer = it }
             } catch (_: Exception) {
@@ -74,9 +80,11 @@ class SpeechRecognizerManager @Inject constructor(
             }
             var terminal = false
             fun complete(error: VoiceSpeechError?, text: String = "") {
-                if (terminal || token != generation) return
+                if (terminal || token != generation || cycleId != cycleGeneration) return
                 terminal = true
-                if (text.isNotBlank()) {
+                recognitionActive = false
+                if (text.isNotBlank() && text != lastDeliveredText) {
+                    lastDeliveredText = text
                     failures = 0
                     silentCycles = 0
                     onFinal(text)
@@ -95,6 +103,9 @@ class SpeechRecognizerManager @Inject constructor(
                 if (error == VoiceSpeechError.NoSpeech || error == VoiceSpeechError.Timeout) {
                     silentCycles++
                 } else if (error != null) {
+                    if (error == VoiceSpeechError.Unavailable) {
+                        stopInternal()
+                    }
                     failures++
                     if (failures > 4) {
                         continuous = false
@@ -119,7 +130,7 @@ class SpeechRecognizerManager @Inject constructor(
                 override fun onEndOfSpeech() = Unit
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
                 override fun onPartialResults(results: Bundle?) {
-                    if (!terminal && token == generation && !stopping) {
+                    if (!terminal && token == generation && cycleId == cycleGeneration && !stopping) {
                         val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                             ?.firstOrNull().orEmpty().trim()
                         if (text.isNotBlank()) {
@@ -137,7 +148,7 @@ class SpeechRecognizerManager @Inject constructor(
                     val mapped = SpeechErrorMapper.fromAndroidCode(error)
                     // A user-initiated stop may result in ERROR_CLIENT instead of onResults.
                     if (stopping) complete(null, lastPartial)
-                    else complete(mapped)
+                    else complete(mapped, if (mapped == VoiceSpeechError.NoSpeech || mapped == VoiceSpeechError.Timeout) lastPartial else "")
                 }
             })
             try {
@@ -168,7 +179,7 @@ class SpeechRecognizerManager @Inject constructor(
         stopping = true
         restartTask?.let(handler::removeCallbacks)
         restartTask = null
-        if (recognizer == null) {
+        if (!recognitionActive || recognizer == null) {
             finishStop()
             return
         }
@@ -216,6 +227,9 @@ class SpeechRecognizerManager @Inject constructor(
         finalCallback = null
         listeningCallback = null
         lastPartial = ""
+        lastDeliveredText = ""
+        recognitionActive = false
+        cycleGeneration++
     }
 
     private fun stopInternal() {
