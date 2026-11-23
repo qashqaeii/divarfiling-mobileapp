@@ -32,6 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
@@ -116,6 +119,7 @@ private fun SmartCommandSheet(
 ) {
     val context = LocalContext.current
     val speechManager = remember { SpeechRecognizerManager(context.applicationContext) }
+    val lifecycleOwner = LocalLifecycleOwner.current
     val sttAvailable = remember { speechManager.isAvailable() }
     var pendingMic by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -125,7 +129,19 @@ private fun SmartCommandSheet(
         else viewModel.onVoiceError(SpeechErrorMapper.permissionDenied())
     }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(lifecycleOwner, speechManager, state.voicePhase) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && state.voicePhase == VoiceInputPhase.Listening) {
+                speechManager.stopListening()
+                viewModel.onVoicePhase(VoiceInputPhase.ProcessingSpeech)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+    DisposableEffect(speechManager) {
         onDispose { speechManager.destroy() }
     }
 
