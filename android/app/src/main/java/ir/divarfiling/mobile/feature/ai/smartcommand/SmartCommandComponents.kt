@@ -183,7 +183,10 @@ private fun SmartCommandSheet(
                         startSmartCommandVoice(speechManager, viewModel)
                     }
                 },
-                onMicStop = { speechManager.stopListening() },
+                onMicStop = {
+                    speechManager.stopListening()
+                    viewModel.onVoicePhase(VoiceInputPhase.Ready)
+                },
                 onMicCancel = {
                     speechManager.cancel()
                     viewModel.onVoicePhase(VoiceInputPhase.Idle)
@@ -324,7 +327,7 @@ private fun InputAndPreviewStep(
             onMicCancel = onMicCancel,
             helperText = when {
                 state.voicePhase == VoiceInputPhase.Listening ->
-                    "برای پایان، دوباره میکروفن را بزنید."
+                    "می‌توانید بین جمله‌ها مکث کنید؛ برای پایان دوباره میکروفن را بزنید."
                 state.voicePhase == VoiceInputPhase.Error && state.voiceError != null -> state.voiceError
                 else -> null
             },
@@ -683,7 +686,7 @@ private fun startSmartCommandVoice(
     if (!manager.isAvailable()) return
     viewModel.beginVoiceInputSession()
     viewModel.onVoicePhase(VoiceInputPhase.Listening)
-    val listener = manager.createListener(
+    manager.startContinuousListening(
         onPartial = { partial -> viewModel.updateVoicePartial(partial) },
         onFinal = { final -> viewModel.finalizeVoiceInput(final) },
         onError = { err -> viewModel.onVoiceError(err) },
@@ -693,7 +696,7 @@ private fun startSmartCommandVoice(
             )
         },
     )
-    manager.startListening(listener)
+
 }
 
 private fun blockReasonMessage(state: SmartCommandUiState): String? {
