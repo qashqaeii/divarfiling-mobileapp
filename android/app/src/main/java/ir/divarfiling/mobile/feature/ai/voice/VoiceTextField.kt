@@ -151,7 +151,7 @@ fun VoiceTextField(
         modifier = Modifier.fillMaxWidth(),
         label = label,
         placeholder = placeholder,
-        enabled = enabled && voicePhase != VoiceInputPhase.Listening,
+        enabled = enabled && voicePhase != VoiceInputPhase.Listening && voicePhase != VoiceInputPhase.ProcessingSpeech,
         singleLine = singleLine,
         minLines = minLines,
         maxLines = maxLines,
@@ -165,6 +165,7 @@ fun VoiceTextField(
                                 manager.stopListening()
                                 voicePhase = VoiceInputPhase.ProcessingSpeech
                             }
+                            VoiceInputPhase.ProcessingSpeech -> Unit
                             else -> startListening()
                         }
                     },
@@ -180,6 +181,8 @@ fun VoiceTextField(
         helperText = when {
             voicePhase == VoiceInputPhase.Listening ->
                 "در حال گوش دادن… مکث بین جمله‌ها مجاز است؛ برای پایان میکروفن را بزنید."
+            voicePhase == VoiceInputPhase.ProcessingSpeech ->
+                "در حال ثبت آخرین کلمات… متن شما حفظ می‌شود."
             voiceError != null -> voiceError
             else -> null
         },
