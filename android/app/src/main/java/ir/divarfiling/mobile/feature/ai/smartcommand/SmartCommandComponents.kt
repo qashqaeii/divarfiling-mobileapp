@@ -185,7 +185,7 @@ private fun SmartCommandSheet(
                 },
                 onMicStop = {
                     speechManager.stopListening()
-                    viewModel.onVoicePhase(VoiceInputPhase.Ready)
+                    viewModel.onVoicePhase(VoiceInputPhase.ProcessingSpeech)
                 },
                 onMicCancel = {
                     speechManager.cancel()
@@ -692,7 +692,7 @@ private fun startSmartCommandVoice(
         onError = { err -> viewModel.onVoiceError(err) },
         onListeningChanged = { listening ->
             viewModel.onVoicePhase(
-                if (listening) VoiceInputPhase.Listening else VoiceInputPhase.ProcessingSpeech,
+                if (listening) VoiceInputPhase.Listening else VoiceInputPhase.Ready,
             )
         },
     )
