@@ -107,5 +107,6 @@ object DfIcons {
     val Lightbulb: ImageVector = LucideIcons.Lightbulb
     val EllipsisVertical: ImageVector = LucideIcons.EllipsisVertical
     val Send: ImageVector = LucideIcons.Send
+    val Square: ImageVector = LucideIcons.Square
     val Mic: ImageVector = LucideIcons.Mic
 }
