@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -26,6 +27,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -59,6 +63,7 @@ fun VoiceTextField(
     speechManager: SpeechRecognizerManager? = null,
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val manager = speechManager ?: remember { SpeechRecognizerManager(context.applicationContext) }
     var voicePhase by remember { mutableStateOf(VoiceInputPhase.Idle) }
     var voiceError by remember { mutableStateOf<String?>(null) }
@@ -68,6 +73,7 @@ fun VoiceTextField(
     var showSettingsCta by remember { mutableStateOf(false) }
     var voiceSessionBaseline by remember { mutableStateOf("") }
     var committedVoice by remember { mutableStateOf("") }
+    var audioLevel by remember { mutableStateOf(0f) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -88,6 +94,7 @@ fun VoiceTextField(
     fun startListening() {
         if (!sttAvailable) return
         voiceError = null
+        audioLevel = 0f
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
         if (!granted) {
@@ -122,13 +129,28 @@ fun VoiceTextField(
                 voiceError = err.userMessage
             },
             onListeningChanged = { listening ->
+                audioLevel = 0f
                 voicePhase = if (listening) VoiceInputPhase.Listening else VoiceInputPhase.Ready
             },
+            onAudioLevel = { level -> audioLevel = level },
         )
     }
 
-    DisposableEffect(Unit) {
-        onDispose { manager.destroy() }
+    DisposableEffect(lifecycleOwner, manager) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP &&
+                (voicePhase == VoiceInputPhase.Listening || voicePhase == VoiceInputPhase.ProcessingSpeech)
+            ) {
+                manager.stopListening()
+                voicePhase = VoiceInputPhase.ProcessingSpeech
+                audioLevel = 0f
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            manager.cancel()
+        }
     }
 
     if (pendingStart) {
@@ -170,6 +192,7 @@ fun VoiceTextField(
                         }
                     },
                     onCancel = {
+                        audioLevel = 0f
                         manager.cancel()
                         voicePhase = VoiceInputPhase.Idle
                     },
@@ -187,6 +210,12 @@ fun VoiceTextField(
             else -> null
         },
     )
+    if (voicePhase == VoiceInputPhase.Listening && audioLevel > 0f) {
+        LinearProgressIndicator(
+            progress = { audioLevel },
+            modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.xs),
+        )
+    }
     if (voicePhase == VoiceInputPhase.Error && voiceError != null && !showSettingsCta) {
         DfSecondaryButton(
             text = "تلاش دوباره",
@@ -234,7 +263,7 @@ fun VoiceMicButton(
                 VoiceInputPhase.ProcessingSpeech ->
                     CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
                 VoiceInputPhase.Listening ->
-                    Icon(DfIcons.Mic, contentDescription = null, tint = DfThemeColors.primary())
+                    Icon(DfIcons.Square, contentDescription = null, tint = DfThemeColors.primary())
                 else -> Icon(DfIcons.Mic, contentDescription = null, tint = DfThemeColors.primary())
             }
         }
