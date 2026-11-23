@@ -198,7 +198,7 @@ private fun SmartCommandSheet(
                         viewModel.onVoicePhase(VoiceInputPhase.RequestingPermission)
                         permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                     } else {
-                        startSmartCommandVoice(speechManager, viewModel)
+                        startSmartCommandVoice(speechManager, viewModel) { voiceAudioLevel = it }
                     }
                 },
                 onMicStop = {
