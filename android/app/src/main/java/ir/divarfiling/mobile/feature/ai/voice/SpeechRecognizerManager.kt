@@ -87,6 +87,7 @@ class SpeechRecognizerManager @Inject constructor(
                 return
             }
             var terminal = false
+            var receivedSegments = false
             fun complete(error: VoiceSpeechError?, text: String = "") {
                 if (terminal || token != generation || cycleId != cycleGeneration) return
                 terminal = true
@@ -162,6 +163,7 @@ class SpeechRecognizerManager @Inject constructor(
                     val text = segmentResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                         ?.firstOrNull().orEmpty().trim()
                     if (text.isNotBlank()) {
+                        receivedSegments = true
                         lastPartial = ""
                         hasSpeechInCycle = true
                         failures = 0
@@ -170,17 +172,17 @@ class SpeechRecognizerManager @Inject constructor(
                     }
                 }
                 override fun onEndOfSegmentedSession() {
-                    complete(null)
+                    complete(if (receivedSegments) null else VoiceSpeechError.NoSpeech)
                 }
                 override fun onResults(results: Bundle?) {
                     val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                         ?.firstOrNull().orEmpty().trim()
-                    if (segmentedMode && text.isNotBlank()) {
+                    if (segmentedMode && !receivedSegments && text.isNotBlank()) {
                         // Provider used the regular callback: segmented mode was ignored.
                         segmentedSupported = false
                         segmentedMode = false
                     }
-                    complete(if (text.isBlank()) VoiceSpeechError.NoSpeech else null, text)
+                    complete(if (text.isBlank() && !receivedSegments) VoiceSpeechError.NoSpeech else null, if (receivedSegments) "" else text)
                 }
                 override fun onError(error: Int) {
                     val mapped = SpeechErrorMapper.fromAndroidCode(error)
