@@ -41,6 +41,7 @@ class UnifiedButtonPaletteTest {
             assertNotEquals(primary.container, destructive.container)
             assertNotEquals(primary.container, dfButtonPalette(DfButtonKind.Primary, dark, false).container)
             assertTrue(secondary.border != null)
+            assertTrue(contrast(requireNotNull(secondary.border), secondary.container) >= 3f)
         }
     }
 }
