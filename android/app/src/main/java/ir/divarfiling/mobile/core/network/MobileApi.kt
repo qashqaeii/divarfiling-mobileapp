@@ -24,6 +24,11 @@ interface MobileApi {
     suspend fun storefrontCover(@Path("kind") kind: String, @Part image: MultipartBody.Part): ApiEnvelope
     @DELETE("marketplace/storefront/manage/{kind}/cover")
     suspend fun storefrontDeleteCover(@Path("kind") kind: String): ApiEnvelope
+    @Multipart
+    @POST("marketplace/storefront/manage/{kind}/identity")
+    suspend fun storefrontIdentity(@Path("kind") kind: String, @Part image: MultipartBody.Part): ApiEnvelope
+    @DELETE("marketplace/storefront/manage/{kind}/identity")
+    suspend fun storefrontDeleteIdentity(@Path("kind") kind: String): ApiEnvelope
     @GET("marketplace/storefront/manage/{kind}/inbox")
     suspend fun storefrontInbox(@Path("kind") kind: String, @Query("page") page: Int, @Query("status") status: String, @Query("q") query: String): ApiEnvelope
     @PATCH("marketplace/storefront/manage/{kind}/inbox/{id}")
