@@ -62,6 +62,7 @@ fun StorefrontEditorSheet(profile: StorefrontProfile, busy: Boolean, error: Stri
             onClose = onDismiss,
             bodyHeightFraction = 0.9f,
             compactContent = true,
+            contentScrollKey = section,
             footer = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (!valid && !busy) Text("عنوان، شناسه، اطلاعات تماس و تأیید انتشار را بررسی کنید.", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
