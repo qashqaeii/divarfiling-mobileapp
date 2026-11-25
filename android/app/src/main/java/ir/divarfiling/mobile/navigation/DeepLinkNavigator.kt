@@ -10,6 +10,7 @@ fun NavHostController.navigateDeepLink(target: DeepLinkTarget) {
         is DeepLinkTarget.DatasetInsights -> navigate(Routes.datasetInsights(target.datasetId))
         is DeepLinkTarget.DatasetMap -> navigate(Routes.datasetMap(target.datasetId))
         is DeepLinkTarget.ListingDetail -> navigate(Routes.listingDetail(target.token))
+        is DeepLinkTarget.MarketplaceLeads -> navigate(Routes.marketplaceLeads(target.propertyId, target.showMatches))
         DeepLinkTarget.Crm -> navigate(Routes.CRM)
         is DeepLinkTarget.ContactDetail -> navigate(Routes.contactDetail(target.contactId))
         is DeepLinkTarget.ContactMatches -> navigate(Routes.contactDetail(target.contactId, openMatches = true))
