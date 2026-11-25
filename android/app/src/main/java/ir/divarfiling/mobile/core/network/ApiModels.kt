@@ -1554,6 +1554,8 @@ data class PropertyAccessScoreDto(
 
 @Serializable
 data class NearbyPoisPayloadDto(
+    val status: String? = null,
+    @SerialName("error_message") val errorMessage: String? = null,
     @SerialName("access_score") val accessScore: PropertyAccessScoreDto? = null,
     val ok: Boolean = true,
     val cached: Boolean = false,
@@ -1569,6 +1571,11 @@ data class NearbyPoisPayloadDto(
 
 @Serializable
 data class NearbyPoisContextDto(
+    val pending: Boolean = false,
+    val processing: Boolean = false,
+    val failed: Boolean = false,
+    val unavailable: Boolean = false,
+    @SerialName("background_refresh") val backgroundRefresh: Boolean = false,
     @SerialName("access_score") val accessScore: PropertyAccessScoreDto? = null,
     @SerialName("has_coords") val hasCoords: Boolean = false,
     @SerialName("has_stored") val hasStored: Boolean = false,
@@ -1627,7 +1634,7 @@ data class GeoToolAccessibilityDto(
 @Serializable
 data class PropertyGeoReverseConfirmRequest(
     val address: String,
-    val action: String = "confirm_address",
+    val action: String,
 )
 
 @Serializable
