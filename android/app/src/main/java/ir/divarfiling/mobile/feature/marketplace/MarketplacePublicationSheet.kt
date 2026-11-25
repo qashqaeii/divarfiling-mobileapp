@@ -171,3 +171,30 @@ internal fun MarketplaceMetric(label: String, value: Number, modifier: Modifier 
         }
     }
 }
+
+
+@Composable
+fun MarketplaceEntryCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    title: String = "مدیریت بازار املاک",
+    subtitle: String = "انتشار عمومی فایل‌ها، آمار و تمدید آگهی‌ها",
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = AppShapes.Card,
+        color = DfThemeColors.primaryContainer(),
+        border = androidx.compose.foundation.BorderStroke(androidx.compose.ui.unit.Dp(1f), DfThemeColors.primary().copy(alpha = 0.18f)),
+    ) {
+        Row(Modifier.padding(AppSpacing.md), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            Icon(DfIcons.Building, contentDescription = null, tint = DfThemeColors.primary())
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                Text(title, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+                Text(subtitle, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+            }
+            Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.primary())
+        }
+    }
+}
