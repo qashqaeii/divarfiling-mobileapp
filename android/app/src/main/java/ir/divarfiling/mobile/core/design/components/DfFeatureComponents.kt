@@ -29,34 +29,15 @@ fun DfFeatureCard(modifier: Modifier = Modifier, content: @Composable () -> Unit
 fun DfFeatureAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     enabled: Boolean = true, loading: Boolean = false, secondary: Boolean = false,
     icon: ImageVector? = null) {
-    val foreground = MaterialTheme.colorScheme.onPrimary
-    val content: @Composable RowScope.() -> Unit = {
-        if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp,
-            color = if (secondary) DfThemeColors.primary() else foreground)
-        else {
-            icon?.let { Icon(it, null, Modifier.size(17.dp)); Spacer(Modifier.width(6.dp)) }
-            Text(text, style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
-        }
-    }
-    if (secondary) OutlinedButton(onClick = onClick, modifier = modifier.defaultMinSize(minHeight = 48.dp),
-        enabled = enabled && !loading, shape = AppShapes.Button,
-        border = BorderStroke(1.dp, DfThemeColors.outline()),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = DfThemeColors.textPrimary()),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp), content = content)
-    else Button(onClick = onClick, modifier = modifier.defaultMinSize(minHeight = 48.dp),
-        enabled = enabled && !loading, shape = AppShapes.Button,
-        colors = ButtonDefaults.buttonColors(containerColor = DfThemeColors.primary(), contentColor = foreground,
-            disabledContainerColor = DfThemeColors.surfaceVariant(), disabledContentColor = DfThemeColors.textSecondary()),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp), content = content)
+    DfUnifiedButton(text, onClick, modifier, if (secondary) DfButtonKind.Secondary else DfButtonKind.Primary,
+        enabled = enabled, loading = loading, compact = true, icon = icon)
 }
 
 @Composable
 fun DfFeatureSheetActions(primaryText: String, onPrimary: () -> Unit, primaryEnabled: Boolean = true,
     isSubmitting: Boolean = false, secondaryText: String = "بستن", onSecondary: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        DfFeatureAction(primaryText, onPrimary, Modifier.weight(1f), enabled = primaryEnabled, loading = isSubmitting)
-        DfFeatureAction(secondaryText, onSecondary, enabled = !isSubmitting, secondary = true)
-    }
+    DfUnifiedSheetActions(primaryText, onPrimary, primaryEnabled = primaryEnabled, isSubmitting = isSubmitting,
+        secondaryText = secondaryText, onSecondary = onSecondary)
 }
 
 @Composable
