@@ -251,29 +251,5 @@ fun DfFilterApplyButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .liquidGlassSurface(
-                shape = AppShapes.CardSmall,
-                variant = DfGlassButtonVariant.Primary,
-                elevation = AppElevations.raised,
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = DfIcons.SlidersHorizontal,
-            contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.size(14.dp),
-        )
-        Text(
-            text = label,
-            style = AppTypography.labelSmall,
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
-        )
-    }
+    DfUnifiedButton(label, onClick, modifier, compact = true, icon = DfIcons.SlidersHorizontal)
 }
