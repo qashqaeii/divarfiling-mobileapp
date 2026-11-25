@@ -121,6 +121,7 @@ fun PropertyDetailTabbedContent(
     nearbyPoisLoading: Boolean = false,
     geoReverseLoading: Boolean = false,
     onRetryGeoReverse: () -> Unit = {},
+    onConfirmGeoAddress: (String) -> Unit = {},
     aiSummary: String = "",
     isSummarizing: Boolean = false,
     aiIsFallback: Boolean = false,
@@ -306,9 +307,11 @@ fun PropertyDetailTabbedContent(
                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                 )
             }
+
             detail.geoReverseCtx?.let { geo ->
                 item {
                     val context = LocalContext.current
+                    var confirmAddress by rememberSaveable(geo.formattedAddress) { mutableStateOf(false) }
                     DfPremiumCard(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal).fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(AppSpacing.md),
@@ -327,11 +330,6 @@ fun PropertyDetailTabbedContent(
                                 },
                                 color = DfThemeColors.textSecondary(),
                             )
-                            if (geo.hasCoords && detail.canEdit) {
-                                TextButton(onClick = onRetryGeoReverse, enabled = !geoReverseLoading && !isSubmitting) {
-                                    Text(if (geo.hasStored) "به‌روزرسانی آدرس" else "تشخیص آدرس")
-                                }
-                            }
                             if (geo.hasStored) {
                                 val precision = when (geo.locationPrecision) {
                                     "exact" -> "موقعیت دقیق‌تر"
@@ -346,14 +344,59 @@ fun PropertyDetailTabbedContent(
                                 }
                                 Text("$precision · $confidence", style = AppTypography.labelSmall,
                                     color = DfThemeColors.textMuted())
+                                geo.result?.let { result ->
+                                    val street = result.street?.takeIf { it.isNotBlank() }
+                                        ?: result.fieldSources["street_suggested"]?.takeIf { it.isNotBlank() }
+                                    val neighborhood = result.neighbourhood?.takeIf { it.isNotBlank() }
+                                        ?: result.fieldSources["neighbourhood_suggested"]?.takeIf { it.isNotBlank() }
+                                    listOf("خیابان پیشنهادی" to street, "محله پیشنهادی" to neighborhood,
+                                        "نام پیشین خیابان" to result.oldStreetName).forEach { (label, value) ->
+                                        if (!value.isNullOrBlank()) {
+                                            Text("$label: $value", style = AppTypography.labelSmall,
+                                                color = DfThemeColors.textSecondary())
+                                        }
+                                    }
+                                    result.streetDistanceM?.takeIf { it.isFinite() && it >= 0 }?.let {
+                                        Text("فاصله تا خیابان: ${it.toInt()} متر", style = AppTypography.labelSmall,
+                                            color = DfThemeColors.textMuted())
+                                    }
+                                }
                                 if (geo.formattedAddress.isNotBlank()) {
                                     TextButton(onClick = {
                                         val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                                         clipboard.setPrimaryClip(android.content.ClipData.newPlainText("آدرس ملک", geo.formattedAddress))
                                     }) { Text("کپی آدرس") }
+                                    if (detail.canEdit && property.address.orEmpty().trim() != geo.formattedAddress.trim()) {
+                                        Button(
+                                            onClick = { confirmAddress = true },
+                                            enabled = !geoReverseLoading && !isSubmitting,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) { Text("استفاده در پرونده ملک") }
+                                    }
+                                }
+                            }
+                            if (geo.hasCoords && detail.canEdit) {
+                                TextButton(onClick = onRetryGeoReverse, enabled = !geoReverseLoading && !isSubmitting) {
+                                    Text(if (geo.hasStored) "به‌روزرسانی آدرس" else "تشخیص آدرس")
                                 }
                             }
                         }
+                    }
+                    if (confirmAddress) {
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { confirmAddress = false },
+                            title = { Text("ثبت آدرس پیشنهادی") },
+                            text = { Text("آدرس فعلی با آدرس زیر جایگزین می‌شود.\n\n${geo.formattedAddress}") },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    confirmAddress = false
+                                    onConfirmGeoAddress(geo.formattedAddress)
+                                }) { Text("ثبت آدرس") }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { confirmAddress = false }) { Text("انصراف") }
+                            },
+                        )
                     }
                 }
             }
