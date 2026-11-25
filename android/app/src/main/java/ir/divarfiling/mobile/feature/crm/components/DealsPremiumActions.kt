@@ -30,36 +30,7 @@ fun DealsSolidButton(
     enabled: Boolean = true,
     loading: Boolean = false,
 ) {
-    Button(
-        onClick = onClick,
-        enabled = enabled && !loading,
-        modifier = modifier.heightIn(min = 52.dp),
-        shape = AppShapes.Button,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = DfThemeColors.primary(),
-            contentColor = Color.White,
-            disabledContainerColor = DfThemeColors.surfaceVariant(),
-            disabledContentColor = DfThemeColors.textMuted(),
-        ),
-        contentPadding = PaddingValues(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
-    ) {
-        if (loading) {
-            CircularProgressIndicator(
-                strokeWidth = 2.dp,
-                modifier = Modifier.heightIn(min = 20.dp),
-                color = DfThemeColors.primary(),
-            )
-        } else {
-            Text(
-                text,
-                style = AppTypography.button,
-                color = if (enabled && !loading) Color.White else DfThemeColors.textMuted(),
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
+    ir.divarfiling.mobile.core.design.components.DfUnifiedButton(text, onClick, modifier, enabled = enabled, loading = loading)
 }
 
 /** Used by create, edit, and pipeline sheets. Insets are owned by DfSheetFooter. */
@@ -72,32 +43,6 @@ fun DealsSheetActions(
     isSubmitting: Boolean = false,
     secondaryText: String = "انصراف",
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-    ) {
-        DealsSolidButton(
-            text = primaryText,
-            onClick = onPrimary,
-            enabled = primaryEnabled,
-            loading = isSubmitting,
-            modifier = Modifier.weight(1f),
-        )
-        OutlinedButton(
-            onClick = onSecondary,
-            enabled = !isSubmitting,
-            modifier = Modifier.weight(0.55f).heightIn(min = 52.dp),
-            shape = AppShapes.Button,
-            contentPadding = PaddingValues(horizontal = AppSpacing.xs),
-        ) {
-            Text(
-                secondaryText,
-                style = AppTypography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = if (!isSubmitting) DfThemeColors.primary()
-                    else DfThemeColors.textMuted(),
-                maxLines = 1,
-            )
-        }
-    }
+    ir.divarfiling.mobile.core.design.components.DfUnifiedSheetActions(primaryText, onPrimary, primaryEnabled = primaryEnabled,
+        isSubmitting = isSubmitting, secondaryText = secondaryText, onSecondary = onSecondary)
 }
