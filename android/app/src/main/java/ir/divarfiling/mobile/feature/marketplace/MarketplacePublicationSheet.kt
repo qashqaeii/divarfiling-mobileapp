@@ -21,9 +21,9 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
     val property = state.property
     val bulk = state.propertyId == null
     val result = state.bulkResult
-    val choices = property?.form?.dayChoices.orEmpty().filter { it in 7..180 }.distinct().sorted().ifEmpty { listOf(30, 60, 90) }
-    var days by rememberSaveable(state.propertyId, state.selectedIds.joinToString(), property?.form?.defaultDays) {
-        mutableStateOf(property?.form?.defaultDays?.takeIf { it in choices } ?: choices.first())
+    val choices = (property?.form?.dayChoices ?: state.preview?.dayChoices).orEmpty().filter { it in 7..180 }.distinct().sorted().ifEmpty { listOf(30, 60, 90) }
+    var days by rememberSaveable(state.propertyId, state.selectedIds.joinToString(), property?.form?.defaultDays, state.preview?.defaultDays) {
+        mutableStateOf((property?.form?.defaultDays ?: state.preview?.defaultDays)?.takeIf { it in choices } ?: choices.first())
     }
     var nearby by rememberSaveable(state.propertyId, state.selectedIds.joinToString(), property?.form?.showNearbyPois) {
         mutableStateOf(property?.form?.showNearbyPois ?: false)
@@ -32,12 +32,15 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
     var confirmPause by rememberSaveable { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
     val eligible = if (bulk) (state.preview?.eligibleCount ?: 0) > 0 else property?.eligible == true && !property.suspended
-    val action = if (bulk || property?.listingId == null) "publish" else "renew"
+    var editOnly by rememberSaveable(state.propertyId, state.revision) { mutableStateOf(false) }
+    val canEditOptions = property?.listingId != null && property.suspended.not()
+    val action = if (editOnly && canEditOptions) "update" else if (bulk || property?.listingId == null) "publish" else "renew"
     val primary = when {
         result != null -> "بستن"
         bulk -> "انتشار فایل‌های مجاز"
         property?.listingId == null -> "انتشار در بازار"
-        property.active -> "تمدید و ذخیره تنظیمات"
+        editOnly -> "ذخیره تنظیمات"
+        property.active -> "تمدید اعتبار"
         else -> "انتشار مجدد"
     }
     DfModalBottomSheet(onDismissRequest = viewModel::close, dismissOnScrimOrSwipe = !state.submitting) {
@@ -51,7 +54,7 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
             footer = {
                 DfSheetActions(
                     primaryText = primary,
-                    primaryEnabled = result != null || (eligible && consent && !state.loading && !confirmPause),
+                    primaryEnabled = result != null || ((eligible || (editOnly && canEditOptions)) && consent && !state.loading && !confirmPause),
                     isSubmitting = state.submitting,
                     onPrimary = { if (result != null) viewModel.close() else viewModel.submit(action, days, nearby, consent) },
                     onSecondary = viewModel::close,
@@ -65,6 +68,13 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
             }
             if (property != null) {
                 MarketplaceStatusCard(property)
+                property.preview?.let { MarketplacePreviewCard(it) }
+                if (canEditOptions) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                        FilterChip(selected = !editOnly, onClick = { editOnly = false; consent = false }, label = { Text(if (property.active) "تمدید" else "انتشار مجدد") }, enabled = eligible && !state.submitting, modifier = Modifier.weight(1f))
+                        FilterChip(selected = editOnly, onClick = { editOnly = true; consent = false }, label = { Text("فقط تنظیمات") }, enabled = !state.submitting, modifier = Modifier.weight(1f))
+                    }
+                }
                 property.eligibilityError?.takeIf { it.isNotBlank() }?.let {
                     Text(it, color = DfThemeColors.error(), style = AppTypography.bodyDescription)
                 }
@@ -105,7 +115,8 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
                         }
                     }
                 }
-                if (eligible) {
+                if (eligible || (editOnly && canEditOptions)) {
+                    if (!editOnly) {
                     Text("مدت انتشار", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                     choices.chunked(3).forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
@@ -116,6 +127,7 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
                             }
                         }
                     }
+                    } else Text("تاریخ انقضا و وضعیت انتشار تغییر نمی‌کند.", style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
                     DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                             Text("حریم خصوصی انتشار", style = AppTypography.cardTitle, color = DfThemeColors.primary())
@@ -195,6 +207,23 @@ fun MarketplaceEntryCard(
                 Text(subtitle, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
             }
             Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.primary())
+        }
+    }
+}
+
+
+@Composable
+private fun MarketplacePreviewCard(preview: ir.divarfiling.mobile.core.network.MarketplacePublicPreview) {
+    DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            Text("پیش‌نمایش اطلاعات عمومی", style = AppTypography.labelSmall, color = DfThemeColors.primary())
+            Text(preview.title, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+            Text(listOf(preview.location, preview.dealMode, preview.propertyType).filter { it.isNotBlank() }.joinToString(" · "), style = AppTypography.bodyDescription)
+            preview.area?.let { Text("${digits(it)} مترمربع", style = AppTypography.labelSmall) }
+            listOf("قیمت فروش" to preview.salePrice, "رهن" to preview.deposit, "اجاره" to preview.rent).forEach { (label, value) ->
+                if (value != null && value > 0) Text("$label: ${digits(String.format(java.util.Locale.US, "%,d", value))} تومان", color = DfThemeColors.primary(), fontWeight = FontWeight.Medium)
+            }
+            Text("${digits(preview.images.size)} تصویر مجاز برای انتشار", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         }
     }
 }
