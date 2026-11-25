@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import ir.divarfiling.mobile.core.design.DfAnimation
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 data class DfRevealState(
     val alpha: Float,
@@ -33,23 +32,22 @@ fun rememberDfReveal(
     offsetY: Float = 12f,
     initialScale: Float = 0.975f,
 ): DfRevealState {
-    val alpha = remember { Animatable(0f) }
-    val ty = remember { Animatable(offsetY) }
-    val scale = remember { Animatable(initialScale) }
+    val progress = remember { Animatable(0f) }
     var started by remember { mutableStateOf(false) }
 
-    LaunchedEffect(index) {
-        delay((index * DfAnimation.Stagger).toLong())
+    // One animation per item composition. Reordering a live list must not
+    // restart its entrance or leave an item partially transparent.
+    LaunchedEffect(Unit) {
+        delay((index.coerceIn(0, 5) * DfAnimation.Stagger).toLong())
         started = true
-        launch { alpha.animateTo(1f, DfAnimation.tweenReveal) }
-        launch { ty.animateTo(0f, DfAnimation.tweenReveal) }
-        launch { scale.animateTo(1f, DfAnimation.tweenReveal) }
+        progress.animateTo(1f, DfAnimation.tweenReveal)
     }
 
+    val fraction = progress.value.coerceIn(0f, 1f)
     return DfRevealState(
-        alpha = alpha.value,
-        offsetY = ty.value,
-        scale = scale.value,
+        alpha = fraction,
+        offsetY = offsetY * (1f - fraction),
+        scale = initialScale + (1f - initialScale) * fraction,
         started = started,
     )
 }
