@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -372,9 +373,9 @@ private fun CalendarViewToolbar(
                 val isSelected = option == mode
                 Surface(
                     onClick = { onModeChange(option) },
-                    modifier = Modifier.weight(1f).height(44.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { this.selected = isSelected },
                     shape = AppShapes.Chip,
-                    color = if (isSelected) DfThemeColors.surface() else DfThemeColors.surfaceVariant().copy(alpha = 0.1f),
+                    color = if (isSelected) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant().copy(alpha = 0.1f),
                     border = if (isSelected) BorderStroke(1.dp, DfThemeColors.outlineSubtle()) else null,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -382,7 +383,7 @@ private fun CalendarViewToolbar(
                             label,
                             style = AppTypography.bodyDescription,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSelected) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                            color = if (isSelected) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary(),
                         )
                     }
                 }
@@ -451,7 +452,7 @@ private fun CalendarPeriodNavigation(
             style = AppTypography.bodyDescription,
             fontWeight = FontWeight.Bold,
             color = DfThemeColors.textPrimary(),
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         DfTextButton(text = "بعدی", onClick = onNext, compact = true)
@@ -526,7 +527,7 @@ private fun CalendarDayCell(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .height(if (weekday == null) 52.dp else 76.dp)
+            .heightIn(min = if (weekday == null) 52.dp else 76.dp)
             .semantics {
                 contentDescription = spoken
                 this.selected = selected
