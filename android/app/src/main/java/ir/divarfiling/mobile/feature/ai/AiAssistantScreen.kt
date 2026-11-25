@@ -438,8 +438,18 @@ private fun AiQuotaHero(
                     remaining > 0 -> "فعال"
                     else -> "تمام"
                 },
-                color = accent.copy(alpha = 0.14f),
-                textColor = accent,
+                color = when {
+                    !enabled -> DfThemeColors.warningContainer()
+                    isUnlimited -> DfThemeColors.primaryContainer()
+                    remaining > 0 -> DfThemeColors.successContainer()
+                    else -> DfThemeColors.errorContainer()
+                },
+                textColor = when {
+                    !enabled -> DfThemeColors.onWarning()
+                    isUnlimited -> DfThemeColors.onPrimaryContainer()
+                    remaining > 0 -> DfThemeColors.onSuccess()
+                    else -> DfThemeColors.onError()
+                },
             )
         }
     }
@@ -478,7 +488,7 @@ private fun AiResultCard(
                 DfBadge(
                     text = if (isFallback) "جایگزین" else "AI",
                     color = if (isFallback) DfThemeColors.warningContainer() else DfThemeColors.primaryContainer(),
-                    textColor = if (isFallback) DfThemeColors.warning() else DfThemeColors.primary(),
+                    textColor = if (isFallback) DfThemeColors.onWarning() else DfThemeColors.onPrimaryContainer(),
                 )
             }
             DfTextField(
