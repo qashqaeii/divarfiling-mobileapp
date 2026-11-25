@@ -65,6 +65,8 @@ class StorefrontViewModel @Inject constructor(private val repository: Storefront
 
     fun save(body: StorefrontPatch) = mutate("تنظیمات ویترین ذخیره شد") { repository.save(it, body) }
     fun upload(uri: Uri) = mutate("تصویر کاور به‌روز شد") { repository.uploadCover(it, uri) }
+    fun uploadIdentity(uri: Uri) = mutate("تصویر هویت به‌روز شد") { repository.uploadCover(it, uri, identity = true) }
+    fun deleteIdentity() = mutate("تصویر اختصاصی حذف شد") { repository.deleteIdentity(it) }
     fun deleteCover() = mutate("کاور حذف شد") { repository.deleteCover(it) }
 
     private fun mutate(message: String, block: suspend (String) -> ApiResult<StorefrontProfile>) {
