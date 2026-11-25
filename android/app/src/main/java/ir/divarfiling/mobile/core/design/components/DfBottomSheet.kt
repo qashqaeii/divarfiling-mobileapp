@@ -552,48 +552,7 @@ fun DfSheetActions(
     onSecondary: () -> Unit,
     destructive: Boolean = false,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (destructive) {
-            Surface(
-                onClick = onPrimary,
-                enabled = primaryEnabled && !isSubmitting,
-                modifier = Modifier.weight(1f),
-                shape = AppShapes.Button,
-                color = DfThemeColors.error(),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = if (isSubmitting) "لطفاً صبر کنید…" else primaryText,
-                        style = AppTypography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                    )
-                }
-            }
-        } else {
-            DfPrimaryButton(
-                text = if (isSubmitting) "لطفاً صبر کنید…" else primaryText,
-                onClick = onPrimary,
-                enabled = primaryEnabled && !isSubmitting,
-                loading = isSubmitting,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        DfGlassTextButton(
-            text = secondaryText,
-            onClick = onSecondary,
-            enabled = !isSubmitting,
-        )
-    }
+    DfUnifiedSheetActions(primaryText, onPrimary, modifier, primaryEnabled, isSubmitting, secondaryText, onSecondary, destructive)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
