@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,6 +50,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -211,7 +214,7 @@ fun DfDropdown(
 ) {
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(
-        expanded = expanded,
+        expanded = expanded && enabled,
         onExpandedChange = { if (enabled) expanded = !expanded },
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -220,23 +223,31 @@ fun DfDropdown(
             onValueChange = {},
             readOnly = true,
             label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded && enabled) },
             modifier = Modifier.menuAnchor().fillMaxWidth(),
             enabled = enabled,
             singleLine = true,
             shape = DfShapes.Field,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = DfColors.Purple,
-                focusedLabelColor = DfColors.Purple,
+                focusedBorderColor = DfThemeColors.primary(),
+                focusedLabelColor = DfThemeColors.primary(),
+                unfocusedLabelColor = DfThemeColors.textSecondary(),
+                focusedTextColor = DfThemeColors.textPrimary(),
+                unfocusedTextColor = DfThemeColors.textPrimary(),
+                focusedContainerColor = DfThemeColors.surface(),
+                unfocusedContainerColor = DfThemeColors.surface(),
+                unfocusedBorderColor = DfThemeColors.outline(),
             ),
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(option) },
+                DfPremiumDropdownMenuItem(
+                    text = option,
+                    selected = option == value,
+                    enabled = enabled,
                     onClick = {
-                        onSelect(option)
                         expanded = false
+                        onSelect(option)
                     },
                 )
             }
@@ -308,12 +319,19 @@ fun DfSearchField(
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth(),
         placeholder = { Text(placeholder) },
-        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = DfColors.TextMuted) },
+        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = DfThemeColors.textSecondary()) },
         singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = if (onSearch != null) KeyboardActions(onSearch = { onSearch() }) else KeyboardActions.Default,
         shape = DfShapes.Field,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = DfColors.Purple,
-            focusedLabelColor = DfColors.Purple,
+            focusedBorderColor = DfThemeColors.primary(),
+            focusedLabelColor = DfThemeColors.primary(),
+            unfocusedBorderColor = DfThemeColors.outline(),
+            focusedTextColor = DfThemeColors.textPrimary(),
+            unfocusedTextColor = DfThemeColors.textPrimary(),
+            focusedContainerColor = DfThemeColors.surface(),
+            unfocusedContainerColor = DfThemeColors.surface(),
         ),
         trailingIcon = {
             Row(verticalAlignment = Alignment.CenterVertically) {
