@@ -29,7 +29,7 @@ fun dfButtonPalette(kind: DfButtonKind, dark: Boolean, enabled: Boolean = true):
         DfButtonKind.Secondary -> DfButtonPalette(
             if (dark) AppColors.Dark.Surface else AppColors.Surface,
             if (dark) AppColors.Dark.TextPrimary else AppColors.TextPrimary,
-            if (dark) Color(0xFF64748B) else Color(0xFF94A3B8))
+            Color(0xFF64748B))
         DfButtonKind.Tonal -> DfButtonPalette(
             if (dark) AppColors.Dark.PurpleContainer else AppColors.PurpleContainer,
             if (dark) AppColors.Dark.OnPurpleContainer else AppColors.PurpleDark)
@@ -75,7 +75,7 @@ fun DfUnifiedButton(
     Button(
         onClick = onClick,
         enabled = enabled && !loading,
-        modifier = modifier.heightIn(min = if (compact) 48.dp else 52.dp),
+        modifier = modifier.heightIn(min = (if (compact) DfComponentSpec.CompactButtonMinHeightDp else DfComponentSpec.PrimaryButtonMinHeightDp).dp),
         shape = AppShapes.Button,
         colors = ButtonDefaults.buttonColors(
             containerColor = palette.container,
