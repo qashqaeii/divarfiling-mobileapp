@@ -61,7 +61,6 @@ import ir.divarfiling.mobile.core.design.components.DfPanelSearchField
 import ir.divarfiling.mobile.core.update.UpdateDistribution
 import ir.divarfiling.mobile.feature.update.AppUpdateViewModel
 import ir.divarfiling.mobile.feature.update.AppUpdateInlineBanner
-import ir.divarfiling.mobile.feature.update.AppUpdatePhase
 
 private data class MoreHubItem(
     val title: String,
@@ -292,19 +291,11 @@ fun MoreHubScreen(
                         )
                     }
                 }
-                if (searchQuery.isBlank() && usesInAppApkUpdate && updateState.visible && updateState.phase != AppUpdatePhase.UpToDate) {
+                if (searchQuery.isBlank() && usesInAppApkUpdate && !updateState.visible && updateState.updateRequired) {
                     item {
                         AppUpdateInlineBanner(
                             state = updateState,
-                            onPrimaryClick = {
-                                when (updateState.phase) {
-                                    AppUpdatePhase.Available, AppUpdatePhase.Error -> updateViewModel.startUpdate()
-                                    AppUpdatePhase.ReadyToInstall -> updateViewModel.installNow()
-                                    AppUpdatePhase.AwaitingInstallPermission ->
-                                        context.startActivity(updateViewModel.openInstallPermissionSettings())
-                                    else -> Unit
-                                }
-                            },
+                            onPrimaryClick = updateViewModel::showUpdate,
                             onOpenStore = { url ->
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                             },
