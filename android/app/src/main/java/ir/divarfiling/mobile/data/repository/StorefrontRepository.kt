@@ -41,7 +41,8 @@ class StorefrontRepository @Inject constructor(
     suspend fun updateLead(kind: String, id: Long, status: String): ApiResult<StorefrontLead> =
         call { api.storefrontLead(kind, id, StorefrontLeadPatch(status)) }
 
-    suspend fun uploadCover(kind: String, uri: Uri): ApiResult<StorefrontProfile> {
+    suspend fun deleteIdentity(kind: String): ApiResult<StorefrontProfile> = call { api.storefrontDeleteIdentity(kind) }
+    suspend fun uploadCover(kind: String, uri: Uri, identity: Boolean = false): ApiResult<StorefrontProfile> {
         val bytes = try {
             withContext(Dispatchers.IO) {
                 context.contentResolver.openInputStream(uri)?.use { input ->
@@ -60,6 +61,6 @@ class StorefrontRepository @Inject constructor(
         if (bytes == null || bytes.isEmpty()) return ApiResult.Error("تصویر معتبر کمتر از ۸ مگابایت انتخاب کنید.")
         val mime = context.contentResolver.getType(uri)?.takeIf { it in listOf("image/jpeg","image/png","image/webp") } ?: "application/octet-stream"
         val part = MultipartBody.Part.createFormData("image", "cover", bytes.toRequestBody(mime.toMediaTypeOrNull()))
-        return call { api.storefrontCover(kind, part) }
+        return call { if (identity) api.storefrontIdentity(kind, part) else api.storefrontCover(kind, part) }
     }
 }
