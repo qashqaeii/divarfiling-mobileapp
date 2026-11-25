@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
-import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
@@ -236,12 +235,14 @@ fun PropertyNearbyPoisSection(
     onFetch: (refresh: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val hasCoords = nearbyPoisCtx?.hasCoords == true
-        || (property.latitude != null && property.longitude != null)
+    val hasCoords = nearbyPoisCtx?.hasCoords ?: (property.latitude?.let { it in -90.0..90.0 } == true &&
+        property.longitude?.let { it in -180.0..180.0 } == true &&
+        !(property.latitude == 0.0 && property.longitude == 0.0))
     val hasStored = nearbyPoisCtx?.hasStored == true || payload != null
     val categoryCount = nearbyPoisCtx?.categoryCount ?: 22
+    val displayPayload = payload ?: nearbyPoisCtx?.initialPayload
 
-    var expanded by rememberSaveable(property.id.toString()) { mutableStateOf(false) }
+    var expanded by rememberSaveable(property.id.toString()) { mutableStateOf(true) }
     DfPremiumCard(modifier = modifier.fillMaxWidth()) {
     Column(
         modifier = Modifier.padding(AppSpacing.md),
@@ -311,13 +312,13 @@ fun PropertyNearbyPoisSection(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = AppShapes.CardSmall,
-                color = DfColors.AmberLight.copy(alpha = 0.5f),
+                color = DfThemeColors.surfaceVariant(),
             ) {
                 Text(
                     "برای محاسبه امکانات اطراف، ابتدا موقعیت ملک را روی نقشه ثبت کنید.",
                     modifier = Modifier.padding(AppSpacing.sm),
                     style = AppTypography.labelSmall,
-                    color = DfColors.Amber,
+                    color = DfThemeColors.textSecondary(),
                 )
             }
         } else {
@@ -344,7 +345,7 @@ fun PropertyNearbyPoisSection(
             }
         }
 
-        payload?.let { data ->
+        displayPayload?.let { data ->
             if (data.foundCount > 0 || data.groups.isNotEmpty()) {
                 NearbyPoisMetaRow(payload = data)
                 data.highlights.takeIf { it.isNotEmpty() }?.let { highlights ->
@@ -369,7 +370,7 @@ fun PropertyNearbyPoisSection(
                 )
             }
         }
-        if (payload == null && !isLoading) {
+        if (displayPayload == null && !isLoading) {
             Text(
                 "برای نمایش مترو، بیمارستان، پارک و… دکمه «محاسبه» را بزنید.",
                 style = AppTypography.labelSmall,
@@ -394,7 +395,7 @@ private fun NearbyPoisMetaRow(payload: NearbyPoisPayloadDto) {
     Text(
         parts.joinToString(" · "),
         style = AppTypography.labelSmall,
-        color = DfColors.Purple,
+        color = DfThemeColors.primary(),
         fontWeight = FontWeight.Medium,
     )
 }
@@ -403,7 +404,7 @@ private fun NearbyPoisMetaRow(payload: NearbyPoisPayloadDto) {
 private fun NearbyPoiHighlightPill(item: NearbyPoiItemDto) {
     Surface(
         shape = AppShapes.Chip,
-        color = DfColors.PurpleContainer.copy(alpha = 0.65f),
+        color = DfThemeColors.primaryContainer(),
     ) {
         Text(
             "${item.label}: ${item.name.ifBlank { item.distanceLabel }}",
@@ -455,7 +456,7 @@ private fun NearbyPoiRow(item: NearbyPoiItemDto) {
                     else -> item.emptyLabel.ifBlank { "یافت نشد" }
                 },
                 style = AppTypography.bodyDescription,
-                color = if (item.found) DfColors.TextPrimary else DfColors.TextMuted,
+                color = if (item.found) DfThemeColors.textPrimary() else DfThemeColors.textMuted(),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
