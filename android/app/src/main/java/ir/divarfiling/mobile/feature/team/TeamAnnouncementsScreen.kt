@@ -491,7 +491,7 @@ fun TeamAnnouncementsScreen(
                             onBack = onBack,
                             actions = {
                                 if (state.unread > 0) {
-                                    androidx.compose.material3.TextButton(
+                                    ir.divarfiling.mobile.core.design.components.DfMaterialTextButton(
                                         onClick = viewModel::markAllRead,
                                         enabled = !state.isMarkingAll,
                                     ) {

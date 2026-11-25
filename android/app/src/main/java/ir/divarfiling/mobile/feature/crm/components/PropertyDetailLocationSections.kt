@@ -309,7 +309,7 @@ fun PropertyNearbyPoisSection(
             HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.6f))
             if (canEdit && hasCoords) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    androidx.compose.material3.TextButton(
+                    ir.divarfiling.mobile.core.design.components.DfMaterialTextButton(
                         onClick = { onFetch(hasStored || failed || processing) },
                         enabled = !isLoading,
                     ) {
