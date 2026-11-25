@@ -198,7 +198,6 @@ class ListingDetailViewModel @Inject constructor(
     val uiState: StateFlow<ListingDetailUiState> = _uiState.asStateFlow()
     private var personalFoldersLoadGeneration = 0
     private var divarStatusJob: Job? = null
-    private var divarOperation: Job? = null
     private var divarTimer: Job? = null
     private var divarOtpDeadline = 0L
     private var divarResendDeadline = 0L
@@ -267,8 +266,10 @@ class ListingDetailViewModel @Inject constructor(
                 divarFetched = false, divarListingOutcome = "", divarStatusFailed = false,
                 divarButtonState = "connect", divarShowConnectedBadge = false,
                 divarPhoneMasked = "", divarCaptchaPostUrl = "", divarReconnectPhone = "",
-                divarConnectionLimited = false, divarLastHealthCheck = "")
+                divarConnectionLimited = false, divarLastHealthCheck = "", divarContactEnabled = false,
+                divarCaptchaFallbackUrl = "", divarOtpRemaining = 0, divarResendRemaining = 0)
         }
+        startDivarTimer()
         refreshDivarContactStatus()
     }
 
@@ -316,7 +317,8 @@ class ListingDetailViewModel @Inject constructor(
                 }
                 startDivarTimer()
             }
-            "fetch", "review" -> fetchOwnerPhoneFromDivar()
+            "fetch" -> fetchOwnerPhoneFromDivar()
+            "review" -> reviewDivarAccount()
             "provider_blocked" -> refreshDivarContactStatus()
             else -> Unit
         }
@@ -354,7 +356,7 @@ class ListingDetailViewModel @Inject constructor(
             return
         }
         _uiState.update { it.copy(divarBusy = true, divarError = null) }
-        divarOperation = viewModelScope.launch {
+        viewModelScope.launch {
             when (val result = filingRepository.sendDivarContactOtp(phone)) {
                 is ApiResult.Success -> {
                     val ttl = result.data.otpTtlSeconds.coerceIn(1, 600)
@@ -398,11 +400,11 @@ class ListingDetailViewModel @Inject constructor(
             return
         }
         _uiState.update { it.copy(divarBusy = true, divarError = null) }
-        divarOperation = viewModelScope.launch {
+        viewModelScope.launch {
             when (val result = filingRepository.verifyDivarContactOtp(phone, otp)) {
                 is ApiResult.Success -> {
                     applyDivarSession(result.data.status)
-                    divarTimer?.cancel()
+                    divarOtpDeadline = 0L
                     _uiState.update { it.copy(divarBusy = false, divarConnectStep = "idle",
                         divarOtpDraft = "", divarPendingPhone = "", divarOtpRemaining = 0) }
                     val current = _uiState.value
@@ -411,10 +413,12 @@ class ListingDetailViewModel @Inject constructor(
                     fetchAfterConnect = false
                     if (auto) fetchOwnerPhoneFromDivar()
                 }
-                is ApiResult.Error -> _uiState.update {
-                    it.copy(divarBusy = false, divarError = result.message,
-                        divarOtpRemaining = if (DivarContactPolicy.isExpiredOtp(result.code)) 0 else it.divarOtpRemaining,
-                        divarOtpDraft = if (DivarContactPolicy.isExpiredOtp(result.code)) "" else it.divarOtpDraft)
+                is ApiResult.Error -> {
+                    val expired = DivarContactPolicy.isExpiredOtp(result.code)
+                    if (expired) divarOtpDeadline = 0L
+                    _uiState.update { it.copy(divarBusy = false, divarError = result.message,
+                        divarOtpRemaining = if (expired) 0 else it.divarOtpRemaining,
+                        divarOtpDraft = if (expired) "" else it.divarOtpDraft) }
                 }
             }
         }
@@ -424,7 +428,7 @@ class ListingDetailViewModel @Inject constructor(
         if (_uiState.value.divarBusy || _uiState.value.divarStatusLoading) return
         fetchAfterConnect = false
         _uiState.update { it.copy(divarBusy = true, divarError = null) }
-        divarOperation = viewModelScope.launch {
+        viewModelScope.launch {
             when (val result = filingRepository.disconnectDivarContact()) {
                 is ApiResult.Success -> {
                     applyDivarSession(result.data.status)
@@ -455,13 +459,33 @@ class ListingDetailViewModel @Inject constructor(
         }
     }
 
+    private fun reviewDivarAccount() {
+        if (_uiState.value.divarBusy || _uiState.value.divarStatusLoading) return
+        _uiState.update { it.copy(divarBusy = true, divarError = null) }
+        viewModelScope.launch {
+            when (val result = filingRepository.reviewDivarAccount()) {
+                is ApiResult.Success -> {
+                    applyDivarSession(result.data.status)
+                    _uiState.update { it.copy(divarBusy = false,
+                        divarError = when (result.data.probe.outcome) {
+                            "active" -> null
+                            "provider_hold" -> "تأیید امنیتی دیوار همچنان لازم است."
+                            "session_expired", "no_session" -> "برای ادامه دوباره به دیوار متصل شوید."
+                            else -> "اعتبار نشست هنوز به‌طور قطعی تأیید نشده است."
+                        }) }
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(divarBusy = false, divarError = result.message) }
+            }
+        }
+    }
+
     private fun fetchOwnerPhoneFromDivar() {
         val state = _uiState.value
         if (state.divarBusy || state.divarStatusLoading || !state.divarContactEnabled || state.divarListingOutcome == "chat_only") return
         val previous = state.divarButtonState
-        if (previous !in setOf("fetch", "review", "captcha")) return
+        if (previous !in setOf("fetch", "captcha")) return
         _uiState.update { it.copy(divarBusy = true, divarError = null, divarFetched = false) }
-        divarOperation = viewModelScope.launch {
+        viewModelScope.launch {
             when (val result = filingRepository.fetchDivarContactPhone(token)) {
                 is ApiResult.Success -> {
                     val data = result.data
