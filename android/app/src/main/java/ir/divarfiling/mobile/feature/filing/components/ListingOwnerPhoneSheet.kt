@@ -110,7 +110,7 @@ fun ListingOwnerPhoneSheet(
 ) {
     val busy = isSaving || divarBusy
     val showConnectFlow = divarEnabled && divarConnectStep != "idle"
-    val showCaptchaFlow = divarEnabled && divarButtonState == "captcha" && onDivarOpenCaptcha != null
+    val showCaptchaFlow = divarEnabled && !divarStatusFailed && divarButtonState == "captcha" && onDivarOpenCaptcha != null
     val previewName = name.trim().ifBlank { "مالک ثبت‌نشده" }
     val hasPhone = phone.isNotBlank()
     val canSave = !busy && !showConnectFlow && (name.trim().isNotBlank() || phone.isNotBlank()) &&
@@ -130,12 +130,13 @@ fun ListingOwnerPhoneSheet(
         iconTint = DfThemeColors.primary(),
         onClose = { if (!busy) onDismiss() },
         compactContent = true,
+        contentScrollKey = divarConnectStep,
         bodyHeightFraction = when {
             showConnectFlow || showCaptchaFlow -> 0.88f
             hasPhone -> 0.74f
             else -> 0.79f
         },
-        footer = {
+        footer = if (showConnectFlow) null else ({
             DfSheetActions(
                 primaryText = if (isSaving) "در حال ذخیره…" else "ذخیره مالک",
                 onPrimary = onSave,
@@ -143,7 +144,7 @@ fun ListingOwnerPhoneSheet(
                 isSubmitting = isSaving,
                 onSecondary = { if (!busy) onDismiss() },
             )
-        },
+        }),
     ) {
         OwnerIdentityPreview(
             name = previewName,
@@ -206,11 +207,28 @@ fun ListingOwnerPhoneSheet(
             DfFeatureStatus("شماره دریافت شد؛ برای ثبت نهایی ذخیره کنید.", positive = true)
         }
 
+        if (showConnectFlow) {
+            DivarConnectPanel(
+                step = divarConnectStep,
+                phone = divarConnectPhone,
+                otp = divarOtp,
+                busy = divarBusy,
+                onPhoneChange = onDivarConnectPhoneChange,
+                onOtpChange = onDivarOtpChange,
+                onSendOtp = onDivarSendOtp,
+                onVerifyOtp = onDivarVerifyOtp,
+                onCancel = onDivarCancelConnect,
+                onBackToPhone = onDivarBackToPhone,
+                otpRemaining = divarOtpRemaining, resendRemaining = divarResendRemaining,
+                onResend = onDivarResendOtp,
+            )
+        }
+
         OwnerContactFormCard(
             name = name,
             phone = phone,
             busy = busy,
-            divarEnabled = divarEnabled && !divarStatusFailed && divarListingOutcome != "chat_only" && !showCaptchaFlow,
+            divarEnabled = divarEnabled && !divarStatusFailed && divarListingOutcome != "chat_only" && !showCaptchaFlow && !showConnectFlow,
             divarButtonState = divarButtonState,
             divarBusy = divarBusy || divarStatusLoading,
             connectStepIdle = divarConnectStep == "idle",
@@ -230,7 +248,7 @@ fun ListingOwnerPhoneSheet(
             DfErrorBanner(divarError)
         }
 
-        if (hasPhone) {
+        if (hasPhone && !showConnectFlow) {
             OwnerQuickActionsCard(
                 onCall = { onCall(phone) },
                 onSms = { onSms(phone) },
@@ -239,24 +257,7 @@ fun ListingOwnerPhoneSheet(
             )
         }
 
-        if (showConnectFlow) {
-            DivarConnectPanel(
-                step = divarConnectStep,
-                phone = divarConnectPhone,
-                otp = divarOtp,
-                busy = divarBusy,
-                onPhoneChange = onDivarConnectPhoneChange,
-                onOtpChange = onDivarOtpChange,
-                onSendOtp = onDivarSendOtp,
-                onVerifyOtp = onDivarVerifyOtp,
-                onCancel = onDivarCancelConnect,
-                onBackToPhone = onDivarBackToPhone,
-                otpRemaining = divarOtpRemaining, resendRemaining = divarResendRemaining,
-                onResend = onDivarResendOtp,
-            )
-        }
-
-        if (showCaptchaFlow) {
+        if (showCaptchaFlow && !showConnectFlow) {
             DivarCaptchaPanel(
                 busy = divarBusy,
                 onOpenCaptcha = onDivarOpenCaptcha!!,
@@ -598,7 +599,7 @@ private fun DivarFetchButton(
         state == "fetch" -> "دریافت شماره از دیوار"
         state == "captcha" -> "حل کپچا در دیوار"
         state == "reconnect" -> "اتصال مجدد به دیوار"
-        state == "review" -> "بررسی نشست و دریافت شماره"
+        state == "review" -> "بررسی اعتبار نشست"
         state == "provider_blocked" -> "بررسی وضعیت محدودیت"
         else -> "اتصال به دیوار"
     }
