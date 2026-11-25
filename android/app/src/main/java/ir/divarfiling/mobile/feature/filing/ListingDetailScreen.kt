@@ -322,9 +322,9 @@ fun ListingDetailScreen(
 
     if (state.showOwnerPhoneSheet) {
         DfModalBottomSheet(onDismissRequest = viewModel::dismissOwnerPhoneSheet) {
-            val captchaUrl = state.divarCaptchaPostUrl
-                .ifBlank { state.divarCaptchaFallbackUrl }
-                .ifBlank { listing?.shareLink.orEmpty() }
+            val officialListingUrl = DivarContactPolicy.officialUrl(state.divarCaptchaFallbackUrl)
+                ?: DivarContactPolicy.officialUrl(listing?.shareLink)
+            val captchaUrl = DivarContactPolicy.officialUrl(state.divarCaptchaPostUrl) ?: officialListingUrl
             ListingOwnerPhoneSheet(
                 name = state.ownerNameDraft,
                 phone = state.ownerPhoneDraft,
@@ -347,6 +347,14 @@ fun ListingDetailScreen(
                 divarOtp = state.divarOtpDraft,
                 divarBusy = state.divarBusy,
                 divarError = state.divarError,
+                divarListingOutcome = state.divarListingOutcome,
+                divarStatusFailed = state.divarStatusFailed,
+                divarOtpRemaining = state.divarOtpRemaining,
+                divarResendRemaining = state.divarResendRemaining,
+                divarFetched = state.divarFetched,
+                divarConnectionLimited = state.divarConnectionLimited,
+                onDivarRefresh = viewModel::refreshDivarContactStatus,
+                onDivarResendOtp = viewModel::resendDivarOtp,
                 onDivarConnectPhoneChange = viewModel::onDivarConnectPhoneChange,
                 onDivarOtpChange = viewModel::onDivarOtpChange,
                 onDivarAction = viewModel::onDivarActionClick,
@@ -355,16 +363,22 @@ fun ListingDetailScreen(
                 onDivarCancelConnect = viewModel::cancelDivarConnect,
                 onDivarBackToPhone = viewModel::backToDivarPhoneStep,
                 onDivarDisconnect = viewModel::disconnectDivarContact,
-                onDivarOpenCaptcha = captchaUrl.takeIf { it.isNotBlank() }?.let { url ->
+                onDivarOpenCaptcha = captchaUrl?.let { url ->
                     {
-                        viewModel.markDivarCaptchaOpened()
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                            .onSuccess { viewModel.markDivarCaptchaOpened() }
+                            .onFailure { viewModel.onDivarOpenFailed() }
+                        Unit
                     }
                 },
                 onDivarRetryAfterCaptcha = viewModel::retryDivarAfterCaptcha,
-                divarUrl = listing?.shareLink,
-                onOpenDivar = listing?.shareLink?.takeIf { it.contains("divar.ir", ignoreCase = true) }?.let { url ->
-                    { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                divarUrl = officialListingUrl,
+                onOpenDivar = officialListingUrl?.let { url ->
+                    {
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                            .onFailure { viewModel.onDivarOpenFailed() }
+                        Unit
+                    }
                 },
             )
         }
