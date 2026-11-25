@@ -1270,6 +1270,7 @@ fun CrmHubScreen(
     onCalendar: () -> Unit = onToday,
     onQuickContact: () -> Unit = onContacts,
     onAutomation: (() -> Unit)? = null,
+    onImport: (() -> Unit)? = null,
     viewModel: CrmHubViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -1336,10 +1337,12 @@ fun CrmHubScreen(
                 )
             }
 
-            onAutomation?.let { action ->
-                item {
-                    ir.divarfiling.mobile.core.design.components.DfFeatureAction("اتوماسیون پیگیری", action,
-                        Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), secondary = true, icon = DfIcons.Clock)
+            if (onAutomation != null || onImport != null) item {
+                Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    onAutomation?.let { action -> ir.divarfiling.mobile.core.design.components.DfFeatureAction("اتوماسیون", action,
+                        Modifier.weight(1f), secondary = true, icon = DfIcons.Clock) }
+                    onImport?.let { action -> ir.divarfiling.mobile.core.design.components.DfFeatureAction("ورود اطلاعات", action,
+                        Modifier.weight(1f), secondary = true) }
                 }
             }
             if (state.isLoading) {

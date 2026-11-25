@@ -109,6 +109,7 @@ object Routes {
     const val CRM_CONTACT_DETAIL = "crm/contacts/{contactId}?openMatches={openMatches}"
     const val CRM_TODAY = "crm/today"
     const val CRM_AUTOMATION = "crm/automation"
+    const val CRM_IMPORT = "crm/import"
     const val FILING = "filing"
     const val FILING_SEARCH = "filing/search?query={query}"
     const val FILING_RETENTION_WARNINGS = "filing/retention-warnings"
@@ -439,6 +440,14 @@ fun DivarFilingNavHost(
                             onTemplates = { navController.navigate(Routes.TEMPLATES) },
                             onCalendar = { navController.navigate(Routes.CALENDAR) },
                             onAutomation = { navController.navigate(Routes.CRM_AUTOMATION) },
+                            onImport = { navController.navigate(Routes.CRM_IMPORT) },
+                        )
+                    }
+                    composable(Routes.CRM_IMPORT) {
+                        ir.divarfiling.mobile.feature.crm.imports.CrmImportScreen(
+                            onBack = { navController.popBackStack() },
+                            onContacts = { navController.navigate(Routes.contacts()) { popUpTo(Routes.CRM) } },
+                            onProperties = { navController.navigate(Routes.CRM_PROPERTIES) { popUpTo(Routes.CRM) } },
                         )
                     }
                     composable(Routes.CRM_AUTOMATION) {

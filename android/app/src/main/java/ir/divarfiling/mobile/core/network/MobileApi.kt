@@ -15,6 +15,11 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 
 interface MobileApi {
+    @Multipart
+    @POST("crm/import/{kind}")
+    suspend fun importCrmFile(@Path("kind") kind: String, @Part file: MultipartBody.Part,
+        @Part("confirm") confirm: RequestBody): ApiEnvelope
+
     @GET("crm/automation")
     suspend fun getAutomationRules(): ApiEnvelope
     @POST("crm/automation")

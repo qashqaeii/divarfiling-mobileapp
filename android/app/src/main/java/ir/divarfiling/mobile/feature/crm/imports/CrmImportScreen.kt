@@ -1,0 +1,99 @@
+package ir.divarfiling.mobile.feature.crm.imports
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ir.divarfiling.mobile.core.design.*
+import ir.divarfiling.mobile.core.design.components.*
+
+private fun number(n: Int) = DateUtils.toPersianDigits(n.toString())
+
+@Composable
+fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: () -> Unit,
+    viewModel: CrmImportViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    var confirm by remember { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(viewModel::select)
+    }
+    Scaffold(containerColor = DfScreenContainerColor,
+        topBar = { DfFeatureHeader("ورود اطلاعات CRM", "مخاطبین و فایل‌های شخصی", onBack) }) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                DfFeatureCard {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        DfFeatureSection("انتخاب مقصد")
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CrmImportKind.entries.forEach { kind ->
+                                DfFeatureFilter(state.kind == kind, { viewModel.chooseKind(kind) }, kind.label, enabled = !state.busy && !state.selecting)
+                            }
+                        }
+                        Text("از فایل CSV یا XLSX استفاده کنید؛ حداکثر ۲ مگابایت و ۱۰۰۰ ردیف. فایل‌های ملکی در وضعیت پیش‌نویس ثبت می‌شوند.",
+                            style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+                        Text("ستون الزامی: " + if (state.kind == CrmImportKind.CONTACTS) "نام" else "عنوان",
+                            style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+                        Text("نمونه ستون‌ها: " + state.kind.template.replace(",", "، "), style = AppTypography.labelSmall,
+                            color = DfThemeColors.textSecondary())
+                    }
+                }
+            }
+            item {
+                DfFeatureCard {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        DfFeatureSection("فایل ورودی")
+                        if (state.filename.isNotBlank()) Text(state.filename, style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+                        DfFeatureAction(if (state.filename.isBlank()) "انتخاب فایل" else "تغییر فایل",
+                            { picker.launch(arrayOf("text/*", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/octet-stream")) },
+                            Modifier.fillMaxWidth(), enabled = !state.busy && !state.selecting, secondary = true)
+                        Text("فایل فقط پس از تأیید شما به سرور فایلینگ ارسال می‌شود. ارسال دوباره همان فایل، همان رسید قبلی را بازمی‌گرداند.",
+                            style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+                        DfFeatureAction("تأیید و شروع ورود", { confirm = true }, Modifier.fillMaxWidth(),
+                            enabled = state.uri != null && !state.busy && !state.selecting && state.result == null, loading = state.busy)
+                        if (state.busy || state.selecting) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                }
+            }
+            state.error?.let { item { DfErrorBanner(it) } }
+            state.result?.let { result ->
+                item {
+                    DfFeatureCard {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            DfFeatureSection(if (result.replayed) "رسید ورود قبلی" else "نتیجه ورود فایل")
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                listOf("ثبت‌شده" to result.created, "ردشده" to result.skipped, "کل ردیف‌ها" to result.totalRows).forEach { (label, count) ->
+                                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(number(count), style = AppTypography.sectionTitle, color = DfThemeColors.primary())
+                                        Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                                    }
+                                }
+                            }
+                            result.duplicates?.let { Text("تکراری: " + number(it), style = AppTypography.labelSmall) }
+                            result.invalidRows?.let { Text("نامعتبر: " + number(it), style = AppTypography.labelSmall) }
+                            result.visibleCreated?.let { Text("قابل مشاهده در فهرست: " + number(it), style = AppTypography.labelSmall) }
+                            if (result.errors.isNotEmpty()) {
+                                DfFeatureSection("جزئیات خطاها")
+                                result.errors.forEach { Text(it, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary()) }
+                            }
+                            DfFeatureAction("مشاهده فهرست", if (state.kind == CrmImportKind.CONTACTS) onContacts else onProperties, Modifier.fillMaxWidth())
+                            DfFeatureAction("ورود فایل دیگر", viewModel::reset, Modifier.fillMaxWidth(), secondary = true)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (confirm) DfConfirmBottomSheet(title = "ورود اطلاعات", message = "فایل «" + state.filename + "» در بخش " + state.kind.label + " وارد شود؟",
+        confirmText = "شروع ورود", destructive = false, icon = DfIcons.Check,
+        onConfirm = { confirm = false; viewModel.submit() }, onDismiss = { confirm = false })
+}

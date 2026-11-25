@@ -1,0 +1,140 @@
+package ir.divarfiling.mobile.feature.crm.imports
+
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import ir.divarfiling.mobile.core.network.MobileApi
+import ir.divarfiling.mobile.core.network.requireData
+import ir.divarfiling.mobile.core.network.toApiFailure
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import javax.inject.Inject
+
+private const val MAX_BYTES = 2 * 1024 * 1024
+
+internal fun supportedImportFilename(name: String): Boolean =
+    name.substringAfterLast('.', "").lowercase() in setOf("csv", "xlsx")
+
+internal fun readBoundedImport(input: InputStream, maxBytes: Int = MAX_BYTES): ByteArray {
+    require(maxBytes > 0)
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (true) {
+        val count = input.read(buffer)
+        if (count < 0) break
+        if (count == 0) continue
+        require(out.size() <= maxBytes - count) { "حجم فایل بیش از حد مجاز است." }
+        out.write(buffer, 0, count)
+    }
+    require(out.size() > 0) { "فایل خالی است." }
+    return out.toByteArray()
+}
+
+enum class CrmImportKind(val key: String, val label: String, val template: String) {
+    CONTACTS("contacts", "مخاطبین", "نام,تلفن,تلفن دوم,ایمیل,نوع,وضعیت,اولویت,شهر,منطقه,یادداشت"),
+    PROPERTIES("properties", "فایل‌های شخصی", "عنوان,نوع ملک,نوع معامله,شهر,منطقه,محله,متراژ,قیمت فروش,رهن,اجاره,یادداشت")
+}
+
+@Serializable
+data class CrmImportResult(
+    val created: Int = 0,
+    val skipped: Int = 0,
+    val duplicates: Int? = null,
+    @SerialName("invalid_rows") val invalidRows: Int? = null,
+    @SerialName("visible_created") val visibleCreated: Int? = null,
+    @SerialName("total_rows") val totalRows: Int = 0,
+    val errors: List<String> = emptyList(),
+    val replayed: Boolean = false,
+)
+
+data class CrmImportUiState(
+    val kind: CrmImportKind = CrmImportKind.CONTACTS,
+    val uri: Uri? = null,
+    val filename: String = "",
+    val selecting: Boolean = false,
+    val busy: Boolean = false,
+    val error: String? = null,
+    val result: CrmImportResult? = null,
+)
+
+@HiltViewModel
+class CrmImportViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val api: MobileApi,
+    private val json: Json,
+) : ViewModel() {
+    private val mutable = MutableStateFlow(CrmImportUiState())
+    val state = mutable.asStateFlow()
+
+    fun chooseKind(kind: CrmImportKind) {
+        if (mutable.value.busy || mutable.value.selecting || mutable.value.kind == kind) return
+        mutable.value = CrmImportUiState(kind = kind)
+    }
+
+    fun select(uri: Uri) {
+        if (mutable.value.busy || mutable.value.selecting) return
+        mutable.update { it.copy(selecting = true, uri = null, filename = "", result = null, error = null) }
+        viewModelScope.launch {
+            try {
+                val name = withContext(Dispatchers.IO) {
+                    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                        require(cursor.moveToFirst()) { "فایل قابل خواندن نیست." }
+                        val n = cursor.getString(0).orEmpty()
+                        if (!cursor.isNull(1)) require(cursor.getLong(1) in 1..MAX_BYTES.toLong()) { "حجم فایل باید حداکثر ۲ مگابایت باشد." }
+                        n
+                    } ?: error("فایل قابل خواندن نیست.")
+                }
+                require(supportedImportFilename(name)) { "فقط فایل CSV یا XLSX انتخاب کنید." }
+                mutable.update { it.copy(uri = uri, filename = name) }
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { mutable.update { it.copy(error = e.message ?: "فایل قابل خواندن نیست.") } }
+            finally { mutable.update { it.copy(selecting = false) } }
+        }
+    }
+
+    fun submit() {
+        val snapshot = mutable.value
+        val uri = snapshot.uri ?: return
+        if (snapshot.busy || snapshot.selecting || snapshot.result != null) return
+        mutable.update { it.copy(busy = true, error = null) }
+        viewModelScope.launch {
+            try {
+                val bytes = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { readBoundedImport(it) } ?: error("فایل قابل خواندن نیست.")
+                }
+                val ext = snapshot.filename.substringAfterLast('.').lowercase()
+                val mime = if (ext == "csv") "text/csv" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                val part = MultipartBody.Part.createFormData("file", "crm-import.$ext", bytes.toRequestBody(mime.toMediaType()))
+                val response = api.importCrmFile(snapshot.kind.key, part, "true".toRequestBody("text/plain".toMediaType()))
+                if (!response.ok) mutable.update { it.copy(error = response.error ?: "ورود فایل ناموفق بود.") }
+                else mutable.update { it.copy(result = response.requireData<CrmImportResult>(json)) }
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
+                val failure = e.toApiFailure("نتیجه ورود فایل مشخص نیست؛ ارسال مجدد همان فایل تکراری ثبت نمی‌کند.")
+                mutable.update { it.copy(error = failure.message) }
+            } finally { mutable.update { it.copy(busy = false) } }
+        }
+    }
+
+    fun reset() {
+        val current = mutable.value
+        if (!current.busy && !current.selecting) mutable.value = CrmImportUiState(kind = current.kind)
+    }
+}
