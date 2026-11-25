@@ -41,3 +41,22 @@ fun DfAdaptiveKpiRow(
         )
     }
 }
+
+/** Form pairs stack before labels or long monetary values are forced into narrow columns. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun DfAdaptiveFieldRow(
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val effectiveWidth = maxWidth.value / LocalDensity.current.fontScale.coerceAtLeast(1f)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            maxItemsInEachRow = if (effectiveWidth < 300f) 1 else 2,
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            content = { content() },
+        )
+    }
+}
