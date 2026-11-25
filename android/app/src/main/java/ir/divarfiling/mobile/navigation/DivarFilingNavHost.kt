@@ -108,6 +108,7 @@ object Routes {
     const val CRM_CONTACTS = "crm/contacts?customerType={customerType}"
     const val CRM_CONTACT_DETAIL = "crm/contacts/{contactId}?openMatches={openMatches}"
     const val CRM_TODAY = "crm/today"
+    const val CRM_AUTOMATION = "crm/automation"
     const val FILING = "filing"
     const val FILING_SEARCH = "filing/search?query={query}"
     const val FILING_RETENTION_WARNINGS = "filing/retention-warnings"
@@ -437,7 +438,11 @@ fun DivarFilingNavHost(
                             onOwners = { navController.navigate(Routes.contacts("مالک")) },
                             onTemplates = { navController.navigate(Routes.TEMPLATES) },
                             onCalendar = { navController.navigate(Routes.CALENDAR) },
+                            onAutomation = { navController.navigate(Routes.CRM_AUTOMATION) },
                         )
+                    }
+                    composable(Routes.CRM_AUTOMATION) {
+                        ir.divarfiling.mobile.feature.crm.automation.AutomationScreen(onBack = { navController.popBackStack() })
                     }
                     composable(
                         route = Routes.CRM_CONTACTS,

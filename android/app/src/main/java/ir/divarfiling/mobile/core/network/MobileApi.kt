@@ -15,6 +15,21 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 
 interface MobileApi {
+    @GET("crm/automation")
+    suspend fun getAutomationRules(): ApiEnvelope
+    @POST("crm/automation")
+    suspend fun createAutomationRule(@Body body: ir.divarfiling.mobile.feature.crm.automation.AutomationRuleRequest): ApiEnvelope
+    @PATCH("crm/automation/{id}")
+    suspend fun updateAutomationRule(@Path("id") id: Long, @Body body: ir.divarfiling.mobile.feature.crm.automation.AutomationRuleRequest): ApiEnvelope
+    @PATCH("crm/automation/{id}")
+    suspend fun toggleAutomationRule(@Path("id") id: Long, @Body body: Map<String, Boolean>): ApiEnvelope
+    @DELETE("crm/automation/{id}")
+    suspend fun deleteAutomationRule(@Path("id") id: Long): ApiEnvelope
+    @GET("crm/automation/{id}/preview")
+    suspend fun previewAutomationRule(@Path("id") id: Long): ApiEnvelope
+    @POST("crm/automation/{id}/run")
+    suspend fun runAutomationRule(@Path("id") id: Long, @Body body: ir.divarfiling.mobile.feature.crm.automation.AutomationRunRequest): ApiEnvelope
+
     @GET("marketplace/publisher/inbox")
     suspend fun marketplaceLeadInbox(@Query("page") page: Int, @Query("status") status: String, @Query("source") source: String, @Query("q") query: String, @Query("property_id") propertyId: Long?): ApiEnvelope
     @GET("marketplace/publisher/inbox/{kind}/{id}")

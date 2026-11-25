@@ -92,10 +92,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -1271,6 +1269,7 @@ fun CrmHubScreen(
     onTemplates: () -> Unit = onContacts,
     onCalendar: () -> Unit = onToday,
     onQuickContact: () -> Unit = onContacts,
+    onAutomation: (() -> Unit)? = null,
     viewModel: CrmHubViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -1337,6 +1336,12 @@ fun CrmHubScreen(
                 )
             }
 
+            onAutomation?.let { action ->
+                item {
+                    ir.divarfiling.mobile.core.design.components.DfFeatureAction("اتوماسیون پیگیری", action,
+                        Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), secondary = true, icon = DfIcons.Clock)
+                }
+            }
             if (state.isLoading) {
                 items(4) {
                     CrmHubFeatureCardSkeleton(
