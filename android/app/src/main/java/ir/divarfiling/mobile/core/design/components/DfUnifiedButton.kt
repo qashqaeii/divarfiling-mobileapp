@@ -19,7 +19,7 @@ data class DfButtonPalette(val container: Color, val content: Color, val border:
 /** Opaque, theme-aware colors; never blend action text into the workspace artwork. */
 fun dfButtonPalette(kind: DfButtonKind, dark: Boolean, enabled: Boolean = true): DfButtonPalette {
     if (!enabled) return DfButtonPalette(
-        if (dark) AppColors.Dark.SurfaceVariant else AppColors.SurfaceVariant,
+        if (kind == DfButtonKind.Text) Color.Transparent else if (dark) AppColors.Dark.SurfaceVariant else AppColors.SurfaceVariant,
         if (dark) AppColors.Dark.TextSecondary else AppColors.TextSecondary,
     )
     return when (kind) {
@@ -56,7 +56,7 @@ internal fun dfAccentButtonKind(accent: Color): DfButtonKind = when (accent) {
     else -> DfButtonKind.Tonal
 }
 
-/** The only implementation for text-bearing app actions. Native ripple, disabled semantics
+/** Shared implementation for text-bearing app actions. Native ripple, disabled semantics
  * and touch sizing are retained; legacy public component names delegate here. */
 @Composable
 fun DfUnifiedButton(
