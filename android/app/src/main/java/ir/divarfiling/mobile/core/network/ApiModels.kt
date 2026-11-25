@@ -1585,7 +1585,25 @@ data class PropertyLocationUpdateData(
 )
 
 @Serializable
+data class PropertyGeoReverseResultDto(
+    @SerialName("confidence_level") val confidenceLevel: String? = null,
+)
+
+@Serializable
+data class PropertyGeoReverseDto(
+    @SerialName("has_coords") val hasCoords: Boolean = false,
+    @SerialName("has_stored") val hasStored: Boolean = false,
+    val status: String = "",
+    val pending: Boolean = false,
+    val failed: Boolean = false,
+    @SerialName("formatted_address") val formattedAddress: String = "",
+    @SerialName("location_precision") val locationPrecision: String = "",
+    val result: PropertyGeoReverseResultDto? = null,
+)
+
+@Serializable
 data class PropertyDetailData(
+    @SerialName("geo_reverse_ctx") val geoReverseCtx: PropertyGeoReverseDto? = null,
     val property: PropertyDto,
     val contacts: List<PropertyContactLinkDto> = emptyList(),
     val activities: List<ActivityDto> = emptyList(),
