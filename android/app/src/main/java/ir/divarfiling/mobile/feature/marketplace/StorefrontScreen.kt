@@ -30,7 +30,6 @@ fun StorefrontScreen(
     onBack: () -> Unit,
     onProperty: (Long) -> Unit,
     onContact: (Long) -> Unit,
-    onIdentitySettings: () -> Unit,
     viewModel: StorefrontViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -51,6 +50,7 @@ fun StorefrontScreen(
         state.message?.let {
             if (it == "تنظیمات ویترین ذخیره شد") editing = false
             snackbar.showSnackbar(it)
+            viewModel.clearMessage()
         }
     }
     Scaffold(
