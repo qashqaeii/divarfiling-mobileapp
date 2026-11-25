@@ -53,13 +53,13 @@ fun StorefrontEditorSheet(profile: StorefrontProfile, busy: Boolean, error: Stri
     val valid = headline.length <= 200 && bio.length <= 5000 &&
         (agency || (slug.isNotBlank() && validYears)) && (!showPhone || phone.isNotBlank()) &&
         (!public || (headline.isNotBlank() && (profile.isPublic || consent)))
-    DfModalBottomSheet(onDismissRequest = onDismiss, dismissOnScrimOrSwipe = !busy) {
+    DfModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }, dismissOnScrimOrSwipe = !busy) {
         DfSheetScaffold(
             title = if (agency) "ویرایش ویترین آژانس" else "ویرایش ویترین مشاور",
             subtitle = "اطلاعات عمومی و نحوه نمایش ویترین",
             sectionLabel = "ویترین اختصاصی",
             icon = DfIcons.Building,
-            onClose = onDismiss,
+            onClose = if (busy) null else onDismiss,
             bodyHeightFraction = 0.9f,
             compactContent = true,
             contentScrollKey = section,
@@ -99,7 +99,7 @@ fun StorefrontEditorSheet(profile: StorefrontProfile, busy: Boolean, error: Stri
             StorefrontField("معرفی و درباره ما", bio, { bio = it.take(5000) }, busy, multiline = true)
             if (!agency) {
                 StorefrontField("شناسه لینک اختصاصی", slug, { slug = it.take(80) }, busy)
-                Text("تغییر شناسه ممکن است لینک قبلی را از دسترس خارج کند.", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                Text("تغییر شناسه ممکن است لینک قبلی را از دسترس خارج کند.", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                 StorefrontField("تخصص‌ها (با ویرگول جدا کنید)", specialties, { specialties = it }, busy)
                 StorefrontField("شهرهای تحت پوشش", cities, { cities = it }, busy)
                 StorefrontField("محله‌ها و مناطق", districts, { districts = it }, busy)
@@ -107,7 +107,7 @@ fun StorefrontEditorSheet(profile: StorefrontProfile, busy: Boolean, error: Stri
                     modifier = Modifier.fillMaxWidth(), enabled = !busy, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = !validYears)
                 Text("حوزه‌های فعالیت", style = AppTypography.cardTitle)
                 listOf(listOf("فروش", "رهن و اجاره"), listOf("اجاره", "پیش‌فروش")).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                    DfAdaptiveFieldRow {
                         row.forEach { mode ->
                             FilterChip(selected = mode in splitEntries(modes), onClick = {
                                 val current = splitEntries(modes)
@@ -131,7 +131,7 @@ fun StorefrontEditorSheet(profile: StorefrontProfile, busy: Boolean, error: Stri
             if (section == 2) {
             DfFeatureSection("رنگ برند ویترین", icon = DfIcons.Sparkles)
             listOf(listOf("#5B4BDB" to "بنفش", "#2563EB" to "آبی"), listOf("#0F766E" to "سبزآبی", "#334155" to "خاکستری")).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                DfAdaptiveFieldRow {
                     row.forEach { (hex, label) ->
                         FilterChip(selected = accent.equals(hex, ignoreCase = true), onClick = { accent = hex }, enabled = !busy, modifier = Modifier.weight(1f), label = {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -169,7 +169,7 @@ fun StorefrontEditorSheet(profile: StorefrontProfile, busy: Boolean, error: Stri
                 }
             }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DfAdaptiveFieldRow {
                 if (section > 0) DfFeatureAction("قبلی", { section-- }, Modifier.weight(1f), secondary = true, enabled = !busy)
                 if (section < 3) DfFeatureAction("بخش بعدی", { section++ }, Modifier.weight(1f), secondary = true, enabled = !busy)
             }
@@ -179,8 +179,8 @@ fun StorefrontEditorSheet(profile: StorefrontProfile, busy: Boolean, error: Stri
 
 @Composable
 private fun StorefrontField(label: String, value: String, onChange: (String) -> Unit, busy: Boolean, multiline: Boolean = false) {
-    OutlinedTextField(value = value, onValueChange = onChange, label = { Text(label) }, modifier = Modifier.fillMaxWidth(),
-        enabled = !busy, singleLine = !multiline, minLines = if (multiline) 3 else 1, maxLines = if (multiline) 7 else 1, shape = AppShapes.CardSmall)
+    DfTextField(value = value, onValueChange = onChange, label = label, modifier = Modifier.fillMaxWidth(),
+        enabled = !busy, singleLine = !multiline, minLines = if (multiline) 3 else 1, maxLines = if (multiline) 7 else 1)
 }
 
 @Composable
@@ -188,7 +188,7 @@ private fun StorefrontSwitch(title: String, subtitle: String, checked: Boolean, 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
         Column(Modifier.weight(1f)) {
             Text(title, fontWeight = FontWeight.Medium)
-            Text(subtitle, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+            Text(subtitle, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         }
         Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
     }
