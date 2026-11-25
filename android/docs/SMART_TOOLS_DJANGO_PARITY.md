@@ -14,7 +14,7 @@
 
 | Django tool ID | Android ID | Title | Execution |
 |---|---|---|---|
-| nearby_access | NearbyAccess | دسترسی‌های اطراف | Authenticated in-app Django workspace |
+| nearby_access | NearbyAccess | دسترسی‌های اطراف | Native Compose + authenticated Django geo APIs |
 | mixed | MixedRent | رهن ترکیبی | Native calculation |
 | deposit | DepositConvert | تبدیل رهن و اجاره | Native calculation |
 | area | AreaPrice | متراژ و قیمت | Native calculation |
@@ -31,9 +31,9 @@ Additionally Android retains `Compare` (native sale/rent price-per-square-meter 
 
 ## Authentication and honesty
 
-The five dataset-/map-dependent tools do not invent market results or read private data through an insecure public URL. They request the existing authenticated `POST workspace/bridge` endpoint, with a server-validated path such as `/workspace/tools/?tool=pricing`, then open the one-time URL inside the app's `WorkspaceWebScreen`. All backend dataset access, confidence, permissions and logic remain in Django.
+The four remaining dataset-dependent tools do not invent market results or read private data through an insecure public URL. They request the existing authenticated `POST workspace/bridge` endpoint, with a server-validated path such as `/workspace/tools/?tool=pricing`, then open the one-time URL inside the app's `WorkspaceWebScreen`. All backend dataset access, confidence, permissions and logic remain in Django.
 
-Those five tools have functional **in-app access**, but are not yet standalone native Android implementations. New native dataset APIs should be designed and deployed before replacing the bridge. Do not claim otherwise.
+Those four dataset tools have functional **in-app access**, but are not yet standalone native Android implementations. NearbyAccess now opens a native Compose map, reverse address and POI catalog backed by the licensed mobile endpoints `tools/geo/accessibility` and `tools/geo/reverse`. New native dataset APIs should be designed and deployed before replacing the bridge. Do not claim otherwise.
 
 ## User experience
 
