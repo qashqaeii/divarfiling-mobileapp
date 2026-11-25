@@ -119,6 +119,8 @@ fun PropertyDetailTabbedContent(
     onFetchNearbyPois: (refresh: Boolean) -> Unit = {},
     nearbyPoisPayload: ir.divarfiling.mobile.core.network.NearbyPoisPayloadDto? = null,
     nearbyPoisLoading: Boolean = false,
+    geoReverseLoading: Boolean = false,
+    onRetryGeoReverse: () -> Unit = {},
     aiSummary: String = "",
     isSummarizing: Boolean = false,
     aiIsFallback: Boolean = false,
@@ -316,6 +318,7 @@ fun PropertyDetailTabbedContent(
                                 color = DfThemeColors.textPrimary(), fontWeight = FontWeight.Bold)
                             Text(
                                 when {
+                                    geoReverseLoading -> "در حال تشخیص آدرس…"
                                     geo.hasStored && geo.formattedAddress.isNotBlank() -> geo.formattedAddress
                                     !geo.hasCoords -> "ابتدا موقعیت ملک را ثبت کنید."
                                     geo.failed -> "تشخیص آدرس ناموفق بود."
@@ -324,6 +327,11 @@ fun PropertyDetailTabbedContent(
                                 },
                                 color = DfThemeColors.textSecondary(),
                             )
+                            if (geo.hasCoords && detail.canEdit) {
+                                TextButton(onClick = onRetryGeoReverse, enabled = !geoReverseLoading && !isSubmitting) {
+                                    Text(if (geo.hasStored) "به‌روزرسانی آدرس" else "تشخیص آدرس")
+                                }
+                            }
                             if (geo.hasStored) {
                                 val precision = when (geo.locationPrecision) {
                                     "exact" -> "موقعیت دقیق‌تر"
