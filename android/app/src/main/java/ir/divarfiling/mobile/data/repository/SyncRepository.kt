@@ -52,27 +52,27 @@ class SyncRepository @Inject constructor(
     private val json: Json,
     private val sessionGuard: SessionTransitionGuard,
 ) {
-    suspend fun getPendingCount(): Int {
-        val userId = sessionStore.getUser()?.id ?: return 0
+    suspend fun getPendingCount(): Int = sessionGuard.mutex.withLock {
+        val userId = sessionStore.getUser()?.id ?: return@withLock 0
         syncQueue.adoptUnowned(userId)
-        return syncQueue.countPending(userId)
+        syncQueue.countPending(userId)
     }
 
-    suspend fun getConflictCount(): Int {
-        val userId = sessionStore.getUser()?.id ?: return 0
+    suspend fun getConflictCount(): Int = sessionGuard.mutex.withLock {
+        val userId = sessionStore.getUser()?.id ?: return@withLock 0
         syncQueue.adoptUnowned(userId)
-        return syncQueue.countConflicts(userId)
+        syncQueue.countConflicts(userId)
     }
 
-    suspend fun getConflicts(): List<SyncQueueEntity> {
-        val userId = sessionStore.getUser()?.id ?: return emptyList()
+    suspend fun getConflicts(): List<SyncQueueEntity> = sessionGuard.mutex.withLock {
+        val userId = sessionStore.getUser()?.id ?: return@withLock emptyList()
         syncQueue.adoptUnowned(userId)
-        return syncQueue.getConflicts(userId)
+        syncQueue.getConflicts(userId)
     }
 
-    suspend fun discardConflict(opId: String): Boolean {
-        val userId = sessionStore.getUser()?.id ?: return false
-        return syncQueue.discardConflict(opId, userId) > 0
+    suspend fun discardConflict(opId: String): Boolean = sessionGuard.mutex.withLock {
+        val userId = sessionStore.getUser()?.id ?: return@withLock false
+        syncQueue.discardConflict(opId, userId) > 0
     }
 
     private val syncMutex = kotlinx.coroutines.sync.Mutex()

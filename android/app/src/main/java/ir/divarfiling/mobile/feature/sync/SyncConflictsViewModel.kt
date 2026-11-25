@@ -1,6 +1,7 @@
 package ir.divarfiling.mobile.feature.sync
 
 import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.divarfiling.mobile.core.database.SyncQueueEntity
@@ -34,7 +35,8 @@ class SyncConflictsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 mutable.update { it.copy(conflicts = repository.getConflicts()) }
-            } catch (e: Exception) {
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
                 mutable.update { it.copy(error = "بارگذاری عملیات نیازمند بررسی انجام نشد.") }
             } finally {
                 mutable.update { it.copy(isLoading = false) }
@@ -53,7 +55,8 @@ class SyncConflictsViewModel @Inject constructor(
                 } else {
                     mutable.update { it.copy(error = "عملیات پیدا نشد؛ فهرست را تازه کنید.") }
                 }
-            } catch (e: Exception) {
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
                 mutable.update { it.copy(error = "حذف عملیات ناموفق بود.") }
             } finally {
                 mutable.update { it.copy(removingId = null) }
