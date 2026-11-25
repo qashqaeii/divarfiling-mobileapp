@@ -85,7 +85,7 @@ fun ToolsScreen(
     )
     fun openTool(id: SmartToolId) {
         val selected = state.tools.firstOrNull { it.id == id } ?: return
-        if (selected.requiresMarketData) viewModel.openMarketTool(id) else onToolClick(id)
+        if (id == SmartToolId.NearbyAccess || !selected.requiresMarketData) onToolClick(id) else viewModel.openMarketTool(id)
     }
 
     LaunchedEffect(state.marketBridgeUrl) {
