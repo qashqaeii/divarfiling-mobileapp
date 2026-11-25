@@ -13,6 +13,8 @@ import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.network.ActivityCreateRequest
 import ir.divarfiling.mobile.core.network.ActivityDto
 import ir.divarfiling.mobile.core.network.ContactDetailData
+import ir.divarfiling.mobile.core.network.ContactDuplicateGroupsData
+import ir.divarfiling.mobile.core.network.ContactMergeRequest
 import ir.divarfiling.mobile.core.network.ContactDto
 import ir.divarfiling.mobile.core.network.ContactMatchesData
 import ir.divarfiling.mobile.core.network.ContactSuggestRequest
@@ -159,6 +161,20 @@ class CrmRepository @Inject constructor(
             ApiResult.Error(e.message ?: "خطای شبکه")
         }
     }
+
+    suspend fun getContactDuplicateGroups(): ApiResult<ContactDuplicateGroupsData> = try {
+        val response = api.getContactDuplicates()
+        if (!response.ok) ApiResult.Error(response.error ?: "دریافت مخاطبین تکراری ناموفق بود", response.code)
+        else ApiResult.Success(response.requireData(json))
+    } catch (e: CancellationException) { throw e }
+    catch (e: Exception) { ApiResult.Error(e.message ?: "خطای شبکه") }
+
+    suspend fun mergeContacts(primaryId: Long, secondaryId: Long): ApiResult<Unit> = try {
+        val response = api.mergeContacts(ContactMergeRequest(primaryId, secondaryId, confirm = true))
+        if (!response.ok) ApiResult.Error(response.error ?: "ادغام مخاطبین ناموفق بود", response.code)
+        else ApiResult.Success(Unit)
+    } catch (e: CancellationException) { throw e }
+    catch (e: Exception) { ApiResult.Error(e.message ?: "خطای شبکه") }
 
     suspend fun getContactMatches(
         contactId: Long,
