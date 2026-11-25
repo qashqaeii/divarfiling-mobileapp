@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -53,10 +54,10 @@ fun GeoToolsScreen(
         containerColor = DfScreenContainerColor,
         topBar = {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+                modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onBack) { Icon(DfIcons.ChevronRight, contentDescription = "بازگشت") }
+                IconButton(onClick = onBack) { Icon(DfIcons.ArrowRight, contentDescription = "بازگشت") }
                 Column(modifier = Modifier.weight(1f)) {
                     Text("هوشمندی موقعیت", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold,
                         color = DfThemeColors.textPrimary())
