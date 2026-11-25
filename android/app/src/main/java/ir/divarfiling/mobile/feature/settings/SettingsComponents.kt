@@ -445,7 +445,7 @@ fun DigestHourPicker(
                 }
             },
             confirmButton = {
-                androidx.compose.material3.TextButton(onClick = { showPicker = false }) {
+                ir.divarfiling.mobile.core.design.components.DfMaterialTextButton(onClick = { showPicker = false }) {
                     Text("بستن")
                 }
             },

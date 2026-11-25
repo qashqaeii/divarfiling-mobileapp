@@ -133,7 +133,7 @@ fun CrmCalendarScreen(
                 )
             },
             confirmButton = {
-                androidx.compose.material3.TextButton(
+                ir.divarfiling.mobile.core.design.components.DfMaterialTextButton(
                     enabled = !state.isSubmitting,
                     onClick = {
                         deleteTargetId = null
@@ -144,7 +144,7 @@ fun CrmCalendarScreen(
                 }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(
+                ir.divarfiling.mobile.core.design.components.DfMaterialTextButton(
                     enabled = !state.isSubmitting,
                     onClick = { deleteTargetId = null },
                 ) {
