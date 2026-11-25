@@ -55,7 +55,7 @@ fun StorefrontEditorSheet(profile: StorefrontProfile, busy: Boolean, error: Stri
             onClose = onDismiss,
             bodyHeightFraction = 0.9f,
             footer = {
-                DfSheetActions(
+                DfFeatureSheetActions(
                     primaryText = "ذخیره تغییرات",
                     primaryEnabled = valid,
                     isSubmitting = busy,
