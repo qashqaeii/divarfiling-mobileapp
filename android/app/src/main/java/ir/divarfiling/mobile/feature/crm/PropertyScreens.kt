@@ -115,9 +115,14 @@ fun PropertiesScreen(
     onNavigateSettings: () -> Unit = {},
     onSmartCommandNavigateToday: () -> Unit = {},
     onSmartCommandNavigateContacts: () -> Unit = {},
+    onNavigateMarketplace: () -> Unit = {},
     viewModel: PropertiesViewModel = hiltViewModel(),
+    publisher: ir.divarfiling.mobile.feature.marketplace.MarketplacePublisherViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val publication by publisher.state.collectAsStateWithLifecycle()
+    ir.divarfiling.mobile.feature.marketplace.MarketplacePublicationSheet(publication, publisher)
+    LaunchedEffect(publication.revision) { if (publication.revision > 0) viewModel.refresh() }
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -319,6 +324,10 @@ fun PropertiesScreen(
                         style = AppTypography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                     )
+                    if (state.archiveScope != PropertyArchiveScope.ARCHIVED) {
+                        DfPrimaryButton(text = "انتشار گروهی در بازار", onClick = { publisher.openBulk(state.selectedPropertyIds) },
+                            enabled = !state.bulkSubmitting, modifier = Modifier.fillMaxWidth())
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                         when (state.archiveScope) {
                             PropertyArchiveScope.ARCHIVED -> {
@@ -385,6 +394,12 @@ fun PropertiesScreen(
                         onNotificationsClick = onNavigateNotifications,
                         onMenuClick = onNavigateSettings,
                         onBack = onBack,
+                    )
+                }
+                item {
+                    ir.divarfiling.mobile.feature.marketplace.MarketplaceEntryCard(
+                        onClick = onNavigateMarketplace,
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                     )
                 }
                 item {
@@ -811,10 +826,15 @@ fun PropertyDetailScreen(
     onOpenAgencySpaceItem: (Long) -> Unit = {},
     onOpenContentStudio: (Long) -> Unit = {},
     viewModel: PropertyDetailViewModel = hiltViewModel(),
+    publisher: ir.divarfiling.mobile.feature.marketplace.MarketplacePublisherViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val detail = state.detail
     val property = detail?.property
+    val publication by publisher.state.collectAsStateWithLifecycle()
+    ir.divarfiling.mobile.feature.marketplace.MarketplacePublicationSheet(publication, publisher,
+        onEdit = { viewModel.toggleEditSheet(true) })
+    LaunchedEffect(publication.revision) { if (publication.revision > 0) viewModel.refresh() }
     val snackbar = remember { SnackbarHostState() }
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -879,6 +899,7 @@ fun PropertyDetailScreen(
                         onBack = onBack,
                         onTabSelect = viewModel::selectTab,
                         onEdit = { viewModel.toggleEditSheet(true) },
+                        onMarketplace = if (detail.marketplaceEnabled) { { publisher.openProperty(property.id) } } else null,
                         onShare = { viewModel.toggleShareSheet(true) },
                         onTeamShare = { viewModel.openTeamShareSheet() },
                         onAgencySpace = detail.agencySpace?.takeIf {
