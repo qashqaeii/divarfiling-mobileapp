@@ -232,9 +232,8 @@ fun DfPremiumCard(
     containerColor: Color = DfThemeColors.surface(),
     content: @Composable () -> Unit,
 ) {
-    val cardModifier = modifier
-        .fillMaxWidth()
-        .shadow(AppElevations.card, AppShapes.Card, ambientColor = DfThemeColors.shadow())
+    val cardModifier = modifier.fillMaxWidth()
+    val elevation = if (DfThemeColors.isDark()) AppElevations.none else AppElevations.subtle
     if (onClick != null) {
         Surface(
             onClick = onClick,
@@ -242,6 +241,8 @@ fun DfPremiumCard(
             shape = AppShapes.Card,
             color = containerColor,
             border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+            shadowElevation = elevation,
+            tonalElevation = 0.dp,
         ) {
             Column(
                 modifier = Modifier
@@ -258,6 +259,8 @@ fun DfPremiumCard(
             shape = AppShapes.Card,
             color = containerColor,
             border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+            shadowElevation = elevation,
+            tonalElevation = 0.dp,
         ) {
             Column(
                 modifier = Modifier
@@ -292,9 +295,10 @@ fun DfSectionTitle(
             Text(
                 text = title,
                 style = AppTypography.sectionTitle,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 color = DfThemeColors.textPrimary(),
-                maxLines = 1,
+                modifier = Modifier.weight(1f, fill = false),
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             badge?.let {
@@ -314,17 +318,23 @@ fun DfSectionTitle(
             }
         }
         if (actionLabel != null && onAction != null) {
-            Text(
-                text = actionLabel,
-                style = AppTypography.bodyDescription,
-                color = DfThemeColors.primary(),
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .padding(start = AppSpacing.sm)
-                    .clickable(onClick = onAction),
-            )
+            Surface(
+                onClick = onAction,
+                shape = AppShapes.Chip,
+                color = DfThemeColors.primaryContainer(),
+                modifier = Modifier.widthIn(max = 128.dp).defaultMinSize(minHeight = 48.dp),
+            ) {
+                Box(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = actionLabel,
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.onPrimaryContainer(),
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
     }
 }
