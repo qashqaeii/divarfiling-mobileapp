@@ -39,6 +39,7 @@ fun StorefrontScreen(
     var inbox by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable(state.kind) { mutableStateOf(false) }
     var preview by rememberSaveable(state.kind) { mutableStateOf(false) }
+    var mediaMenu by remember(state.kind) { mutableStateOf(false) }
     var removeCover by rememberSaveable(state.kind) { mutableStateOf(false) }
     var removeIdentity by rememberSaveable(state.kind) { mutableStateOf(false) }
     val identityPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> uri?.let(viewModel::uploadIdentity) }
@@ -58,14 +59,8 @@ fun StorefrontScreen(
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(AppSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, enabled = !state.busy) { Icon(DfIcons.ArrowRight, contentDescription = "بازگشت") }
-                Column(Modifier.weight(1f)) {
-                    Text("ویترین اختصاصی", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-                    Text("حضور حرفه‌ای در بازار املاک", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-                }
-                TextButton(onClick = { viewModel.refreshProfile(); viewModel.loadInbox() }, enabled = !state.busy) { Text("تازه‌سازی") }
-            }
+            DfFeatureHeader("ویترین اختصاصی", "پروفایل عمومی و ارتباط با مشتریان", onBack,
+                onRefresh = { viewModel.refreshProfile(); viewModel.loadInbox() }, refreshing = state.loading || state.busy)
         },
     ) { padding ->
         LazyColumn(
@@ -76,8 +71,8 @@ fun StorefrontScreen(
             item(key = "scope") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                     listOf("consultant" to "ویترین مشاور", "agency" to "ویترین آژانس").forEach { (kind, title) ->
-                        FilterChip(selected = state.kind == kind, onClick = { if (state.kind != kind) { inbox = false; viewModel.selectKind(kind) } },
-                            enabled = !state.busy && state.leadBusy == null, modifier = Modifier.weight(1f), label = { Text(title) })
+                        DfFeatureFilter(selected = state.kind == kind, onClick = { if (state.kind != kind) { inbox = false; viewModel.selectKind(kind) } },
+                            enabled = !state.busy && state.leadBusy == null, modifier = Modifier.weight(1f), label = title)
                     }
                 }
             }
@@ -86,50 +81,69 @@ fun StorefrontScreen(
                 item(key = "error") { DfStatusBanner(message = message, actionLabel = "تلاش مجدد", onAction = viewModel::refreshProfile) }
             }
             if (profile != null) {
-                item(key = "hero") {
-                    DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                            DfListingImage(thumbnailUrl = profile.coverUrl, modifier = Modifier.fillMaxWidth().height(150.dp), shape = AppShapes.CardSmall, contentDescription = "کاور ویترین")
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                                DfListingImage(thumbnailUrl = profile.identityUrl, modifier = Modifier.size(58.dp), shape = AppShapes.CardSmall, contentDescription = "تصویر هویت ویترین")
-                                Column(Modifier.weight(1f)) {
-                                    Text(profile.displayName, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-                                    Text(if (profile.isPublic) "ویترین عمومی فعال" else "ویترین خصوصی · منتشر نشده", color = if (profile.isPublic) DfThemeColors.primary() else DfThemeColors.textMuted(), style = AppTypography.labelSmall)
-                                }
-                            }
-                            Text(profile.headline.ifBlank { "عنوان ویترین را تکمیل کنید" }, fontWeight = FontWeight.Medium)
-                            if (profile.bio.isNotBlank()) Text(profile.bio, style = AppTypography.bodyDescription, maxLines = 3)
-                            Text("تکمیل ویترین · ${DateUtils.toPersianDigits(profile.completion.toString())}٪", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                            LinearProgressIndicator(progress = { profile.completion.coerceIn(0, 100) / 100f }, modifier = Modifier.fillMaxWidth())
-                            DfFeatureAction(text = "ویرایش ویترین", onClick = { editing = true }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy)
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                                DfFeatureAction(secondary = true, text = "تغییر کاور", onClick = { picker.launch("image/*") }, enabled = !state.busy, modifier = Modifier.weight(1f))
-                                DfFeatureAction(secondary = true, text = if (state.kind == "agency") "تغییر لوگو" else "تغییر عکس مشاور", onClick = { identityPicker.launch("image/*") }, enabled = !state.busy, modifier = Modifier.weight(1f))
-                            }
-                            if (profile.hasCustomIdentity) TextButton(onClick = { removeIdentity = true }, enabled = !state.busy) { Text("حذف تصویر اختصاصی", color = DfThemeColors.error()) }
-                            if (profile.coverUrl.isNotBlank()) TextButton(onClick = { removeCover = true }, enabled = !state.busy) { Text("حذف کاور", color = DfThemeColors.error()) }
-                            DfFeatureAction(secondary = true, text = "پیش‌نمایش ویترین", onClick = { preview = true }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy)
-                            if (profile.isPublic && profile.publicUrl.startsWith("https://")) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                                    TextButton(onClick = { clipboard.setText(AnnotatedString(profile.publicUrl)) }, modifier = Modifier.weight(1f)) { Text("کپی لینک") }
-                                    TextButton(onClick = { context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, profile.publicUrl) }, "اشتراک ویترین")) }, modifier = Modifier.weight(1f)) { Text("اشتراک") }
-                                    TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(profile.publicUrl))) } }, modifier = Modifier.weight(1f)) { Text("مشاهده") }
-                                }
-                            } else Text("برای اشتراک لینک، ابتدا ویترین را عمومی کنید.", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-                        }
+                item(key = "tabs") {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DfFeatureFilter(selected = !inbox, onClick = { inbox = false }, modifier = Modifier.weight(1f), label = "ویترین و عملکرد")
+                        DfFeatureFilter(selected = inbox, onClick = { inbox = true }, modifier = Modifier.weight(1f), label = "درخواست‌ها · " + DateUtils.toPersianDigits(profile.newLeads.toString()))
                     }
                 }
-                item(key = "tabs") {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                        FilterChip(selected = !inbox, onClick = { inbox = false }, modifier = Modifier.weight(1f), label = { Text("عملکرد ویترین") })
-                        FilterChip(selected = inbox, onClick = { inbox = true }, modifier = Modifier.weight(1f), label = { Text("درخواست‌ها · " + DateUtils.toPersianDigits(profile.newLeads.toString())) })
+                if (!inbox) item(key = "hero") {
+                    DfFeatureCard {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(Modifier.fillMaxWidth()) {
+                                DfListingImage(thumbnailUrl = profile.coverUrl, modifier = Modifier.fillMaxWidth().height(132.dp), shape = AppShapes.CardSmall, contentDescription = "کاور ویترین")
+                                Surface(modifier = Modifier.align(Alignment.TopEnd).padding(8.dp), shape = AppShapes.CardSmall, color = DfThemeColors.surface()) {
+                                    IconButton(onClick = { mediaMenu = true }, enabled = !state.busy) { Icon(DfIcons.MoreVertical, "مدیریت تصاویر", tint = DfThemeColors.textPrimary()) }
+                                    DropdownMenu(expanded = mediaMenu, onDismissRequest = { mediaMenu = false }) {
+                                        DropdownMenuItem(text = { Text("تغییر کاور") }, leadingIcon = { Icon(DfIcons.Upload, null) }, onClick = { mediaMenu = false; picker.launch("image/*") })
+                                        DropdownMenuItem(text = { Text(if (state.kind == "agency") "تغییر لوگو" else "تغییر عکس مشاور") }, leadingIcon = { Icon(DfIcons.User, null) }, onClick = { mediaMenu = false; identityPicker.launch("image/*") })
+                                        if (profile.coverUrl.isNotBlank()) DropdownMenuItem(text = { Text("حذف کاور", color = DfThemeColors.error()) }, onClick = { mediaMenu = false; removeCover = true })
+                                        if (profile.hasCustomIdentity) DropdownMenuItem(text = { Text("حذف تصویر اختصاصی", color = DfThemeColors.error()) }, onClick = { mediaMenu = false; removeIdentity = true })
+                                    }
+                                }
+                            }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                DfListingImage(thumbnailUrl = profile.identityUrl, modifier = Modifier.size(56.dp), shape = AppShapes.CardSmall, contentDescription = "تصویر هویت ویترین")
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(profile.displayName, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, maxLines = 2)
+                                    DfFeatureStatus(if (profile.isPublic) "عمومی و فعال" else "خصوصی", positive = profile.isPublic)
+                                }
+                            }
+                            Text(profile.headline.ifBlank { "عنوان ویترین را تکمیل کنید" }, style = AppTypography.body, fontWeight = FontWeight.Medium)
+                            if (profile.bio.isNotBlank()) Text(profile.bio, style = AppTypography.bodyDescription, maxLines = 2,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, color = DfThemeColors.textSecondary())
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("تکمیل پروفایل", Modifier.weight(1f), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                                Text(DateUtils.toPersianDigits(profile.completion.toString()) + "٪", style = AppTypography.labelLarge, color = DfThemeColors.primary())
+                            }
+                            LinearProgressIndicator(progress = { profile.completion.coerceIn(0, 100) / 100f }, modifier = Modifier.fillMaxWidth().height(5.dp))
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                DfFeatureAction("ویرایش", { editing = true }, Modifier.weight(1f), enabled = !state.busy, icon = DfIcons.Pencil)
+                                DfFeatureAction("پیش‌نمایش", { preview = true }, Modifier.weight(1f), enabled = !state.busy, secondary = true, icon = DfIcons.ExternalLink)
+                            }
+                            if (profile.isPublic && profile.publicUrl.startsWith("https://")) {
+                                HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    StorefrontLinkAction("کپی لینک", DfIcons.Copy, Modifier.weight(1f)) {
+                                        clipboard.setText(AnnotatedString(profile.publicUrl))
+                                        viewModel.showCopied()
+                                    }
+                                    StorefrontLinkAction("اشتراک", DfIcons.Share2, Modifier.weight(1f)) {
+                                        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, profile.publicUrl) }, "اشتراک ویترین"))
+                                    }
+                                    StorefrontLinkAction("مشاهده", DfIcons.ExternalLink, Modifier.weight(1f)) {
+                                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(profile.publicUrl))) }
+                                    }
+                                }
+                            } else Text("برای اشتراک لینک، ویترین را عمومی کنید.", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                        }
                     }
                 }
                 if (!inbox) {
                     item(key = "metrics") {
                         DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                                Text("عملکرد ویترین", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                                DfFeatureSection("عملکرد ویترین", icon = DfIcons.BarChart)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                                     MarketplaceMetric("بازدید کل", profile.views, Modifier.weight(1f))
                                     MarketplaceMetric("آگهی فعال", profile.activeListings, Modifier.weight(1f))
@@ -139,20 +153,17 @@ fun StorefrontScreen(
                                     MarketplaceMetric("درخواست جدید", profile.newLeads, Modifier.weight(1f))
                                 }
                                 MarketplaceMetric("درخواست ۷ روز اخیر", profile.recentLeads, Modifier.fillMaxWidth())
-                                Text("بازدیدها و درخواست‌ها از سرور دریافت می‌شوند.", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                                
                                 DfFeatureAction(secondary = true, text = "مدیریت درخواست‌ها", onClick = { inbox = true }, modifier = Modifier.fillMaxWidth())
                             }
                         }
                     }
                 } else {
                     item(key = "search") {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                            OutlinedTextField(value = search, onValueChange = { search = it }, label = { Text("نام، شماره یا پیام") }, singleLine = true, modifier = Modifier.weight(1f))
-                            TextButton(onClick = { viewModel.search(search) }) { Text("جست‌وجو") }
-                        }
+                        DfFeatureSearch(search, { search = it }, "نام، شماره یا پیام", viewModel::search)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                             listOf("" to "همه", "جدید" to "جدید", "پیگیری‌شده" to "پیگیری‌شده").forEach { (key, title) ->
-                                FilterChip(selected = state.filter == key, onClick = { viewModel.filter(key) }, modifier = Modifier.weight(1f), label = { Text(title) })
+                                DfFeatureFilter(selected = state.filter == key, onClick = { viewModel.filter(key) }, modifier = Modifier.weight(1f), label = title)
                             }
                         }
                     }
@@ -213,7 +224,7 @@ private fun StorefrontPreviewSheet(profile: StorefrontProfile, onDismiss: () -> 
     val agency = profile.kind == "agency"
     val phone = if (agency) profile.officePhone.takeIf { profile.showOfficePhone } else profile.workPhone.takeIf { profile.showWorkPhone }
     DfModalBottomSheet(onDismissRequest = onDismiss) {
-        DfSheetScaffold(title = "پیش‌نمایش ویترین", subtitle = "نمای اطلاعات ذخیره‌شده عمومی", onClose = onDismiss, bodyHeightFraction = 0.85f,
+        DfSheetScaffold(title = "پیش‌نمایش ویترین", subtitle = "نمای اطلاعات ذخیره‌شده عمومی", onClose = onDismiss, bodyHeightFraction = 0.85f, compactContent = true,
             footer = { DfFeatureAction(text = "بستن", onClick = onDismiss, modifier = Modifier.fillMaxWidth()) }) {
             if (!profile.isPublic) DfStatusBanner(message = "ویترین هنوز خصوصی است. این پیش‌نمایش فقط برای شماست.", tone = DfStatusTone.Info)
             DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
@@ -241,6 +252,17 @@ private fun StorefrontPreviewSheet(profile: StorefrontProfile, onDismiss: () -> 
                 profile.featured.forEach { id -> byId[id]?.let { Text(it.title, style = AppTypography.bodyDescription) } }
             }
             Text("این پیش‌نمایش خلاصه بومی است؛ ظاهر نهایی صفحه عمومی ممکن است متفاوت باشد.", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+        }
+    }
+}
+
+@Composable
+private fun StorefrontLinkAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(onClick = onClick, modifier = modifier, shape = AppShapes.CardSmall, color = DfThemeColors.surfaceVariant()) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(icon, null, Modifier.size(18.dp), tint = DfThemeColors.primary())
+            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textPrimary())
         }
     }
 }
