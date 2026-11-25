@@ -4237,6 +4237,9 @@ data class DivarSessionStatusDto(
     @SerialName("divar_phone_masked") val divarPhoneMasked: String? = null,
     @SerialName("hip_status") val hipStatus: String? = null,
     @SerialName("captcha_post_url") val captchaPostUrl: String? = null,
+    @SerialName("connection_limited") val connectionLimited: Boolean = false,
+    @SerialName("last_health_check_at") val lastHealthCheckAt: String? = null,
+    @SerialName("reconnect_phone") val reconnectPhone: String? = null,
 )
 
 @Serializable
@@ -4245,6 +4248,7 @@ data class DivarContactStatusDto(
     @SerialName("default_phone") val defaultPhone: String = "",
     val status: DivarSessionStatusDto = DivarSessionStatusDto(),
     @SerialName("captcha_fallback_url") val captchaFallbackUrl: String = "",
+    @SerialName("listing_outcome") val listingOutcome: String = "",
 )
 
 @Serializable
@@ -4288,4 +4292,5 @@ data class DivarFetchPhoneResult(
     @SerialName("post_url") val postUrl: String? = null,
     val status: DivarSessionStatusDto? = null,
     val error: String? = null,
+    @SerialName("listing_outcome") val listingOutcome: String? = null,
 )
