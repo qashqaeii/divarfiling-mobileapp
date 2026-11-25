@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import ir.divarfiling.mobile.core.network.MobileApi
+import ir.divarfiling.mobile.core.network.CrmImportTemplateData
 import ir.divarfiling.mobile.core.network.requireData
 import ir.divarfiling.mobile.core.network.toApiFailure
 import kotlinx.coroutines.CancellationException
@@ -48,9 +49,9 @@ internal fun readBoundedImport(input: InputStream, maxBytes: Int = MAX_BYTES): B
     return out.toByteArray()
 }
 
-enum class CrmImportKind(val key: String, val label: String, val template: String) {
-    CONTACTS("contacts", "مخاطبین", "نام,تلفن,تلفن دوم,ایمیل,نوع,وضعیت,اولویت,شهر,منطقه,یادداشت"),
-    PROPERTIES("properties", "فایل‌های شخصی", "عنوان,نوع ملک,نوع معامله,شهر,منطقه,محله,متراژ (متر),قیمت فروش (تومان),رهن (تومان),اجاره ماهانه (تومان),یادداشت")
+enum class CrmImportKind(val key: String, val label: String, val template: String, val templateFilename: String) {
+    CONTACTS("contacts", "مخاطبین", "نام,تلفن,تلفن دوم,ایمیل,نوع,وضعیت,اولویت,شهر,منطقه,یادداشت", "divar-filing-contacts-template.csv"),
+    PROPERTIES("properties", "فایل‌های شخصی", "عنوان,نوع ملک,نوع معامله,شهر,منطقه,محله,متراژ (متر),قیمت فروش (تومان),رهن (تومان),اجاره ماهانه (تومان),یادداشت", "divar-filing-properties-template.csv")
 }
 
 @Serializable
@@ -73,6 +74,8 @@ data class CrmImportUiState(
     val busy: Boolean = false,
     val error: String? = null,
     val result: CrmImportResult? = null,
+    val templateBusy: Boolean = false,
+    val templateMessage: String? = null,
 )
 
 @HiltViewModel
@@ -87,7 +90,7 @@ class CrmImportViewModel @Inject constructor(
     val state = mutable.asStateFlow()
 
     fun chooseKind(kind: CrmImportKind) {
-        if (mutable.value.busy || mutable.value.selecting || mutable.value.kind == kind) return
+        if (mutable.value.busy || mutable.value.selecting || mutable.value.templateBusy || mutable.value.kind == kind) return
         mutable.value = CrmImportUiState(kind = kind)
     }
 
@@ -109,6 +112,31 @@ class CrmImportViewModel @Inject constructor(
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { mutable.update { it.copy(error = e.message ?: "فایل قابل خواندن نیست.") } }
             finally { mutable.update { it.copy(selecting = false) } }
+        }
+    }
+
+    fun saveTemplate(uri: Uri) {
+        val snapshot = mutable.value
+        if (snapshot.busy || snapshot.selecting || snapshot.templateBusy) return
+        mutable.update { it.copy(templateBusy = true, templateMessage = null, error = null) }
+        viewModelScope.launch {
+            try {
+                val response = api.getCrmImportTemplate(snapshot.kind.key)
+                if (!response.ok) error(response.error ?: "دریافت قالب نمونه ناموفق بود.")
+                else {
+                    val template = response.requireData<CrmImportTemplateData>(json)
+                    require(template.csvContent.isNotBlank()) { "محتوای قالب خالی است." }
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri, "wt")?.use { output ->
+                            output.write(template.csvContent.toByteArray(Charsets.UTF_8))
+                            output.flush()
+                        } ?: error("ذخیره فایل انجام نشد.")
+                    }
+                    mutable.update { it.copy(templateMessage = "قالب استاندارد با موفقیت ذخیره شد.") }
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { mutable.update { it.copy(error = e.message ?: "ذخیره قالب ناموفق بود.") } }
+            finally { mutable.update { it.copy(templateBusy = false) } }
         }
     }
 
