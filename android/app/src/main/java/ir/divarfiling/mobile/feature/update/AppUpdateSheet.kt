@@ -4,6 +4,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -143,7 +145,8 @@ private fun AppUpdateSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.screenHorizontal)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = AppSpacing.md)
                 .padding(bottom = AppSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
         ) {
@@ -179,7 +182,7 @@ private fun AppUpdateSheet(
                             modifier = Modifier.size(24.dp),
                         )
                     }
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             text = when (state.phase) {
                                 AppUpdatePhase.UpToDate -> "اپ به‌روز است"
@@ -230,13 +233,13 @@ private fun AppUpdateSheet(
                 Text(it, style = AppTypography.bodyDescription, color = DfThemeColors.primary())
             }
             state.error?.let {
-                Text(it, style = AppTypography.bodyDescription, color = DfThemeColors.error())
+                Text(it, style = AppTypography.bodyDescription, color = DfThemeColors.onError())
             }
 
             if (state.phase == AppUpdatePhase.Downloading) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     LinearProgressIndicator(
-                        progress = { state.progress },
+                        progress = { state.progress.coerceIn(0f, 1f) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(8.dp)
