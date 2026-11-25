@@ -57,6 +57,7 @@ import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
 import ir.divarfiling.mobile.core.design.components.DfEmptyState
 import ir.divarfiling.mobile.core.design.components.DfEmptyVariant
 import ir.divarfiling.mobile.core.design.components.DfGlassTextButton
@@ -239,7 +240,7 @@ fun PropertyContactMatchesSheet(
                         Text(
                             "${DateUtils.toPersianDigits(allMatches.size.toString())} از ${DateUtils.toPersianDigits(serverTotal.toString())} مخاطب نمایش داده شده",
                             style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
+                            color = DfThemeColors.textSecondary(),
                             modifier = Modifier.padding(bottom = AppSpacing.xs),
                         )
                     }
@@ -377,7 +378,7 @@ private fun PropertyMatchSuggestFooter(
                 Text(
                     "ثبت و ارسال در پیام‌رسان",
                     style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
+                    color = DfThemeColors.textSecondary(),
                 )
                 Icon(
                     if (shareExpanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
@@ -468,7 +469,7 @@ private fun PropertyMatchInsightStrip(
                     Text(
                         "بر اساس بودجه، محله و نیاز مشتری",
                         style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
+                        color = DfThemeColors.textSecondary(),
                     )
                 }
             }
@@ -484,10 +485,7 @@ private fun PropertyMatchInsightStrip(
                 }
             }
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        DfAdaptiveFieldRow {
             PropertyInsightStat(
                 label = "مشتری",
                 value = DateUtils.toPersianDigits(serverTotal.toString()),
@@ -528,7 +526,7 @@ private fun PropertyInsightStat(
         Text(
             label,
             style = AppTypography.labelSmall,
-            color = DfThemeColors.textMuted(),
+            color = DfThemeColors.textSecondary(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -595,7 +593,7 @@ private fun PropertySmartMatchCard(
                             match.displayName(),
                             style = AppTypography.cardTitle,
                             fontWeight = FontWeight.Bold,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
@@ -613,8 +611,8 @@ private fun PropertySmartMatchCard(
                                 budget,
                                 style = AppTypography.labelLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = DfThemeColors.success(),
-                                maxLines = 1,
+                                color = DfThemeColors.onSuccess(),
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
