@@ -2771,6 +2771,7 @@ data class PropertyDetailUiState(
     val aiModelLabel: String = "",
     val aiSummaryHighlights: List<String> = emptyList(),
     val aiNegotiationTip: String = "",
+    val aiAccessibility: ir.divarfiling.mobile.core.network.AiAccessibilitySnapshotDto? = null,
     val showDuplicateDialog: Boolean = false,
     val isDuplicating: Boolean = false,
     val duplicateNavigateId: Long? = null,
@@ -3300,6 +3301,7 @@ class PropertyDetailViewModel @Inject constructor(
                         aiIsFallback = result.data.isFallback,
                         aiModelLabel = result.data.modelLabel.orEmpty(),
                         aiSummaryHighlights = result.data.summaryDetail?.highlights.orEmpty(),
+                        aiAccessibility = result.data.summaryDetail?.accessibility,
                         aiNegotiationTip = result.data.summaryDetail?.negotiationTip.orEmpty(),
                     )
                 }
