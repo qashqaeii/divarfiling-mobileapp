@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.*
 import ir.divarfiling.mobile.core.design.components.*
 
@@ -33,7 +34,7 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
     val clipboard = LocalClipboardManager.current
     val eligible = if (bulk) (state.preview?.eligibleCount ?: 0) > 0 else property?.eligible == true && !property.suspended
     var editOnly by rememberSaveable(state.propertyId, state.revision) { mutableStateOf(false) }
-    val canEditOptions = property?.listingId != null && property.suspended.not()
+    val canEditOptions = property != null && property.listingId != null && !property.suspended
     val action = if (editOnly && canEditOptions) "update" else if (bulk || property?.listingId == null) "publish" else "renew"
     val primary = when {
         result != null -> "بستن"
@@ -217,6 +218,7 @@ private fun MarketplacePreviewCard(preview: ir.divarfiling.mobile.core.network.M
     DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             Text("پیش‌نمایش اطلاعات عمومی", style = AppTypography.labelSmall, color = DfThemeColors.primary())
+            if (preview.images.isNotEmpty()) DfListingImage(thumbnailUrl = preview.images.firstOrNull(), images = preview.images, modifier = Modifier.fillMaxWidth().height(156.dp), shape = AppShapes.CardSmall)
             Text(preview.title, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
             Text(listOf(preview.location, preview.dealMode, preview.propertyType).filter { it.isNotBlank() }.joinToString(" · "), style = AppTypography.bodyDescription)
             preview.area?.let { Text("${digits(it)} مترمربع", style = AppTypography.labelSmall) }
