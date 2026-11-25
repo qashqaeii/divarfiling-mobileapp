@@ -36,7 +36,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -1142,7 +1141,6 @@ internal fun FilingOsmdroidMap(
     fallbackToIran: Boolean = false,
     visibleMarkerTokens: Set<String>? = null,
 ) {
-    var mapView by remember { mutableStateOf<MapView?>(null) }
     var fittedKey by remember { mutableStateOf("") }
     var viewportRestored by remember { mutableStateOf(false) }
     var cameraReady by remember { mutableStateOf(false) }
@@ -1153,7 +1151,7 @@ internal fun FilingOsmdroidMap(
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
-            MapView(ctx).apply {
+            ComposeOwnedMapView(ctx).apply {
                 layoutParams = android.view.ViewGroup.LayoutParams(
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT,
@@ -1194,16 +1192,18 @@ internal fun FilingOsmdroidMap(
                         }
                     })
                 }
-                mapView = this
                 // Do not report the osmdroid default (0, 0) before the first
                 // marker-fit / restored camera is applied. It is not a user viewport.
                 if (!autoFitMarkers && restoreViewport == null) {
                     cameraReady = true
-                    post { viewportCallback?.invoke(readMapViewport(this)) }
+                    post { if (!isReleased) viewportCallback?.invoke(readMapViewport(this)) }
                 }
             }
         },
+        onReset = null,
+        onRelease = { view -> view.release() },
         update = { view ->
+            if (view.isReleased) return@AndroidView
             if (view.tileProvider.tileSource != tileSourceState) {
                 view.setTileSource(tileSourceState)
             }
@@ -1256,11 +1256,13 @@ internal fun FilingOsmdroidMap(
             if (autoFitMarkers && points.isNotEmpty() && key != fittedKey && restoreViewport == null) {
                 fittedKey = key
                 val bounds = org.osmdroid.util.BoundingBox.fromGeoPoints(points)
-                view.post {
+                view.post fit@{
+                    if (view.isReleased) return@fit
                     view.zoomToBoundingBox(bounds, true, 120)
                     // Camera fitting is asynchronous; publish the real viewport
                     // only after the fit, never the initial ocean coordinates.
-                    view.post {
+                    view.post report@{
+                        if (view.isReleased) return@report
                         if (restrictToMarkerRegion && fittedMinZoom == null) {
                             fittedMinZoom = view.zoomLevelDouble
                             view.minZoomLevel = view.zoomLevelDouble
@@ -1271,7 +1273,8 @@ internal fun FilingOsmdroidMap(
                 }
             }
             if (fallbackToIran && points.isEmpty() && restoreViewport == null && !cameraReady) {
-                view.post {
+                view.post fallback@{
+                    if (view.isReleased) return@fallback
                     view.controller.setCenter(GeoPoint(32.0, 53.0))
                     view.controller.setZoom(5.5)
                     cameraReady = true
@@ -1280,10 +1283,6 @@ internal fun FilingOsmdroidMap(
             view.invalidate()
         },
     )
-    DisposableEffect(Unit) {
-        mapView?.onResume()
-        onDispose { mapView?.onPause() }
-    }
 }
 
 internal fun readMapViewport(view: MapView): MapViewportState {
