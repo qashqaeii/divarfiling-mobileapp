@@ -63,6 +63,9 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
             },
         ) {
             if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            state.success?.let { message ->
+                DfStatusBanner(message = message, tone = DfStatusTone.Success)
+            }
             state.error?.let {
                 Text(it, color = DfThemeColors.error())
                 if (!state.submitting) TextButton(onClick = viewModel::retry) { Text("دریافت مجدد اطلاعات") }
@@ -133,6 +136,7 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
                         Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                             Text("حریم خصوصی انتشار", style = AppTypography.cardTitle, color = DfThemeColors.primary())
                             Text("آدرس دقیق، یادداشت داخلی و لینک دیوار منتشر نمی‌شوند. موقعیت عمومی فقط تقریبی است.", style = AppTypography.bodyDescription)
+                            property?.form?.approximateRadius?.let { Text("شعاع تقریبی: ${digits(it)} متر", style = AppTypography.labelSmall, color = DfThemeColors.textMuted()) }
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text("نمایش امکانات اطراف")
