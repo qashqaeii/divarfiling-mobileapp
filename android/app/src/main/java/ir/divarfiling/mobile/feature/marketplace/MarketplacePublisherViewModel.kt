@@ -24,6 +24,7 @@ data class PublisherUiState(
     val submitting: Boolean = false,
     val error: String? = null,
     val revision: Int = 0,
+    val success: String? = null,
     val stats: MarketplaceStats? = null,
     val rows: List<MarketplacePublisherRow> = emptyList(),
     val page: Int = 1,
@@ -47,7 +48,7 @@ class MarketplacePublisherViewModel @Inject constructor(private val repository: 
         if (mutable.value.submitting) return
         sheetJob?.cancel()
         mutable.update { it.copy(propertyId = id, property = null, selectedIds = emptyList(), preview = null,
-            bulkResult = null, sheetVisible = true, loading = true, error = null) }
+            bulkResult = null, sheetVisible = true, success = null, loading = true, error = null) }
         sheetJob = viewModelScope.launch {
             when (val result = repository.property(id)) {
                 is ApiResult.Success -> mutable.update { it.copy(property = result.data.state, loading = false) }
@@ -61,7 +62,7 @@ class MarketplacePublisherViewModel @Inject constructor(private val repository: 
         sheetJob?.cancel()
         val unique = ids.distinct()
         mutable.update { it.copy(propertyId = null, property = null, selectedIds = unique, preview = null,
-            bulkResult = null, sheetVisible = true, loading = unique.size <= 100,
+            bulkResult = null, sheetVisible = true, success = null, loading = unique.size <= 100,
             error = if (unique.size > 100) "حداکثر ۱۰۰ فایل را انتخاب کنید." else null) }
         if (unique.size > 100) return
         sheetJob = viewModelScope.launch {
@@ -94,14 +95,15 @@ class MarketplacePublisherViewModel @Inject constructor(private val repository: 
         val eligibleIds = s.preview?.items.orEmpty().filter { it.eligible }.map { it.propertyId }
         if (action !in setOf("publish", "renew", "pause", "update")) return
         if (id == null && (!consent || eligibleIds.isEmpty() || s.bulkResult != null)) return
-        mutable.update { it.copy(submitting = true, error = null) }
+        mutable.update { it.copy(submitting = true, error = null, success = null) }
         sheetJob = viewModelScope.launch {
             if (id != null) {
                 val body = MarketplaceRequest(action, days, nearby, consent)
                 val result = if (action == "publish") repository.publish(id, body) else repository.manage(id, body)
                 when (result) {
                     is ApiResult.Success -> mutable.update {
-                        it.copy(property = result.data.state, submitting = false, revision = it.revision + 1)
+                        it.copy(property = result.data.state, submitting = false, revision = it.revision + 1,
+                            success = when (action) { "pause" -> "انتشار متوقف شد"; "update" -> "تنظیمات ذخیره شد"; "renew" -> "اعتبار انتشار به‌روز شد"; else -> "ملک در بازار منتشر شد" })
                     }
                     is ApiResult.Error -> mutable.update { it.copy(submitting = false, error = result.message) }
                 }
