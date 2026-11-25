@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
@@ -42,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalConfiguration
@@ -77,6 +80,7 @@ fun DfModalBottomSheet(
         },
         sheetState = sheetState,
         modifier = modifier,
+        sheetMaxWidth = 640.dp,
         containerColor = DfThemeColors.surface(),
         shape = AppShapes.Sheet,
         dragHandle = if (dismissOnScrimOrSwipe) {
@@ -156,7 +160,7 @@ fun DfSheetScaffold(
     onClose: (() -> Unit)? = null,
     scrollable: Boolean = true,
     // Short dialogs wrap their content; longer forms get a more usable scroll viewport.
-    bodyHeightFraction: Float = 0.70f,
+    bodyHeightFraction: Float = 0.82f,
     footer: @Composable (() -> Unit)? = null,
     compactContent: Boolean = false,
     contentScrollKey: Any? = null,
@@ -166,7 +170,9 @@ fun DfSheetScaffold(
     val maxSheetHeight = (configuration.screenHeightDp * bodyHeightFraction.coerceIn(0.35f, 0.92f)).dp
     val scrollState = rememberScrollState()
     LaunchedEffect(contentScrollKey) { if (contentScrollKey != null) scrollState.scrollTo(0) }
-    val outerModifier = if (footer != null) {
+    val horizontalInset = if (compactContent || configuration.screenWidthDp < 360) AppSpacing.sm else AppSpacing.md
+    // A short confirmation wraps naturally; long and lazy-list sheets retain a bounded viewport.
+    val outerModifier = if (footer != null && !scrollable) {
         modifier.fillMaxWidth().height(maxSheetHeight)
     } else {
         modifier.fillMaxWidth().heightIn(max = maxSheetHeight)
@@ -184,7 +190,7 @@ fun DfSheetScaffold(
             compact = compactContent,
         )
         val bodyModifier = Modifier
-            .weight(1f, fill = footer != null)
+            .weight(1f, fill = footer != null && !scrollable)
             .fillMaxWidth()
             .then(
                 if (scrollable) {
@@ -195,9 +201,8 @@ fun DfSheetScaffold(
                     Modifier.wrapContentHeight()
                 },
             )
-            .imePadding()
-            .padding(horizontal = if (compactContent) AppSpacing.md else AppSpacing.lg)
-            .padding(bottom = if (compactContent) AppSpacing.md else if (footer == null) AppSpacing.xl else AppSpacing.stickyBarClearance)
+            .padding(horizontal = horizontalInset)
+            .padding(bottom = if (footer == null && !compactContent) AppSpacing.xl else AppSpacing.md)
         Column(
             modifier = bodyModifier,
             verticalArrangement = Arrangement.spacedBy(if (compactContent) AppSpacing.sm else AppSpacing.md),
@@ -244,7 +249,7 @@ fun DfSheetHeader(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = if (compact) AppSpacing.md else AppSpacing.lg)
+                    .padding(horizontal = if (compact || LocalConfiguration.current.screenWidthDp < 360) AppSpacing.sm else AppSpacing.md)
                     .padding(bottom = if (compact) AppSpacing.sm else AppSpacing.md),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = if (compact) Alignment.CenterVertically else Alignment.Top,
@@ -305,7 +310,7 @@ fun DfSheetHeader(
                     IconButton(
                         onClick = onClose,
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
                             .background(
                                 DfThemeColors.surface().copy(
@@ -532,8 +537,8 @@ fun DfSheetFooter(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .imePadding()
-                .background(DfThemeColors.surface().copy(alpha = 0.98f))
-                .padding(horizontal = AppSpacing.lg)
+                .background(DfThemeColors.surface())
+                .padding(horizontal = if (LocalConfiguration.current.screenWidthDp < 360) AppSpacing.sm else AppSpacing.md)
                 .padding(top = AppSpacing.sm, bottom = AppSpacing.md),
         ) {
             content()
@@ -636,8 +641,8 @@ fun DfSheetOptionRow(
     }
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Chip,
+        modifier = modifier.fillMaxWidth().semantics { this.selected = selected },
+        shape = AppShapes.CardSmall,
         color = when {
             destructive -> DfThemeColors.errorContainer().copy(alpha = 0.7f)
             selected -> DfThemeColors.primaryContainer().copy(alpha = 0.65f)
@@ -647,11 +652,13 @@ fun DfSheetOptionRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .defaultMinSize(minHeight = 52.dp)
                 .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
+                modifier = Modifier.weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -665,6 +672,7 @@ fun DfSheetOptionRow(
                 }
                 Text(
                     text = label,
+                    modifier = Modifier.weight(1f),
                     style = AppTypography.bodyDescription,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     color = accent,
@@ -673,11 +681,15 @@ fun DfSheetOptionRow(
             trailing?.let {
                 Text(
                     text = it,
+                    modifier = Modifier.widthIn(max = 104.dp),
                     style = AppTypography.labelSmall,
                     color = if (selected) DfThemeColors.primary() else DfThemeColors.textMuted(),
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.End,
                 )
+            }
+            if (selected) {
+                Icon(DfIcons.Check, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
             }
         }
     }
