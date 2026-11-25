@@ -46,6 +46,7 @@ import ir.divarfiling.mobile.core.design.components.DfFilterOption
 import ir.divarfiling.mobile.core.design.components.DfJalaliDateField
 import ir.divarfiling.mobile.core.design.components.DfDateTimePresets
 import ir.divarfiling.mobile.core.design.components.DfMoneyField
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
 import ir.divarfiling.mobile.core.design.components.DfOccupancyVacancyDateSection
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetOptionRow
@@ -133,13 +134,13 @@ fun PropertyFormSheet(
                 singleLine = true,
                 enabled = !isSubmitting,
             )
-            Text("نوع ملک", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+            Text("نوع ملک", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
             DfFilterChipRow(
                 options = PropertyConstants.PROPERTY_TYPES.map { DfFilterOption(it, it) },
                 selected = form.propertyType,
                 onSelect = { onFormChange(form.copy(propertyType = it)) },
             )
-            Text("نوع معامله", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+            Text("نوع معامله", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
             Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                 PropertyConstants.DEAL_MODES.forEach { modeOption ->
                     DfSheetOptionRow(
@@ -221,7 +222,7 @@ fun PropertyFormSheet(
                 minLines = 2,
                 enabled = !isSubmitting,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            DfAdaptiveFieldRow {
                 OutlinedTextField(
                     value = form.city,
                     onValueChange = { onFormChange(form.copy(city = it)) },
@@ -276,7 +277,7 @@ fun PropertyFormSheet(
                 enabled = !isSubmitting,
                 onClick = { if (!isSubmitting) showMapPicker = true },
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            DfAdaptiveFieldRow {
                 OutlinedTextField(
                     value = form.latitude,
                     onValueChange = {},
@@ -301,7 +302,7 @@ fun PropertyFormSheet(
         }
 
         DfSheetSection(title = "مشخصات فنی") {
-            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            DfAdaptiveFieldRow {
                 OutlinedTextField(
                     value = form.area,
                     onValueChange = { onFormChange(form.copy(area = it)) },
@@ -321,7 +322,7 @@ fun PropertyFormSheet(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            DfAdaptiveFieldRow {
                 OutlinedTextField(
                     value = form.rooms,
                     onValueChange = { onFormChange(form.copy(rooms = it)) },
@@ -340,7 +341,7 @@ fun PropertyFormSheet(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            DfAdaptiveFieldRow {
                 DfDropdown(
                     label = "طبقه",
                     value = dropdownDisplayValue(form.floor),
@@ -416,10 +417,10 @@ fun PropertyFormSheet(
             Text(
                 text = "امکانات پرکاربرد — بدون تکرار موارد مدیریت‌شده در بخش ویژگی‌ها",
                 style = MaterialTheme.typography.bodySmall,
-                color = DfThemeColors.textMuted(),
+                color = DfThemeColors.textSecondary(),
             )
             PropertyAmenityCatalog.checkboxGroups().forEach { group ->
-                Text(group.title, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                Text(group.title, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -457,7 +458,7 @@ fun PropertyFormSheet(
             Text(
                 text = profile.hint,
                 style = MaterialTheme.typography.bodySmall,
-                color = DfThemeColors.textMuted(),
+                color = DfThemeColors.textSecondary(),
             )
             profile.groups.forEach { group ->
                 Text(
@@ -485,7 +486,7 @@ fun PropertyFormSheet(
 
         DfSheetSection(title = if (form.isRentDeal) "رهن و اجاره" else "قیمت فروش") {
             if (form.isRentDeal) {
-                Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                DfAdaptiveFieldRow {
                     DfMoneyField(
                         value = form.deposit,
                         onValueChange = { onFormChange(form.copy(deposit = it)) },
@@ -569,7 +570,7 @@ fun PropertyFormSheet(
             Text(
                 text = "اولین تصویر به‌عنوان کاور نمایش داده می‌شود. از گالری یک یا چند عکس انتخاب کنید.",
                 style = AppTypography.labelSmall,
-                color = DfThemeColors.textMuted(),
+                color = DfThemeColors.textSecondary(),
             )
             PropertyFormImageThumbnailRow(
                 imageUrls = form.images,
@@ -675,7 +676,7 @@ private fun PropertyFeatureFieldEditor(
         FeatureWidget.Chips -> {
             val choices = ListingFeatureChoices.choicesFor(field.key, field.choices)
             if (choices.isNotEmpty()) {
-                Text(field.label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                Text(field.label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
