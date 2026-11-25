@@ -108,40 +108,28 @@ class HomeViewModel @Inject constructor(
         return ok
     }
 
+    private suspend fun updateSyncCounts(isSyncing: Boolean) {
+        val pending = syncRepository.getPendingCount()
+        val conflicts = syncRepository.getConflictCount()
+        _uiState.update {
+            it.copy(isSyncing = isSyncing, syncPendingCount = pending, syncConflictCount = conflicts)
+        }
+    }
+
     private fun syncInBackground() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isSyncing = true) }
-            val pending = syncRepository.getPendingCount()
-            _uiState.update { it.copy(syncPendingCount = pending) }
-            when (val result = syncRepository.syncAll()) {
-                is ApiResult.Success -> _uiState.update {
-                    it.copy(isSyncing = false, syncPendingCount = 0)
-                }
-                is ApiResult.Error -> {
-                    val pendingAfter = syncRepository.getPendingCount()
-                    _uiState.update {
-                        it.copy(isSyncing = false, syncPendingCount = pendingAfter)
-                    }
-                }
-            }
+            updateSyncCounts(isSyncing = true)
+            syncRepository.syncAll()
+            updateSyncCounts(isSyncing = false)
         }
     }
 
     fun refresh() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isSyncing = true) }
+            updateSyncCounts(isSyncing = true)
             crmRepository.flushSyncQueue()
-            when (val result = syncRepository.syncAll()) {
-                is ApiResult.Success -> _uiState.update {
-                    it.copy(isSyncing = false, syncPendingCount = 0)
-                }
-                is ApiResult.Error -> {
-                    val pendingAfter = syncRepository.getPendingCount()
-                    _uiState.update {
-                        it.copy(isSyncing = false, syncPendingCount = pendingAfter)
-                    }
-                }
-            }
+            syncRepository.syncAll()
+            updateSyncCounts(isSyncing = false)
             loadDashboard(refreshing = true)
         }
     }

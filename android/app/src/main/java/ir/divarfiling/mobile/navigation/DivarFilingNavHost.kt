@@ -110,6 +110,7 @@ object Routes {
     const val CRM_TODAY = "crm/today"
     const val CRM_AUTOMATION = "crm/automation"
     const val CRM_DUPLICATES = "crm/duplicates"
+    const val SYNC_CONFLICTS = "sync/conflicts"
     const val CRM_IMPORT = "crm/import?kind={kind}"
     fun crmImport(kind: String = "contacts") = "crm/import?kind=$kind"
     const val FILING = "filing"
@@ -408,6 +409,7 @@ fun DivarFilingNavHost(
                             onNavigateTeam = { navController.navigate(Routes.TEAM) },
                             onDatasetClick = { id -> navController.navigate(Routes.listings(id)) },
                             onNotificationDeepLink = { target -> navController.navigateDeepLink(target) },
+                            onNavigateSyncConflicts = { navController.navigate(Routes.SYNC_CONFLICTS) },
                         )
                     }
                     composable(Routes.POST_CALL_SETUP) {
@@ -457,6 +459,9 @@ fun DivarFilingNavHost(
                                 navController.navigate(Routes.CRM_PROPERTIES) { popUpTo(popRoute) { inclusive = true } }
                             },
                         )
+                    }
+                    composable(Routes.SYNC_CONFLICTS) {
+                        ir.divarfiling.mobile.feature.sync.SyncConflictsScreen(onBack = { navController.popBackStack() })
                     }
                     composable(Routes.CRM_DUPLICATES) {
                         ir.divarfiling.mobile.feature.crm.duplicates.ContactDuplicatesScreen(onBack = { navController.popBackStack() })

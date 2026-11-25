@@ -70,6 +70,7 @@ fun HomeScreen(
     onNavigateTeam: () -> Unit = {},
     onDatasetClick: (String) -> Unit = {},
     onNotificationDeepLink: (DeepLinkTarget) -> Unit = {},
+    onNavigateSyncConflicts: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -166,11 +167,13 @@ fun HomeScreen(
                 }
             }
 
-            if (state.isSyncing || state.syncPendingCount > 0) {
+            if (state.isSyncing || state.syncPendingCount > 0 || state.syncConflictCount > 0) {
                 item {
                     SyncStatusBanner(
                         isSyncing = state.isSyncing,
                         pendingCount = state.syncPendingCount,
+                        conflictCount = state.syncConflictCount,
+                        onOpenConflicts = onNavigateSyncConflicts,
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                     )
                 }

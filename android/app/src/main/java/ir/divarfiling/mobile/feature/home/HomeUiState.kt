@@ -22,6 +22,7 @@ data class HomeUiState(
     val maxExtractItems: Int = 500,
     val canExtract: Boolean = false,
     val syncPendingCount: Int = 0,
+    val syncConflictCount: Int = 0,
     val isSyncing: Boolean = false,
     val showPostCallPromo: Boolean = false,
 )
