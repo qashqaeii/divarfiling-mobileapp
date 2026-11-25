@@ -38,6 +38,7 @@ fun StorefrontScreen(
     val clipboard = LocalClipboardManager.current
     var inbox by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable(state.kind) { mutableStateOf(false) }
+    var preview by rememberSaveable(state.kind) { mutableStateOf(false) }
     var removeCover by rememberSaveable(state.kind) { mutableStateOf(false) }
     var removeIdentity by rememberSaveable(state.kind) { mutableStateOf(false) }
     val identityPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> uri?.let(viewModel::uploadIdentity) }
@@ -107,6 +108,7 @@ fun StorefrontScreen(
                             }
                             if (profile.hasCustomIdentity) TextButton(onClick = { removeIdentity = true }, enabled = !state.busy) { Text("حذف تصویر اختصاصی", color = DfThemeColors.error()) }
                             if (profile.coverUrl.isNotBlank()) TextButton(onClick = { removeCover = true }, enabled = !state.busy) { Text("حذف کاور", color = DfThemeColors.error()) }
+                            DfSecondaryButton(text = "پیش‌نمایش ویترین", onClick = { preview = true }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy)
                             if (profile.isPublic && profile.publicUrl.startsWith("https://")) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                                     TextButton(onClick = { clipboard.setText(AnnotatedString(profile.publicUrl)) }, modifier = Modifier.weight(1f)) { Text("کپی لینک") }
@@ -174,6 +176,7 @@ fun StorefrontScreen(
             }
         }
     }
+    if (preview && profile != null) StorefrontPreviewSheet(profile, onDismiss = { preview = false })
     if (editing && profile != null) StorefrontEditorSheet(profile, state.busy, state.error, onSave = viewModel::save, onDismiss = { if (!state.busy) editing = false })
     if (removeIdentity) DfConfirmBottomSheet(title = "حذف تصویر اختصاصی", message = "تصویر اختصاصی از تنظیمات عمومی حذف می‌شود و در صورت وجود، تصویر پیش‌فرض نمایش داده می‌شود.", confirmText = "حذف", destructive = true, isSubmitting = state.busy,
         onConfirm = { removeIdentity = false; viewModel.deleteIdentity() }, onDismiss = { removeIdentity = false })
@@ -199,6 +202,44 @@ private fun StorefrontLeadCard(lead: StorefrontLead, busy: Boolean, onChange: ()
             DfPrimaryButton(text = if (lead.status == "جدید") "ثبت پیگیری" else "بازگشت به جدید", onClick = onChange, enabled = !busy, modifier = Modifier.fillMaxWidth())
             lead.propertyId?.let { id -> TextButton(onClick = { onProperty(id) }) { Text("مشاهده پرونده ملک") } }
             lead.customerId?.let { id -> TextButton(onClick = { onContact(id) }) { Text("مشاهده مخاطب مرتبط") } }
+        }
+    }
+}
+
+
+@Composable
+private fun StorefrontPreviewSheet(profile: StorefrontProfile, onDismiss: () -> Unit) {
+    val agency = profile.kind == "agency"
+    val phone = if (agency) profile.officePhone.takeIf { profile.showOfficePhone } else profile.workPhone.takeIf { profile.showWorkPhone }
+    DfModalBottomSheet(onDismissRequest = onDismiss) {
+        DfSheetScaffold(title = "پیش‌نمایش ویترین", subtitle = "نمای اطلاعات ذخیره‌شده عمومی", onClose = onDismiss, bodyHeightFraction = 0.85f,
+            footer = { DfPrimaryButton(text = "بستن", onClick = onDismiss, modifier = Modifier.fillMaxWidth()) }) {
+            if (!profile.isPublic) DfStatusBanner(message = "ویترین هنوز خصوصی است. این پیش‌نمایش فقط برای شماست.", tone = DfStatusTone.Info)
+            DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                    DfListingImage(thumbnailUrl = profile.coverUrl, modifier = Modifier.fillMaxWidth().height(170.dp), shape = AppShapes.CardSmall)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                        DfListingImage(thumbnailUrl = profile.identityUrl, modifier = Modifier.size(60.dp), shape = AppShapes.CardSmall)
+                        Column(Modifier.weight(1f)) {
+                            Text(profile.displayName, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                            Text(profile.headline, style = AppTypography.bodyDescription)
+                        }
+                    }
+                    if (profile.bio.isNotBlank()) Text(profile.bio, style = AppTypography.bodyDescription)
+                    if (!agency && profile.years > 0) Text(DateUtils.toPersianDigits(profile.years.toString()) + " سال سابقه")
+                    if (!agency && profile.specialties.isNotEmpty()) Text("تخصص: " + profile.specialties.joinToString(" · "))
+                    if (!agency && profile.cities.isNotEmpty()) Text("شهرها: " + profile.cities.joinToString(" · "))
+                    if (!agency && profile.districts.isNotEmpty()) Text("مناطق: " + profile.districts.joinToString(" · "))
+                    if (!agency && profile.dealModes.isNotEmpty()) Text(profile.dealModes.joinToString(" · "), color = DfThemeColors.primary())
+                    if (!phone.isNullOrBlank()) Text("تماس عمومی: " + DateUtils.toPersianDigits(phone))
+                }
+            }
+            if (profile.featured.isNotEmpty()) {
+                Text("املاک منتخب", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                val byId = profile.choices.associateBy { it.id }
+                profile.featured.forEach { id -> byId[id]?.let { Text(it.title, style = AppTypography.bodyDescription) } }
+            }
+            Text("این پیش‌نمایش خلاصه بومی است؛ ظاهر نهایی صفحه عمومی ممکن است متفاوت باشد.", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
         }
     }
 }
