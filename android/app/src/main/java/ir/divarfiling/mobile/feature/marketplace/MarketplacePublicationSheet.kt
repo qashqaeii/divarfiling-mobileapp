@@ -32,6 +32,7 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
     var consent by rememberSaveable(state.propertyId, state.selectedIds.joinToString(), state.revision) { mutableStateOf(false) }
     var confirmPause by rememberSaveable(state.propertyId) { mutableStateOf(false) }
     var showPreview by rememberSaveable(state.propertyId) { mutableStateOf(false) }
+    var showBatch by rememberSaveable(state.selectedIds.joinToString()) { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
     val eligible = if (bulk) (state.preview?.eligibleCount ?: 0) > 0 else property?.eligible == true && !property.suspended
     var editOnly by rememberSaveable(state.propertyId, state.revision) { mutableStateOf(false) }
@@ -107,23 +108,32 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
             if (result != null) {
                 DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                        Text("نتیجه انتشار", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-                        Text("${digits(result.publishedCount)} فایل منتشر شد · ${digits(result.failedCount)} ناموفق")
+                        DfFeatureSection("نتیجه انتشار", icon = DfIcons.CircleCheck)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            MarketplaceMetric("منتشر شد", result.publishedCount, Modifier.weight(1f))
+                            MarketplaceMetric("ناموفق", result.failedCount, Modifier.weight(1f))
+                        }
                         result.failed.forEach { Text("فایل ${digits(it.propertyId)}: ${it.error.orEmpty()}", color = DfThemeColors.error()) }
                     }
                 }
             } else {
                 state.preview?.let { preview ->
-                    Text("${digits(preview.eligibleCount)} فایل مجاز از ${digits(preview.total)} انتخاب", style = AppTypography.cardTitle)
-                    preview.items.forEach { item ->
+                    DfFeatureSection("بررسی فایل‌ها", "${digits(preview.total)} انتخاب", DfIcons.ClipboardList)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MarketplaceMetric("مجاز به انتشار", preview.eligibleCount, Modifier.weight(1f))
+                        MarketplaceMetric("نیازمند بررسی", preview.items.count { !it.eligible }, Modifier.weight(1f))
+                    }
+                    val sortedItems = preview.items.sortedBy { it.eligible }
+                    (if (showBatch) sortedItems else sortedItems.take(4)).forEach { item ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                             Column(Modifier.weight(1f)) {
                                 Text(item.title.ifBlank { "فایل ${digits(item.propertyId)}" }, fontWeight = FontWeight.Medium)
                                 item.error?.takeIf { it.isNotBlank() }?.let { Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textMuted()) }
                             }
-                            Text(if (item.eligible) "مجاز" else "غیرمجاز", color = if (item.eligible) DfThemeColors.primary() else DfThemeColors.error(), style = AppTypography.labelSmall)
+                            DfFeatureStatus(if (item.eligible) "مجاز" else "غیرمجاز", positive = item.eligible, danger = !item.eligible)
                         }
                     }
+                    if (preview.items.size > 4) TextButton(onClick = { showBatch = !showBatch }) { Text(if (showBatch) "نمایش کمتر" else "نمایش همه فایل‌ها") }
                 }
                 if (eligible || (editOnly && canEditOptions)) {
                     if (!editOnly) {
