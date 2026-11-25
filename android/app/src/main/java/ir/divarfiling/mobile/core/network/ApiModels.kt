@@ -2656,7 +2656,19 @@ data class AiSummarizePropertyRequest(
 )
 
 @Serializable
+data class AiAccessibilitySnapshotDto(
+    val score: Int? = null,
+    @SerialName("grade_label") val gradeLabel: String = "",
+    @SerialName("radius_label") val radiusLabel: String = "",
+    @SerialName("precision_note") val precisionNote: String = "",
+    @SerialName("fetched_at_label") val fetchedAtLabel: String = "",
+    val nearest: List<String> = emptyList(),
+    @SerialName("top_groups") val topGroups: List<String> = emptyList(),
+)
+
+@Serializable
 data class AiSummaryDetail(
+    val accessibility: AiAccessibilitySnapshotDto? = null,
     val summary: String = "",
     val highlights: List<String> = emptyList(),
     @SerialName("negotiation_tip") val negotiationTip: String = "",
