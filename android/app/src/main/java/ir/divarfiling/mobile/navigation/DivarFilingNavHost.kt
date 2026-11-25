@@ -1116,7 +1116,9 @@ fun DivarFilingNavHost(
                         val key = entry.arguments?.getString("toolId").orEmpty()
                         val toolId = smartToolIdFromKey(key)
                         if (toolId != null) {
-                            if (toolId == SmartToolId.Compare) {
+                            if (toolId == SmartToolId.NearbyAccess) {
+                                ir.divarfiling.mobile.feature.tools.GeoToolsScreen(onBack = { navController.popBackStack() })
+                            } else if (toolId == SmartToolId.Compare) {
                                 val toolsViewModel: ToolsViewModel = hiltViewModel()
                                 val toolState by toolsViewModel.uiState.collectAsStateWithLifecycle()
                                 LaunchedEffect(toolState.marketBridgeUrl) {
