@@ -1,6 +1,7 @@
 package ir.divarfiling.mobile.feature.marketplace
 
 import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,13 +34,13 @@ data class StorefrontState(
 )
 
 @HiltViewModel
-class StorefrontViewModel @Inject constructor(private val repository: StorefrontRepository) : ViewModel() {
+class StorefrontViewModel @Inject constructor(private val repository: StorefrontRepository, savedStateHandle: SavedStateHandle) : ViewModel() {
     private val mutable = MutableStateFlow(StorefrontState())
     val state = mutable.asStateFlow()
     private var profileJob: Job? = null
     private var inboxJob: Job? = null
 
-    init { selectKind("consultant") }
+    init { selectKind(savedStateHandle.get<String>("kind")?.takeIf { it == "agency" } ?: "consultant") }
 
     fun selectKind(kind: String) {
         if (kind !in listOf("consultant", "agency") || mutable.value.busy || mutable.value.leadBusy != null) return
