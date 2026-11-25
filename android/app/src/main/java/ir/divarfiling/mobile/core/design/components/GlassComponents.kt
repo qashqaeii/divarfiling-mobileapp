@@ -80,7 +80,7 @@ private fun liquidGlassBrush(
         }
         DfGlassButtonVariant.Primary -> androidx.compose.ui.graphics.SolidColor(DfThemeColors.primary())
         DfGlassButtonVariant.Accent -> androidx.compose.ui.graphics.SolidColor(
-            dfButtonPalette(dfAccentButtonKind(accent), isDark).container
+            accent.copy(alpha = if (isDark) 0.22f else 0.12f)
         )
     }
 }
@@ -269,7 +269,7 @@ fun DfGlassTextButton(
     compact: Boolean = false,
     enabled: Boolean = true,
 ) {
-    DfUnifiedButton(text, onClick, modifier, if (dfAccentButtonKind(accent) == DfButtonKind.Destructive) DfButtonKind.Destructive else DfButtonKind.Secondary,
+    DfUnifiedButton(text, onClick, modifier, dfAccentButtonKind(accent).let { if (it == DfButtonKind.Tonal) DfButtonKind.Secondary else it },
         enabled = enabled, compact = compact)
 }
 
