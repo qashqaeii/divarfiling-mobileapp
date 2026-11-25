@@ -321,6 +321,24 @@ class FilingRepository @Inject constructor(
         }
     }
 
+    suspend fun getDivarAccountStatus(): ApiResult<DivarContactStatusDto> = divarCall { api.getDivarAccountStatus() }
+
+    suspend fun reviewDivarAccount(): ApiResult<ir.divarfiling.mobile.core.network.DivarSessionReviewDto> =
+        divarCall { api.reviewDivarAccount() }
+
+    private suspend inline fun <reified T> divarCall(crossinline request: suspend () -> ir.divarfiling.mobile.core.network.ApiEnvelope): ApiResult<T> {
+        return try {
+            val response = request()
+            if (!response.ok) ApiResult.Error(response.error ?: "عملیات دیوار ناموفق بود", response.code)
+            else ApiResult.Success(response.requireData(json))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val failure = e.toApiFailure("ارتباط با دیوار ناموفق بود.")
+            ApiResult.Error(failure.message, failure.code)
+        }
+    }
+
     suspend fun getDivarContactStatus(token: String): ApiResult<DivarContactStatusDto> {
         return try {
             val response = api.getDivarContactListingStatus(token)
