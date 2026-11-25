@@ -325,7 +325,7 @@ fun PropertiesScreen(
                         fontWeight = FontWeight.SemiBold,
                     )
                     if (state.archiveScope != PropertyArchiveScope.ARCHIVED) {
-                        DfPrimaryButton(text = "انتشار گروهی در بازار", onClick = { publisher.openBulk(state.selectedPropertyIds) },
+                        ir.divarfiling.mobile.core.design.components.DfFeatureAction(text = "انتشار گروهی در بازار", icon = DfIcons.Upload, onClick = { publisher.openBulk(state.selectedPropertyIds) },
                             enabled = !state.bulkSubmitting, modifier = Modifier.fillMaxWidth())
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
