@@ -199,20 +199,31 @@ fun StorefrontScreen(
 private fun StorefrontLeadCard(lead: StorefrontLead, busy: Boolean, onChange: () -> Unit, onProperty: (Long) -> Unit, onContact: (Long) -> Unit) {
     val context = LocalContext.current
     DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(shape = AppShapes.CardSmall, color = DfThemeColors.primaryContainer()) {
+                    Icon(DfIcons.User, null, Modifier.padding(8.dp).size(20.dp), tint = DfThemeColors.onPrimaryContainer())
+                }
                 Column(Modifier.weight(1f)) {
                     Text(lead.name, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                     Text(listOf(lead.type.replace('_', ' '), lead.date).filter { it.isNotBlank() }.joinToString(" · "), style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                 }
-                Text(lead.status, style = AppTypography.labelSmall, color = if (lead.status == "جدید") DfThemeColors.primary() else DfThemeColors.textSecondary())
+                DfFeatureStatus(lead.status, positive = lead.status != "جدید", warning = lead.status == "جدید")
             }
             if (lead.message.isNotBlank()) Text(lead.message, style = AppTypography.bodyDescription)
             if (lead.listingTitle.isNotBlank()) Text("ملک: " + lead.listingTitle, style = AppTypography.labelSmall)
-            if (lead.phone.isNotBlank()) TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", lead.phone, null))) } }) { Text("تماس · " + DateUtils.toPersianDigits(lead.phone)) }
-            DfFeatureAction(text = if (lead.status == "جدید") "ثبت پیگیری" else "بازگشت به جدید", onClick = onChange, enabled = !busy, modifier = Modifier.fillMaxWidth())
-            lead.propertyId?.let { id -> TextButton(onClick = { onProperty(id) }) { Text("مشاهده پرونده ملک") } }
-            lead.customerId?.let { id -> TextButton(onClick = { onContact(id) }) { Text("مشاهده مخاطب مرتبط") } }
+            HorizontalDivider(color = DfThemeColors.outlineSubtle())
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (lead.phone.isNotBlank()) DfFeatureAction("تماس", {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", lead.phone, null))) }
+                }, Modifier.weight(1f), secondary = true, icon = DfIcons.Phone)
+                DfFeatureAction(if (lead.status == "جدید") "ثبت پیگیری" else "بازگشت به جدید", onChange,
+                    Modifier.weight(1f), enabled = !busy)
+            }
+            if (lead.propertyId != null || lead.customerId != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                lead.propertyId?.let { id -> TextButton(onClick = { onProperty(id) }, modifier = Modifier.weight(1f)) { Text("پرونده ملک") } }
+                lead.customerId?.let { id -> TextButton(onClick = { onContact(id) }, modifier = Modifier.weight(1f)) { Text("مخاطب CRM") } }
+            }
         }
     }
 }
