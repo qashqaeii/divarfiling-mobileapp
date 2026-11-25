@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -126,7 +127,7 @@ fun DfNotificationToolbar(
             ),
             shadowElevation = 0.dp,
             modifier = Modifier
-                .defaultMinSize(minHeight = 40.dp)
+                .defaultMinSize(minHeight = 48.dp)
                 .semantics { role = Role.Button },
         ) {
             Row(
@@ -149,7 +150,7 @@ fun DfNotificationToolbar(
                     )
                 }
                 Text(
-                    text = if (isMarkingAllRead) "در حال ثبت…" else "همه خوانده شد",
+                    text = if (isMarkingAllRead) "در حال ثبت…" else "خواندن همه",
                     style = AppTypography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = if (enabled || isMarkingAllRead) {
@@ -208,103 +209,72 @@ fun DfNotificationItem(
     },
 ) {
     val compact = kind == DfNotificationSectionKind.Older
-    val containerColor = when (kind) {
-        DfNotificationSectionKind.Action -> visual.container.copy(
-            alpha = if (DfThemeColors.isDark()) 0.35f else 0.55f,
-        )
-        DfNotificationSectionKind.Unread -> DfThemeColors.surface()
-        DfNotificationSectionKind.Older -> DfThemeColors.surface().copy(
-            alpha = if (DfThemeColors.isDark()) 0.72f else 0.92f,
-        )
-    }
-    val borderColor = when (kind) {
-        DfNotificationSectionKind.Action -> visual.accent.copy(alpha = 0.28f)
-        DfNotificationSectionKind.Unread -> if (!isRead) {
-            visual.accent.copy(alpha = 0.16f)
-        } else {
-            DfThemeColors.outlineSubtle()
-        }
-        DfNotificationSectionKind.Older -> DfThemeColors.outlineSubtle()
-    }
+    val actionRequired = kind == DfNotificationSectionKind.Action
+    val containerColor = if (!isRead) DfThemeColors.surface() else DfThemeColors.surface().copy(alpha = 0.92f)
+    val borderColor = if (actionRequired || !isRead) visual.accent.copy(alpha = 0.25f)
+        else DfThemeColors.outlineSubtle()
 
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().semantics {
+            stateDescription = if (!isRead) "خوانده‌نشده" else "خوانده‌شده"
+        },
         shape = AppShapes.CardSmall,
         color = containerColor,
         border = BorderStroke(1.dp, borderColor),
         shadowElevation = 0.dp,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = if (compact) 56.dp else AppSpacing.listRowMinHeight)
-                .padding(
-                    horizontal = 14.dp,
-                    vertical = if (compact) 12.dp else 14.dp,
-                ),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            modifier = Modifier.fillMaxWidth()
+                .defaultMinSize(minHeight = if (compact) 64.dp else AppSpacing.listRowMinHeight)
+                .padding(horizontal = 14.dp, vertical = 13.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top,
         ) {
             Box(
-                modifier = Modifier
-                    .padding(top = 5.dp)
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(
-                        when {
-                            !isRead && kind == DfNotificationSectionKind.Action -> visual.accent
-                            !isRead -> DfThemeColors.primary()
-                            else -> DfThemeColors.textMuted().copy(alpha = 0.45f)
-                        },
-                    ),
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                Text(
-                    text = title,
-                    style = AppTypography.cardTitle,
-                    fontWeight = if (isRead) FontWeight.Medium else FontWeight.Bold,
-                    color = if (isRead) {
-                        DfThemeColors.textPrimary().copy(alpha = 0.82f)
-                    } else {
-                        DfThemeColors.textPrimary()
-                    },
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (body.isNotBlank()) {
-                    Text(
-                        text = body,
-                        style = AppTypography.bodyDescription,
-                        color = DfThemeColors.textSecondary(),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Text(
-                    text = timeAgo,
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(if (compact) 32.dp else 36.dp)
-                    .clip(AppShapes.IconContainer)
-                    .background(visual.container),
+                modifier = Modifier.size(if (compact) 36.dp else 42.dp)
+                    .clip(AppShapes.IconContainer).background(visual.container),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = visual.icon,
-                    contentDescription = null,
-                    tint = visual.accent,
-                    modifier = Modifier.size(if (compact) 16.dp else 18.dp),
-                )
+                Icon(visual.icon, contentDescription = null, tint = visual.accent,
+                    modifier = Modifier.size(if (compact) 18.dp else 21.dp))
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (!isRead) {
+                        Box(modifier = Modifier.size(7.dp).clip(CircleShape)
+                            .background(DfThemeColors.primary()))
+                    }
+                    Text(
+                        text = title,
+                        style = AppTypography.cardTitle,
+                        fontWeight = if (isRead) FontWeight.Medium else FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (body.isNotBlank()) {
+                    Text(body, style = AppTypography.bodyDescription,
+                        color = DfThemeColors.textSecondary(), maxLines = 4,
+                        overflow = TextOverflow.Ellipsis)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(timeAgo, style = AppTypography.labelSmall,
+                        color = DfThemeColors.textSecondary(), modifier = Modifier.weight(1f))
+                    if (actionRequired) {
+                        Text("نیاز به اقدام", style = AppTypography.labelSmall,
+                            fontWeight = FontWeight.SemiBold, color = visual.accent)
+                    }
+                }
             }
         }
     }
