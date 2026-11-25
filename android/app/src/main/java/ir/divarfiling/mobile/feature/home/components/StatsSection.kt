@@ -40,6 +40,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -55,6 +57,7 @@ import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfShimmerBox
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveKpiRow
 import ir.divarfiling.mobile.core.design.components.dfReveal
 import ir.divarfiling.mobile.core.design.components.rememberDfReveal
 import ir.divarfiling.mobile.feature.home.DashboardStats
@@ -100,10 +103,7 @@ fun StatsSection(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
-        ) {
+        DfAdaptiveKpiRow {
             HomeKpiMiniCard(
                 label = "انجام‌شده",
                 value = stats.todayTasksDone,
@@ -167,10 +167,7 @@ private fun KpiLoadingPlaceholders() {
                 .height(148.dp)
                 .graphicsLayer { alpha = alphas[0].value },
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
-        ) {
+        DfAdaptiveKpiRow {
             repeat(3) { index ->
                 DfShimmerBox(
                     modifier = Modifier
@@ -246,6 +243,8 @@ private fun HomeKpiHeroCard(
     val displayRemaining = rememberKpiCount(remaining, entrance.started)
     val animatedProgress = rememberKpiProgress(progress, entrance.started && showProgress)
     val displayProgress = kotlin.math.round(animatedProgress * 100f).toInt().coerceIn(0, 100)
+    val compactArtwork = LocalConfiguration.current.screenWidthDp < 380 || LocalDensity.current.fontScale >= 1.2f
+    val hideArtwork = LocalDensity.current.fontScale >= 1.5f
     val doneLabel = DateUtils.toPersianDigits(completed.toString())
     val totalLabel = DateUtils.toPersianDigits(total.toString())
     val gradient = Brush.linearGradient(
@@ -365,11 +364,13 @@ private fun HomeKpiHeroCard(
                     }
                 }
 
-                KpiHouseVisual(
-                    modifier = Modifier
-                        .width(180.dp)
-                        .height(152.dp),
-                )
+                if (!hideArtwork) {
+                    KpiHouseVisual(
+                        modifier = Modifier
+                            .width(if (compactArtwork) 88.dp else 132.dp)
+                            .height(if (compactArtwork) 100.dp else 132.dp),
+                    )
+                }
             }
         }
     }
@@ -460,7 +461,8 @@ private fun HomeKpiMiniCard(
                     style = AppTypography.labelSmall,
                     fontWeight = FontWeight.Medium,
                     color = DfThemeColors.textSecondary(),
-                    maxLines = 1,
+                    modifier = Modifier.weight(1f, fill = false),
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -479,7 +481,7 @@ private fun HomeKpiMiniCard(
                 color = when {
                     captionEmphasized -> DfThemeColors.warning()
                     captionPositive -> DfThemeColors.success()
-                    else -> DfThemeColors.textMuted()
+                    else -> DfThemeColors.textSecondary()
                 },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
