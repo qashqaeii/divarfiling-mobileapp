@@ -449,10 +449,6 @@ private fun DossierShareFooter(onSystemShare: () -> Unit, onCopy: () -> Unit) {
             onClick = onSystemShare,
             modifier = Modifier.weight(1f).heightIn(min = 52.dp),
             shape = AppShapes.Button,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = DfThemeColors.primary(),
-                contentColor = Color.White,
-            ),
             contentPadding = PaddingValues(horizontal = AppSpacing.sm),
         ) {
             Text(

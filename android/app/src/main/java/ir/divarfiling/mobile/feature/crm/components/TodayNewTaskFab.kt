@@ -30,8 +30,9 @@ fun TodayNewTaskFab(
     FloatingActionButton(
         onClick = onClick,
         modifier = modifier,
-        shape = AppShapes.Hero,
-        containerColor = DfColors.Purple,
+        shape = AppShapes.Button,
+        containerColor = ir.divarfiling.mobile.core.design.DfThemeColors.primary(),
+        contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary,
         elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
     ) {
         Column(
@@ -42,13 +43,13 @@ fun TodayNewTaskFab(
             Icon(
                 imageVector = DfIcons.Plus,
                 contentDescription = null,
-                tint = Color.White,
+                tint = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(18.dp),
             )
             Text(
                 text = "کار جدید",
                 style = AppTypography.labelSmall,
-                color = Color.White,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary,
                 fontWeight = FontWeight.Bold,
             )
         }

@@ -120,11 +120,7 @@ fun ContractsPageHeader(
                 onClick = onCreateContract,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                 shape = AppShapes.Button,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = DfThemeColors.primary(),
-                    contentColor = Color.White,
-                ),
-            ) {
+                ) {
                 Icon(DfIcons.Plus, contentDescription = null, modifier = Modifier.size(20.dp))
                 Text("ثبت قرارداد جدید", style = AppTypography.button,
                     fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp))

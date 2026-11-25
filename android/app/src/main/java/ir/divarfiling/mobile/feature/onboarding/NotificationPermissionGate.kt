@@ -251,13 +251,7 @@ private fun NotificationOnboardingContent(
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                         shape = AppShapes.Button,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = DfThemeColors.primary(),
-                            contentColor = Color.White,
-                            disabledContainerColor = DfThemeColors.surfaceVariant(),
-                            disabledContentColor = DfThemeColors.textMuted(),
-                        ),
-                    ) {
+                        ) {
                         if (busy) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),

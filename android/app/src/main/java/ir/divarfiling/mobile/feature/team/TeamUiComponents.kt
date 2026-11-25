@@ -1190,9 +1190,9 @@ fun TeamComposerBar(
                 DfThemeColors.surface()
             }
             val sendIconTint = if (canSend) {
-                Color.White
+                androidx.compose.material3.MaterialTheme.colorScheme.onPrimary
             } else {
-                DfThemeColors.textMuted().copy(alpha = 0.55f)
+                DfThemeColors.textSecondary()
             }
             FloatingActionButton(
                 onClick = { if (canSend) onSend() },

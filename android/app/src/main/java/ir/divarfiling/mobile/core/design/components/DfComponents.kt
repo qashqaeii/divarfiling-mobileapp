@@ -514,7 +514,7 @@ fun DfActionButton(
     filled: Boolean = false,
 ) {
     val leading: (@Composable () -> Unit)? = if (iconRes != null) ({ Icon(painterResource(iconRes), null, Modifier.size(18.dp)) }) else null
-    DfUnifiedButton(text, onClick, modifier, if (filled) DfButtonKind.Primary else DfButtonKind.Secondary,
+    DfUnifiedButton(text, onClick, modifier, if (filled) DfButtonKind.Primary else dfAccentButtonKind(contentColor).let { if (it == DfButtonKind.Tonal) DfButtonKind.Secondary else it },
         compact = true, icon = icon, leading = leading)
 }
 

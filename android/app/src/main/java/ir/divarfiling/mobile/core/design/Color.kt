@@ -2,6 +2,7 @@ package ir.divarfiling.mobile.core.design
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 
@@ -127,10 +128,12 @@ object AppColors {
 /**
  * Theme-aware color accessors for Composables.
  */
+internal val LocalDfDarkTheme = staticCompositionLocalOf<Boolean?> { null }
+
 object DfThemeColors {
     @Composable
     @ReadOnlyComposable
-    fun isDark(): Boolean = isSystemInDarkTheme()
+    fun isDark(): Boolean = LocalDfDarkTheme.current ?: isSystemInDarkTheme()
 
     @Composable
     @ReadOnlyComposable

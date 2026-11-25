@@ -482,11 +482,7 @@ private fun ToolPrimaryButton(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
         shape = AppShapes.Button,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = DfThemeColors.primary(),
-            contentColor = Color.White,
-        ),
-    ) {
+        ) {
         Text(
             label,
             style = AppTypography.button,

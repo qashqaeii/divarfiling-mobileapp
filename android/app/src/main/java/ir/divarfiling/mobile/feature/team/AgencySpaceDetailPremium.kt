@@ -386,18 +386,12 @@ fun AgencySolidPrimaryButton(
         enabled = enabled && !loading,
         modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
         shape = AppShapes.Button,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = DfThemeColors.primary(),
-            contentColor = Color.White,
-            disabledContainerColor = DfThemeColors.surfaceVariant(),
-            disabledContentColor = DfThemeColors.textMuted(),
-        ),
         contentPadding = PaddingValues(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
     ) {
         if (loading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(20.dp),
-                color = Color.White,
+                color = DfThemeColors.textSecondary(),
                 strokeWidth = 2.dp,
             )
         } else {

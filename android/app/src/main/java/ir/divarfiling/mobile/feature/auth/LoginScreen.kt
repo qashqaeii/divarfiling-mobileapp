@@ -493,13 +493,7 @@ private fun LoginSolidPrimaryButton(
         enabled = enabled && !loading,
         modifier = modifier.heightIn(min = 54.dp),
         shape = AppShapes.Button,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = DfThemeColors.primary(),
-            contentColor = Color.White,
-            disabledContainerColor = DfThemeColors.surfaceVariant(),
-            disabledContentColor = DfThemeColors.textMuted(),
-        ),
-    ) {
+        ) {
         if (loading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(21.dp),
