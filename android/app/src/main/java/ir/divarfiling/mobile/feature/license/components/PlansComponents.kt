@@ -1308,14 +1308,14 @@ private fun QuantityStepButton(
         shape = CircleShape,
         color = if (enabled) DfThemeColors.primary() else DfThemeColors.surfaceVariant(),
         shadowElevation = if (enabled) AppElevations.subtle else AppElevations.none,
-        modifier = Modifier.size(size),
+        modifier = Modifier.size(size.coerceAtLeast(48.dp)),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
                 text = text,
                 style = AppTypography.sectionTitle,
                 fontWeight = FontWeight.Bold,
-                color = if (enabled) Color.White else DfThemeColors.textMuted(),
+                color = if (enabled) androidx.compose.material3.MaterialTheme.colorScheme.onPrimary else DfThemeColors.textSecondary(),
             )
         }
     }
@@ -1625,25 +1625,5 @@ fun DiscountApplyButton(
     loading: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        onClick = onClick,
-        enabled = enabled && !loading,
-        modifier = modifier,
-        shape = AppShapes.Button,
-        color = if (enabled && !loading) DfThemeColors.primary() else DfThemeColors.surfaceVariant(),
-        shadowElevation = if (enabled && !loading) AppElevations.subtle else AppElevations.none,
-    ) {
-        Box(
-            modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = 14.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = text,
-                style = AppTypography.button,
-                fontWeight = FontWeight.Bold,
-                color = if (enabled && !loading) Color.White else DfThemeColors.textMuted(),
-                maxLines = 1,
-            )
-        }
-    }
+    ir.divarfiling.mobile.core.design.components.DfUnifiedButton(text, onClick, modifier, enabled = enabled, loading = loading, compact = true)
 }
