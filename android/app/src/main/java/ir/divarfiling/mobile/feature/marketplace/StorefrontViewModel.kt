@@ -81,6 +81,8 @@ class StorefrontViewModel @Inject constructor(private val repository: Storefront
         }
     }
 
+    fun clearMessage() { mutable.update { it.copy(message = null) } }
+
     fun filter(status: String) {
         mutable.update { it.copy(filter = status) }
         loadInbox()
