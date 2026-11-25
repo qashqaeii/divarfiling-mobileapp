@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.*
 import ir.divarfiling.mobile.core.design.components.*
@@ -160,17 +161,26 @@ private fun fa(value: String): String = DateUtils.toPersianDigits(value)
 
 @Composable
 private fun AnalyticsFact(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(label, Modifier.weight(1f), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-        Text(fa(value), Modifier.weight(1f), style = AppTypography.labelLarge, color = DfThemeColors.textPrimary(),
-            textAlign = androidx.compose.ui.text.style.TextAlign.End)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth.value / LocalDensity.current.fontScale.coerceAtLeast(1f) < 260f || value.length > 28) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                Text(fa(value), style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(label, Modifier.weight(1f), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                Text(fa(value), Modifier.weight(1f), style = AppTypography.labelLarge, color = DfThemeColors.textPrimary(),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            }
+        }
     }
 }
 
 @Composable
 private fun AnalyticsBar(fraction: Float, color: Color) {
     Box(Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(4.dp)).background(DfThemeColors.surfaceVariant())) {
-        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().background(color))
+        Box(Modifier.fillMaxWidth(if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0f).fillMaxHeight().background(color))
     }
 }
