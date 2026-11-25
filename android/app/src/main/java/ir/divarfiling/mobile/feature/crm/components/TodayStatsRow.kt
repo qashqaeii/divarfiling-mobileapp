@@ -2,25 +2,24 @@ package ir.divarfiling.mobile.feature.crm.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -36,6 +35,7 @@ import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveKpiRow
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -87,23 +87,8 @@ fun TodayStatsRow(
         border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = AppElevations.subtle,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(62.dp)
-                .padding(horizontal = 4.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            stats.forEachIndexed { index, stat ->
-                if (index > 0) {
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .fillMaxHeight()
-                            .padding(vertical = 6.dp)
-                            .background(DfThemeColors.outlineSubtle()),
-                    )
-                }
+        DfAdaptiveKpiRow(modifier = Modifier.padding(8.dp)) {
+            stats.forEach { stat ->
                 TodayMiniStatCell(
                     label = stat.label,
                     value = stat.value,
@@ -139,14 +124,12 @@ private fun TodayMiniStatCell(
 ) {
     Column(
         modifier = modifier
-            .fillMaxHeight()
+            .defaultMinSize(minHeight = 72.dp)
             .clip(AppShapes.Field)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            )
-            .padding(horizontal = 2.dp, vertical = 4.dp),
+            .background(if (selected) DfThemeColors.primaryContainer() else Color.Transparent)
+            .semantics { this.selected = selected }
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
@@ -168,15 +151,15 @@ private fun TodayMiniStatCell(
             text = value,
             style = AppTypography.labelLarge,
             fontWeight = FontWeight.Bold,
-            color = if (selected) color else DfThemeColors.textPrimary(),
+            color = DfThemeColors.textPrimary(),
             maxLines = 1,
             textAlign = TextAlign.Center,
         )
         Text(
             text = label,
             style = AppTypography.labelSmall,
-            color = if (selected) color else DfThemeColors.textMuted(),
-            maxLines = 1,
+            color = DfThemeColors.textSecondary(),
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )
