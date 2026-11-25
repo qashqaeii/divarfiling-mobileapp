@@ -22,20 +22,20 @@ object AppTypography {
     val pageTitle = TextStyle(
         fontFamily = VazirmatnFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 22.sp,
-        lineHeight = 32.sp,
+        fontSize = 23.sp,
+        lineHeight = 34.sp,
     )
     val sectionTitle = TextStyle(
         fontFamily = VazirmatnFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
+        fontWeight = FontWeight.Bold,
+        fontSize = 17.sp,
+        lineHeight = 26.sp,
     )
     val cardTitle = TextStyle(
         fontFamily = VazirmatnFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp,
-        lineHeight = 24.sp,
+        lineHeight = 25.sp,
     )
     val body = TextStyle(
         fontFamily = VazirmatnFamily,
@@ -46,8 +46,8 @@ object AppTypography {
     val bodyDescription = TextStyle(
         fontFamily = VazirmatnFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 13.sp,
-        lineHeight = 20.sp,
+        fontSize = 14.sp,
+        lineHeight = 22.sp,
     )
     val meta = TextStyle(
         fontFamily = VazirmatnFamily,
@@ -70,14 +70,14 @@ object AppTypography {
     val labelSmall = TextStyle(
         fontFamily = VazirmatnFamily,
         fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
+        fontSize = 12.sp,
+        lineHeight = 18.sp,
     )
     val labelLarge = TextStyle(
         fontFamily = VazirmatnFamily,
         fontWeight = FontWeight.Medium,
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
+        fontSize = 14.sp,
+        lineHeight = 21.sp,
     )
     val timeLabel = TextStyle(
         fontFamily = VazirmatnFamily,
@@ -89,7 +89,7 @@ object AppTypography {
         fontFamily = VazirmatnFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
-        lineHeight = 22.sp,
+        lineHeight = 24.sp,
     )
 }
 
@@ -99,7 +99,7 @@ val DfTypography = Typography(
         fontWeight = FontWeight.Bold,
         fontSize = 32.sp,
         lineHeight = 40.sp,
-        letterSpacing = (-0.5).sp,
+        letterSpacing = 0.sp,
     ),
     displayMedium = TextStyle(
         fontFamily = VazirmatnFamily,
