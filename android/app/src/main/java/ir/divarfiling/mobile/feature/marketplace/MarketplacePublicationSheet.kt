@@ -53,7 +53,7 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
             onClose = viewModel::close,
             bodyHeightFraction = 0.88f,
             footer = {
-                DfSheetActions(
+                DfFeatureSheetActions(
                     primaryText = primary,
                     primaryEnabled = result != null || ((eligible || (editOnly && canEditOptions)) && consent && !state.loading && !confirmPause),
                     isSubmitting = state.submitting,
@@ -99,7 +99,7 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
                 }
             }
             if (result != null) {
-                DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+                DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                         Text("نتیجه انتشار", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                         Text("${digits(result.publishedCount)} فایل منتشر شد · ${digits(result.failedCount)} ناموفق")
@@ -132,7 +132,7 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
                         }
                     }
                     } else Text("تاریخ انقضا و وضعیت انتشار تغییر نمی‌کند.", style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
-                    DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+                    DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                             Text("حریم خصوصی انتشار", style = AppTypography.cardTitle, color = DfThemeColors.primary())
                             Text("آدرس دقیق، یادداشت داخلی و لینک دیوار منتشر نمی‌شوند. موقعیت عمومی فقط تقریبی است.", style = AppTypography.bodyDescription)
@@ -158,7 +158,7 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
 
 @Composable
 fun MarketplaceStatusCard(state: ir.divarfiling.mobile.core.network.MarketplaceState) {
-    DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+    DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             Text(state.statusLabel.ifBlank { "منتشر نشده" }, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold,
                 color = if (state.suspended) DfThemeColors.error() else DfThemeColors.primary())
@@ -219,7 +219,7 @@ fun MarketplaceEntryCard(
 
 @Composable
 private fun MarketplacePreviewCard(preview: ir.divarfiling.mobile.core.network.MarketplacePublicPreview) {
-    DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+    DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             Text("پیش‌نمایش اطلاعات عمومی", style = AppTypography.labelSmall, color = DfThemeColors.primary())
             if (preview.images.isNotEmpty()) DfListingImage(thumbnailUrl = preview.images.firstOrNull(), images = preview.images, modifier = Modifier.fillMaxWidth().height(156.dp), shape = AppShapes.CardSmall)
