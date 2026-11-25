@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,8 +50,8 @@ fun DfFeatureHeader(title: String, subtitle: String, onBack: () -> Unit, onRefre
                 verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(DfIcons.ArrowRight, "بازگشت", tint = DfThemeColors.textPrimary()) }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(title, style = AppTypography.pageTitle, color = DfThemeColors.textPrimary(), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(subtitle, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(title, style = AppTypography.pageTitle, color = DfThemeColors.textPrimary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textSecondary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 if (onRefresh != null) IconButton(onClick = onRefresh, enabled = !refreshing) {
                     if (refreshing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -87,10 +88,18 @@ fun DfFeatureStatus(label: String, positive: Boolean = false, danger: Boolean = 
 
 @Composable
 fun DfFeatureSection(title: String, detail: String? = null, icon: ImageVector? = null) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        icon?.let { Icon(it, null, Modifier.size(19.dp), tint = DfThemeColors.primary()) }
-        Text(title, Modifier.weight(1f), style = AppTypography.sectionTitle, color = DfThemeColors.textPrimary())
-        detail?.let { Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary()) }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val compact = maxWidth.value / LocalDensity.current.fontScale.coerceAtLeast(1f) < 280f
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            icon?.let { Icon(it, null, Modifier.size(19.dp), tint = DfThemeColors.primary()) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, style = AppTypography.sectionTitle, color = DfThemeColors.textPrimary())
+                if (compact) detail?.let { Text(it, style = AppTypography.meta, color = DfThemeColors.textSecondary()) }
+            }
+            if (!compact) detail?.let {
+                Text(it, Modifier.widthIn(max = 112.dp), style = AppTypography.meta, color = DfThemeColors.textSecondary())
+            }
+        }
     }
 }
 
