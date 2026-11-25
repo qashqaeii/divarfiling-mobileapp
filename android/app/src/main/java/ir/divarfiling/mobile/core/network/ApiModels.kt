@@ -1139,7 +1139,6 @@ data class DealChecklistItemDto(
 
 @Serializable
 data class PropertyDto(
-    @SerialName("marketplace_status") val marketplaceStatus: MarketplaceCardStatus? = null,
     val id: Long,
     val title: String,
     @SerialName("deal_mode") val dealMode: String? = null,
@@ -1198,6 +1197,7 @@ data class PropertyDto(
     val folders: List<PropertyFolderBriefDto> = emptyList(),
     @SerialName("already_added") val alreadyAdded: Boolean = false,
     val created: Boolean = true,
+    @SerialName("marketplace_status") val marketplaceStatus: MarketplaceCardStatus? = null,
 )
 
 @Serializable
@@ -1664,7 +1664,6 @@ data class PropertyGeoReverseDto(
 
 @Serializable
 data class PropertyDetailData(
-    @SerialName("marketplace_enabled") val marketplaceEnabled: Boolean = false,
     @SerialName("geo_reverse_ctx") val geoReverseCtx: PropertyGeoReverseDto? = null,
     val property: PropertyDto,
     val contacts: List<PropertyContactLinkDto> = emptyList(),
@@ -1682,6 +1681,7 @@ data class PropertyDetailData(
     @SerialName("agency_space") val agencySpace: AgencySpaceSourceContextDto? = null,
     @SerialName("agency_space_provenance") val agencySpaceProvenance: AgencySpaceProvenanceDto? = null,
     @SerialName("rental_renewal") val rentalRenewal: PropertyRentalRenewalDto? = null,
+    @SerialName("marketplace_enabled") val marketplaceEnabled: Boolean = false,
 )
 
 @Serializable
