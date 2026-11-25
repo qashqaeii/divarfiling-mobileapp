@@ -147,42 +147,7 @@ fun DfPrimaryButton(
     loading: Boolean = false,
     compact: Boolean = false,
 ) {
-    val shape = DfShapes.Button
-    val minHeight = if (compact) DfComponentSpec.CompactButtonMinHeightDp else DfComponentSpec.PrimaryButtonMinHeightDp
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = minHeight.dp)
-            .liquidGlassSurface(
-                shape = shape,
-                variant = DfGlassButtonVariant.Primary,
-                elevation = AppElevations.raised,
-                enabled = enabled && !loading,
-            )
-            .then(
-                if (enabled && !loading) {
-                    Modifier.clickable(onClick = onClick)
-                } else {
-                    Modifier
-                },
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(22.dp),
-                color = Color.White,
-                strokeWidth = 2.dp,
-            )
-        } else {
-            Text(
-                text,
-                style = if (compact) AppTypography.labelLarge else AppTypography.button,
-                fontWeight = FontWeight.SemiBold,
-                color = Color.White.copy(alpha = if (enabled) 1f else 0.78f),
-            )
-        }
-    }
+    DfUnifiedButton(text, onClick, modifier.fillMaxWidth(), DfButtonKind.Primary, enabled, loading, compact)
 }
 
 @Composable
@@ -194,37 +159,7 @@ fun DfSecondaryButton(
     loading: Boolean = false,
     compact: Boolean = false,
 ) {
-    val minHeight = if (compact) DfComponentSpec.CompactButtonMinHeightDp else DfComponentSpec.PrimaryButtonMinHeightDp
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = minHeight.dp)
-            .liquidGlassSurface(
-                shape = DfShapes.Button,
-                variant = DfGlassButtonVariant.Secondary,
-                elevation = AppElevations.subtle,
-                enabled = enabled && !loading,
-            )
-            .then(
-                if (enabled && !loading) Modifier.clickable(onClick = onClick) else Modifier,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(22.dp),
-                color = DfColors.Purple,
-                strokeWidth = 2.dp,
-            )
-        } else {
-            Text(
-                text,
-                style = if (compact) AppTypography.labelLarge else AppTypography.button,
-                fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.textPrimary(),
-            )
-        }
-    }
+    DfUnifiedButton(text, onClick, modifier.fillMaxWidth(), DfButtonKind.Secondary, enabled, loading, compact)
 }
 
 @Composable
@@ -235,37 +170,7 @@ fun DfDestructiveButton(
     enabled: Boolean = true,
     loading: Boolean = false,
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = DfComponentSpec.PrimaryButtonMinHeightDp.dp)
-            .liquidGlassSurface(
-                shape = DfShapes.Button,
-                variant = DfGlassButtonVariant.Accent,
-                accent = DfColors.Rose,
-                elevation = AppElevations.subtle,
-                enabled = enabled && !loading,
-            )
-            .then(
-                if (enabled && !loading) Modifier.clickable(onClick = onClick) else Modifier,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(22.dp),
-                color = DfThemeColors.error(),
-                strokeWidth = 2.dp,
-            )
-        } else {
-            Text(
-                text,
-                style = AppTypography.button,
-                fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.error(),
-            )
-        }
-    }
+    DfUnifiedButton(text, onClick, modifier.fillMaxWidth(), DfButtonKind.Destructive, enabled, loading)
 }
 
 @Composable
