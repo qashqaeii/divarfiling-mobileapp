@@ -34,6 +34,10 @@ object DeepLinkParser {
                 segments.size == 1 -> DeepLinkTarget.FilingDataset(segments[0])
                 else -> DeepLinkTarget.FilingDataset(segments[0])
             }
+            "marketplace" -> if (segments.firstOrNull() == "leads") {
+                val propertyId = segments.getOrNull(1)?.toLongOrNull() ?: 0L
+                DeepLinkTarget.MarketplaceLeads(propertyId.coerceAtLeast(0), uri.getQueryParameter("matches") == "1")
+            } else null
             "crm" -> when {
                 segments.firstOrNull() == "contacts" && segments.size >= 3 && segments[2] == "matches" ->
                     segments[1].toLongOrNull()?.let { DeepLinkTarget.ContactMatches(it) }
@@ -95,6 +99,7 @@ sealed class DeepLinkTarget {
     data class DatasetInsights(val datasetId: String) : DeepLinkTarget()
     data class DatasetMap(val datasetId: String) : DeepLinkTarget()
     data class ListingDetail(val token: String) : DeepLinkTarget()
+    data class MarketplaceLeads(val propertyId: Long = 0L, val showMatches: Boolean = false) : DeepLinkTarget()
     data object Crm : DeepLinkTarget()
     data class ContactDetail(val contactId: Long) : DeepLinkTarget()
     data class ContactMatches(val contactId: Long) : DeepLinkTarget()
