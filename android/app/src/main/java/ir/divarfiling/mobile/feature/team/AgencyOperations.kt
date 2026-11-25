@@ -1728,6 +1728,7 @@ fun AgencyAdvancedSettingsScreen(
     onBack: () -> Unit,
     onOpenActivity: () -> Unit = {},
     onOpenProfile: () -> Unit = {},
+    onOpenStorefront: () -> Unit = {},
     onOpenAudit: () -> Unit = {},
     onOpenBridge: (String) -> Unit,
     viewModel: AgencyAdvancedSettingsViewModel = hiltViewModel(),
@@ -1778,6 +1779,15 @@ fun AgencyAdvancedSettingsScreen(
                     subtitle = "نام آژانس و مسیر سرنخ",
                     icon = DfIcons.Building,
                     onClick = onOpenProfile,
+                    modifier = Modifier.padding(horizontal = pad),
+                )
+            }
+            item {
+                TeamSettingsNavRow(
+                    title = "ویترین عمومی آژانس",
+                    subtitle = "لینک اختصاصی، املاک منتخب و درخواست‌ها",
+                    icon = DfIcons.Building,
+                    onClick = onOpenStorefront,
                     modifier = Modifier.padding(horizontal = pad),
                 )
             }
