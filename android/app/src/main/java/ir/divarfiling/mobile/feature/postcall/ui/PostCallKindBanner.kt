@@ -1,6 +1,7 @@
 package ir.divarfiling.mobile.feature.postcall.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
@@ -39,6 +41,7 @@ fun PostCallKindBanner(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = visual.container,
+        border = BorderStroke(1.dp, visual.accent.copy(alpha = 0.18f)),
     ) {
         Row(
             modifier = Modifier
@@ -50,7 +53,7 @@ fun PostCallKindBanner(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .background(visual.containerBrush)
+                    .background(visual.accent.copy(alpha = 0.10f))
                     .padding(10.dp),
             ) {
                 Icon(
@@ -69,7 +72,7 @@ fun PostCallKindBanner(
                 )
                 Text(
                     phone,
-                    style = AppTypography.labelLarge,
+                    style = AppTypography.cardTitle.copy(textDirection = TextDirection.Ltr),
                     fontWeight = FontWeight.Bold,
                     color = visual.onContainer,
                     modifier = Modifier.padding(top = AppSpacing.xxs),
