@@ -45,6 +45,7 @@ import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
 import ir.divarfiling.mobile.core.design.components.DfBadge
 import ir.divarfiling.mobile.core.design.components.DfCard
 import ir.divarfiling.mobile.core.design.components.DfCardListSkeleton
@@ -130,7 +131,7 @@ fun AgencyAdvisorProfileHero(
                     Text(
                         roleLabel.ifBlank { "عضو آژانس" },
                         style = AppTypography.bodyDescription,
-                        color = DfThemeColors.textMuted(),
+                        color = DfThemeColors.textSecondary(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -146,7 +147,7 @@ fun AgencyAdvisorProfileHero(
                             fontWeight = FontWeight.Bold,
                             color = accent,
                         )
-                        Text("امتیاز", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                        Text("امتیاز", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                     }
                 }
             }
@@ -252,7 +253,7 @@ private fun Advisor360HeroMiniStat(
             style = AppTypography.cardTitle,
             fontWeight = FontWeight.Bold,
         )
-        Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted(), maxLines = 1)
+        Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), maxLines = 2)
     }
 }
 
@@ -283,7 +284,7 @@ fun AgencyAdvisorWorkspaceSnapshot(
             Text(
                 "خلاصه اطلاعات کاری ثبت‌شده",
                 style = AppTypography.labelSmall,
-                color = DfThemeColors.textMuted(),
+                color = DfThemeColors.textSecondary(),
             )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -587,11 +588,11 @@ private fun Advisor360OverviewPanel(
     val periodLabel = DateUtils.toPersianDigits(overview.periodDays.toString())
     val accent = DfThemeColors.primary()
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs), modifier = Modifier.fillMaxWidth()) {
+        DfAdaptiveFieldRow {
             Advisor360KpiTile("مخاطب", overview.contacts, DfIcons.Users, DfThemeColors.info(), Modifier.weight(1f))
             Advisor360KpiTile("فایل شخصی", overview.properties, DfIcons.Building, Color(0xFF0F766E), Modifier.weight(1f))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs), modifier = Modifier.fillMaxWidth()) {
+        DfAdaptiveFieldRow {
             Advisor360KpiTile("فایلینگ", overview.datasets, DfIcons.Layers, accent, Modifier.weight(1f))
             Advisor360StatTile(
                 label = "معامله فعال",
@@ -605,7 +606,7 @@ private fun Advisor360OverviewPanel(
             Text(
                 "آخرین فعالیت: ${overview.lastActivityDisplay}",
                 style = AppTypography.labelSmall,
-                color = DfThemeColors.textMuted(),
+                color = DfThemeColors.textSecondary(),
             )
         }
         Surface(
@@ -631,7 +632,7 @@ private fun Advisor360OverviewPanel(
                         Text(
                             "تماس و بازدید در بازه انتخاب‌شده",
                             style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
+                            color = DfThemeColors.textSecondary(),
                         )
                     }
                     DfBadge(
@@ -705,7 +706,7 @@ private fun Advisor360PerfMetric(
             style = AppTypography.cardTitle,
             fontWeight = FontWeight.Bold,
         )
-        Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+        Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
     }
 }
 
@@ -739,7 +740,7 @@ private fun Advisor360KpiTile(
                 ) {
                     Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
                 }
-                Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
             }
             Text(
                 DateUtils.toPersianDigits(metric.total.toString()),
@@ -786,7 +787,7 @@ private fun Advisor360StatTile(
                 ) {
                     Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
                 }
-                Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
             }
             Text(value, style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
         }
@@ -1134,7 +1135,7 @@ private fun Advisor360DatasetCard(dataset: AgencyAdvisorWorkspaceDatasetDto, onC
                 Text(
                     "${DateUtils.toPersianDigits(dataset.listingCount.toString())} آگهی",
                     style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
+                    color = DfThemeColors.textSecondary(),
                 )
             }
             Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(18.dp))
@@ -1176,7 +1177,7 @@ private fun Advisor360ListingCard(
                     Text(
                         row.district,
                         style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
+                        color = DfThemeColors.textSecondary(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1258,7 +1259,7 @@ fun AgencyAdvisorActivityMix(
                 }
             }
             Text("طول میله‌ها نسبی است و به معنای نرخ تبدیل نیست.",
-                style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         }
     }
 }
@@ -1287,7 +1288,7 @@ fun AgencyAdvisorRecentActivityPanel(
                     fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
             }
             Text("آخرین فعالیت‌های ثبت‌شده در گزارش آژانس",
-                style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
             activities.take(4).forEachIndexed { index, event ->
                 TeamActivityTimelineRow(
                     title = event.title.ifBlank { event.eventLabel.ifBlank { "فعالیت آژانس" } },
