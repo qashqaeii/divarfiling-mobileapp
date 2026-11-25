@@ -158,7 +158,7 @@ fun DatasetInsightsScreen(
                         item {
                             InsightsPageHeader(
                                 title = insights.dataset?.name ?: "تحلیل پوشه استخراج",
-                                subtitle = "نمای تحلیلی موبایل · جزئیات کامل در میزکار وب",
+                                subtitle = "تحلیل بازار و فرصت‌های همین پوشه",
                                 onBack = onBack,
                             )
                         }
@@ -174,6 +174,7 @@ fun DatasetInsightsScreen(
                                 webUrl = AppLinks.workspaceDataset(state.datasetId),
                             )
                         }
+                        item(key = "market-analytics") { MarketAnalyticsDashboard(insights) }
                         if (snapshot.second.isNotEmpty() || snapshot.first.isNotEmpty()) {
                             item {
                                 InsightsSummarySection(
@@ -340,7 +341,7 @@ private fun InsightsOverviewSection(
                             color = DfThemeColors.primary(),
                         )
                         Text(
-                            text = "تحلیل عمیق و مقایسهٔ کامل در مرورگر",
+                            text = "ابزارهای تکمیلی تحلیل در مرورگر",
                             style = AppTypography.meta,
                             color = DfThemeColors.textMuted(),
                             maxLines = 1,
