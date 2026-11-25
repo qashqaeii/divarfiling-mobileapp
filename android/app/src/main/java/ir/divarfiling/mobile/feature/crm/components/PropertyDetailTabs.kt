@@ -121,6 +121,7 @@ fun PropertyDetailTabbedContent(
     nearbyPoisLoading: Boolean = false,
     geoReverseLoading: Boolean = false,
     onRetryGeoReverse: () -> Unit = {},
+    onMarketplace: (() -> Unit)? = null,
     onConfirmGeoAddress: (String) -> Unit = {},
     aiSummary: String = "",
     isSummarizing: Boolean = false,
@@ -294,6 +295,16 @@ fun PropertyDetailTabbedContent(
                         renewal = rentalRenewal,
                         canEdit = detail.canEdit,
                         onSetup = onRentalRenewalSetup,
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                    )
+                }
+            }
+            onMarketplace?.let { action ->
+                item {
+                    ir.divarfiling.mobile.feature.marketplace.MarketplaceEntryCard(
+                        onClick = action,
+                        title = "انتشار این ملک در بازار",
+                        subtitle = "وضعیت، پیش‌نمایش، تمدید و مدیریت آگهی",
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                     )
                 }
