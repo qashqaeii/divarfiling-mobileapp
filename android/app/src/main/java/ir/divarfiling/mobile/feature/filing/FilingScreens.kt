@@ -442,6 +442,19 @@ fun ListingsScreen(
     Scaffold(
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
+        bottomBar = {
+            if (comparisonMode) Surface(color = DfThemeColors.surface(), tonalElevation = 2.dp) {
+                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = AppSpacing.screenHorizontal, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("دو یا سه آگهی را از همین فایل انتخاب کنید.", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DfFeatureAction("مقایسه (" + DateUtils.toPersianDigits(comparison.size.toString()) + ")",
+                            { showComparison = true }, Modifier.weight(1f), enabled = comparison.size >= 2)
+                        DfFeatureAction("انصراف", { comparisonMode = false; comparison = emptyList() }, Modifier.weight(1f), secondary = true)
+                    }
+                }
+            }
+        },
     ) { padding ->
         DfPullRefresh(
             isRefreshing = state.isRefreshing,
@@ -501,13 +514,6 @@ fun ListingsScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (!comparisonMode) {
                             DfFeatureAction("مقایسه آگهی‌ها", { comparisonMode = true }, Modifier.fillMaxWidth(), secondary = true, icon = DfIcons.Scale)
-                        } else {
-                            Text("دو یا سه آگهی را از این فایل انتخاب کنید.", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                DfFeatureAction("مقایسه (" + DateUtils.toPersianDigits(comparison.size.toString()) + ")",
-                                    { showComparison = true }, Modifier.weight(1f), enabled = comparison.size >= 2)
-                                DfFeatureAction("انصراف", { comparisonMode = false; comparison = emptyList() }, Modifier.weight(1f), secondary = true)
-                            }
                         }
                     }
                 }
