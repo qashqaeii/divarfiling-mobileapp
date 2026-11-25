@@ -122,6 +122,7 @@ fun PropertyDetailTabbedContent(
     geoReverseLoading: Boolean = false,
     onRetryGeoReverse: () -> Unit = {},
     onMarketplace: (() -> Unit)? = null,
+    onMarketplaceLeads: (() -> Unit)? = null,
     onConfirmGeoAddress: (String) -> Unit = {},
     aiSummary: String = "",
     isSummarizing: Boolean = false,
@@ -297,6 +298,11 @@ fun PropertyDetailTabbedContent(
                         onSetup = onRentalRenewalSetup,
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                     )
+                }
+            }
+            onMarketplaceLeads?.let { action ->
+                item {
+                    ir.divarfiling.mobile.feature.marketplace.MarketplaceEntryCard(onClick = action, title = "درخواست‌ها و تطبیق بازار", subtitle = "متقاضیان این ملک و درخواست‌های عمومی منطبق", modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal))
                 }
             }
             onMarketplace?.let { action ->
