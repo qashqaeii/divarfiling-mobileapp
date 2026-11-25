@@ -19,7 +19,7 @@ import ir.divarfiling.mobile.core.design.components.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, onStorefront: () -> Unit = {}, viewModel: MarketplacePublisherViewModel = hiltViewModel()) {
+fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, onStorefront: () -> Unit = {}, onLeads: () -> Unit = {}, viewModel: MarketplacePublisherViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var search by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(state.revision) { viewModel.refreshDashboard() }
@@ -38,6 +38,9 @@ fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, o
             contentPadding = PaddingValues(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.md),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
+            item(key = "leads") {
+                MarketplaceEntryCard(onClick = onLeads, title = "درخواست‌های مشتریان", subtitle = "صندوق لیدها، تبدیل به CRM و تخصیص مشاور")
+            }
             item(key = "storefront") {
                 MarketplaceEntryCard(onClick = onStorefront, title = "ویترین اختصاصی", subtitle = "پروفایل عمومی، لینک اختصاصی و درخواست مشتریان")
             }
