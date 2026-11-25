@@ -35,7 +35,7 @@ import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import ir.divarfiling.mobile.core.design.components.DfPremiumCard
+import ir.divarfiling.mobile.core.design.components.DfFeatureCard
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.feature.crm.components.PropertyLocationMapPickerSheet
 import ir.divarfiling.mobile.feature.filing.components.ListingMiniMap
@@ -82,7 +82,7 @@ fun GeoToolsScreen(
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             item(key = "location") {
-                DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+                DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                         Text("موقعیت مورد بررسی", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                         if (lat != null && lng != null) {
@@ -128,7 +128,7 @@ fun GeoToolsScreen(
             }
             if (lat != null && lng != null) {
                 item(key = "address") {
-                    DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+                    DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                             Text("آدرس شناسایی‌شده", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                             if (state.addressLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -149,7 +149,7 @@ fun GeoToolsScreen(
                     }
                 }
                 item(key = "access") {
-                    DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+                    DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                             Text("امکانات و دسترسی‌ها", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                             if (state.accessLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -173,7 +173,7 @@ fun GeoToolsScreen(
                     item(key = "empty") { Text("در این شعاع مکان ثبت‌شده‌ای پیدا نشد. شعاع بزرگ‌تر را امتحان کنید.", color = DfThemeColors.textSecondary()) }
                 }
                 items(categories.filter { it.count > 0 }, key = { it.key }) { category ->
-                    DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+                    DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(category.label, modifier = Modifier.weight(1f), style = AppTypography.cardTitle)
