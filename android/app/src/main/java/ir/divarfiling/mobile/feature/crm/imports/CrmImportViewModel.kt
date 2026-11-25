@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -49,7 +50,7 @@ internal fun readBoundedImport(input: InputStream, maxBytes: Int = MAX_BYTES): B
 
 enum class CrmImportKind(val key: String, val label: String, val template: String) {
     CONTACTS("contacts", "مخاطبین", "نام,تلفن,تلفن دوم,ایمیل,نوع,وضعیت,اولویت,شهر,منطقه,یادداشت"),
-    PROPERTIES("properties", "فایل‌های شخصی", "عنوان,نوع ملک,نوع معامله,شهر,منطقه,محله,متراژ,قیمت فروش,رهن,اجاره,یادداشت")
+    PROPERTIES("properties", "فایل‌های شخصی", "عنوان,نوع ملک,نوع معامله,شهر,منطقه,محله,متراژ (متر),قیمت فروش (تومان),رهن (تومان),اجاره ماهانه (تومان),یادداشت")
 }
 
 @Serializable
@@ -79,8 +80,10 @@ class CrmImportViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val api: MobileApi,
     private val json: Json,
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
-    private val mutable = MutableStateFlow(CrmImportUiState())
+    private val initialKind = CrmImportKind.entries.firstOrNull { it.key == savedStateHandle.get<String>("kind") } ?: CrmImportKind.CONTACTS
+    private val mutable = MutableStateFlow(CrmImportUiState(kind = initialKind))
     val state = mutable.asStateFlow()
 
     fun chooseKind(kind: CrmImportKind) {

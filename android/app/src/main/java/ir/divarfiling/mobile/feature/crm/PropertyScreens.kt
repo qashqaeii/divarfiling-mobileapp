@@ -116,6 +116,7 @@ fun PropertiesScreen(
     onSmartCommandNavigateToday: () -> Unit = {},
     onSmartCommandNavigateContacts: () -> Unit = {},
     onNavigateMarketplace: () -> Unit = {},
+    onNavigateImport: (() -> Unit)? = null,
     viewModel: PropertiesViewModel = hiltViewModel(),
     publisher: ir.divarfiling.mobile.feature.marketplace.MarketplacePublisherViewModel = hiltViewModel(),
 ) {
@@ -507,6 +508,10 @@ fun PropertiesScreen(
                             .fillMaxWidth()
                             .padding(horizontal = AppSpacing.screenHorizontal),
                     )
+                }
+                if (onNavigateImport != null) item {
+                    DfSecondaryButton(text = "ورود گروهی از فایل", onClick = onNavigateImport,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal))
                 }
                 if (state.properties.isNotEmpty() && state.archiveScope == PropertyArchiveScope.ACTIVE) {
                     item {

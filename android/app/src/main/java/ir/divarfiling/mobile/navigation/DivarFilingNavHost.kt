@@ -109,7 +109,8 @@ object Routes {
     const val CRM_CONTACT_DETAIL = "crm/contacts/{contactId}?openMatches={openMatches}"
     const val CRM_TODAY = "crm/today"
     const val CRM_AUTOMATION = "crm/automation"
-    const val CRM_IMPORT = "crm/import"
+    const val CRM_IMPORT = "crm/import?kind={kind}"
+    fun crmImport(kind: String = "contacts") = "crm/import?kind=$kind"
     const val FILING = "filing"
     const val FILING_SEARCH = "filing/search?query={query}"
     const val FILING_RETENTION_WARNINGS = "filing/retention-warnings"
@@ -440,14 +441,20 @@ fun DivarFilingNavHost(
                             onTemplates = { navController.navigate(Routes.TEMPLATES) },
                             onCalendar = { navController.navigate(Routes.CALENDAR) },
                             onAutomation = { navController.navigate(Routes.CRM_AUTOMATION) },
-                            onImport = { navController.navigate(Routes.CRM_IMPORT) },
+                            onImport = { navController.navigate(Routes.crmImport()) },
                         )
                     }
-                    composable(Routes.CRM_IMPORT) {
+                    composable(Routes.CRM_IMPORT, arguments = listOf(navArgument("kind") { type = NavType.StringType; defaultValue = "contacts" })) {
                         ir.divarfiling.mobile.feature.crm.imports.CrmImportScreen(
                             onBack = { navController.popBackStack() },
-                            onContacts = { navController.navigate(Routes.contacts()) { popUpTo(Routes.CRM) } },
-                            onProperties = { navController.navigate(Routes.CRM_PROPERTIES) { popUpTo(Routes.CRM) } },
+                            onContacts = {
+                                val popRoute = if (navController.previousBackStackEntry?.destination?.route == Routes.CRM_CONTACTS) Routes.CRM_CONTACTS else Routes.CRM_IMPORT
+                                navController.navigate(Routes.contacts()) { popUpTo(popRoute) { inclusive = true } }
+                            },
+                            onProperties = {
+                                val popRoute = if (navController.previousBackStackEntry?.destination?.route == Routes.CRM_PROPERTIES) Routes.CRM_PROPERTIES else Routes.CRM_IMPORT
+                                navController.navigate(Routes.CRM_PROPERTIES) { popUpTo(popRoute) { inclusive = true } }
+                            },
                         )
                     }
                     composable(Routes.CRM_AUTOMATION) {
@@ -479,6 +486,7 @@ fun DivarFilingNavHost(
                             onNavigateWebBridge = { url ->
                                 navController.navigate(Routes.workspaceWeb(url, "ورود مخاطب"))
                             },
+                            onNavigateImport = { navController.navigate(Routes.crmImport("contacts")) },
                             onSmartCommandNavigateToday = { navController.navigate(Routes.CRM_TODAY) },
                             onSmartCommandNavigateProperties = { navController.navigate(Routes.CRM_PROPERTIES) },
                         )
@@ -710,6 +718,7 @@ fun DivarFilingNavHost(
                     }
                     composable(Routes.CRM_PROPERTIES) {
                         PropertiesScreen(
+                            onNavigateImport = { navController.navigate(Routes.crmImport("properties")) },
                             onNavigateMarketplace = { navController.navigate(Routes.MARKETPLACE_PUBLISHER) },
                             onBack = { navController.popBackStack() },
                             onPropertyClick = { id -> navController.navigate(Routes.propertyDetail(id)) },

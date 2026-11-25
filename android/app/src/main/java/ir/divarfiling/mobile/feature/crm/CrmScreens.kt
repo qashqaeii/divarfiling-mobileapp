@@ -136,6 +136,7 @@ fun ContactsScreen(
     onNavigateNotifications: () -> Unit = {},
     onNavigateSettings: () -> Unit = {},
     onNavigateWebBridge: (String) -> Unit = {},
+    onNavigateImport: (() -> Unit)? = null,
     onSmartCommandNavigateToday: () -> Unit = {},
     onSmartCommandNavigateProperties: () -> Unit = {},
     viewModel: ContactsViewModel = hiltViewModel(),
@@ -620,7 +621,7 @@ fun ContactsScreen(
                 item {
                     ContactsToolsPanel(
                         onDownloadTemplate = { viewModel.openContactImportTemplateBridge() },
-                        onBulkImport = { viewModel.openContactImportBridge() },
+                        onBulkImport = { if (onNavigateImport != null) onNavigateImport() else viewModel.openContactImportBridge() },
                         onExportClick = viewModel::openExportSheet,
                         exportPreviewCount = filteredContacts.size,
                         hasActiveFilters = hasActiveListFilters,
@@ -866,7 +867,7 @@ fun ContactsScreen(
             add(
                 DfMoreAction(
                     label = "ورود گروهی از فایل",
-                    onClick = { viewModel.openContactImportBridge() },
+                    onClick = { if (onNavigateImport != null) onNavigateImport() else viewModel.openContactImportBridge() },
                     icon = DfIcons.Upload,
                 ),
             )
