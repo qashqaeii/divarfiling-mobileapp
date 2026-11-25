@@ -825,6 +825,7 @@ fun PropertyDetailScreen(
     onDuplicated: (Long) -> Unit = {},
     onOpenAgencySpaceItem: (Long) -> Unit = {},
     onOpenContentStudio: (Long) -> Unit = {},
+    onMarketplaceLeads: (Long) -> Unit = {},
     viewModel: PropertyDetailViewModel = hiltViewModel(),
     publisher: ir.divarfiling.mobile.feature.marketplace.MarketplacePublisherViewModel = hiltViewModel(),
 ) {
@@ -900,6 +901,7 @@ fun PropertyDetailScreen(
                         onTabSelect = viewModel::selectTab,
                         onEdit = { viewModel.toggleEditSheet(true) },
                         onMarketplace = if (detail.marketplaceEnabled) { { publisher.openProperty(property.id) } } else null,
+                        onMarketplaceLeads = if (detail.marketplaceEnabled && detail.canEdit) { { onMarketplaceLeads(property.id) } } else null,
                         onShare = { viewModel.toggleShareSheet(true) },
                         onTeamShare = { viewModel.openTeamShareSheet() },
                         onAgencySpace = detail.agencySpace?.takeIf {
