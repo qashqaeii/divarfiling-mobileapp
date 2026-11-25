@@ -36,6 +36,17 @@ import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfFeatureCard
+import ir.divarfiling.mobile.core.design.components.DfFeatureHeader
+import ir.divarfiling.mobile.core.design.components.DfFeatureSection
+import ir.divarfiling.mobile.core.design.components.DfFeatureAction
+import ir.divarfiling.mobile.core.design.components.DfFeatureFilter
+import ir.divarfiling.mobile.core.design.components.DfFeatureStatus
+import ir.divarfiling.mobile.core.design.components.DfStatusBanner
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Surface
+import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.feature.crm.components.PropertyLocationMapPickerSheet
 import ir.divarfiling.mobile.feature.filing.components.ListingMiniMap
@@ -62,18 +73,7 @@ fun GeoToolsScreen(
     Scaffold(
         containerColor = DfScreenContainerColor,
         topBar = {
-            Row(
-                modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(AppSpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onBack) { Icon(DfIcons.ArrowRight, contentDescription = "بازگشت") }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("هوشمندی موقعیت", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold,
-                        color = DfThemeColors.textPrimary())
-                    Text("تحلیل دسترسی و تشخیص آدرس روی نقشه", style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted())
-                }
-            }
+            DfFeatureHeader("هوشمندی موقعیت", "تحلیل دسترسی و آدرس روی نقشه", onBack)
         },
     ) { padding ->
         LazyColumn(
@@ -83,8 +83,8 @@ fun GeoToolsScreen(
         ) {
             item(key = "location") {
                 DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                        Text("موقعیت مورد بررسی", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        DfFeatureSection("موقعیت مورد بررسی", icon = DfIcons.MapPin)
                         if (lat != null && lng != null) {
                             ListingMiniMap(latitude = lat, longitude = lng, title = "موقعیت انتخاب‌شده",
                                 modifier = Modifier.fillMaxWidth(),
@@ -104,22 +104,14 @@ fun GeoToolsScreen(
                             Text("یک نقطه روی نقشه انتخاب کنید. نیازی به ساخت فایل ملک نیست.",
                                 color = DfThemeColors.textSecondary())
                         }
-                        Button(onClick = { picker = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (lat == null) "انتخاب روی نقشه" else "تغییر موقعیت")
-                        }
+                        DfFeatureAction(if (lat == null) "انتخاب روی نقشه" else "تغییر موقعیت", { picker = true }, Modifier.fillMaxWidth(), icon = DfIcons.LocateFixed)
                         Text("شعاع بررسی امکانات", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                         listOf(listOf(500, 1000), listOf(2000, 3000)).forEach { radii ->
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                                 radii.forEach { radius ->
-                                    FilterChip(
-                                        modifier = Modifier.weight(1f),
-                                        selected = state.radiusM == radius,
-                                        onClick = { viewModel.selectRadius(radius) },
-                                        label = {
-                                            val label = if (radius < 1000) "$radius متر" else "${radius / 1000} کیلومتر"
-                                            Text(DateUtils.toPersianDigits(label))
-                                        },
-                                    )
+                                    val label = if (radius < 1000) "$radius متر" else "${radius / 1000} کیلومتر"
+                                    DfFeatureFilter(selected = state.radiusM == radius, onClick = { viewModel.selectRadius(radius) },
+                                        label = DateUtils.toPersianDigits(label), modifier = Modifier.weight(1f))
                                 }
                             }
                         }
@@ -129,10 +121,10 @@ fun GeoToolsScreen(
             if (lat != null && lng != null) {
                 item(key = "address") {
                     DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                            Text("آدرس شناسایی‌شده", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            DfFeatureSection("آدرس شناسایی‌شده", icon = DfIcons.MapPin)
                             if (state.addressLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                            state.addressError?.let { Text(it, color = DfThemeColors.textSecondary()) }
+                            state.addressError?.let { DfStatusBanner(message = it, actionLabel = "تلاش مجدد", onAction = viewModel::analyzeAddress) }
                             state.address?.let { address ->
                                 val formatted = address.formattedAddress.orEmpty()
                                 Text(formatted.ifBlank { "آدرس قابل اتکایی پیدا نشد." }, color = DfThemeColors.textPrimary())
@@ -141,8 +133,8 @@ fun GeoToolsScreen(
                                     "approximate" -> "موقعیت تقریبی"
                                     else -> "دقت نامشخص"
                                 }
-                                Text(precision, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-                                if (formatted.isNotBlank()) TextButton(onClick = { clipboard.setText(AnnotatedString(formatted)) }) { Text("کپی آدرس") }
+                                DfFeatureStatus(precision, positive = address.locationPrecision == "exact", warning = address.locationPrecision != "exact")
+                                if (formatted.isNotBlank()) DfFeatureAction("کپی آدرس", { clipboard.setText(AnnotatedString(formatted)) }, Modifier.fillMaxWidth(), secondary = true, icon = DfIcons.Copy)
                             }
                             TextButton(onClick = viewModel::analyzeAddress, enabled = !state.addressLoading) { Text("تشخیص مجدد") }
                         }
@@ -150,13 +142,15 @@ fun GeoToolsScreen(
                 }
                 item(key = "access") {
                     DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                            Text("امکانات و دسترسی‌ها", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            DfFeatureSection("امکانات و دسترسی‌ها", icon = DfIcons.Compass)
                             if (state.accessLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                            state.accessError?.let { Text(it, color = DfThemeColors.textSecondary()) }
+                            state.accessError?.let { DfStatusBanner(message = it, actionLabel = "تلاش مجدد", onAction = viewModel::analyzeAccess) }
                             state.access?.let { data ->
-                                Text(DateUtils.toPersianDigits("${data.totalPois} مکان · ${data.categoriesFound} دسته"),
-                                    style = AppTypography.cardTitle, color = DfThemeColors.primary())
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    GeoMetric("مکان شناسایی‌شده", data.totalPois.toString(), Modifier.weight(1f))
+                                    GeoMetric("دسته امکانات", data.categoriesFound.toString(), Modifier.weight(1f))
+                                }
                                 data.radiusLabel?.let { Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textMuted()) }
                                 Text(data.disclaimer ?: "فاصله خط مستقیم است، نه مسیر واقعی.", style = AppTypography.labelSmall,
                                     color = DfThemeColors.textMuted())
@@ -175,9 +169,10 @@ fun GeoToolsScreen(
                 items(categories.filter { it.count > 0 }, key = { it.key }) { category ->
                     DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(DfIcons.MapPin, null, Modifier.size(20.dp), tint = DfThemeColors.primary())
                                 Text(category.label, modifier = Modifier.weight(1f), style = AppTypography.cardTitle)
-                                Text(DateUtils.toPersianDigits("${category.count} مورد"), color = DfThemeColors.primary())
+                                DfFeatureStatus(DateUtils.toPersianDigits("${category.count} مورد"), positive = true)
                             }
                             if (markerRows.any { it.key == category.key }) {
                                 TextButton(onClick = { markerCategory = if (markerCategory == category.key) null else category.key }) {
@@ -187,7 +182,7 @@ fun GeoToolsScreen(
                             category.nearest.forEach { place ->
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                                     Text(place.name, modifier = Modifier.weight(1f), color = DfThemeColors.textSecondary())
-                                    Text(place.distanceLabel, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                                    Text(DateUtils.toPersianDigits(place.distanceLabel), style = AppTypography.labelSmall, color = DfThemeColors.primary())
                                 }
                             }
                         }
@@ -202,5 +197,15 @@ fun GeoToolsScreen(
             onConfirm = { latitude, longitude -> picker = false; viewModel.selectLocation(latitude, longitude) },
             onDismiss = { picker = false },
         )
+    }
+}
+
+@Composable
+private fun GeoMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    Surface(modifier = modifier, shape = AppShapes.CardSmall, color = DfThemeColors.surfaceVariant()) {
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(DateUtils.toPersianDigits(value), style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.primary())
+            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+        }
     }
 }
