@@ -15,6 +15,20 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 
 interface MobileApi {
+    @GET("marketplace/storefront/manage/{kind}")
+    suspend fun storefrontProfile(@Path("kind") kind: String): ApiEnvelope
+    @PATCH("marketplace/storefront/manage/{kind}")
+    suspend fun storefrontSave(@Path("kind") kind: String, @Body body: StorefrontPatch): ApiEnvelope
+    @Multipart
+    @POST("marketplace/storefront/manage/{kind}/cover")
+    suspend fun storefrontCover(@Path("kind") kind: String, @Part image: MultipartBody.Part): ApiEnvelope
+    @DELETE("marketplace/storefront/manage/{kind}/cover")
+    suspend fun storefrontDeleteCover(@Path("kind") kind: String): ApiEnvelope
+    @GET("marketplace/storefront/manage/{kind}/inbox")
+    suspend fun storefrontInbox(@Path("kind") kind: String, @Query("page") page: Int, @Query("status") status: String, @Query("q") query: String): ApiEnvelope
+    @PATCH("marketplace/storefront/manage/{kind}/inbox/{id}")
+    suspend fun storefrontLead(@Path("kind") kind: String, @Path("id") id: Long, @Body body: StorefrontLeadPatch): ApiEnvelope
+
     @GET("marketplace/publisher/properties/{id}")
     suspend fun marketplaceProperty(@Path("id") id: Long): ApiEnvelope
     @GET("marketplace/publisher/dashboard")
