@@ -1650,6 +1650,7 @@ data class PropertyGeoReverseConfirmRequest(
 
 @Serializable
 data class PropertyGeoReverseDto(
+    val enabled: Boolean = true,
     @SerialName("has_coords") val hasCoords: Boolean = false,
     @SerialName("has_stored") val hasStored: Boolean = false,
     val status: String = "",
