@@ -573,6 +573,9 @@ interface MobileApi {
         @Body body: PropertyLocationRequest,
     ): ApiEnvelope
 
+    @POST("crm/properties/{id}/geo-reverse")
+    suspend fun retryPropertyGeoReverse(@Path("id") propertyId: Long): ApiEnvelope
+
     @POST("crm/properties/{id}/nearby-pois")
     suspend fun fetchPropertyNearbyPois(
         @Path("id") propertyId: Long,
