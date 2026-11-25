@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.core.database
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -86,8 +87,8 @@ data class SyncQueueEntity(
     val payloadJson: String,
     val createdAt: Long,
     val retryCount: Int = 0,
-    val ownerUserId: Long = 0L,
-    val isConflict: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val ownerUserId: Long = 0L,
+    @ColumnInfo(defaultValue = "0") val isConflict: Boolean = false,
     val conflictReason: String? = null,
     val conflictMessage: String? = null,
 )
