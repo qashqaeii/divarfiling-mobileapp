@@ -3180,28 +3180,36 @@ class PropertyDetailViewModel @Inject constructor(
         }
     }
 
+    private fun geoProcessingPending(detail: ir.divarfiling.mobile.core.network.PropertyDetailData): Boolean {
+        val reverse = detail.geoReverseCtx
+        val access = detail.nearbyPoisCtx
+        return (reverse?.pending == true && !reverse.hasStored) ||
+            (access?.pending == true || access?.processing == true || access?.backgroundRefresh == true)
+    }
+
     private fun pollGeoProcessing(detail: ir.divarfiling.mobile.core.network.PropertyDetailData) {
         geoPollJob?.cancel()
-        if (detail.geoReverseCtx?.pending != true || detail.geoReverseCtx.hasStored) return
+        if (!geoProcessingPending(detail)) return
         val lat = detail.property.latitude
         val lng = detail.property.longitude
         geoPollJob = viewModelScope.launch {
-            repeat(6) {
+            repeat(8) {
                 delay(5_000)
-                if (_uiState.value.geoReverseLoading || _uiState.value.isSubmitting) return@repeat
+                if (_uiState.value.geoReverseLoading || _uiState.value.nearbyPoisLoading || _uiState.value.isSubmitting) return@repeat
                 when (val result = repository.getProperty(propertyId)) {
                     is ApiResult.Success -> {
                         val current = _uiState.value.detail ?: return@launch
                         if (current.property.latitude != lat || current.property.longitude != lng ||
                             result.data.property.latitude != lat || result.data.property.longitude != lng) return@launch
                         _uiState.update { state ->
-                            if (state.geoReverseLoading || state.isSubmitting) state
-                            else state.copy(detail = state.detail?.copy(
-                                geoReverseCtx = result.data.geoReverseCtx,
-                                nearbyPoisCtx = result.data.nearbyPoisCtx,
-                            ), nearbyPoisPayload = result.data.nearbyPoisCtx?.initialPayload ?: state.nearbyPoisPayload)
+                            if (state.geoReverseLoading || state.nearbyPoisLoading || state.isSubmitting) state
+                            else state.copy(
+                                detail = state.detail?.copy(geoReverseCtx = result.data.geoReverseCtx,
+                                    nearbyPoisCtx = result.data.nearbyPoisCtx),
+                                nearbyPoisPayload = result.data.nearbyPoisCtx?.initialPayload,
+                            )
                         }
-                        if (result.data.geoReverseCtx?.pending != true || result.data.geoReverseCtx.hasStored) return@launch
+                        if (!geoProcessingPending(result.data)) return@launch
                     }
                     is ApiResult.Error -> return@launch
                 }
@@ -3244,16 +3252,34 @@ class PropertyDetailViewModel @Inject constructor(
     }
 
     fun fetchNearbyPois(refresh: Boolean = false) {
-        if (_uiState.value.nearbyPoisLoading) return
+        val current = _uiState.value
+        if (current.nearbyPoisLoading || current.isSubmitting || current.detail?.canEdit != true) return
         viewModelScope.launch {
-            _uiState.update { it.copy(nearbyPoisLoading = true) }
+            _uiState.update { it.copy(nearbyPoisLoading = true, error = null) }
             when (val result = repository.fetchPropertyNearbyPois(propertyId, refresh)) {
-                is ApiResult.Success -> _uiState.update {
-                    it.copy(
-                        nearbyPoisLoading = false,
-                        nearbyPoisPayload = result.data,
-                        successMessage = if (result.data.cached) "امکانات اطراف بارگذاری شد" else "امکانات اطراف ذخیره شد",
-                    )
+                is ApiResult.Success -> {
+                    val data = result.data
+                    val pending = data.status in listOf("pending", "processing")
+                    val failed = data.status == "failed"
+                    val hasData = data.accessScore?.score != null || data.groups.isNotEmpty() || data.foundCount > 0
+                    _uiState.update { state ->
+                        val ctx = state.detail?.nearbyPoisCtx
+                        state.copy(
+                            nearbyPoisLoading = false,
+                            nearbyPoisPayload = if (hasData) data else state.nearbyPoisPayload,
+                            detail = state.detail?.copy(nearbyPoisCtx = ctx?.copy(
+                                pending = pending,
+                                processing = pending,
+                                failed = failed,
+                                hasStored = hasData || ctx.hasStored,
+                                initialPayload = if (hasData) data else ctx.initialPayload,
+                                accessScore = if (hasData) data.accessScore else ctx.accessScore,
+                            )),
+                            error = if (failed) data.errorMessage ?: "محاسبه امکانات انجام نشد" else null,
+                            successMessage = if (hasData && !pending) "اطلاعات دسترسی به‌روز شد" else null,
+                        )
+                    }
+                    _uiState.value.detail?.let { pollGeoProcessing(it) }
                 }
                 is ApiResult.Error -> _uiState.update {
                     it.copy(nearbyPoisLoading = false, error = result.message)
