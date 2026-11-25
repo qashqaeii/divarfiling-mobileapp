@@ -87,6 +87,16 @@ internal fun MarketAnalyticsDashboard(data: DatasetInsightsData) {
         if (depth != null) DfFeatureCard {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 DfFeatureSection("توزیع قیمت آگهی‌ها", detail = fa(depth.total.toString()) + " نمونه")
+                val reference = when (data.metricColumn) {
+                    "price_per_sqm" -> "قیمت هر متر"
+                    "price" -> "قیمت کل"
+                    "full_deposit", "rent_equiv" -> "معادل رهن کامل"
+                    "rent" -> "اجاره ماهانه"
+                    "rent_per_sqm" -> "اجاره هر متر"
+                    "deposit" -> "رهن"
+                    else -> null
+                }
+                reference?.let { AnalyticsFact("شاخص مرجع", it) }
                 val colors = listOf(DfThemeColors.primary(), DfThemeColors.textSecondary(), DfThemeColors.onError())
                 val counts = listOf(depth.low, depth.middle, depth.high)
                 Row(Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp))) {
