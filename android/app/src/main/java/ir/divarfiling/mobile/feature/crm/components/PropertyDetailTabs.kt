@@ -1370,42 +1370,10 @@ fun PropertyLinkContactSheet(
             color = DfThemeColors.textMuted(),
         )
 
-        Surface(
-            onClick = onSubmit,
-            enabled = !isSubmitting && canSubmit,
-            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 54.dp),
-            shape = AppShapes.CardSmall,
-            color = if (!isSubmitting && canSubmit) DfThemeColors.primary()
-                else DfThemeColors.surfaceVariant(),
-            border = BorderStroke(
-                1.dp,
-                if (!isSubmitting && canSubmit) DfThemeColors.primary()
-                else DfThemeColors.outlineSubtle(),
-            ),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(15.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    DfIcons.UserPlus,
-                    contentDescription = null,
-                    tint = if (!isSubmitting && canSubmit) Color.White else DfThemeColors.textMuted(),
-                    modifier = Modifier.size(19.dp),
-                )
-                Text(
-                    if (isSubmitting) "در حال اتصال…" else "تأیید و اتصال مالک",
-                    modifier = Modifier.padding(start = 9.dp),
-                    style = AppTypography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = if (!isSubmitting && canSubmit) Color.White else DfThemeColors.textMuted(),
-                )
-            }
-        }
-        TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth(), enabled = !isSubmitting) {
-            Text("انصراف")
-        }
+        ir.divarfiling.mobile.core.design.components.DfUnifiedSheetActions(
+            primaryText = "تأیید و اتصال مالک", onPrimary = onSubmit, primaryEnabled = canSubmit,
+            isSubmitting = isSubmitting, onSecondary = onDismiss,
+        )
     }
 }
 
