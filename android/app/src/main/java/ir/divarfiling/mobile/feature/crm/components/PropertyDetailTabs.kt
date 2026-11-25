@@ -304,6 +304,51 @@ fun PropertyDetailTabbedContent(
                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                 )
             }
+            detail.geoReverseCtx?.let { geo ->
+                item {
+                    val context = LocalContext.current
+                    DfPremiumCard(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal).fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(AppSpacing.md),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                        ) {
+                            Text("آدرس هوشمند ملک", style = AppTypography.cardTitle,
+                                color = DfThemeColors.textPrimary(), fontWeight = FontWeight.Bold)
+                            Text(
+                                when {
+                                    geo.hasStored && geo.formattedAddress.isNotBlank() -> geo.formattedAddress
+                                    !geo.hasCoords -> "ابتدا موقعیت ملک را ثبت کنید."
+                                    geo.failed -> "تشخیص آدرس ناموفق بود."
+                                    geo.pending -> "در انتظار پردازش آدرس"
+                                    else -> "آدرس هوشمند هنوز آماده نیست."
+                                },
+                                color = DfThemeColors.textSecondary(),
+                            )
+                            if (geo.hasStored) {
+                                val precision = when (geo.locationPrecision) {
+                                    "exact" -> "موقعیت دقیق‌تر"
+                                    "approximate" -> "موقعیت تقریبی"
+                                    else -> "دقت نامشخص"
+                                }
+                                val confidence = when (geo.result?.confidenceLevel) {
+                                    "high" -> "اطمینان بالا"
+                                    "medium" -> "اطمینان متوسط"
+                                    "low", "approximate" -> "اطمینان محدود"
+                                    else -> "اطمینان نامشخص"
+                                }
+                                Text("$precision · $confidence", style = AppTypography.labelSmall,
+                                    color = DfThemeColors.textMuted())
+                                if (geo.formattedAddress.isNotBlank()) {
+                                    TextButton(onClick = {
+                                        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("آدرس ملک", geo.formattedAddress))
+                                    }) { Text("کپی آدرس") }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             item {
                 PropertyNearbyPoisSection(
                     property = property,
