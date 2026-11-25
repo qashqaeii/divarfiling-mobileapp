@@ -1168,7 +1168,7 @@ internal fun FilingOsmdroidMap(
                 if (viewportCallback != null) {
                     addMapListener(object : MapListener {
                         override fun onScroll(event: ScrollEvent?): Boolean {
-                            if (cameraReady) {
+                            if (!isReleased && cameraReady) {
                                 if (restrictToMarkerRegion) {
                                     val bounds = allowedBounds
                                     if (bounds != null) {
@@ -1187,7 +1187,7 @@ internal fun FilingOsmdroidMap(
                         }
 
                         override fun onZoom(event: ZoomEvent?): Boolean {
-                            if (cameraReady) viewportCallback?.invoke(readMapViewport(this@apply))
+                            if (!isReleased && cameraReady) viewportCallback?.invoke(readMapViewport(this@apply))
                             return false
                         }
                     })
