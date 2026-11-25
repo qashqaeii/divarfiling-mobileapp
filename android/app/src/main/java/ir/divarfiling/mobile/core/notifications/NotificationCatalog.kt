@@ -231,6 +231,22 @@ object NotificationCatalog {
         else -> "فایلینگ دیوار"
     }
 
+    fun androidCategory(type: String?): String = when (type?.lowercase()) {
+        "reminder_call", "reminder_visit", "overdue_followup", "today_digest" -> NotificationCompat.CATEGORY_REMINDER
+        "support_reply", "marketplace_lead" -> NotificationCompat.CATEGORY_MESSAGE
+        "license_expiry" -> NotificationCompat.CATEGORY_STATUS
+        else -> NotificationCompat.CATEGORY_STATUS
+    }
+
+    fun actionLabel(type: String?): String = when (type?.lowercase()) {
+        "reminder_call", "reminder_visit", "overdue_followup" -> "مشاهده پیگیری"
+        "extract_complete", "customer_match", "marketplace_match" -> "مشاهده فایل"
+        "support_reply" -> "مشاهده پاسخ"
+        "license_expiry" -> "مدیریت اشتراک"
+        "app_update" -> "مشاهده نسخه جدید"
+        else -> "مشاهده جزئیات"
+    }
+
     private const val REMINDER_ID_BASE = 30_000
     private const val REMINDER_ID_SPAN = 50_000
 }
