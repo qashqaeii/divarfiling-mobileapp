@@ -3,6 +3,7 @@ package ir.divarfiling.mobile.feature.crm.automation
 import ir.divarfiling.mobile.core.network.ApiEnvelope
 import ir.divarfiling.mobile.core.network.MobileApi
 import ir.divarfiling.mobile.core.network.requireData
+import ir.divarfiling.mobile.core.network.toApiFailure
 import ir.divarfiling.mobile.data.repository.ApiResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
@@ -15,7 +16,7 @@ class AutomationRepository @Inject constructor(private val api: MobileApi, priva
             if (response.ok) ApiResult.Success(response.requireData(json))
             else ApiResult.Error(response.error ?: "درخواست ناموفق بود.")
         } catch (e: CancellationException) { throw e }
-        catch (e: Exception) { ApiResult.Error("ارتباط با سرور برقرار نشد.") }
+        catch (e: Exception) { val failure = e.toApiFailure("ارتباط با سرور برقرار نشد."); ApiResult.Error(failure.message, failure.code) }
 
     suspend fun list(): ApiResult<AutomationRulesData> = call { api.getAutomationRules() }
     suspend fun save(rule: AutomationRule): ApiResult<AutomationRule> = call {

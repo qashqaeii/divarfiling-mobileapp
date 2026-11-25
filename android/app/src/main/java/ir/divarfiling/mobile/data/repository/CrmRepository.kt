@@ -574,30 +574,11 @@ class CrmRepository @Inject constructor(
         }
     }
 
-    suspend fun flushSyncQueue(): Int {
-        val pending = syncQueue.getPending()
-        if (pending.isEmpty()) return 0
-        val operations = pending.map { item ->
-            val payloadElement = json.parseToJsonElement(item.payloadJson)
-            val payloadObj = payloadElement as? kotlinx.serialization.json.JsonObject
-                ?: kotlinx.serialization.json.JsonObject(emptyMap())
-            SyncOperation(
-                opId = item.opId,
-                entity = item.entity,
-                action = item.action,
-                payload = payloadObj,
-            )
-        }
-        return try {
-            val response = api.syncPush(SyncPushRequest(operations))
-            if (response.ok) {
-                pending.forEach { syncQueue.delete(it.opId) }
-                pending.size
-            } else 0
-        } catch (_: Exception) {
-            0
-        }
-    }
+    suspend fun flushSyncQueue(): Int = try {
+        SyncQueuePush.send(api, syncQueue, json).first
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) { 0 }
 
     private suspend fun enqueueSync(entity: String, action: String, payload: Map<String, String>) {
         val jsonPayload = json.encodeToString(

@@ -96,6 +96,9 @@ interface ContactCacheDao {
 
     @Query("DELETE FROM cached_contacts")
     suspend fun clear()
+
+    @Query("DELETE FROM cached_contacts WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
 }
 
 @Dao
@@ -172,8 +175,11 @@ interface DashboardCacheDao {
 
 @Dao
 interface SyncQueueDao {
-    @Query("SELECT * FROM sync_queue ORDER BY createdAt ASC LIMIT 50")
+    @Query("SELECT * FROM sync_queue ORDER BY retryCount ASC, createdAt ASC LIMIT 50")
     suspend fun getPending(): List<SyncQueueEntity>
+
+    @Query("SELECT COUNT(*) FROM sync_queue")
+    suspend fun countPending(): Int
 
     @Upsert
     suspend fun insert(entity: SyncQueueEntity)

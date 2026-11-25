@@ -22,6 +22,8 @@ import ir.divarfiling.mobile.core.network.SyncPullData
 import ir.divarfiling.mobile.core.network.SyncPushRequest
 import ir.divarfiling.mobile.core.network.requireData
 import kotlinx.serialization.json.Json
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -48,13 +50,15 @@ class SyncRepository @Inject constructor(
     private val reminderSyncManager: ReminderSyncManager,
     private val json: Json,
 ) {
-    suspend fun getPendingCount(): Int = syncQueue.getPending().size
+    suspend fun getPendingCount(): Int = syncQueue.countPending()
+    private val syncMutex = kotlinx.coroutines.sync.Mutex()
 
-    suspend fun syncAll(): ApiResult<SyncResult> {
-        return try {
+    suspend fun syncAll(): ApiResult<SyncResult> = syncMutex.withLock {
+        try {
             val pushed = pushPending()
             val since = sessionStore.getLastSyncAt()
             var cursor: String? = null
+            val seenCursors = mutableSetOf<String>()
             var lastData: SyncPullData? = null
             var contactsPulled = 0
             var dealsPulled = 0
@@ -66,7 +70,7 @@ class SyncRepository @Inject constructor(
                     cursor = cursor,
                 )
                 if (!response.ok) {
-                    return ApiResult.Error(response.error ?: "خطا در دریافت sync")
+                    return@withLock ApiResult.Error(response.error ?: "خطا در دریافت sync")
                 }
                 val data = response.requireData<SyncPullData>(json)
                 mergePull(data)
@@ -81,7 +85,12 @@ class SyncRepository @Inject constructor(
                 propertiesPulled += data.properties?.upserted?.size ?: 0
                 remindersPulled += data.reminders?.upserted?.size ?: 0
                 lastData = data
-                cursor = if (data.hasMore) data.nextCursor else null
+                cursor = if (data.hasMore) {
+                    val next = data.nextCursor
+                    if (next.isNullOrBlank() || !seenCursors.add(next))
+                        return@withLock ApiResult.Error("صفحه‌بندی همگام‌سازی ناقص است؛ دوباره تلاش کنید.")
+                    next
+                } else null
             } while (cursor != null)
             lastData?.serverTime?.let { sessionStore.setLastSyncAt(it) }
             ApiResult.Success(
@@ -95,6 +104,8 @@ class SyncRepository @Inject constructor(
                     serverTime = lastData?.serverTime,
                 ),
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             ApiResult.Error(e.message ?: "خطای sync")
         }
@@ -105,11 +116,13 @@ class SyncRepository @Inject constructor(
             if (batch.upserted.isNotEmpty()) {
                 contactCache.upsertAll(batch.upserted.map { it.toEntity() })
             }
+            if (batch.deletedIds.isNotEmpty()) contactCache.deleteByIds(batch.deletedIds)
         }
         data.deals?.let { batch ->
             if (batch.upserted.isNotEmpty()) {
                 dealCache.upsertAll(batch.upserted.map { it.toEntity() })
             }
+            if (batch.deletedIds.isNotEmpty()) dealCache.deleteByIds(batch.deletedIds)
         }
         data.properties?.let { batch ->
             if (batch.upserted.isNotEmpty()) {
@@ -129,24 +142,7 @@ class SyncRepository @Inject constructor(
         }
     }
 
-    suspend fun pushPending(): Pair<Int, Int> {
-        val pending = syncQueue.getPending()
-        if (pending.isEmpty()) return 0 to 0
-        val operations = pending.map { it.toSyncOperation(json) }
-        return try {
-            val response = api.syncPush(SyncPushRequest(operations))
-            if (!response.ok) return 0 to 0
-            val result = response.requireData<ir.divarfiling.mobile.core.network.SyncPushResultData>(json)
-            val mappedIds = result.mapped.map { it.opId }.toSet()
-            pending.filter { it.opId in mappedIds }.forEach { syncQueue.delete(it.opId) }
-            result.conflicts.forEach { conflict ->
-                syncQueue.incrementRetry(conflict.opId)
-            }
-            mappedIds.size to result.conflicts.size
-        } catch (_: Exception) {
-            0 to 0
-        }
-    }
+    suspend fun pushPending(): Pair<Int, Int> = SyncQueuePush.send(api, syncQueue, json)
 
     suspend fun enqueue(entity: String, action: String, payload: Map<String, String>) {
         val jsonPayload = json.encodeToString(
