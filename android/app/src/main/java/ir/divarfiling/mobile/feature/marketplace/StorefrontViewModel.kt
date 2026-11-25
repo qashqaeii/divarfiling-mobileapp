@@ -82,6 +82,8 @@ class StorefrontViewModel @Inject constructor(private val repository: Storefront
         }
     }
 
+    fun showCopied() { mutable.update { it.copy(message = "لینک ویترین کپی شد") } }
+
     fun clearMessage() { mutable.update { it.copy(message = null) } }
 
     fun filter(status: String) {
