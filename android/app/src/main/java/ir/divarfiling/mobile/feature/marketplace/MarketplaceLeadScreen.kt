@@ -28,7 +28,7 @@ private fun money(value: Long?) = value?.let { digits(String.format(java.util.Lo
 fun MarketplaceLeadScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, onContact: (Long) -> Unit, viewModel: MarketplaceLeadViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val propertyId = viewModel.propertyId
-    var showMatches by rememberSaveable { mutableStateOf(false) }
+    var showMatches by rememberSaveable { mutableStateOf(viewModel.showMatchesInitially) }
     var search by rememberSaveable { mutableStateOf("") }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(state.notice) {
