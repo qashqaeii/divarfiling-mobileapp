@@ -83,7 +83,7 @@ fun AutomationScreen(onBack: () -> Unit, viewModel: AutomationViewModel = hiltVi
                         Text(if (rule.action == "set_status") "آنگاه: تغییر وضعیت به " + rule.actionStatus else
                             "آنگاه: ایجاد یادآور " + rule.reminderTitle + " · " + digits(rule.reminderDays) + " روز بعد",
                             style = AppTypography.bodyDescription, color = DfThemeColors.textPrimary())
-                        Text(if (rule.lastRunAt == null) "هنوز اجرا نشده" else "آخرین اجرا ثبت شده است", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                        Text(DateUtils.formatJalaliDateTime(rule.lastRunAt)?.let { "آخرین اجرا: $it" } ?: "هنوز اجرا نشده", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                         DfFeatureAction("پیش‌نمایش و اجرا", { viewModel.preview(rule) }, Modifier.fillMaxWidth(), enabled = !state.busy, secondary = true)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             DfFeatureAction("ویرایش", { viewModel.edit(rule) }, Modifier.weight(1f), secondary = true, enabled = !state.busy)
@@ -98,7 +98,7 @@ fun AutomationScreen(onBack: () -> Unit, viewModel: AutomationViewModel = hiltVi
         }
     }
     state.editor?.let { rule ->
-        DfModalBottomSheet(onDismissRequest = { viewModel.edit(null) }) {
+        DfModalBottomSheet(onDismissRequest = { viewModel.edit(null) }, dismissOnScrimOrSwipe = false) {
             AutomationEditor(rule, state.data.statuses, state.busy, state.error, viewModel::change, viewModel::save) { viewModel.edit(null) }
         }
     }
@@ -126,9 +126,12 @@ fun AutomationScreen(onBack: () -> Unit, viewModel: AutomationViewModel = hiltVi
 @Composable
 private fun AutomationEditor(rule: AutomationRule, statuses: List<String>, busy: Boolean, error: String?,
     change: (AutomationRule) -> Unit, save: () -> Unit, close: () -> Unit) {
-    Column(Modifier.fillMaxWidth().heightIn(max = 650.dp).verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        DfFeatureSection(if (rule.id == 0L) "قانون جدید" else "ویرایش قانون")
+    DfSheetScaffold(title = if (rule.id == 0L) "قانون جدید" else "ویرایش قانون",
+        subtitle = "شرط و اقدام خودکار را مشخص کنید", sectionLabel = "CRM", icon = DfIcons.Clock,
+        onClose = if (busy) null else close, bodyHeightFraction = 0.82f, footer = {
+            DfFeatureSheetActions("ذخیره قانون", save, primaryEnabled = !busy, isSubmitting = busy,
+                secondaryText = "انصراف", onSecondary = close)
+        }) {
         OutlinedTextField(rule.name, { change(rule.copy(name = it.take(120))) }, Modifier.fillMaxWidth(),
             label = { Text("نام قانون") }, singleLine = true, enabled = !busy)
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -162,8 +165,6 @@ private fun AutomationEditor(rule: AutomationRule, statuses: List<String>, busy:
             }
         }
         error?.let { DfErrorBanner(it) }
-        DfFeatureAction("ذخیره قانون", save, Modifier.fillMaxWidth(), enabled = !busy, loading = busy)
-        DfFeatureAction("انصراف", close, Modifier.fillMaxWidth(), enabled = !busy, secondary = true)
     }
 }
 
