@@ -4,12 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,11 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppSpacing
@@ -62,7 +58,7 @@ fun PostCallCompactCard(
         .trimStart(' ', '·')
     val primaryText = PostCallUiCopy.compactPrimaryCta(mode, metadata.callEndKind)
     val isLoading = mode == PostCallUiMode.Loading
-    val primaryEnabled = mode != PostCallUiMode.Invalid && !isLoading
+    val primaryEnabled = !isLoading
     val onPrimary = when (mode) {
         PostCallUiMode.Error -> onRetryResolve
         PostCallUiMode.Invalid -> onDismiss
@@ -72,50 +68,32 @@ fun PostCallCompactCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(8.dp, RoundedCornerShape(20.dp), clip = false),
-        shape = RoundedCornerShape(20.dp),
+            .shadow(12.dp, RoundedCornerShape(24.dp), clip = false),
+        shape = RoundedCornerShape(24.dp),
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .drawBehind {
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                listOf(visual.gradientStart, visual.accent),
-                            ),
-                            size = Size(3.dp.toPx(), size.height),
-                        )
-                    },
-            )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = AppSpacing.sm + 3.dp, end = AppSpacing.md, top = AppSpacing.sm, bottom = AppSpacing.sm),
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = visual.container,
-                ) {
-                    Text(
-                        visual.kindLabel,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        style = AppTypography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = visual.onContainer,
-                    )
-                }
+                Text(
+                    "دستیار پس از تماس · ${visual.kindLabel}",
+                    style = AppTypography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = visual.accent,
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Surface(
-                        modifier = Modifier.size(42.dp).clip(CircleShape),
+                        modifier = Modifier.size(46.dp).clip(CircleShape),
                         color = visual.accent.copy(alpha = 0.14f),
                     ) {
                         Icon(
@@ -132,7 +110,7 @@ fun PostCallCompactCard(
                     ) {
                         Text(
                             title,
-                            style = AppTypography.cardTitle,
+                            style = AppTypography.cardTitle.copy(textDirection = if (showPhoneSubtitle) TextDirection.Content else TextDirection.Ltr),
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -140,7 +118,7 @@ fun PostCallCompactCard(
                         if (showPhoneSubtitle) {
                             Text(
                                 phone,
-                                style = AppTypography.labelSmall,
+                                style = AppTypography.labelSmall.copy(textDirection = TextDirection.Ltr),
                                 fontWeight = FontWeight.Bold,
                                 color = DfThemeColors.textPrimary(),
                                 maxLines = 1,
@@ -158,7 +136,7 @@ fun PostCallCompactCard(
                             )
                         }
                     }
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(44.dp)) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                         Icon(DfIcons.X, contentDescription = "بستن پیشنهاد پس از تماس",
                             tint = DfThemeColors.textSecondary())
                     }
@@ -194,18 +172,20 @@ fun PostCallCompactCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(vertical = AppSpacing.sm),
-                            color = visual.accent,
-                        )
+                        Row(
+                            modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = visual.accent)
+                            Text("در حال بررسی مخاطب…", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                        }
                     } else {
                         DfPrimaryButton(
                             text = primaryText,
                             onClick = onPrimary,
                             enabled = primaryEnabled,
-                            compact = true,
+                            compact = false,
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -232,7 +212,7 @@ private fun statusBadgeColor(mode: PostCallUiMode, visual: PostCallCallKindVisua
 
 @Composable
 private fun statusBadgeTextColor(mode: PostCallUiMode) = when (mode) {
-    PostCallUiMode.Existing -> DfThemeColors.textSecondary()
+    PostCallUiMode.Existing -> DfThemeColors.success()
     PostCallUiMode.Error, PostCallUiMode.Invalid -> DfThemeColors.onError()
     else -> DfThemeColors.textSecondary()
 }
