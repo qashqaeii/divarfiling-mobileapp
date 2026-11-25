@@ -147,6 +147,8 @@ object Routes {
     const val CRM_PROPERTY_MAP = "crm/properties/map"
     const val CRM_PROPERTIES = "crm/properties"
     const val MARKETPLACE_PUBLISHER = "marketplace/publisher"
+    const val MARKETPLACE_LEADS = "marketplace/leads/{propertyId}"
+    fun marketplaceLeads(propertyId: Long = 0L) = "marketplace/leads/$propertyId"
     const val MARKETPLACE_STOREFRONT = "marketplace/storefront/{kind}"
     fun marketplaceStorefront(kind: String = "consultant") = "marketplace/storefront/$kind"
     const val CRM_PROPERTY_DETAIL = "crm/properties/{propertyId}?openEdit={openEdit}"
@@ -677,9 +679,17 @@ fun DivarFilingNavHost(
                             onContact = { id -> navController.navigate(Routes.contactDetail(id)) },
                         )
                     }
+                    composable(Routes.MARKETPLACE_LEADS, arguments = listOf(navArgument("propertyId") { type = NavType.LongType })) {
+                        ir.divarfiling.mobile.feature.marketplace.MarketplaceLeadScreen(
+                            onBack = { navController.popBackStack() },
+                            onProperty = { id -> navController.navigate(Routes.propertyDetail(id)) },
+                            onContact = { id -> navController.navigate(Routes.contactDetail(id)) },
+                        )
+                    }
                     composable(Routes.MARKETPLACE_PUBLISHER) {
                         ir.divarfiling.mobile.feature.marketplace.MarketplacePublisherScreen(
                             onStorefront = { navController.navigate(Routes.marketplaceStorefront()) },
+                            onLeads = { navController.navigate(Routes.marketplaceLeads()) },
                             onBack = { navController.popBackStack() },
                             onProperty = { id -> navController.navigate(Routes.propertyDetail(id)) },
                         )
@@ -711,6 +721,7 @@ fun DivarFilingNavHost(
                         ),
                     ) {
                         PropertyDetailScreen(
+                            onMarketplaceLeads = { id -> navController.navigate(Routes.marketplaceLeads(id)) },
                             onBack = { navController.popBackStack() },
                             onContactClick = { id -> navController.navigate(Routes.contactDetail(id)) },
                             onOpenContentStudio = { id ->
