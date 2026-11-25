@@ -22,6 +22,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +34,7 @@ import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.components.DfEmptyState
 import ir.divarfiling.mobile.core.design.components.DfEmptyVariant
 import ir.divarfiling.mobile.core.design.components.DfSectionTitle
@@ -118,6 +121,7 @@ private fun HomePriorityActionCard(
     val pressScale = rememberDfPressScale(interaction)
     val colors = item.tone.colors()
     val accent = colors.accent
+    val compact = LocalConfiguration.current.screenWidthDp < 360 || LocalDensity.current.fontScale >= 1.3f
     Surface(
         onClick = onClick,
         modifier = Modifier
@@ -172,28 +176,37 @@ private fun HomePriorityActionCard(
                         style = AppTypography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = DfThemeColors.textPrimary(),
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = item.subtitle,
                         style = AppTypography.meta,
                         color = DfThemeColors.textSecondary(),
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Surface(
-                    shape = AppShapes.Chip,
-                    color = accent.copy(alpha = 0.12f),
-                ) {
-                    Text(
-                        text = item.cta,
-                        style = AppTypography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = accent,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                if (compact) {
+                    Icon(
+                        imageVector = DfIcons.ChevronLeft,
+                        contentDescription = item.cta,
+                        tint = DfThemeColors.textSecondary(),
+                        modifier = Modifier.size(18.dp),
                     )
+                } else {
+                    Surface(
+                        shape = AppShapes.Chip,
+                        color = colors.container,
+                    ) {
+                        Text(
+                            text = item.cta,
+                            style = AppTypography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.content,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        )
+                    }
                 }
             }
         }
