@@ -46,8 +46,6 @@ import ir.divarfiling.mobile.feature.home.components.SyncStatusBanner
 import ir.divarfiling.mobile.feature.home.components.TodayTasksSectionContent
 import ir.divarfiling.mobile.core.update.UpdateDistribution
 import ir.divarfiling.mobile.feature.update.AppUpdateDashboardBanner
-import ir.divarfiling.mobile.feature.update.AppUpdateInlineBanner
-import ir.divarfiling.mobile.feature.update.AppUpdatePhase
 import ir.divarfiling.mobile.feature.update.AppUpdateViewModel
 import ir.divarfiling.mobile.navigation.DeepLinkParser
 import ir.divarfiling.mobile.navigation.DeepLinkTarget
@@ -138,7 +136,7 @@ fun HomeScreen(
                             context.startActivity(updateViewModel.openDownloadPage())
                         },
                         onInAppUpdateClick = if (usesInAppApkUpdate) {
-                            { updateViewModel.startUpdate() }
+                            { updateViewModel.showUpdate() }
                         } else {
                             null
                         },
@@ -174,32 +172,6 @@ fun HomeScreen(
                         pendingCount = state.syncPendingCount,
                         conflictCount = state.syncConflictCount,
                         onOpenConflicts = onNavigateSyncConflicts,
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                    )
-                }
-            }
-
-            if (usesInAppApkUpdate &&
-                updateState.visible &&
-                updateState.phase != AppUpdatePhase.UpToDate &&
-                !updateState.updateRequired
-            ) {
-                item {
-                    AppUpdateInlineBanner(
-                        state = updateState,
-                        onPrimaryClick = {
-                            when (updateState.phase) {
-                                AppUpdatePhase.Available, AppUpdatePhase.Error -> updateViewModel.startUpdate()
-                                AppUpdatePhase.ReadyToInstall -> updateViewModel.installNow()
-                                AppUpdatePhase.AwaitingInstallPermission -> {
-                                    context.startActivity(updateViewModel.openInstallPermissionSettings())
-                                }
-                                else -> Unit
-                            }
-                        },
-                        onOpenStore = { url ->
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                        },
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                     )
                 }
