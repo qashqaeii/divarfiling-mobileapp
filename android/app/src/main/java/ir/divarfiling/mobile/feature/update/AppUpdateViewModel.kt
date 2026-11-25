@@ -42,6 +42,8 @@ data class AppUpdateUiState(
     val version: AppVersionData? = null,
     val progress: Float = 0f,
     val progressLabel: String = "",
+    val downloadedBytes: Long = 0,
+    val totalBytes: Long = 0,
     val message: String? = null,
     val error: String? = null,
     val manualCheck: Boolean = false,
@@ -60,6 +62,9 @@ class AppUpdateViewModel @Inject constructor(
     private var downloadJob: Job? = null
     private var downloadedFile: File? = null
     private var pendingInstallAfterPermission = false
+    private var permissionSettingsOpened = false
+    private var checking = false
+    private var downloadedVersionCode: Int? = null
 
     fun checkOnLaunch() {
         viewModelScope.launch {
@@ -88,6 +93,17 @@ class AppUpdateViewModel @Inject constructor(
         ignoreDismiss: Boolean,
         suppressModal: Boolean = false,
     ) {
+        val current = _uiState.value
+        if (checking || current.phase in setOf(
+                AppUpdatePhase.Downloading, AppUpdatePhase.Installing,
+                AppUpdatePhase.ReadyToInstall, AppUpdatePhase.AwaitingInstallPermission,
+            )) {
+            if (manual) _uiState.update { it.copy(visible = true) }
+            return
+        }
+        if (suppressModal && current.visible) return
+        checking = true
+        try {
         _uiState.update {
             it.copy(
                 phase = AppUpdatePhase.Checking,
@@ -102,7 +118,7 @@ class AppUpdateViewModel @Inject constructor(
                 preferences.markCheckedNow()
                 val data = result.data
                 val localNeedsUpdate = data.versionCode > BuildConfig.VERSION_CODE && data.available
-                val updateAvailable = data.updateAvailable || localNeedsUpdate
+                val updateAvailable = data.versionCode > BuildConfig.VERSION_CODE && (data.updateAvailable || localNeedsUpdate)
                 if (!updateAvailable) {
                     _uiState.update {
                         it.copy(
@@ -131,7 +147,7 @@ class AppUpdateViewModel @Inject constructor(
                     }
                     return
                 }
-                val showModal = !suppressModal && (manual || forceEffective || dismissed < data.versionCode)
+                val showModal = forceEffective || (!suppressModal && (manual || dismissed < data.versionCode))
                 _uiState.update {
                     it.copy(
                         phase = AppUpdatePhase.Available,
@@ -142,6 +158,8 @@ class AppUpdateViewModel @Inject constructor(
                         message = null,
                         error = null,
                         progress = 0f,
+                        downloadedBytes = 0,
+                        totalBytes = 0,
                     )
                 }
             }
@@ -149,23 +167,32 @@ class AppUpdateViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         phase = AppUpdatePhase.Error,
-                        visible = manual,
-                        error = result.message,
+                        visible = manual || it.visible || it.forceUpdate,
+                        error = "بررسی نسخه انجام نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.",
                         message = null,
                     )
                 }
             }
         }
+        } finally {
+            checking = false
+        }
     }
 
     fun dismissSoftUpdate() {
-        val version = _uiState.value.version ?: return
-        if (_uiState.value.forceUpdate) return
+        val state = _uiState.value
+        if (state.forceUpdate || state.phase == AppUpdatePhase.Installing) return
+        if (state.phase == AppUpdatePhase.Downloading) {
+            _uiState.update { it.copy(visible = false) }
+            return
+        }
+        if (state.phase == AppUpdatePhase.ReadyToInstall || state.phase == AppUpdatePhase.AwaitingInstallPermission) {
+            _uiState.update { it.copy(visible = false) }
+            return
+        }
         viewModelScope.launch {
-            preferences.dismissVersion(version.versionCode)
-            _uiState.update {
-                it.copy(visible = false, phase = AppUpdatePhase.Idle, progress = 0f, updateRequired = true)
-            }
+            state.version?.takeIf { state.updateRequired }?.let { preferences.dismissVersion(it.versionCode) }
+            _uiState.update { it.copy(visible = false) }
         }
     }
 
@@ -173,62 +200,96 @@ class AppUpdateViewModel @Inject constructor(
         Intent(Intent.ACTION_VIEW, android.net.Uri.parse(AppLinks.ANDROID_DOWNLOAD))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
+    /** All entry points open the same state machine, including a hidden active download. */
+    fun showUpdate() {
+        val state = _uiState.value
+        if (state.updateRequired && state.phase == AppUpdatePhase.Idle) {
+            _uiState.update { it.copy(phase = AppUpdatePhase.Available, visible = true, error = null) }
+        } else if (state.phase == AppUpdatePhase.Idle) {
+            checkManually()
+        } else {
+            _uiState.update { it.copy(visible = true) }
+        }
+    }
+
     fun startUpdate() {
-        val version = _uiState.value.version ?: return
-        if (version.apkUrl.isBlank()) {
-            _uiState.update { it.copy(error = "لینک دانلود در دسترس نیست") }
+        val state = _uiState.value
+        if (state.phase in setOf(AppUpdatePhase.Downloading, AppUpdatePhase.Installing, AppUpdatePhase.Checking) ||
+            downloadJob?.isActive == true) return
+        val version = state.version
+        if (version == null || !state.updateRequired) {
+            checkManually()
             return
         }
-        if (!apkInstaller.canInstallPackages()) {
-            pendingInstallAfterPermission = true
-            _uiState.update { it.copy(phase = AppUpdatePhase.AwaitingInstallPermission) }
+        if (downloadedVersionCode == version.versionCode && downloadedFile?.exists() == true) {
+            _uiState.update { it.copy(phase = AppUpdatePhase.ReadyToInstall, visible = true, error = null) }
+            return
+        }
+        if (version.apkUrl.isBlank()) {
+            _uiState.update { it.copy(phase = AppUpdatePhase.Error, visible = true,
+                error = "لینک دریافت نسخه جدید هنوز آماده نیست. دوباره بررسی کنید یا از سایت اقدام کنید.") }
             return
         }
         beginDownload(version)
     }
 
+    fun onPermissionSettingsOpened() {
+        permissionSettingsOpened = true
+    }
+
     fun onInstallPermissionResult(granted: Boolean) {
+        if (!permissionSettingsOpened || !pendingInstallAfterPermission) return
+        permissionSettingsOpened = false
+        pendingInstallAfterPermission = false
         if (!granted) {
-            _uiState.update {
-                it.copy(
-                    phase = AppUpdatePhase.Available,
-                    error = "برای نصب آپدیت، اجازه «نصب از منابع ناشناس» لازم است.",
-                )
-            }
+            _uiState.update { it.copy(
+                phase = AppUpdatePhase.AwaitingInstallPermission, visible = true,
+                error = "برای نصب نسخه جدید، اجازه نصب از این برنامه را در تنظیمات گوشی فعال کنید.",
+            ) }
             return
         }
-        val version = _uiState.value.version ?: return
-        if (pendingInstallAfterPermission || downloadedFile?.exists() == true) {
-            pendingInstallAfterPermission = false
-            if (downloadedFile?.exists() == true) {
-                launchInstaller()
-            } else {
-                beginDownload(version)
-            }
-        }
+        _uiState.update { it.copy(phase = AppUpdatePhase.ReadyToInstall, visible = true, error = null) }
     }
 
     fun openInstallPermissionSettings(): Intent = apkInstaller.installPermissionSettingsIntent()
 
+    fun onExternalActionFailed() {
+        permissionSettingsOpened = false
+        _uiState.update { it.copy(error = "باز کردن این صفحه ممکن نشد. دوباره تلاش کنید.", visible = true) }
+    }
+
     fun installNow() {
+        val file = downloadedFile
+        if (file == null || !file.exists() || downloadedVersionCode != _uiState.value.version?.versionCode) {
+            _uiState.update { it.copy(phase = AppUpdatePhase.Error, error = "فایل نسخه جدید در دسترس نیست. دوباره دانلود کنید.", visible = true) }
+            return
+        }
         if (!apkInstaller.canInstallPackages()) {
             pendingInstallAfterPermission = true
-            _uiState.update { it.copy(phase = AppUpdatePhase.AwaitingInstallPermission) }
+            _uiState.update { it.copy(phase = AppUpdatePhase.AwaitingInstallPermission, visible = true, error = null) }
             return
         }
         launchInstaller()
     }
 
-    fun clearManualMessage() {
-        if (_uiState.value.phase == AppUpdatePhase.UpToDate || _uiState.value.phase == AppUpdatePhase.Error) {
-            _uiState.update {
-                it.copy(visible = false, phase = AppUpdatePhase.Idle, message = null, error = null)
-            }
+    fun onInstallerReturned() {
+        if (_uiState.value.phase == AppUpdatePhase.Installing) {
+            _uiState.update { it.copy(phase = AppUpdatePhase.ReadyToInstall, visible = true,
+                message = "اگر نصب انجام نشده، می‌توانید دوباره نصب را آغاز کنید.") }
         }
     }
 
+    fun clearManualMessage() {
+        if (_uiState.value.forceUpdate) return
+        _uiState.update { it.copy(visible = false, message = null, error = null) }
+    }
+
     private fun beginDownload(version: AppVersionData) {
-        downloadJob?.cancel()
+        if (downloadJob?.isActive == true) return
+        downloadedFile = null
+        downloadedVersionCode = null
+        _uiState.update { it.copy(phase = AppUpdatePhase.Downloading, visible = true,
+            progress = 0f, downloadedBytes = 0, totalBytes = 0, error = null, message = null) }
         downloadJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
@@ -244,18 +305,23 @@ class AppUpdateViewModel @Inject constructor(
                     url = version.apkUrl,
                     filename = version.apkFilename.ifBlank { "divar-filing-update.apk" },
                     expectedSha256 = version.apkSha256,
+                    expectedVersionCode = version.versionCode,
+                    expectedSizeBytes = version.apkSizeBytes,
                 ) { progress ->
                     val pct = (progress.fraction * 100).toInt().coerceIn(0, 100)
                     _uiState.update { state ->
                         state.copy(
                             progress = progress.fraction,
                             progressLabel = "$pct٪",
+                            downloadedBytes = progress.bytesRead,
+                            totalBytes = progress.contentLength,
                         )
                     }
                 }
             ) {
                 is ApiResult.Success -> {
                     downloadedFile = result.data
+                    downloadedVersionCode = version.versionCode
                     _uiState.update {
                         it.copy(
                             phase = AppUpdatePhase.ReadyToInstall,
@@ -263,7 +329,7 @@ class AppUpdateViewModel @Inject constructor(
                             progressLabel = "۱۰۰٪",
                         )
                     }
-                    launchInstaller()
+                    // Installation requires an explicit user action.
                 }
                 is ApiResult.Error -> {
                     _uiState.update {
@@ -289,12 +355,12 @@ class AppUpdateViewModel @Inject constructor(
         _uiState.update { it.copy(phase = AppUpdatePhase.Installing) }
         try {
             appContext.startActivity(apkInstaller.installApk(file))
-            _uiState.update { it.copy(phase = AppUpdatePhase.ReadyToInstall) }
         } catch (e: Exception) {
             _uiState.update {
                 it.copy(
                     phase = AppUpdatePhase.Error,
-                    error = e.message ?: "نمی‌توان نصب‌کننده را باز کرد",
+                    error = "نصب‌کننده باز نشد. دوباره نصب را امتحان کنید.",
+                    visible = true,
                 )
             }
         }
