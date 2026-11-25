@@ -44,6 +44,7 @@ data class LeadInboxState(
 @HiltViewModel
 class MarketplaceLeadViewModel @Inject constructor(private val repository: MarketplaceLeadRepository, savedState: SavedStateHandle) : ViewModel() {
     val propertyId = savedState.get<Long>("propertyId")?.takeIf { it > 0 }
+    val showMatchesInitially = propertyId != null && savedState.get<Boolean>("matches") == true
     private val mutable = MutableStateFlow(LeadInboxState())
     val state = mutable.asStateFlow()
     private var inboxJob: Job? = null
