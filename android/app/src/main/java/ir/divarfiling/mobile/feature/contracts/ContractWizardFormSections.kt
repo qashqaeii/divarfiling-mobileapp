@@ -26,6 +26,7 @@ import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfTextField
 import kotlinx.serialization.json.JsonArray
@@ -92,8 +93,8 @@ fun WizardToggle(
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.sm),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -178,7 +179,7 @@ fun WizardPartiesStep(
                         )
                     }
                     if (party.customerId.isNotBlank()) {
-                        Text("متصل به CRM", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                        Text("متصل به CRM", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                         if (canEdit) {
                             TextButton(onClick = { onClearPartyCustomer(index) }) { Text("حذف اتصال CRM") }
                         }
@@ -218,10 +219,7 @@ fun WizardPartiesStep(
         }
         if (canEdit) {
             WizardSectionTitle("افزودن طرف")
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            ) {
+            DfAdaptiveFieldRow {
                 when (contractType) {
                     "lease" -> listOf("landlord" to "موجر", "tenant" to "مستأجر")
                     "jv" -> listOf("owner" to "مالک", "builder" to "سازنده")
