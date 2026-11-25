@@ -5,13 +5,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -29,6 +29,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -46,7 +50,7 @@ import ir.divarfiling.mobile.core.design.components.DfListingImage
 import ir.divarfiling.mobile.core.network.PropertyDto
 import ir.divarfiling.mobile.core.network.PropertyFolderBriefDto
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PropertyListCard(
     property: PropertyDto,
@@ -58,6 +62,7 @@ fun PropertyListCard(
     onToggleSelect: (() -> Unit)? = null,
     onArchiveDueClick: (() -> Unit)? = null,
 ) {
+    val compact = LocalConfiguration.current.screenWidthDp < 380 || LocalDensity.current.fontScale >= 1.25f || selectionMode
     val txStatus = property.transactionStatus ?: "فعال"
     val archived = property.isArchived
     val (statusColor, statusBg) = PropertyFilters.txStatusColors(txStatus)
@@ -76,7 +81,7 @@ fun PropertyListCard(
                 onClick()
             }
         },
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().semantics { if (selectionMode) this.selected = selected },
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(
@@ -103,7 +108,7 @@ fun PropertyListCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
                 verticalAlignment = Alignment.Top,
             ) {
                 if (selectionMode) {
@@ -116,10 +121,10 @@ fun PropertyListCard(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         property.dealMode?.let {
                             PropertyBadge(text = it, color = dealAccent, bg = dealAccent.copy(alpha = 0.12f))
@@ -135,7 +140,7 @@ fun PropertyListCard(
                         if (onDuplicate != null) {
                             IconButton(
                                 onClick = onDuplicate,
-                                modifier = Modifier.size(36.dp),
+                                modifier = Modifier.size(48.dp),
                             ) {
                                 Icon(
                                     imageVector = DfIcons.ClipboardList,
@@ -163,9 +168,10 @@ fun PropertyListCard(
                         )
                     }
                     if (property.folders.isNotEmpty()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             property.folders.take(3).forEach { folder ->
                                 PropertyFolderBadge(folder)
@@ -173,7 +179,7 @@ fun PropertyListCard(
                             if (property.folders.size > 3) {
                                 PropertyBadge(
                                     text = "+${property.folders.size - 3}",
-                                    color = DfThemeColors.textMuted(),
+                                    color = DfThemeColors.textSecondary(),
                                     bg = DfThemeColors.surfaceVariant(),
                                 )
                             }
@@ -252,7 +258,7 @@ fun PropertyListCard(
                                 Text(
                                     text = "بایگانی: $archivedLabel",
                                     style = AppTypography.labelSmall,
-                                    color = DfThemeColors.textMuted(),
+                                    color = DfThemeColors.textSecondary(),
                                 )
                             }
                         }
@@ -264,9 +270,10 @@ fun PropertyListCard(
                         PropertyFilters.formatFloor(property.floor, property.totalFloors)?.let { add(it) }
                     }
                     if (metrics.isNotEmpty()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             metrics.take(3).forEach { PropertyMetricChip(label = it) }
                         }
@@ -308,24 +315,24 @@ fun PropertyListCard(
                                 maxLines = 3,
                             )
                         }
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             val priceLabel = PropertyFilters.priceLabel(property)
                             if (priceLabel.isNotBlank()) {
                                 Text(
                                     text = priceLabel,
                                     style = AppTypography.labelSmall,
-                                    color = DfThemeColors.textMuted(),
+                                    color = DfThemeColors.textSecondary(),
                                 )
                             }
                             PropertyFilters.jalaliUpdated(property)?.let { updated ->
                                 Text(
                                     text = updated,
                                     style = AppTypography.labelSmall,
-                                    color = DfThemeColors.textMuted(),
+                                    color = DfThemeColors.textSecondary(),
                                     maxLines = 1,
                                 )
                             }
@@ -335,7 +342,7 @@ fun PropertyListCard(
 
                 Box(
                     modifier = Modifier
-                        .size(width = 112.dp, height = 120.dp)
+                        .size(width = if (compact) 72.dp else 104.dp, height = if (compact) 96.dp else 120.dp)
                         .clip(AppShapes.CardSmall),
                 ) {
                     DfListingImage(
