@@ -42,6 +42,10 @@ import androidx.compose.ui.Alignment
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
+import ir.divarfiling.mobile.feature.filing.insights.ListingComparisonPanel
+import ir.divarfiling.mobile.feature.filing.insights.toggleComparison
+import ir.divarfiling.mobile.feature.filing.insights.MAX_COMPARE_LISTINGS
+import ir.divarfiling.mobile.core.design.components.DfFeatureAction
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSoftChip
 import ir.divarfiling.mobile.feature.filing.components.FilingDatasetSelectorSheet
@@ -337,6 +341,17 @@ fun ListingsScreen(
     var showFilters by remember { mutableStateOf(false) }
     val filterCount = activeListingFilterCount(state.filters)
     val dataset = state.dataset
+    var comparisonMode by remember(datasetId) { mutableStateOf(false) }
+    var comparison by remember(datasetId) { mutableStateOf(emptyList<ListingDto>()) }
+    var showComparison by remember(datasetId) { mutableStateOf(false) }
+    LaunchedEffect(state.listings) {
+        val latest = state.listings.associateBy { it.token }
+        comparison = comparison.map { latest[it.token] ?: it }
+    }
+    if (showComparison) DfModalBottomSheet(onDismissRequest = { showComparison = false }) {
+        ListingComparisonPanel(comparison, onRemove = { token -> comparison = comparison.filterNot { it.token == token } },
+            onClose = { showComparison = false })
+    }
 
     LaunchedEffect(datasetId) {
         viewModel.load(datasetId)
@@ -482,6 +497,21 @@ fun ListingsScreen(
                     )
                 }
                 item {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (!comparisonMode) {
+                            DfFeatureAction("مقایسه آگهی‌ها", { comparisonMode = true }, Modifier.fillMaxWidth(), secondary = true, icon = DfIcons.Scale)
+                        } else {
+                            Text("دو یا سه آگهی را از این فایل انتخاب کنید.", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                DfFeatureAction("مقایسه (" + DateUtils.toPersianDigits(comparison.size.toString()) + ")",
+                                    { showComparison = true }, Modifier.weight(1f), enabled = comparison.size >= 2)
+                                DfFeatureAction("انصراف", { comparisonMode = false; comparison = emptyList() }, Modifier.weight(1f), secondary = true)
+                            }
+                        }
+                    }
+                }
+                item {
                     ListingsSearchFilterPanel(
                         query = state.query,
                         onQueryChange = viewModel::onQueryChange,
@@ -583,6 +613,7 @@ fun ListingsScreen(
                         items = state.listings,
                         key = { _, listing -> listing.token },
                     ) { index, listing ->
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         FilingListingCard(
                             listing = listing,
                             onClick = { onListingClick(listing.token) },
@@ -599,6 +630,14 @@ fun ListingsScreen(
                             entranceIndex = index,
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                         )
+                        if (comparisonMode) {
+                            val selected = comparison.any { it.token == listing.token }
+                            DfFeatureAction(if (selected) "حذف از مقایسه" else "افزودن به مقایسه",
+                                { comparison = toggleComparison(comparison, listing) },
+                                Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+                                enabled = selected || comparison.size < MAX_COMPARE_LISTINGS, secondary = !selected)
+                        }
+                        }
                     }
                     if (state.hasMore) {
                         item {
