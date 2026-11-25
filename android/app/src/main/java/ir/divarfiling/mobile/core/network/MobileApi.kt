@@ -15,6 +15,12 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 
 interface MobileApi {
+    @POST("tools/geo/accessibility")
+    suspend fun geoToolAccessibility(@Body body: GeoToolsRequest): ApiEnvelope
+
+    @POST("tools/geo/reverse")
+    suspend fun geoToolReverse(@Body body: GeoToolsRequest): ApiEnvelope
+
     @POST("auth/login")
     suspend fun login(@Body body: LoginRequest): ApiEnvelope
 
