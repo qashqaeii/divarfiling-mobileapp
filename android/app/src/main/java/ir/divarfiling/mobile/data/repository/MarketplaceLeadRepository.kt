@@ -21,6 +21,7 @@ class MarketplaceLeadRepository @Inject constructor(private val api: MobileApi, 
 
     suspend fun inbox(page: Int, status: String, source: String, query: String, propertyId: Long?): ApiResult<MarketplaceLeadPage> =
         call { api.marketplaceLeadInbox(page, status, source, query, propertyId) }
+    suspend fun detail(lead: MarketplaceLead): ApiResult<MarketplaceLead> = call { api.marketplaceLeadDetail(lead.kind, lead.id) }
     suspend fun action(lead: MarketplaceLead, action: MarketplaceLeadAction): ApiResult<MarketplaceLead> =
         call { api.marketplaceLeadAction(lead.kind, lead.id, action) }
     suspend fun advisors(): ApiResult<MarketplaceAdvisorChoices> = call { api.marketplaceAdvisorChoices() }
