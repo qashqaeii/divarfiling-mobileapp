@@ -70,7 +70,7 @@ class AppUpdateViewModel @Inject constructor(
         viewModelScope.launch {
             val lastCheck = preferences.getLastCheckAt()
             val due = System.currentTimeMillis() - lastCheck >= AppUpdatePreferences.SOFT_CHECK_INTERVAL_MS
-            if (!due && _uiState.value.phase == AppUpdatePhase.Idle) return@launch
+            if (!due && _uiState.value.phase != AppUpdatePhase.Idle) return@launch
             checkInternal(manual = false, ignoreDismiss = false, suppressModal = false)
         }
     }
@@ -225,6 +225,10 @@ class AppUpdateViewModel @Inject constructor(
             _uiState.update { it.copy(phase = AppUpdatePhase.ReadyToInstall, visible = true, error = null) }
             return
         }
+        if (version.apkUrl.isBlank() && state.phase == AppUpdatePhase.Error) {
+            checkManually()
+            return
+        }
         if (version.apkUrl.isBlank()) {
             _uiState.update { it.copy(phase = AppUpdatePhase.Error, visible = true,
                 error = "لینک دریافت نسخه جدید هنوز آماده نیست. دوباره بررسی کنید یا از سایت اقدام کنید.") }
@@ -235,6 +239,7 @@ class AppUpdateViewModel @Inject constructor(
 
     fun onPermissionSettingsOpened() {
         permissionSettingsOpened = true
+        pendingInstallAfterPermission = true
     }
 
     fun onInstallPermissionResult(granted: Boolean) {
@@ -352,7 +357,7 @@ class AppUpdateViewModel @Inject constructor(
             }
             return
         }
-        _uiState.update { it.copy(phase = AppUpdatePhase.Installing) }
+        _uiState.update { it.copy(phase = AppUpdatePhase.Installing, error = null, message = null) }
         try {
             appContext.startActivity(apkInstaller.installApk(file))
         } catch (e: Exception) {
