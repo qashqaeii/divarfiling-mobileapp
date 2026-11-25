@@ -47,6 +47,11 @@ import ir.divarfiling.mobile.core.network.parseData
 import ir.divarfiling.mobile.core.WorkspaceBridgePaths
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.coroutines.CancellationException
+import ir.divarfiling.mobile.core.network.toApiFailure
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -78,6 +83,7 @@ class CrmRepository @Inject constructor(
         archiveDue: String? = null,
     ): ApiResult<PaginatedResult<ContactDto>> {
         val scopeAllowsActiveCache = archiveScope.isNullOrBlank() || archiveScope == "active"
+        val plainActiveList = scopeAllowsActiveCache && listOf(query, status, customerType, priority, due, sort, tag, archiveDue).all { it.isNullOrBlank() }
         return try {
             val response = api.getContacts(
                 query = query?.ifBlank { null },
@@ -93,12 +99,6 @@ class CrmRepository @Inject constructor(
                 archiveDue = archiveDue?.ifBlank { null },
             )
             if (!response.ok) {
-                if (page == 1 && scopeAllowsActiveCache) {
-                    val cached = contactCache.getAll().map { it.toDto() }
-                    if (cached.isNotEmpty()) {
-                        return ApiResult.Success(PaginatedResult(cached, 1, cached.size, false))
-                    }
-                }
                 return ApiResult.Error(response.error ?: "خطا در دریافت مخاطبین")
             }
             val list = response.data?.let {
@@ -116,8 +116,10 @@ class CrmRepository @Inject constructor(
                     archiveKpi = response.meta?.archiveKpi,
                 ),
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            if (page == 1 && scopeAllowsActiveCache) {
+            if (page == 1 && plainActiveList && e.isDefinitelyOffline()) {
                 val cached = contactCache.getAll().map { it.toDto() }
                 if (cached.isNotEmpty()) {
                     return ApiResult.Success(PaginatedResult(cached, 1, cached.size, false))
@@ -245,41 +247,29 @@ class CrmRepository @Inject constructor(
         val request = ActivityCreateRequest(activityType = type, content = content, title = title)
         return try {
             val response = api.createActivity(contactId, request)
-            if (!response.ok) {
-                enqueueSync("activity", "create", mapOf(
-                    "contact_id" to contactId.toString(),
-                    "activity_type" to type,
-                    "content" to content,
-                    "title" to title,
-                ))
-                return ApiResult.Error(response.error ?: "ثبت فعالیت ناموفق — در صف آفلاین")
-            }
+            if (!response.ok) return ApiResult.Error(response.error ?: "ثبت فعالیت ناموفق", response.code)
             ApiResult.Success(response.requireData(json))
-        } catch (e: Exception) {
-            enqueueSync("activity", "create", mapOf(
-                "contact_id" to contactId.toString(),
-                "activity_type" to type,
-                "content" to content,
-                "title" to title,
-            ))
-            ApiResult.Error(e.message ?: "خطای شبکه — در صف آفلاین")
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            if (e.isDefinitelyOffline()) {
+                enqueueSync("activity", "create", mapOf("contact_id" to contactId.toString(),
+                    "activity_type" to type, "content" to content, "title" to title))
+                ApiResult.Error("فعالیت در صف آفلاین قرار گرفت؛ دوباره ثبت نکنید.", "QUEUED_OFFLINE")
+            } else e.crmFailure("وضعیت ثبت فعالیت را بررسی کنید.")
         }
     }
 
     suspend fun createNote(contactId: Long, content: String): ApiResult<ActivityDto> {
         return try {
             val response = api.createNote(contactId, NoteCreateRequest(content))
-            if (!response.ok) {
-                enqueueSync("note", "create", mapOf(
-                    "contact_id" to contactId.toString(),
-                    "content" to content,
-                ))
-                return ApiResult.Error(response.error ?: "ثبت یادداشت ناموفق")
-            }
+            if (!response.ok) return ApiResult.Error(response.error ?: "ثبت یادداشت ناموفق", response.code)
             ApiResult.Success(response.requireData(json))
-        } catch (e: Exception) {
-            enqueueSync("note", "create", mapOf("contact_id" to contactId.toString(), "content" to content))
-            ApiResult.Error(e.message ?: "خطای شبکه")
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            if (e.isDefinitelyOffline()) {
+                enqueueSync("note", "create", mapOf("contact_id" to contactId.toString(), "content" to content))
+                ApiResult.Error("یادداشت در صف آفلاین قرار گرفت؛ دوباره ثبت نکنید.", "QUEUED_OFFLINE")
+            } else e.crmFailure("وضعیت ثبت یادداشت را بررسی کنید.")
         }
     }
 
@@ -427,26 +417,17 @@ class CrmRepository @Inject constructor(
     }
 
     suspend fun updateContact(contactId: Long, request: ContactUpdateRequest): ApiResult<ContactDto> {
-        val payload = buildMap {
-            put("contact_id", contactId.toString())
-            request.fullName?.let { put("full_name", it) }
-            request.phone?.let { put("phone", it) }
-            request.status?.let { put("status", it) }
-            request.customerType?.let { put("customer_type", it) }
-            request.priority?.let { put("priority", it) }
-            request.notes?.let { put("notes", it) }
-            request.budget?.let { put("budget", it.toString()) }
-        }
         return try {
             val response = api.updateContact(contactId, request)
-            if (!response.ok) {
-                enqueueSync("contact", "update", payload)
-                return ApiResult.Error(response.error ?: "ویرایش ناموفق — در صف آفلاین")
-            }
+            if (!response.ok) return ApiResult.Error(response.error ?: "ویرایش ناموفق", response.code)
             ApiResult.Success(response.requireData(json))
-        } catch (e: Exception) {
-            enqueueSync("contact", "update", payload)
-            ApiResult.Error(e.message ?: "خطای شبکه — در صف آفلاین")
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            if (e.isDefinitelyOffline()) {
+                val payload = json.encodeToJsonElement(ContactUpdateRequest.serializer(), request) as JsonObject
+                enqueueSyncJson("contact", "update", JsonObject(payload + ("contact_id" to JsonPrimitive(contactId))))
+                ApiResult.Error("تمام اطلاعات فرم در صف آفلاین قرار گرفت؛ دوباره ثبت نکنید.", "QUEUED_OFFLINE")
+            } else e.crmFailure("ویرایش ناموفق بود؛ وضعیت مخاطب را بررسی کنید.")
         }
     }
 
@@ -521,33 +502,18 @@ class CrmRepository @Inject constructor(
         reminderId: Long? = null,
         note: String = "",
     ): ApiResult<Unit> {
-        val request = TodayActionRequest(
-            contactId = contactId,
-            reminderId = reminderId,
-            action = "complete",
-            note = note,
-        )
+        val request = TodayActionRequest(contactId = contactId, reminderId = reminderId, action = "complete", note = note)
         return try {
             val response = api.todayAction(request)
-            if (!response.ok) {
-                if (reminderId != null) {
-                    enqueueSync("reminder", "complete", mapOf(
-                        "reminder_id" to reminderId.toString(),
-                        "note" to note,
-                    ))
-                }
-                return ApiResult.Error(response.error ?: "عملیات ناموفق")
-            }
+            if (!response.ok) return ApiResult.Error(response.error ?: "عملیات ناموفق", response.code)
             reminderId?.let { cancelLocalReminder(it) }
             ApiResult.Success(Unit)
-        } catch (e: Exception) {
-            if (reminderId != null) {
-                enqueueSync("reminder", "complete", mapOf(
-                    "reminder_id" to reminderId.toString(),
-                    "note" to note,
-                ))
-            }
-            ApiResult.Error(e.message ?: "خطای شبکه")
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) {
+            if (reminderId != null && e.isDefinitelyOffline()) {
+                enqueueSync("reminder", "complete", mapOf("reminder_id" to reminderId.toString(), "note" to note))
+                ApiResult.Error("عملیات در صف آفلاین قرار گرفت.", "QUEUED_OFFLINE")
+            } else e.crmFailure("عملیات ناموفق بود.")
         }
     }
 
@@ -581,10 +547,11 @@ class CrmRepository @Inject constructor(
     } catch (_: Exception) { 0 }
 
     private suspend fun enqueueSync(entity: String, action: String, payload: Map<String, String>) {
-        val jsonPayload = json.encodeToString(
-            kotlinx.serialization.serializer<Map<String, String>>(),
-            payload,
-        )
+        enqueueSyncJson(entity, action, JsonObject(payload.mapValues { JsonPrimitive(it.value) }))
+    }
+
+    private suspend fun enqueueSyncJson(entity: String, action: String, payload: JsonObject) {
+        val jsonPayload = payload.toString()
         syncQueue.insert(
             SyncQueueEntity(
                 opId = UUID.randomUUID().toString(),
@@ -639,4 +606,14 @@ class CrmRepository @Inject constructor(
             ApiResult.Error(e.message ?: "خطای شبکه")
         }
     }
+}
+
+/** Only queue requests which failed before a connection was established. Timeouts and HTTP errors
+ * are ambiguous or definitive rejections, not permission to replay the request with a fresh ID. */
+internal fun Throwable.isDefinitelyOffline(): Boolean =
+    this is java.net.UnknownHostException || this is java.net.ConnectException || this is java.net.NoRouteToHostException
+
+private fun Exception.crmFailure(default: String): ApiResult.Error {
+    val failure = toApiFailure(default)
+    return ApiResult.Error(failure.message, failure.code)
 }
