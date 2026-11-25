@@ -25,6 +25,7 @@ import ir.divarfiling.mobile.core.network.ListingUpdateRequest
 import ir.divarfiling.mobile.core.network.MobileApi
 import ir.divarfiling.mobile.core.network.PaginatedResult
 import ir.divarfiling.mobile.core.network.requireData
+import ir.divarfiling.mobile.core.network.toApiFailure
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
@@ -325,8 +326,11 @@ class FilingRepository @Inject constructor(
             val response = api.getDivarContactListingStatus(token)
             if (!response.ok) return ApiResult.Error(response.error ?: "خطا در وضعیت دیوار", response.code)
             ApiResult.Success(response.requireData(json))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
-            ApiResult.Error(e.message ?: "خطای شبکه")
+            val failure = e.toApiFailure("ارتباط با دیوار ناموفق بود.")
+            ApiResult.Error(failure.message, failure.code)
         }
     }
 
@@ -335,8 +339,11 @@ class FilingRepository @Inject constructor(
             val response = api.sendDivarContactOtp(DivarOtpSendRequest(phone = phone))
             if (!response.ok) return ApiResult.Error(response.error ?: "ارسال کد ناموفق بود", response.code)
             ApiResult.Success(response.requireData(json))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
-            ApiResult.Error(e.message ?: "خطای شبکه")
+            val failure = e.toApiFailure("ارتباط با دیوار ناموفق بود.")
+            ApiResult.Error(failure.message, failure.code)
         }
     }
 
@@ -345,8 +352,11 @@ class FilingRepository @Inject constructor(
             val response = api.verifyDivarContactOtp(DivarOtpVerifyRequest(phone = phone, otp = otp))
             if (!response.ok) return ApiResult.Error(response.error ?: "تأیید کد ناموفق بود", response.code)
             ApiResult.Success(response.requireData(json))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
-            ApiResult.Error(e.message ?: "خطای شبکه")
+            val failure = e.toApiFailure("ارتباط با دیوار ناموفق بود.")
+            ApiResult.Error(failure.message, failure.code)
         }
     }
 
@@ -355,8 +365,11 @@ class FilingRepository @Inject constructor(
             val response = api.disconnectDivarContact()
             if (!response.ok) return ApiResult.Error(response.error ?: "قطع اتصال ناموفق بود", response.code)
             ApiResult.Success(response.requireData(json))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
-            ApiResult.Error(e.message ?: "خطای شبکه")
+            val failure = e.toApiFailure("ارتباط با دیوار ناموفق بود.")
+            ApiResult.Error(failure.message, failure.code)
         }
     }
 
@@ -365,8 +378,11 @@ class FilingRepository @Inject constructor(
             val response = api.fetchDivarContactPhone(token)
             if (!response.ok) return ApiResult.Error(response.error ?: "دریافت شماره ناموفق بود", response.code)
             ApiResult.Success(response.requireData(json))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
-            ApiResult.Error(e.message ?: "خطای شبکه")
+            val failure = e.toApiFailure("ارتباط با دیوار ناموفق بود.")
+            ApiResult.Error(failure.message, failure.code)
         }
     }
 
