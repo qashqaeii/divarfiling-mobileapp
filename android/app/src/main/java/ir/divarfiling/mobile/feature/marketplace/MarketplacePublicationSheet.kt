@@ -30,7 +30,8 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
         mutableStateOf(property?.form?.showNearbyPois ?: false)
     }
     var consent by rememberSaveable(state.propertyId, state.selectedIds.joinToString(), state.revision) { mutableStateOf(false) }
-    var confirmPause by rememberSaveable { mutableStateOf(false) }
+    var confirmPause by rememberSaveable(state.propertyId) { mutableStateOf(false) }
+    var showPreview by rememberSaveable(state.propertyId) { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
     val eligible = if (bulk) (state.preview?.eligibleCount ?: 0) > 0 else property?.eligible == true && !property.suspended
     var editOnly by rememberSaveable(state.propertyId, state.revision) { mutableStateOf(false) }
@@ -44,6 +45,7 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
         property.active -> "تمدید اعتبار"
         else -> "انتشار مجدد"
     }
+    val canSubmit = result != null || ((eligible || (editOnly && canEditOptions)) && consent && !state.loading && !confirmPause)
     DfModalBottomSheet(onDismissRequest = viewModel::close, dismissOnScrimOrSwipe = !state.submitting) {
         DfSheetScaffold(
             title = if (bulk) "انتشار گروهی در بازار" else "مدیریت انتشار ملک",
@@ -51,15 +53,21 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
             sectionLabel = "بازار املاک",
             icon = DfIcons.Building,
             onClose = viewModel::close,
-            bodyHeightFraction = 0.88f,
+            bodyHeightFraction = 0.86f,
+            compactContent = true,
             footer = {
-                DfFeatureSheetActions(
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (!canSubmit && !state.loading && !state.submitting && (eligible || (editOnly && canEditOptions)) && !confirmPause) {
+                        Text("برای ادامه، تأیید انتشار عمومی را انتخاب کنید.", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                    }
+                    DfFeatureSheetActions(
                     primaryText = primary,
-                    primaryEnabled = result != null || ((eligible || (editOnly && canEditOptions)) && consent && !state.loading && !confirmPause),
+                    primaryEnabled = canSubmit,
                     isSubmitting = state.submitting,
                     onPrimary = { if (result != null) viewModel.close() else viewModel.submit(action, days, nearby, consent) },
                     onSecondary = viewModel::close,
                 )
+                }
             },
         ) {
             if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -72,21 +80,19 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
             }
             if (property != null) {
                 MarketplaceStatusCard(property)
-                property.preview?.let { MarketplacePreviewCard(it) }
+
                 if (canEditOptions) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                        FilterChip(selected = !editOnly, onClick = { editOnly = false; consent = false }, label = { Text(if (property.active) "تمدید" else "انتشار مجدد") }, enabled = eligible && !state.submitting, modifier = Modifier.weight(1f))
-                        FilterChip(selected = editOnly, onClick = { editOnly = true; consent = false }, label = { Text("فقط تنظیمات") }, enabled = !state.submitting, modifier = Modifier.weight(1f))
+                        DfFeatureFilter(selected = !editOnly, onClick = { editOnly = false; consent = false }, label = if (property.active) "تمدید" else "انتشار مجدد", enabled = eligible && !state.submitting, modifier = Modifier.weight(1f))
+                        DfFeatureFilter(selected = editOnly, onClick = { editOnly = true; consent = false }, label = "فقط تنظیمات", enabled = !state.submitting, modifier = Modifier.weight(1f))
                     }
                 }
                 property.eligibilityError?.takeIf { it.isNotBlank() }?.let {
                     Text(it, color = DfThemeColors.error(), style = AppTypography.bodyDescription)
                 }
-                if (onEdit != null && !state.submitting) {
-                    TextButton(onClick = { viewModel.close(); onEdit() }) { Text("ویرایش مشخصات فایل") }
-                }
-                if (property.active && property.publicUrl.isNotBlank()) {
-                    TextButton(onClick = { clipboard.setText(AnnotatedString(property.publicUrl)) }) { Text("کپی لینک عمومی آگهی") }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (onEdit != null) DfFeatureAction("ویرایش فایل", { viewModel.close(); onEdit() }, Modifier.weight(1f), enabled = !state.submitting, secondary = true, icon = DfIcons.Pencil)
+                    if (property.active && property.publicUrl.isNotBlank()) DfFeatureAction("کپی لینک", { clipboard.setText(AnnotatedString(property.publicUrl)) }, Modifier.weight(1f), secondary = true, icon = DfIcons.Copy)
                 }
                 if (property.active && !property.suspended) {
                     if (confirmPause) {
@@ -121,13 +127,11 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
                 }
                 if (eligible || (editOnly && canEditOptions)) {
                     if (!editOnly) {
-                    Text("مدت انتشار", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                    DfFeatureSection("مدت انتشار", icon = DfIcons.Calendar)
                     choices.chunked(3).forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                             row.forEach { value ->
-                                FilterChip(selected = days == value, onClick = { days = value },
-                                    enabled = !state.submitting, modifier = Modifier.weight(1f),
-                                    label = { Text("${digits(value)} روز") })
+                                DfFeatureFilter(selected = days == value, onClick = { days = value }, enabled = !state.submitting, modifier = Modifier.weight(1f), label = "${digits(value)} روز")
                             }
                         }
                     }
@@ -146,11 +150,18 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
                             }
                         }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = consent, onCheckedChange = { consent = it }, enabled = !state.submitting)
-                        Text("انتشار عمومی اطلاعات مجاز و تصاویر ملک را تأیید می‌کنم.", modifier = Modifier.weight(1f), style = AppTypography.bodyDescription)
+                    Surface(shape = AppShapes.CardSmall, color = DfThemeColors.primaryContainer()) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = consent, onCheckedChange = { consent = it }, enabled = !state.submitting)
+                            Text("انتشار عمومی اطلاعات مجاز و تصاویر ملک را تأیید می‌کنم.", modifier = Modifier.weight(1f), style = AppTypography.bodyDescription, color = DfThemeColors.onPrimaryContainer())
+                        }
                     }
                 }
+            }
+            property?.preview?.let { data ->
+                DfFeatureAction(if (showPreview) "بستن پیش‌نمایش" else "پیش‌نمایش اطلاعات عمومی", { showPreview = !showPreview },
+                    Modifier.fillMaxWidth(), secondary = true, icon = if (showPreview) DfIcons.ChevronUp else DfIcons.ChevronDown)
+                if (showPreview) MarketplacePreviewCard(data)
             }
         }
     }
@@ -158,22 +169,24 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
 
 @Composable
 fun MarketplaceStatusCard(state: ir.divarfiling.mobile.core.network.MarketplaceState) {
-    DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-            Text(state.statusLabel.ifBlank { "منتشر نشده" }, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold,
-                color = if (state.suspended) DfThemeColors.error() else DfThemeColors.primary())
-            state.statusReason.takeIf { it.isNotBlank() }?.let { Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textMuted()) }
-            if (state.expiresLabel.isNotBlank()) Text("پایان اعتبار: ${state.expiresLabel}", style = AppTypography.bodyDescription)
+    DfFeatureCard {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("وضعیت انتشار", Modifier.weight(1f), style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                DfFeatureStatus(state.statusLabel.ifBlank { "منتشر نشده" }, positive = state.active, danger = state.suspended)
+            }
+            state.statusReason.takeIf { it.isNotBlank() }?.let { Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary()) }
+            if (state.expiresLabel.isNotBlank()) Text("پایان اعتبار: " + digits(state.expiresLabel), style = AppTypography.bodyDescription)
             if (state.listingId != null) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     MarketplaceMetric("نمایش", state.impressions, Modifier.weight(1f))
                     MarketplaceMetric("بازدید", state.shareViews, Modifier.weight(1f))
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                    MarketplaceMetric("درخواست تماس", state.contacts, Modifier.weight(1f))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MarketplaceMetric("تماس", state.contacts, Modifier.weight(1f))
                     MarketplaceMetric("درخواست بازدید", state.visits, Modifier.weight(1f))
                 }
-                Text("تمدیدها: ${digits(state.renewalCount)}", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                Text("تمدیدها: ${digits(state.renewalCount)}", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
             }
         }
     }
@@ -182,13 +195,12 @@ fun MarketplaceStatusCard(state: ir.divarfiling.mobile.core.network.MarketplaceS
 @Composable
 internal fun MarketplaceMetric(label: String, value: Number, modifier: Modifier = Modifier) {
     Surface(modifier = modifier, shape = AppShapes.CardSmall, color = DfThemeColors.surfaceVariant()) {
-        Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-            Text(digits(value), style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.primary())
+        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(digits(value), style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.primary(), maxLines = 1)
             Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         }
     }
 }
-
 
 @Composable
 fun MarketplaceEntryCard(
