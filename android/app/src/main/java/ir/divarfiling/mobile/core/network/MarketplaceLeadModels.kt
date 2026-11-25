@@ -4,6 +4,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
+data class MarketplaceLeadHistory(val id: Long, val title: String = "", val content: String = "", @SerialName("created_label") val date: String = "")
+
+@Serializable
 data class MarketplaceLead(
     val id: Long,
     val kind: String,
@@ -21,6 +24,9 @@ data class MarketplaceLead(
     @SerialName("can_convert") val canConvert: Boolean = false,
     @SerialName("can_assign") val canAssign: Boolean = false,
     @SerialName("assigned_name") val assignedName: String = "",
+    @SerialName("can_follow_up") val canFollowUp: Boolean = false,
+    @SerialName("next_follow_up_label") val nextFollowUp: String = "",
+    val history: List<MarketplaceLeadHistory> = emptyList(),
 ) {
     val key: String get() = "$kind:$id"
 }
@@ -40,6 +46,7 @@ data class MarketplaceLeadAction(
     val action: String,
     val status: String? = null,
     @SerialName("member_id") val memberId: Long? = null,
+    val days: Int? = null,
 )
 
 @Serializable
