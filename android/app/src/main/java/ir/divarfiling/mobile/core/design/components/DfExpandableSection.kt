@@ -20,11 +20,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppSpacing
-import ir.divarfiling.mobile.core.design.DfColors
+import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfIcons
 
 @Composable
@@ -62,12 +67,14 @@ fun DfExpandableSection(
             ) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = DfColors.TextPrimary,
+                    style = AppTypography.sectionTitle,
+                    color = DfThemeColors.textPrimary(),
+                    modifier = Modifier.weight(1f, fill = false),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 badge?.let {
-                    DfBadge(text = it, color = DfColors.PurpleContainer, textColor = DfColors.PurpleDark)
+                    DfBadge(text = it, color = DfThemeColors.primaryContainer(), textColor = DfThemeColors.onPrimaryContainer())
                 }
             }
             Row(
@@ -76,17 +83,17 @@ fun DfExpandableSection(
             ) {
                 if (actionLabel != null && onAction != null) {
                     ir.divarfiling.mobile.core.design.components.DfMaterialTextButton(onClick = onAction) {
-                        Text(actionLabel, color = DfColors.Purple)
+                        Text(actionLabel, color = DfThemeColors.primary(), modifier = Modifier.widthIn(max = 100.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                androidx.compose.material3.IconButton(onClick = onToggle) {
+                androidx.compose.material3.IconButton(onClick = onToggle, modifier = Modifier.semantics { stateDescription = if (expanded) "باز" else "بسته" }) {
                     Icon(
                         DfIcons.ChevronDown,
                         contentDescription = if (expanded) "بستن" else "باز کردن",
                         modifier = Modifier
                             .size(22.dp)
                             .rotate(rotation),
-                        tint = DfColors.TextSecondary,
+                        tint = DfThemeColors.textSecondary(),
                     )
                 }
             }
