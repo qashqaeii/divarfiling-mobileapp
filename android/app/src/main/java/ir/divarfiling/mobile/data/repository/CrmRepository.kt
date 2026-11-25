@@ -264,6 +264,7 @@ class CrmRepository @Inject constructor(
         content: String,
         title: String = "",
     ): ApiResult<ActivityDto> {
+        val ownerUserId = sessionStore.getUser()?.id
         val request = ActivityCreateRequest(activityType = type, content = content, title = title)
         return try {
             val response = api.createActivity(contactId, request)
@@ -271,23 +272,24 @@ class CrmRepository @Inject constructor(
             ApiResult.Success(response.requireData(json))
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
-            if (e.isDefinitelyOffline()) {
+            if (e.isDefinitelyOffline() && ownerUserId != null) {
                 enqueueSync("activity", "create", mapOf("contact_id" to contactId.toString(),
-                    "activity_type" to type, "content" to content, "title" to title))
+                    "activity_type" to type, "content" to content, "title" to title), ownerUserId)
                 ApiResult.Error("فعالیت در صف آفلاین قرار گرفت؛ دوباره ثبت نکنید.", "QUEUED_OFFLINE")
             } else e.crmFailure("وضعیت ثبت فعالیت را بررسی کنید.")
         }
     }
 
     suspend fun createNote(contactId: Long, content: String): ApiResult<ActivityDto> {
+        val ownerUserId = sessionStore.getUser()?.id
         return try {
             val response = api.createNote(contactId, NoteCreateRequest(content))
             if (!response.ok) return ApiResult.Error(response.error ?: "ثبت یادداشت ناموفق", response.code)
             ApiResult.Success(response.requireData(json))
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
-            if (e.isDefinitelyOffline()) {
-                enqueueSync("note", "create", mapOf("contact_id" to contactId.toString(), "content" to content))
+            if (e.isDefinitelyOffline() && ownerUserId != null) {
+                enqueueSync("note", "create", mapOf("contact_id" to contactId.toString(), "content" to content), ownerUserId)
                 ApiResult.Error("یادداشت در صف آفلاین قرار گرفت؛ دوباره ثبت نکنید.", "QUEUED_OFFLINE")
             } else e.crmFailure("وضعیت ثبت یادداشت را بررسی کنید.")
         }
@@ -437,15 +439,16 @@ class CrmRepository @Inject constructor(
     }
 
     suspend fun updateContact(contactId: Long, request: ContactUpdateRequest): ApiResult<ContactDto> {
+        val ownerUserId = sessionStore.getUser()?.id
         return try {
             val response = api.updateContact(contactId, request)
             if (!response.ok) return ApiResult.Error(response.error ?: "ویرایش ناموفق", response.code)
             ApiResult.Success(response.requireData(json))
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
-            if (e.isDefinitelyOffline()) {
+            if (e.isDefinitelyOffline() && ownerUserId != null) {
                 val payload = json.encodeToJsonElement(ContactUpdateRequest.serializer(), request) as JsonObject
-                enqueueSyncJson("contact", "update", JsonObject(payload + ("contact_id" to JsonPrimitive(contactId))))
+                enqueueSyncJson("contact", "update", JsonObject(payload + ("contact_id" to JsonPrimitive(contactId))), ownerUserId)
                 ApiResult.Error("تمام اطلاعات فرم در صف آفلاین قرار گرفت؛ دوباره ثبت نکنید.", "QUEUED_OFFLINE")
             } else e.crmFailure("ویرایش ناموفق بود؛ وضعیت مخاطب را بررسی کنید.")
         }
@@ -522,6 +525,7 @@ class CrmRepository @Inject constructor(
         reminderId: Long? = null,
         note: String = "",
     ): ApiResult<Unit> {
+        val ownerUserId = sessionStore.getUser()?.id
         val request = TodayActionRequest(contactId = contactId, reminderId = reminderId, action = "complete", note = note)
         return try {
             val response = api.todayAction(request)
@@ -530,8 +534,8 @@ class CrmRepository @Inject constructor(
             ApiResult.Success(Unit)
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
-            if (reminderId != null && e.isDefinitelyOffline()) {
-                enqueueSync("reminder", "complete", mapOf("reminder_id" to reminderId.toString(), "note" to note))
+            if (reminderId != null && e.isDefinitelyOffline() && ownerUserId != null) {
+                enqueueSync("reminder", "complete", mapOf("reminder_id" to reminderId.toString(), "note" to note), ownerUserId)
                 ApiResult.Error("عملیات در صف آفلاین قرار گرفت.", "QUEUED_OFFLINE")
             } else e.crmFailure("عملیات ناموفق بود.")
         }
