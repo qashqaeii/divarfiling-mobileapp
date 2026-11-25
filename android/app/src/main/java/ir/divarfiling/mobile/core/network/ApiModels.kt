@@ -1139,6 +1139,7 @@ data class DealChecklistItemDto(
 
 @Serializable
 data class PropertyDto(
+    @SerialName("marketplace_status") val marketplaceStatus: MarketplaceCardStatus? = null,
     val id: Long,
     val title: String,
     @SerialName("deal_mode") val dealMode: String? = null,
@@ -1663,6 +1664,7 @@ data class PropertyGeoReverseDto(
 
 @Serializable
 data class PropertyDetailData(
+    @SerialName("marketplace_enabled") val marketplaceEnabled: Boolean = false,
     @SerialName("geo_reverse_ctx") val geoReverseCtx: PropertyGeoReverseDto? = null,
     val property: PropertyDto,
     val contacts: List<PropertyContactLinkDto> = emptyList(),
