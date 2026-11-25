@@ -2443,6 +2443,13 @@ data class DatasetInsightsData(
     val opportunities: List<kotlinx.serialization.json.JsonElement> = emptyList(),
     val insights: List<kotlinx.serialization.json.JsonElement> = emptyList(),
     val negotiation: List<kotlinx.serialization.json.JsonElement> = emptyList(),
+    @SerialName("price_analysis") val priceAnalysis: kotlinx.serialization.json.JsonObject = kotlinx.serialization.json.JsonObject(emptyMap()),
+    @SerialName("market_depth") val marketDepth: kotlinx.serialization.json.JsonObject = kotlinx.serialization.json.JsonObject(emptyMap()),
+    @SerialName("metric_col") val metricColumn: String = "",
+    @SerialName("area_segments") val areaSegments: List<kotlinx.serialization.json.JsonElement> = emptyList(),
+    @SerialName("amenities_coverage") val amenitiesCoverage: kotlinx.serialization.json.JsonElement? = null,
+    @SerialName("data_quality") val dataQuality: kotlinx.serialization.json.JsonObject = kotlinx.serialization.json.JsonObject(emptyMap()),
+    @SerialName("market_sentiment") val marketSentiment: kotlinx.serialization.json.JsonObject = kotlinx.serialization.json.JsonObject(emptyMap()),
 )
 
 @Serializable
