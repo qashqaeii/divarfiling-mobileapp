@@ -87,7 +87,7 @@ fun StorefrontScreen(
             }
             if (profile != null) {
                 item(key = "hero") {
-                    DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+                    DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                             DfListingImage(thumbnailUrl = profile.coverUrl, modifier = Modifier.fillMaxWidth().height(150.dp), shape = AppShapes.CardSmall, contentDescription = "کاور ویترین")
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
@@ -101,14 +101,14 @@ fun StorefrontScreen(
                             if (profile.bio.isNotBlank()) Text(profile.bio, style = AppTypography.bodyDescription, maxLines = 3)
                             Text("تکمیل ویترین · ${DateUtils.toPersianDigits(profile.completion.toString())}٪", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                             LinearProgressIndicator(progress = { profile.completion.coerceIn(0, 100) / 100f }, modifier = Modifier.fillMaxWidth())
-                            DfPrimaryButton(text = "ویرایش ویترین", onClick = { editing = true }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy)
+                            DfFeatureAction(text = "ویرایش ویترین", onClick = { editing = true }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                                DfSecondaryButton(text = "تغییر کاور", onClick = { picker.launch("image/*") }, enabled = !state.busy, modifier = Modifier.weight(1f))
-                                DfSecondaryButton(text = if (state.kind == "agency") "تغییر لوگو" else "تغییر عکس مشاور", onClick = { identityPicker.launch("image/*") }, enabled = !state.busy, modifier = Modifier.weight(1f))
+                                DfFeatureAction(secondary = true, text = "تغییر کاور", onClick = { picker.launch("image/*") }, enabled = !state.busy, modifier = Modifier.weight(1f))
+                                DfFeatureAction(secondary = true, text = if (state.kind == "agency") "تغییر لوگو" else "تغییر عکس مشاور", onClick = { identityPicker.launch("image/*") }, enabled = !state.busy, modifier = Modifier.weight(1f))
                             }
                             if (profile.hasCustomIdentity) TextButton(onClick = { removeIdentity = true }, enabled = !state.busy) { Text("حذف تصویر اختصاصی", color = DfThemeColors.error()) }
                             if (profile.coverUrl.isNotBlank()) TextButton(onClick = { removeCover = true }, enabled = !state.busy) { Text("حذف کاور", color = DfThemeColors.error()) }
-                            DfSecondaryButton(text = "پیش‌نمایش ویترین", onClick = { preview = true }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy)
+                            DfFeatureAction(secondary = true, text = "پیش‌نمایش ویترین", onClick = { preview = true }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy)
                             if (profile.isPublic && profile.publicUrl.startsWith("https://")) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                                     TextButton(onClick = { clipboard.setText(AnnotatedString(profile.publicUrl)) }, modifier = Modifier.weight(1f)) { Text("کپی لینک") }
@@ -127,7 +127,7 @@ fun StorefrontScreen(
                 }
                 if (!inbox) {
                     item(key = "metrics") {
-                        DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+                        DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                                 Text("عملکرد ویترین", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
@@ -140,7 +140,7 @@ fun StorefrontScreen(
                                 }
                                 MarketplaceMetric("درخواست ۷ روز اخیر", profile.recentLeads, Modifier.fillMaxWidth())
                                 Text("بازدیدها و درخواست‌ها از سرور دریافت می‌شوند.", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-                                DfSecondaryButton(text = "مدیریت درخواست‌ها", onClick = { inbox = true }, modifier = Modifier.fillMaxWidth())
+                                DfFeatureAction(secondary = true, text = "مدیریت درخواست‌ها", onClick = { inbox = true }, modifier = Modifier.fillMaxWidth())
                             }
                         }
                     }
@@ -159,7 +159,7 @@ fun StorefrontScreen(
                     if (state.inboxLoading) item(key = "inbox_loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                     state.inboxError?.let { message -> item(key = "inbox_error") { DfStatusBanner(message = message, actionLabel = "تلاش مجدد", onAction = { viewModel.loadInbox() }) } }
                     if (!state.inboxLoading && state.inboxError == null && state.rows.isEmpty()) item(key = "inbox_empty") {
-                        DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+                        DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(AppSpacing.lg), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                                 Text("درخواستی پیدا نشد", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                                 Text("درخواست‌های ثبت‌شده از این ویترین در همین بخش قرار می‌گیرند.", style = AppTypography.bodyDescription)
@@ -170,7 +170,7 @@ fun StorefrontScreen(
                         StorefrontLeadCard(lead, state.leadBusy != null, onChange = { viewModel.changeLead(lead) }, onProperty = onProperty, onContact = onContact)
                     }
                     if (state.hasMore) item(key = "more") {
-                        DfSecondaryButton(text = "نمایش بیشتر", onClick = { viewModel.loadInbox(true) }, enabled = !state.inboxLoading, modifier = Modifier.fillMaxWidth())
+                        DfFeatureAction(secondary = true, text = "نمایش بیشتر", onClick = { viewModel.loadInbox(true) }, enabled = !state.inboxLoading, modifier = Modifier.fillMaxWidth())
                     }
                 }
             }
@@ -187,7 +187,7 @@ fun StorefrontScreen(
 @Composable
 private fun StorefrontLeadCard(lead: StorefrontLead, busy: Boolean, onChange: () -> Unit, onProperty: (Long) -> Unit, onContact: (Long) -> Unit) {
     val context = LocalContext.current
-    DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+    DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -199,7 +199,7 @@ private fun StorefrontLeadCard(lead: StorefrontLead, busy: Boolean, onChange: ()
             if (lead.message.isNotBlank()) Text(lead.message, style = AppTypography.bodyDescription)
             if (lead.listingTitle.isNotBlank()) Text("ملک: " + lead.listingTitle, style = AppTypography.labelSmall)
             if (lead.phone.isNotBlank()) TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", lead.phone, null))) } }) { Text("تماس · " + DateUtils.toPersianDigits(lead.phone)) }
-            DfPrimaryButton(text = if (lead.status == "جدید") "ثبت پیگیری" else "بازگشت به جدید", onClick = onChange, enabled = !busy, modifier = Modifier.fillMaxWidth())
+            DfFeatureAction(text = if (lead.status == "جدید") "ثبت پیگیری" else "بازگشت به جدید", onClick = onChange, enabled = !busy, modifier = Modifier.fillMaxWidth())
             lead.propertyId?.let { id -> TextButton(onClick = { onProperty(id) }) { Text("مشاهده پرونده ملک") } }
             lead.customerId?.let { id -> TextButton(onClick = { onContact(id) }) { Text("مشاهده مخاطب مرتبط") } }
         }
@@ -214,9 +214,9 @@ private fun StorefrontPreviewSheet(profile: StorefrontProfile, onDismiss: () -> 
     val phone = if (agency) profile.officePhone.takeIf { profile.showOfficePhone } else profile.workPhone.takeIf { profile.showWorkPhone }
     DfModalBottomSheet(onDismissRequest = onDismiss) {
         DfSheetScaffold(title = "پیش‌نمایش ویترین", subtitle = "نمای اطلاعات ذخیره‌شده عمومی", onClose = onDismiss, bodyHeightFraction = 0.85f,
-            footer = { DfPrimaryButton(text = "بستن", onClick = onDismiss, modifier = Modifier.fillMaxWidth()) }) {
+            footer = { DfFeatureAction(text = "بستن", onClick = onDismiss, modifier = Modifier.fillMaxWidth()) }) {
             if (!profile.isPublic) DfStatusBanner(message = "ویترین هنوز خصوصی است. این پیش‌نمایش فقط برای شماست.", tone = DfStatusTone.Info)
-            DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+            DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                     DfListingImage(thumbnailUrl = profile.coverUrl, modifier = Modifier.fillMaxWidth().height(170.dp), shape = AppShapes.CardSmall)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
