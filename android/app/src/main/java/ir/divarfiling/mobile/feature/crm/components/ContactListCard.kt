@@ -1,6 +1,7 @@
 package ir.divarfiling.mobile.feature.crm.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -8,6 +9,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +27,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -93,7 +99,7 @@ fun ContactListCard(
                 onClick()
             }
         },
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().semantics { if (selectionMode) this.selected = selected },
         shape = FilingChrome.shape,
         color = if (selected) {
             DfThemeColors.primary().copy(alpha = if (DfThemeColors.isDark()) 0.12f else 0.06f)
@@ -149,7 +155,7 @@ fun ContactListCard(
                             style = AppTypography.cardTitle,
                             fontWeight = FontWeight.Bold,
                             color = DfThemeColors.textPrimary(),
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                         contact.phone?.takeIf { it.isNotBlank() }?.let { phone ->
@@ -195,6 +201,7 @@ fun ContactListCard(
                         }
                     }
                     Column(
+                        modifier = Modifier.widthIn(max = 96.dp),
                         horizontalAlignment = Alignment.End,
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
@@ -209,7 +216,7 @@ fun ContactListCard(
                             ContactSoftBadge(
                                 text = statusText,
                                 color = statusStyle.second,
-                                background = statusStyle.third.copy(alpha = 0.72f),
+                                background = statusStyle.third,
                                 showDot = true,
                                 dotColor = statusStyle.first,
                             )
@@ -247,12 +254,12 @@ fun ContactListCard(
                         ),
                         shadowElevation = 0.dp,
                     ) {
-                        Row(
+                        FlowRow(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 6.dp, vertical = 5.dp),
                             horizontalArrangement = Arrangement.SpaceEvenly,
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             ContactActionWell(
                                 label = "تماس",
@@ -272,7 +279,7 @@ fun ContactListCard(
                             ContactActionWell(
                                 label = "واتساپ",
                                 icon = DfIcons.MessageCircle,
-                                tint = DfColors.Green,
+                                tint = DfThemeColors.success(),
                                 onClick = onWhatsAppClick,
                             )
                             if (canSuggest && onSuggestClick != null) {
@@ -321,7 +328,7 @@ fun ContactListCard(
                                         Text(
                                             text = "· $jalali",
                                             style = AppTypography.labelSmall,
-                                            color = DfThemeColors.textMuted(),
+                                            color = DfThemeColors.textSecondary(),
                                             maxLines = 1,
                                         )
                                     }
@@ -350,7 +357,7 @@ private fun ContactSelectMark(
             Color.Transparent
         },
         border = androidx.compose.foundation.BorderStroke(0.7.dp, if (selected) DfThemeColors.primary().copy(alpha = 0.35f) else DfThemeColors.outlineSubtle()),
-        modifier = Modifier.size(24.dp),
+        modifier = Modifier.size(32.dp),
         shadowElevation = 0.dp,
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -377,10 +384,14 @@ internal fun ContactActionWell(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
-        modifier = Modifier.padding(horizontal = 2.dp),
+        modifier = Modifier
+            .widthIn(min = 48.dp)
+            .defaultMinSize(minHeight = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 3.dp),
     ) {
         Surface(
-            onClick = onClick,
             shape = CircleShape,
             color = if (emphasized) {
                 tint.copy(alpha = 0.14f)
@@ -393,7 +404,7 @@ internal fun ContactActionWell(
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
-                    contentDescription = label,
+                    contentDescription = null,
                     tint = tint,
                     modifier = Modifier.size(17.dp),
                 )
@@ -403,7 +414,7 @@ internal fun ContactActionWell(
             text = label,
             style = AppTypography.labelSmall,
             fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Medium,
-            color = if (emphasized) tint else DfThemeColors.textMuted(),
+            color = DfThemeColors.textSecondary(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -499,18 +510,19 @@ private fun ContactUpdatedLabel(updatedAt: String?) {
     Text(
         text = "آخرین فعالیت $display",
         style = AppTypography.meta,
-        color = DfThemeColors.textMuted(),
+        color = DfThemeColors.textSecondary(),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
 }
 
+@Composable
 private fun statusColors(status: String): Triple<Color, Color, Color> = when {
-    status.contains("پیگیری") -> Triple(DfColors.Amber, DfColors.Amber, DfColors.AmberLight)
-    status.contains("بازدید") -> Triple(DfColors.Green, DfColors.Green, DfColors.GreenLight)
-    status == "جدید" -> Triple(DfColors.Blue, DfColors.Blue, DfColors.BlueLight)
-    status.contains("قرارداد") -> Triple(DfColors.Purple, DfColors.Purple, DfColors.PurpleContainer)
-    else -> Triple(DfColors.TextMuted, DfColors.TextSecondary, DfColors.SurfaceVariant)
+    status.contains("پیگیری") -> Triple(DfThemeColors.warning(), DfThemeColors.onWarning(), DfThemeColors.warningContainer())
+    status.contains("بازدید") -> Triple(DfThemeColors.success(), DfThemeColors.onSuccess(), DfThemeColors.successContainer())
+    status == "جدید" -> Triple(DfThemeColors.info(), DfThemeColors.onInfo(), DfThemeColors.infoContainer())
+    status.contains("قرارداد") -> Triple(DfThemeColors.primary(), DfThemeColors.onPrimaryContainer(), DfThemeColors.primaryContainer())
+    else -> Triple(DfThemeColors.textSecondary(), DfThemeColors.textSecondary(), DfThemeColors.surfaceVariant())
 }
 
 @Preview(showBackground = true, widthDp = 360)
