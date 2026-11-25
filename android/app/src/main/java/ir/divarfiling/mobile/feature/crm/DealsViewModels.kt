@@ -65,6 +65,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import javax.inject.Inject
 
 data class DealsUiState(
@@ -2823,6 +2825,7 @@ class PropertyDetailViewModel @Inject constructor(
     val uiState: StateFlow<PropertyDetailUiState> = _uiState.asStateFlow()
     private var contactMatchesLoadGeneration = 0
     private var rentalRenewalSaveGeneration = 0
+    private var geoPollJob: Job? = null
 
     init { if (propertyId > 0) load() }
 
@@ -2856,6 +2859,7 @@ class PropertyDetailViewModel @Inject constructor(
                             shareShowNearbyPois = publicShare?.showNearbyPois ?: false,
                         )
                     }
+                    pollGeoProcessing(result.data)
                     if (openEditOnLoad && !openEditHandled && result.data.canEdit) {
                         openEditHandled = true
                         val form = PropertyFormState.fromProperty(p)
@@ -3154,7 +3158,8 @@ class PropertyDetailViewModel @Inject constructor(
     }
 
     fun updatePropertyLocation(latitude: Double, longitude: Double) {
-        if (_uiState.value.isSubmitting) return
+        if (_uiState.value.isSubmitting || _uiState.value.geoReverseLoading || _uiState.value.nearbyPoisLoading) return
+        geoPollJob?.cancel()
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true, showLocationMapPicker = false) }
             when (val result = repository.updatePropertyLocation(propertyId, latitude, longitude)) {
@@ -3175,9 +3180,56 @@ class PropertyDetailViewModel @Inject constructor(
         }
     }
 
+    private fun pollGeoProcessing(detail: ir.divarfiling.mobile.core.network.PropertyDetailData) {
+        geoPollJob?.cancel()
+        if (detail.geoReverseCtx?.pending != true || detail.geoReverseCtx.hasStored) return
+        val lat = detail.property.latitude
+        val lng = detail.property.longitude
+        geoPollJob = viewModelScope.launch {
+            repeat(6) {
+                delay(5_000)
+                if (_uiState.value.geoReverseLoading || _uiState.value.isSubmitting) return@repeat
+                when (val result = repository.getProperty(propertyId)) {
+                    is ApiResult.Success -> {
+                        val current = _uiState.value.detail ?: return@launch
+                        if (current.property.latitude != lat || current.property.longitude != lng ||
+                            result.data.property.latitude != lat || result.data.property.longitude != lng) return@launch
+                        _uiState.update { state ->
+                            if (state.geoReverseLoading || state.isSubmitting) state
+                            else state.copy(detail = state.detail?.copy(
+                                geoReverseCtx = result.data.geoReverseCtx,
+                                nearbyPoisCtx = result.data.nearbyPoisCtx,
+                            ), nearbyPoisPayload = result.data.nearbyPoisCtx?.initialPayload ?: state.nearbyPoisPayload)
+                        }
+                        if (result.data.geoReverseCtx?.pending != true || result.data.geoReverseCtx.hasStored) return@launch
+                    }
+                    is ApiResult.Error -> return@launch
+                }
+            }
+        }
+    }
+
+    fun confirmGeoAddress(address: String) {
+        val state = _uiState.value
+        if (state.geoReverseLoading || state.isSubmitting || state.detail?.canEdit != true ||
+            address.isBlank() || state.detail.geoReverseCtx?.formattedAddress != address) return
+        geoPollJob?.cancel()
+        viewModelScope.launch {
+            _uiState.update { it.copy(geoReverseLoading = true, error = null) }
+            when (val result = repository.confirmPropertyGeoAddress(propertyId, address)) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(geoReverseLoading = false, successMessage = "آدرس در پرونده ذخیره شد") }
+                    load()
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(geoReverseLoading = false, error = result.message) }
+            }
+        }
+    }
+
     fun retryGeoReverse() {
         val state = _uiState.value
         if (state.geoReverseLoading || state.isSubmitting || state.detail?.canEdit != true) return
+        geoPollJob?.cancel()
         viewModelScope.launch {
             _uiState.update { it.copy(geoReverseLoading = true, error = null) }
             when (val result = repository.retryPropertyGeoReverse(propertyId)) {
