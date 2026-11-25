@@ -27,33 +27,5 @@ internal fun ContractPremiumButton(
     enabled: Boolean = true,
     loading: Boolean = false,
 ) {
-    Button(
-        onClick = onClick,
-        enabled = enabled && !loading,
-        modifier = modifier.heightIn(min = 52.dp),
-        shape = AppShapes.Button,
-        contentPadding = PaddingValues(horizontal = AppSpacing.sm),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = DfThemeColors.primary(),
-            contentColor = Color.White,
-            disabledContainerColor = DfThemeColors.surfaceVariant(),
-            disabledContentColor = DfThemeColors.textMuted(),
-        ),
-    ) {
-        if (loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                color = DfThemeColors.primary(),
-                strokeWidth = 2.dp,
-            )
-        } else {
-            Text(
-                text,
-                style = AppTypography.button,
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
+    ir.divarfiling.mobile.core.design.components.DfUnifiedButton(text, onClick, modifier, enabled = enabled, loading = loading)
 }
