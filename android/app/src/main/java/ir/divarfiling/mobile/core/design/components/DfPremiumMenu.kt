@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -13,6 +15,10 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpOffset
@@ -21,6 +27,7 @@ import ir.divarfiling.mobile.core.design.AppElevations
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.DfIcons
 
 /**
  * Shared Quiet Luxury dropdown chrome — overflow (⋮) and filter expanders.
@@ -37,10 +44,10 @@ fun DfPremiumDropdownMenu(
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier.defaultMinSize(minWidth = 196.dp),
+        modifier = modifier.widthIn(min = 208.dp, max = 336.dp),
         offset = offset,
-        shape = AppShapes.CardSmall,
-        containerColor = DfThemeColors.surface().copy(alpha = if (isDark) 0.96f else 0.99f),
+        shape = AppShapes.Card,
+        containerColor = DfThemeColors.surface(),
         tonalElevation = AppElevations.none,
         shadowElevation = AppElevations.floating,
         border = BorderStroke(
@@ -62,6 +69,7 @@ fun DfPremiumDropdownMenuItem(
     leadingIcon: ImageVector? = null,
 ) {
     val contentColor = when {
+        !enabled -> DfThemeColors.textMuted()
         destructive -> DfThemeColors.error()
         selected -> DfThemeColors.primary()
         else -> DfThemeColors.textPrimary()
@@ -73,15 +81,19 @@ fun DfPremiumDropdownMenuItem(
                 style = AppTypography.bodyDescription,
                 fontWeight = if (selected || destructive) FontWeight.SemiBold else FontWeight.Medium,
                 color = contentColor,
-                maxLines = 1,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
             )
         },
         onClick = onClick,
-        modifier = if (selected && !destructive) {
-            modifier.background(DfThemeColors.primary().copy(alpha = 0.1f))
-        } else {
-            modifier
-        },
+        modifier = modifier
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .clip(AppShapes.Chip)
+            .defaultMinSize(minHeight = 48.dp)
+            .semantics { this.selected = selected }
+            .then(if (selected && enabled && !destructive) {
+                Modifier.background(DfThemeColors.primaryContainer())
+            } else Modifier),
         leadingIcon = leadingIcon?.let { icon ->
             {
                 Icon(
@@ -92,6 +104,9 @@ fun DfPremiumDropdownMenuItem(
                 )
             }
         },
+        trailingIcon = if (selected) {
+            { Icon(DfIcons.Check, contentDescription = null, tint = contentColor, modifier = Modifier.size(18.dp)) }
+        } else null,
         enabled = enabled,
         colors = MenuDefaults.itemColors(
             textColor = contentColor,
@@ -99,6 +114,6 @@ fun DfPremiumDropdownMenuItem(
             disabledTextColor = DfThemeColors.textMuted(),
             disabledLeadingIconColor = DfThemeColors.textMuted(),
         ),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
     )
 }
