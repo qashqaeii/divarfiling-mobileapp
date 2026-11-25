@@ -46,7 +46,7 @@ fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, o
             }
             state.stats?.let { stats ->
                 item(key = "stats") {
-                    DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+                    DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                             Text("نمای کلی عملکرد", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
@@ -98,7 +98,7 @@ fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, o
             }
             if (!state.dashboardLoading && state.dashboardError == null && state.rows.isEmpty()) {
                 item(key = "empty") {
-                    DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+                    DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(AppSpacing.lg), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                             Text("آگهی‌ای در این فهرست نیست", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                             Text("از فایل‌های شخصی، ملک واجد شرایط را انتخاب و در بازار منتشر کنید.", color = DfThemeColors.textSecondary())
@@ -107,7 +107,7 @@ fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, o
                 }
             }
             items(state.rows, key = { it.id }) { row ->
-                DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+                DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
                             DfListingImage(thumbnailUrl = row.thumb, modifier = Modifier.size(76.dp), shape = AppShapes.CardSmall)
@@ -124,14 +124,14 @@ fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, o
                             MarketplaceMetric("تعامل", row.state.contacts + row.state.visits, Modifier.weight(1f))
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                            DfPrimaryButton(text = "مدیریت انتشار", onClick = { viewModel.openProperty(row.propertyId) }, modifier = Modifier.weight(1f))
-                            DfSecondaryButton(text = "پرونده ملک", onClick = { onProperty(row.propertyId) }, modifier = Modifier.weight(1f))
+                            DfFeatureAction(text = "مدیریت انتشار", onClick = { viewModel.openProperty(row.propertyId) }, modifier = Modifier.weight(1f))
+                            DfFeatureAction(secondary = true, text = "پرونده ملک", onClick = { onProperty(row.propertyId) }, modifier = Modifier.weight(1f))
                         }
                     }
                 }
             }
             if (state.hasMore) item(key = "more") {
-                DfSecondaryButton(text = "نمایش بیشتر", onClick = viewModel::more, enabled = !state.dashboardLoading, modifier = Modifier.fillMaxWidth())
+                DfFeatureAction(secondary = true, text = "نمایش بیشتر", onClick = viewModel::more, enabled = !state.dashboardLoading, modifier = Modifier.fillMaxWidth())
             }
         }
     }
