@@ -40,6 +40,7 @@ import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
 import java.time.Instant
 import java.util.Locale
@@ -57,7 +58,8 @@ fun ExtractStatsCard(
     modifier: Modifier = Modifier,
 ) {
     var showDetails by rememberSaveable { mutableStateOf(false) }
-    val used = (dailyLimit - remainingToday).coerceIn(0, dailyLimit)
+    val safeLimit = dailyLimit.coerceAtLeast(0)
+    val used = (safeLimit - remainingToday.coerceIn(0, safeLimit)).coerceIn(0, safeLimit)
     val usagePercent = if (dailyLimit > 0) (used * 100f / dailyLimit).roundToInt() else 0
     val progress = if (dailyLimit > 0) used.toFloat() / dailyLimit else 0f
     val accent = when {
@@ -88,7 +90,7 @@ fun ExtractStatsCard(
                     )
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = DateUtils.toPersianDigits(remainingToday.toString()),
+                            text = DateUtils.toPersianDigits(remainingToday.coerceIn(0, safeLimit).toString()),
                             style = AppTypography.cardTitle,
                             fontWeight = FontWeight.Bold,
                             color = accent,
@@ -96,7 +98,7 @@ fun ExtractStatsCard(
                         Text(
                             text = "باقی",
                             style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
+                            color = DfThemeColors.textSecondary(),
                         )
                     }
                 }
@@ -167,10 +169,7 @@ fun ExtractStatsCard(
             }
             AnimatedVisibility(visible = showDetails) {
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            ) {
+            DfAdaptiveFieldRow {
                 StatTile(
                     label = "آخرین استخراج",
                     value = lastExtractionLabel,
@@ -185,10 +184,7 @@ fun ExtractStatsCard(
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            ) {
+            DfAdaptiveFieldRow {
                 StatTile(
                     label = "استخراج موفق",
                     value = successfulCountLabel,
@@ -228,8 +224,8 @@ private fun StatTile(
             Text(
                 text = label,
                 style = AppTypography.labelSmall,
-                color = DfThemeColors.textMuted(),
-                maxLines = 1,
+                color = DfThemeColors.textSecondary(),
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
@@ -237,7 +233,7 @@ private fun StatTile(
                 style = AppTypography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = DfThemeColors.textPrimary(),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
