@@ -7,29 +7,57 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
-/** One acknowledgement path for every caller. Never delete unacknowledged operations. */
+/** Only server-acknowledged operations are removed. Permanent conflicts are quarantined per account. */
 internal object SyncQueuePush {
     private val mutex = Mutex()
-    suspend fun send(api: MobileApi, queue: SyncQueueDao, json: Json): Pair<Int, Int> = mutex.withLock {
-        val pending = queue.getPending()
+
+    suspend fun send(api: MobileApi, queue: SyncQueueDao, json: Json, userId: Long): Pair<Int, Int> = mutex.withLock {
+        if (userId <= 0L) return@withLock 0 to 0
+        val pending = queue.getPending(userId)
         if (pending.isEmpty()) return@withLock 0 to 0
+
+        val malformed = mutableSetOf<String>()
         val operations = pending.mapNotNull { row ->
             val payload = runCatching { json.parseToJsonElement(row.payloadJson) as? JsonObject }.getOrNull()
             if (payload == null) {
-                queue.incrementRetry(row.opId)
+                malformed += row.opId
+                queue.markConflict(row.opId, userId, "invalid_local_payload",
+                    "ساختار عملیات ذخیره‌شده قابل خواندن نیست؛ برای جلوگیری از ارسال ناقص متوقف شد.")
                 null
             } else SyncOperation(row.opId, row.entity, row.action, payload)
         }
-        if (operations.isEmpty()) return@withLock 0 to pending.size
+        if (operations.isEmpty()) return@withLock 0 to malformed.size
+
         val response = api.syncPush(SyncPushRequest(operations))
         check(response.ok) { response.error ?: "ارسال صف ناموفق بود" }
         val result = response.requireData<SyncPushResultData>(json)
         val submitted = operations.map { it.opId }.toSet()
         val acknowledged = acknowledgedIds(submitted, result)
-        acknowledged.forEach { queue.delete(it) }
-        val unresolved = submitted - acknowledged
-        unresolved.forEach { queue.incrementRetry(it) }
-        acknowledged.size to (unresolved.size + pending.size - operations.size)
+        acknowledged.forEach { queue.delete(it, userId) }
+
+        val conflicts = result.conflicts.filter { it.opId in submitted }.associateBy { it.opId }
+        var permanentConflicts = 0
+        for ((opId, conflict) in conflicts) {
+            if (opId in acknowledged) continue
+            if (conflict.reason == "in_progress") {
+                queue.incrementRetry(opId, userId)
+            } else {
+                queue.markConflict(opId, userId, conflict.reason.ifBlank { "conflict" }, conflictMessage(conflict.reason))
+                permanentConflicts++
+            }
+        }
+        val transientOrUnresolved = submitted - acknowledged - conflicts.keys
+        transientOrUnresolved.forEach { queue.incrementRetry(it, userId) }
+        acknowledged.size to (permanentConflicts + malformed.size)
+    }
+
+    private fun conflictMessage(reason: String): String = when (reason) {
+        "invalid_payload" -> "ساختار اطلاعات ارسالی معتبر نبود."
+        "payload_mismatch" -> "شناسه این عملیات قبلاً با اطلاعات متفاوت استفاده شده است."
+        "not_found" -> "مخاطب یا یادآور مرتبط دیگر در دسترس نیست."
+        "unsupported" -> "این نوع عملیات در نسخه فعلی سرور پشتیبانی نمی‌شود."
+        "invalid_local_payload" -> "اطلاعات ذخیره‌شده در دستگاه قابل خواندن نیست."
+        else -> "سرور این عملیات را نپذیرفت؛ پیش از ثبت دوباره، پرونده را بررسی کنید."
     }
 }
 

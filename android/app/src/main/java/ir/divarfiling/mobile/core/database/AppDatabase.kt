@@ -13,6 +13,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import android.content.Context
 import androidx.room.Room
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Entity(tableName = "cached_contacts")
 data class CachedContactEntity(
@@ -84,6 +86,10 @@ data class SyncQueueEntity(
     val payloadJson: String,
     val createdAt: Long,
     val retryCount: Int = 0,
+    val ownerUserId: Long = 0L,
+    val isConflict: Boolean = false,
+    val conflictReason: String? = null,
+    val conflictMessage: String? = null,
 )
 
 @Dao
@@ -175,20 +181,35 @@ interface DashboardCacheDao {
 
 @Dao
 interface SyncQueueDao {
-    @Query("SELECT * FROM sync_queue ORDER BY retryCount ASC, createdAt ASC LIMIT 50")
-    suspend fun getPending(): List<SyncQueueEntity>
+    @Query("SELECT * FROM sync_queue WHERE ownerUserId = :userId AND isConflict = 0 ORDER BY retryCount ASC, createdAt ASC LIMIT 50")
+    suspend fun getPending(userId: Long): List<SyncQueueEntity>
 
-    @Query("SELECT COUNT(*) FROM sync_queue")
-    suspend fun countPending(): Int
+    @Query("SELECT COUNT(*) FROM sync_queue WHERE ownerUserId = :userId AND isConflict = 0")
+    suspend fun countPending(userId: Long): Int
+
+    @Query("SELECT COUNT(*) FROM sync_queue WHERE ownerUserId = :userId AND isConflict = 1")
+    suspend fun countConflicts(userId: Long): Int
+
+    @Query("SELECT * FROM sync_queue WHERE ownerUserId = :userId AND isConflict = 1 ORDER BY createdAt ASC")
+    suspend fun getConflicts(userId: Long): List<SyncQueueEntity>
+
+    @Query("UPDATE sync_queue SET ownerUserId = :userId WHERE ownerUserId = 0")
+    suspend fun adoptUnowned(userId: Long)
 
     @Upsert
     suspend fun insert(entity: SyncQueueEntity)
 
-    @Query("DELETE FROM sync_queue WHERE opId = :opId")
-    suspend fun delete(opId: String)
+    @Query("DELETE FROM sync_queue WHERE opId = :opId AND ownerUserId = :userId")
+    suspend fun delete(opId: String, userId: Long)
 
-    @Query("UPDATE sync_queue SET retryCount = retryCount + 1 WHERE opId = :opId")
-    suspend fun incrementRetry(opId: String)
+    @Query("UPDATE sync_queue SET retryCount = retryCount + 1 WHERE opId = :opId AND ownerUserId = :userId AND isConflict = 0")
+    suspend fun incrementRetry(opId: String, userId: Long)
+
+    @Query("UPDATE sync_queue SET isConflict = 1, conflictReason = :reason, conflictMessage = :message WHERE opId = :opId AND ownerUserId = :userId")
+    suspend fun markConflict(opId: String, userId: Long, reason: String, message: String)
+
+    @Query("DELETE FROM sync_queue WHERE opId = :opId AND ownerUserId = :userId AND isConflict = 1")
+    suspend fun discardConflict(opId: String, userId: Long)
 
     @Query("DELETE FROM sync_queue")
     suspend fun clear()
@@ -204,7 +225,7 @@ interface SyncQueueDao {
         CachedDashboardEntity::class,
         SyncQueueEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 abstract class AppDatabase : androidx.room.RoomDatabase() {
@@ -219,10 +240,20 @@ abstract class AppDatabase : androidx.room.RoomDatabase() {
 
 @Module
 @InstallIn(SingletonComponent::class)
+private val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("ALTER TABLE sync_queue ADD COLUMN ownerUserId INTEGER NOT NULL DEFAULT 0")
+        database.execSQL("ALTER TABLE sync_queue ADD COLUMN isConflict INTEGER NOT NULL DEFAULT 0")
+        database.execSQL("ALTER TABLE sync_queue ADD COLUMN conflictReason TEXT")
+        database.execSQL("ALTER TABLE sync_queue ADD COLUMN conflictMessage TEXT")
+    }
+}
+
 object DatabaseModule {
     @Provides
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, "divar_filing_cache.db")
+            .addMigrations(MIGRATION_4_5)
             .fallbackToDestructiveMigration()
             .build()
 
