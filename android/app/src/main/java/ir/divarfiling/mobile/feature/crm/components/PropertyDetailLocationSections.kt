@@ -240,7 +240,12 @@ fun PropertyNearbyPoisSection(
     val hasCoords = nearbyPoisCtx?.hasCoords ?: (property.latitude?.let { it in -90.0..90.0 } == true &&
         property.longitude?.let { it in -180.0..180.0 } == true &&
         !(property.latitude == 0.0 && property.longitude == 0.0))
-    val hasStored = nearbyPoisCtx?.hasStored == true || payload != null
+    val hasStored = nearbyPoisCtx?.hasStored == true || payload?.let {
+        it.accessScore?.score != null || it.groups.isNotEmpty() || it.foundCount > 0
+    } == true
+    val processing = nearbyPoisCtx?.pending == true || nearbyPoisCtx?.processing == true ||
+        nearbyPoisCtx?.backgroundRefresh == true
+    val failed = nearbyPoisCtx?.failed == true
     val categoryCount = nearbyPoisCtx?.categoryCount ?: 22
     val displayPayload = payload ?: nearbyPoisCtx?.initialPayload
 
@@ -276,7 +281,13 @@ fun PropertyNearbyPoisSection(
                         color = DfThemeColors.textPrimary(),
                     )
                     Text(
-                        if (hasStored) "اطلاعات امکانات اطراف ثبت شده" else "$categoryCount دسته‌بندی امکانات اطراف",
+                        when {
+                            processing && hasStored -> "در حال به‌روزرسانی اطلاعات"
+                            processing -> "پردازش خودکار امکانات"
+                            failed -> "محاسبه ناموفق؛ امکان تلاش مجدد"
+                            hasStored -> "اطلاعات امکانات اطراف ثبت شده"
+                            else -> "$categoryCount دسته‌بندی امکانات اطراف"
+                        },
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textMuted(),
                     )
@@ -294,12 +305,14 @@ fun PropertyNearbyPoisSection(
             if (canEdit && hasCoords) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     androidx.compose.material3.TextButton(
-                        onClick = { onFetch(hasStored) },
+                        onClick = { onFetch(hasStored || failed || processing) },
                         enabled = !isLoading,
                     ) {
                         Text(
                             when {
                                 isLoading -> "در حال محاسبه…"
+                                failed -> "تلاش مجدد"
+                                processing -> "محاسبه مجدد"
                                 hasStored -> "به‌روزرسانی اطلاعات"
                                 else -> "محاسبه امکانات اطراف"
                             },
@@ -325,7 +338,7 @@ fun PropertyNearbyPoisSection(
             }
         } else {
 
-        if (isLoading) {
+        if (isLoading || processing) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -376,9 +389,9 @@ fun PropertyNearbyPoisSection(
                 )
             }
         }
-        if (displayPayload == null && !isLoading) {
+        if (displayPayload == null && !isLoading && !processing) {
             Text(
-                "برای نمایش مترو، بیمارستان، پارک و… دکمه «محاسبه» را بزنید.",
+                if (failed) "محاسبه انجام نشد. برای تلاش دوباره اقدام کنید." else "برای نمایش مترو، بیمارستان، پارک و… دکمه «محاسبه» را بزنید.",
                 style = AppTypography.labelSmall,
                 color = DfThemeColors.textMuted(),
             )
@@ -473,7 +486,7 @@ private fun NearbyPoiRow(item: NearbyPoiItemDto) {
                     Text(item.distanceLabel, style = AppTypography.labelSmall, fontWeight = FontWeight.Bold)
                 }
                 if (item.walkLabel.isNotBlank()) {
-                    Text(item.walkLabel, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                    Text(item.walkLabel + " (تخمینی)", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                 }
             }
         }
@@ -505,7 +518,7 @@ private fun PropertyAccessScoreCard(access: PropertyAccessScoreDto) {
                         Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                     }
                 }
-                Text("$score / ۱۰۰", style = AppTypography.cardTitle,
+                Text(ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits("$score از ۱۰۰"), style = AppTypography.cardTitle,
                     color = DfThemeColors.primary(), fontWeight = FontWeight.Bold)
             }
             LinearProgressIndicator(
@@ -519,7 +532,7 @@ private fun PropertyAccessScoreCard(access: PropertyAccessScoreDto) {
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(group.label, modifier = Modifier.weight(1f),
                             style = AppTypography.labelSmall, color = DfThemeColors.textPrimary())
-                        Text("$value از ۱۰۰", style = AppTypography.labelSmall,
+                        Text(ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits("$value از ۱۰۰"), style = AppTypography.labelSmall,
                             color = DfThemeColors.textSecondary())
                     }
                     LinearProgressIndicator(
