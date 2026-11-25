@@ -1,6 +1,25 @@
 package ir.divarfiling.mobile.core.design.components
 
-import androidx.compose.material3.Snackbar
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DfIcons
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -35,15 +54,38 @@ fun DfSnackbar(
     contentColor: Color = DfThemeColors.textPrimary(),
     actionColor: Color = DfThemeColors.primary(),
 ) {
-    Snackbar(
-        snackbarData = snackbarData,
-        modifier = modifier,
+    Surface(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
         shape = AppShapes.CardSmall,
-        containerColor = containerColor,
+        color = containerColor,
         contentColor = contentColor,
-        actionColor = actionColor,
-        dismissActionContentColor = DfThemeColors.textSecondary(),
-    )
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        shadowElevation = 8.dp,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(DfIcons.Info, contentDescription = null, tint = actionColor, modifier = Modifier.size(22.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(snackbarData.visuals.message, style = AppTypography.bodyDescription,
+                    fontWeight = FontWeight.Medium, color = contentColor)
+                snackbarData.visuals.actionLabel?.let { label ->
+                    TextButton(onClick = snackbarData::performAction) {
+                        Text(label, color = actionColor, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+            if (snackbarData.visuals.withDismissAction) {
+                IconButton(onClick = snackbarData::dismiss, modifier = Modifier.size(48.dp)) {
+                    Icon(DfIcons.X, contentDescription = "بستن اعلان",
+                        tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    }
 }
 
 suspend fun SnackbarHostState.showDfMessage(
