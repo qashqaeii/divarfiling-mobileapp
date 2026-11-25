@@ -147,8 +147,8 @@ object Routes {
     const val CRM_PROPERTY_MAP = "crm/properties/map"
     const val CRM_PROPERTIES = "crm/properties"
     const val MARKETPLACE_PUBLISHER = "marketplace/publisher"
-    const val MARKETPLACE_LEADS = "marketplace/leads/{propertyId}"
-    fun marketplaceLeads(propertyId: Long = 0L) = "marketplace/leads/$propertyId"
+    const val MARKETPLACE_LEADS = "marketplace/leads/{propertyId}?matches={matches}"
+    fun marketplaceLeads(propertyId: Long = 0L, matches: Boolean = false) = "marketplace/leads/$propertyId?matches=$matches"
     const val MARKETPLACE_STOREFRONT = "marketplace/storefront/{kind}"
     fun marketplaceStorefront(kind: String = "consultant") = "marketplace/storefront/$kind"
     const val CRM_PROPERTY_DETAIL = "crm/properties/{propertyId}?openEdit={openEdit}"
@@ -679,7 +679,7 @@ fun DivarFilingNavHost(
                             onContact = { id -> navController.navigate(Routes.contactDetail(id)) },
                         )
                     }
-                    composable(Routes.MARKETPLACE_LEADS, arguments = listOf(navArgument("propertyId") { type = NavType.LongType })) {
+                    composable(Routes.MARKETPLACE_LEADS, arguments = listOf(navArgument("propertyId") { type = NavType.LongType }, navArgument("matches") { type = NavType.BoolType; defaultValue = false })) {
                         ir.divarfiling.mobile.feature.marketplace.MarketplaceLeadScreen(
                             onBack = { navController.popBackStack() },
                             onProperty = { id -> navController.navigate(Routes.propertyDetail(id)) },
