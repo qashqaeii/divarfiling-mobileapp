@@ -34,6 +34,7 @@ import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
 import ir.divarfiling.mobile.core.design.components.DfSoftChip
 import ir.divarfiling.mobile.core.design.components.DfGlassTextButton
 import ir.divarfiling.mobile.core.design.components.DfTextField
@@ -123,10 +124,7 @@ fun ListingFiltersSheet(
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                    ) {
+                    DfAdaptiveFieldRow {
                         DfSecondaryButton(
                             text = "پاک کردن",
                             onClick = {
@@ -266,10 +264,7 @@ fun ListingFiltersSheet(
                 title = "محدوده قیمت",
                 subtitle = "به تومان",
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                ) {
+                DfAdaptiveFieldRow {
                     DfMoneyField(
                         value = priceMinText,
                         onValueChange = { priceMinText = it },
@@ -289,10 +284,7 @@ fun ListingFiltersSheet(
                 title = "مشخصات ملک",
                 subtitle = "متراژ، اتاق و سال ساخت",
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                ) {
+                DfAdaptiveFieldRow {
                     DfTextField(
                         value = areaMinText,
                         onValueChange = { areaMinText = it.filter(Char::isDigit) },
@@ -315,10 +307,7 @@ fun ListingFiltersSheet(
                     placeholder = "مثلاً ۲",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                ) {
+                DfAdaptiveFieldRow {
                     DfTextField(
                         value = yearMinText,
                         onValueChange = { yearMinText = it.filter(Char::isDigit) },
@@ -449,7 +438,7 @@ private fun FilterPremiumSection(
                     Text(
                         text = subtitle,
                         style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
+                        color = DfThemeColors.textSecondary(),
                     )
                 }
             }
