@@ -45,7 +45,7 @@ class ApkInstaller @Inject constructor(
         return Intent(
             Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
             Uri.parse("package:${context.packageName}"),
-        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
     }
 
     fun installApk(file: File): Intent {
