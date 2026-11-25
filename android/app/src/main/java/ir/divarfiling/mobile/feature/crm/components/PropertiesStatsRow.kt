@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -38,6 +38,7 @@ import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveKpiRow
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
 import java.text.NumberFormat
 import java.util.Locale
@@ -69,34 +70,25 @@ fun PropertiesStatsRow(
                         listOf(DfThemeColors.primary(), DfThemeColors.primary().copy(alpha = 0.25f)),
                     )),
             )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(76.dp)
-                    .padding(horizontal = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            DfAdaptiveKpiRow(modifier = Modifier.padding(8.dp), preferredColumns = 4) {
                 PropertiesStatCell(
                     value = numberFormat.format(totalCount),
                     label = "کل فایل‌ها",
                     iconRes = DfDecorIcons.Building,
                     modifier = Modifier.weight(1f),
                 )
-                PropertiesStatDivider()
                 PropertiesStatCell(
                     value = numberFormat.format(saleCount),
                     label = "فروش",
                     iconRes = DfDecorIcons.Coins,
                     modifier = Modifier.weight(1f),
                 )
-                PropertiesStatDivider()
                 PropertiesStatCell(
                     value = numberFormat.format(rentCount),
                     label = "اجاره",
                     iconRes = DfDecorIcons.Tag,
                     modifier = Modifier.weight(1f),
                 )
-                PropertiesStatDivider()
                 PropertiesStatCell(
                     value = numberFormat.format(activeCount),
                     label = "فعال",
@@ -119,8 +111,8 @@ private fun PropertiesStatCell(
 ) {
     Column(
         modifier = modifier
-            .fillMaxHeight()
-            .padding(vertical = 6.dp, horizontal = 2.dp),
+            .defaultMinSize(minHeight = 64.dp)
+            .padding(vertical = 8.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -153,23 +145,12 @@ private fun PropertiesStatCell(
         Text(
             text = label,
             style = AppTypography.labelSmall,
-            color = DfThemeColors.textMuted(),
-            maxLines = 1,
+            color = DfThemeColors.textSecondary(),
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )
     }
-}
-
-@Composable
-private fun PropertiesStatDivider() {
-    Box(
-        modifier = Modifier
-            .fillMaxHeight()
-            .padding(vertical = 10.dp)
-            .size(width = 1.dp, height = 32.dp)
-            .background(DfThemeColors.outlineSubtle().copy(alpha = 0.55f)),
-    )
 }
 
 @Preview(showBackground = true, widthDp = 360)
