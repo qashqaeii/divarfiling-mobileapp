@@ -113,6 +113,8 @@ class SessionStore @Inject constructor(
             prefs[Keys.DEVICE_ID] = deviceId
             prefs[Keys.USER_JSON] = json.encodeToString(user)
             prefs[Keys.USER_ID] = user.id
+            // Sync cursor is account-specific; a fresh login must never reuse another account's cursor.
+            prefs.remove(Keys.LAST_SYNC_AT)
             prefs.remove(Keys.FCM_WELCOME_SHOWN)
             applyLicense(prefs, license)
         }

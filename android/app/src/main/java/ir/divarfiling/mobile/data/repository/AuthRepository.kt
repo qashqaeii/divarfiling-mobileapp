@@ -25,6 +25,8 @@ import ir.divarfiling.mobile.core.network.toUserMessage
 import ir.divarfiling.mobile.core.notifications.NotificationDedupStore
 import ir.divarfiling.mobile.core.notifications.ReminderSyncManager
 import ir.divarfiling.mobile.core.security.LocalDataWiper
+import ir.divarfiling.mobile.core.session.SessionTransitionGuard
+import kotlinx.coroutines.sync.withLock
 import ir.divarfiling.mobile.core.sync.BackgroundWorkManager
 import ir.divarfiling.mobile.feature.postcall.PostCallController
 import ir.divarfiling.mobile.core.util.DeviceIdProvider
@@ -48,6 +50,7 @@ class AuthRepository @Inject constructor(
     private val reminderSyncManager: ReminderSyncManager,
     private val notificationDedupStore: NotificationDedupStore,
     private val localDataWiper: LocalDataWiper,
+    private val sessionGuard: SessionTransitionGuard,
     private val postCallController: PostCallController,
     private val json: Json,
     @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
@@ -75,13 +78,16 @@ class AuthRepository @Inject constructor(
 
     private suspend fun persistAuthenticatedSession(data: LoginData): UserDto {
         val deviceId = deviceIdProvider.getDeviceId()
-        localDataWiper.wipeUserData()
-        sessionStore.saveSession(
-            access = data.access,
-            refresh = data.refresh,
-            user = data.user,
-            deviceId = deviceId,
-        )
+        sessionGuard.mutex.withLock {
+            // Keep the offline queue: each operation is tagged with its owner account.
+            localDataWiper.wipeUserCache()
+            sessionStore.saveSession(
+                access = data.access,
+                refresh = data.refresh,
+                user = data.user,
+                deviceId = deviceId,
+            )
+        }
         data.expiresIn?.let { seconds ->
             sessionStore.saveAccessExpiresAt(System.currentTimeMillis() + seconds * 1000L)
         }
@@ -213,12 +219,15 @@ class AuthRepository @Inject constructor(
             }
         } catch (_: Exception) {
         } finally {
-            postCallController.onLogout()
-            reminderSyncManager.clearAll()
-            notificationDedupStore.clear()
-            localDataWiper.wipeUserData()
-            sessionStore.clear()
-            BackgroundWorkManager.cancel(appContext)
+            sessionGuard.mutex.withLock {
+                postCallController.onLogout()
+                reminderSyncManager.clearAll()
+                notificationDedupStore.clear()
+                localDataWiper.wipeUserCache()
+                // Preserve pending operations under their original ownerUserId for a later re-login.
+                sessionStore.clear()
+                BackgroundWorkManager.cancel(appContext)
+            }
         }
     }
 

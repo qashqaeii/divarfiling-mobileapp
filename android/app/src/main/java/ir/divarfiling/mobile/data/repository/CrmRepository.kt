@@ -7,6 +7,8 @@ import ir.divarfiling.mobile.core.database.CachedContactEntity
 import ir.divarfiling.mobile.core.database.ContactCacheDao
 import ir.divarfiling.mobile.core.database.SyncQueueDao
 import ir.divarfiling.mobile.core.database.SyncQueueEntity
+import ir.divarfiling.mobile.core.datastore.SessionStore
+import ir.divarfiling.mobile.core.session.SessionTransitionGuard
 import ir.divarfiling.mobile.core.notifications.ReminderAlarmScheduler
 import ir.divarfiling.mobile.core.notifications.ReminderLocalStore
 import ir.divarfiling.mobile.core.design.DateUtils
@@ -70,6 +72,8 @@ class CrmRepository @Inject constructor(
     private val reminderAlarmScheduler: ReminderAlarmScheduler,
     private val reminderLocalStore: ReminderLocalStore,
     private val json: Json,
+    private val sessionStore: SessionStore,
+    private val sessionGuard: SessionTransitionGuard,
 ) {
     suspend fun getContacts(
         query: String? = null,
@@ -556,17 +560,22 @@ class CrmRepository @Inject constructor(
         }
     }
 
-    suspend fun flushSyncQueue(): Int = try {
-        SyncQueuePush.send(api, syncQueue, json).first
-    } catch (e: kotlinx.coroutines.CancellationException) {
-        throw e
-    } catch (_: Exception) { 0 }
-
-    private suspend fun enqueueSync(entity: String, action: String, payload: Map<String, String>) {
-        enqueueSyncJson(entity, action, JsonObject(payload.mapValues { JsonPrimitive(it.value) }))
+    suspend fun flushSyncQueue(): Int = sessionGuard.mutex.withLock {
+        val userId = sessionStore.getUser()?.id ?: return@withLock 0
+        syncQueue.adoptUnowned(userId)
+        try {
+            SyncQueuePush.send(api, syncQueue, json, userId).first
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) { 0 }
     }
 
-    private suspend fun enqueueSyncJson(entity: String, action: String, payload: JsonObject) {
+    private suspend fun enqueueSync(entity: String, action: String, payload: Map<String, String>, ownerUserId: Long) {
+        enqueueSyncJson(entity, action, JsonObject(payload.mapValues { JsonPrimitive(it.value) }), ownerUserId)
+    }
+
+    private suspend fun enqueueSyncJson(entity: String, action: String, payload: JsonObject, ownerUserId: Long) {
+        if (ownerUserId <= 0L) return
         val jsonPayload = payload.toString()
         syncQueue.insert(
             SyncQueueEntity(
@@ -575,6 +584,7 @@ class CrmRepository @Inject constructor(
                 action = action,
                 payloadJson = jsonPayload,
                 createdAt = System.currentTimeMillis(),
+                ownerUserId = ownerUserId,
             ),
         )
     }
