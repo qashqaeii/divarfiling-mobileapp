@@ -42,6 +42,7 @@ import ir.divarfiling.mobile.core.design.DfAnimation
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveKpiRow
 import ir.divarfiling.mobile.core.design.components.dfReveal
 import ir.divarfiling.mobile.core.design.components.rememberDfReveal
 import java.util.Locale
@@ -76,10 +77,7 @@ fun FilingStatsRow(
             entranceIndex = 0,
             modifier = Modifier.fillMaxWidth(),
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
-        ) {
+        DfAdaptiveKpiRow {
             FilingStatMiniCard(
                 label = "فایل‌ها",
                 valueInt = filesCount,
@@ -303,7 +301,8 @@ private fun FilingStatMiniCard(
                     style = AppTypography.labelSmall,
                     fontWeight = FontWeight.Medium,
                     color = DfThemeColors.textSecondary(),
-                    maxLines = 1,
+                    modifier = Modifier.weight(1f, fill = false),
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -320,7 +319,7 @@ private fun FilingStatMiniCard(
                 text = caption,
                 style = AppTypography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.textMuted(),
+                color = DfThemeColors.textSecondary(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
