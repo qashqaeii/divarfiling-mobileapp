@@ -157,10 +157,9 @@ fun PropertyListCard(
                     )
 
                     property.marketplaceStatus?.let { market ->
-                        PropertyBadge(
-                            text = "بازار: " + market.label.ifBlank { "منتشر نشده" },
-                            color = if (market.suspended) DfThemeColors.error() else if (market.active) DfThemeColors.primary() else DfThemeColors.textSecondary(),
-                            bg = if (market.active) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant(),
+                        ir.divarfiling.mobile.core.design.components.DfFeatureStatus(
+                            label = "بازار: " + market.label.ifBlank { "منتشر نشده" },
+                            positive = market.active, danger = market.suspended,
                         )
                     }
                     if (property.folders.isNotEmpty()) {
