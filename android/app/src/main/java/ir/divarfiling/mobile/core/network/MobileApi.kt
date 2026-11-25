@@ -15,6 +15,19 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 
 interface MobileApi {
+    @GET("marketplace/publisher/properties/{id}")
+    suspend fun marketplaceProperty(@Path("id") id: Long): ApiEnvelope
+    @GET("marketplace/publisher/dashboard")
+    suspend fun marketplaceDashboard(): ApiEnvelope
+    @GET("marketplace/publisher/listings")
+    suspend fun marketplaceListings(@Query("page") page: Int, @Query("status") status: String, @Query("q") query: String): ApiEnvelope
+    @POST("marketplace/publish/{id}")
+    suspend fun marketplacePublish(@Path("id") id: Long, @Body body: MarketplaceRequest): ApiEnvelope
+    @POST("marketplace/publish/{id}/manage")
+    suspend fun marketplaceManage(@Path("id") id: Long, @Body body: MarketplaceRequest): ApiEnvelope
+    @POST("marketplace/publish/bulk")
+    suspend fun marketplaceBulk(@Body body: MarketplaceRequest): ApiEnvelope
+
     @POST("tools/geo/accessibility")
     suspend fun geoToolAccessibility(@Body body: GeoToolsRequest): ApiEnvelope
 
