@@ -64,7 +64,7 @@ fun MarketplaceLeadScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, onCont
                 state.matchError?.let { error -> item(key = "match_error") { DfStatusBanner(message = error, actionLabel = "تلاش مجدد", onAction = { viewModel.loadMatches() }) } }
                 if (!state.matching && state.matchError == null && state.matches.isEmpty()) item(key = "match_empty") { LeadEmpty("درخواست منطبقی پیدا نشد", "با تغییر شرایط بازار و ثبت درخواست‌های جدید، دوباره بررسی کنید.") }
                 items(state.matches, key = { "match:" + it.id }) { match -> BuyerMatchCard(match) }
-                if (state.matchesMore) item(key = "match_more") { DfSecondaryButton(text = "نمایش بیشتر", onClick = { viewModel.loadMatches(true) }, enabled = !state.matching, modifier = Modifier.fillMaxWidth()) }
+                if (state.matchesMore) item(key = "match_more") { DfFeatureAction(secondary = true, text = "نمایش بیشتر", onClick = { viewModel.loadMatches(true) }, enabled = !state.matching, modifier = Modifier.fillMaxWidth()) }
             } else {
                 item(key = "search") {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
@@ -87,7 +87,7 @@ fun MarketplaceLeadScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, onCont
                 state.error?.let { error -> item(key = "error") { DfStatusBanner(message = error, actionLabel = "تلاش مجدد", onAction = { viewModel.load() }) } }
                 if (!state.loading && state.error == null && state.rows.isEmpty()) item(key = "empty") { LeadEmpty("درخواستی پیدا نشد", "درخواست‌های تماس، بازدید و ویترین در این صندوق قرار می‌گیرند.") }
                 items(state.rows, key = { it.key }) { lead ->
-                    DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+                    DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
@@ -100,11 +100,11 @@ fun MarketplaceLeadScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, onCont
                             if (lead.message.isNotBlank()) Text(lead.message, maxLines = 2, style = AppTypography.bodyDescription)
                             Text(if (lead.converted) "مخاطب CRM ثبت شده" else "نیاز به ثبت مخاطب", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                             if (lead.assignedName.isNotBlank()) Text("مشاور مسئول: " + lead.assignedName, style = AppTypography.labelSmall)
-                            DfPrimaryButton(text = "مدیریت درخواست", onClick = { viewModel.open(lead) }, modifier = Modifier.fillMaxWidth())
+                            DfFeatureAction(text = "مدیریت درخواست", onClick = { viewModel.open(lead) }, modifier = Modifier.fillMaxWidth())
                         }
                     }
                 }
-                if (state.hasMore) item(key = "more") { DfSecondaryButton(text = "نمایش بیشتر", onClick = { viewModel.load(true) }, enabled = !state.loading, modifier = Modifier.fillMaxWidth()) }
+                if (state.hasMore) item(key = "more") { DfFeatureAction(secondary = true, text = "نمایش بیشتر", onClick = { viewModel.load(true) }, enabled = !state.loading, modifier = Modifier.fillMaxWidth()) }
             }
         }
     }
@@ -113,7 +113,7 @@ fun MarketplaceLeadScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, onCont
 
 @Composable
 private fun LeadEmpty(title: String, description: String) {
-    DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+    DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(AppSpacing.lg), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             Text(title, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
             Text(description, style = AppTypography.bodyDescription)
@@ -123,7 +123,7 @@ private fun LeadEmpty(title: String, description: String) {
 
 @Composable
 private fun BuyerMatchCard(match: MarketplaceBuyerMatch) {
-    DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+    DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("متقاضی " + match.intent, modifier = Modifier.weight(1f), style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
@@ -155,7 +155,7 @@ private fun MarketplaceLeadSheet(lead: MarketplaceLead, state: LeadInboxState, v
     var member by rememberSaveable(lead.key) { mutableStateOf<Long?>(null) }
     DfModalBottomSheet(onDismissRequest = viewModel::close, dismissOnScrimOrSwipe = !state.busy) {
         DfSheetScaffold(title = "مدیریت درخواست", subtitle = lead.source, onClose = viewModel::close, bodyHeightFraction = 0.88f, footer = {
-            DfSheetActions(primaryText = if (assigning) "تأیید تخصیص" else if (lead.status == "جدید") "ثبت پیگیری" else "بازگشت به جدید",
+            DfFeatureSheetActions(primaryText = if (assigning) "تأیید تخصیص" else if (lead.status == "جدید") "ثبت پیگیری" else "بازگشت به جدید",
                 primaryEnabled = !state.detailLoading && (!assigning || (member != null && lead.canAssign)),
                 isSubmitting = state.busy, onPrimary = {
                     if (assigning) member?.let { viewModel.action(MarketplaceLeadAction("assign", memberId = it)); assigning = false }
@@ -166,10 +166,10 @@ private fun MarketplaceLeadSheet(lead: MarketplaceLead, state: LeadInboxState, v
             Text(lead.name, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
             Text(lead.status + " · " + digits(lead.date), style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
             if (lead.message.isNotBlank()) Text(lead.message, style = AppTypography.bodyDescription)
-            if (lead.phone.isNotBlank()) DfSecondaryButton(text = "تماس · " + digits(lead.phone), onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", lead.phone, null))) } }, modifier = Modifier.fillMaxWidth())
+            if (lead.phone.isNotBlank()) DfFeatureAction(secondary = true, text = "تماس · " + digits(lead.phone), onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", lead.phone, null))) } }, modifier = Modifier.fillMaxWidth())
             lead.propertyId?.let { id -> TextButton(onClick = { viewModel.close(); onProperty(id) }, enabled = !state.busy) { Text("پرونده ملک") } }
-            lead.customerId?.let { id -> DfSecondaryButton(text = "باز کردن مخاطب CRM", onClick = { viewModel.close(); onContact(id) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) }
-            if (lead.canConvert) DfPrimaryButton(text = "ثبت یا اتصال مخاطب CRM", onClick = { viewModel.action(MarketplaceLeadAction("convert")) }, enabled = !state.busy && !state.detailLoading, modifier = Modifier.fillMaxWidth())
+            lead.customerId?.let { id -> DfFeatureAction(secondary = true, text = "باز کردن مخاطب CRM", onClick = { viewModel.close(); onContact(id) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) }
+            if (lead.canConvert) DfFeatureAction(text = "ثبت یا اتصال مخاطب CRM", onClick = { viewModel.action(MarketplaceLeadAction("convert")) }, enabled = !state.busy && !state.detailLoading, modifier = Modifier.fillMaxWidth())
             if (lead.converted && lead.customerId == null) Text("مخاطب قبلاً ثبت شده؛ دسترسی مستقیم به پرونده آن ندارید.", style = AppTypography.labelSmall)
             if (lead.assignedName.isNotBlank()) Text("مشاور مسئول: " + lead.assignedName, style = AppTypography.bodyDescription)
             if (lead.canFollowUp) {
@@ -182,7 +182,7 @@ private fun MarketplaceLeadSheet(lead: MarketplaceLead, state: LeadInboxState, v
                     }
                 }
             }
-            if (lead.canAssign && !assigning) DfSecondaryButton(text = "تخصیص به مشاور", onClick = { assigning = true; viewModel.loadAdvisors() }, enabled = !state.busy, modifier = Modifier.fillMaxWidth())
+            if (lead.canAssign && !assigning) DfFeatureAction(secondary = true, text = "تخصیص به مشاور", onClick = { assigning = true; viewModel.loadAdvisors() }, enabled = !state.busy, modifier = Modifier.fillMaxWidth())
             if (assigning) {
                 Text("انتخاب مشاور مسئول", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                 Text("پرونده CRM به مشاور منتخب تخصیص داده می‌شود.", style = AppTypography.bodyDescription)
