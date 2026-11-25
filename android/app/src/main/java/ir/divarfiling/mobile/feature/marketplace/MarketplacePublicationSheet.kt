@@ -1,0 +1,173 @@
+package ir.divarfiling.mobile.feature.marketplace
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import ir.divarfiling.mobile.core.design.*
+import ir.divarfiling.mobile.core.design.components.*
+
+private fun digits(value: Any) = DateUtils.toPersianDigits(value.toString())
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplacePublisherViewModel, onEdit: (() -> Unit)? = null) {
+    if (!state.sheetVisible) return
+    val property = state.property
+    val bulk = state.propertyId == null
+    val result = state.bulkResult
+    val choices = property?.form?.dayChoices.orEmpty().filter { it in 7..180 }.distinct().sorted().ifEmpty { listOf(30, 60, 90) }
+    var days by rememberSaveable(state.propertyId, state.selectedIds.joinToString(), property?.form?.defaultDays) {
+        mutableStateOf(property?.form?.defaultDays?.takeIf { it in choices } ?: choices.first())
+    }
+    var nearby by rememberSaveable(state.propertyId, state.selectedIds.joinToString(), property?.form?.showNearbyPois) {
+        mutableStateOf(property?.form?.showNearbyPois ?: false)
+    }
+    var consent by rememberSaveable(state.propertyId, state.selectedIds.joinToString(), state.revision) { mutableStateOf(false) }
+    var confirmPause by rememberSaveable { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
+    val eligible = if (bulk) (state.preview?.eligibleCount ?: 0) > 0 else property?.eligible == true && !property.suspended
+    val action = if (bulk || property?.listingId == null) "publish" else "renew"
+    val primary = when {
+        result != null -> "بستن"
+        bulk -> "انتشار فایل‌های مجاز"
+        property?.listingId == null -> "انتشار در بازار"
+        property.active -> "تمدید و ذخیره تنظیمات"
+        else -> "انتشار مجدد"
+    }
+    DfModalBottomSheet(onDismissRequest = viewModel::close, dismissOnScrimOrSwipe = !state.submitting) {
+        DfSheetScaffold(
+            title = if (bulk) "انتشار گروهی در بازار" else "مدیریت انتشار ملک",
+            subtitle = "بازار عمومی فایلینگ دیوار",
+            sectionLabel = "بازار املاک",
+            icon = DfIcons.Building,
+            onClose = viewModel::close,
+            bodyHeightFraction = 0.88f,
+            footer = {
+                DfSheetActions(
+                    primaryText = primary,
+                    primaryEnabled = result != null || (eligible && consent && !state.loading && !confirmPause),
+                    isSubmitting = state.submitting,
+                    onPrimary = { if (result != null) viewModel.close() else viewModel.submit(action, days, nearby, consent) },
+                    onSecondary = viewModel::close,
+                )
+            },
+        ) {
+            if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            state.error?.let {
+                Text(it, color = DfThemeColors.error())
+                if (!state.submitting) TextButton(onClick = viewModel::retry) { Text("دریافت مجدد اطلاعات") }
+            }
+            if (property != null) {
+                MarketplaceStatusCard(property)
+                property.eligibilityError?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, color = DfThemeColors.error(), style = AppTypography.bodyDescription)
+                }
+                if (onEdit != null && !state.submitting) {
+                    TextButton(onClick = { viewModel.close(); onEdit() }) { Text("ویرایش مشخصات فایل") }
+                }
+                if (property.active && property.publicUrl.isNotBlank()) {
+                    TextButton(onClick = { clipboard.setText(AnnotatedString(property.publicUrl)) }) { Text("کپی لینک عمومی آگهی") }
+                }
+                if (property.active && !property.suspended) {
+                    if (confirmPause) {
+                        Text("آگهی از بازار خارج می‌شود؛ فایل شخصی حذف نخواهد شد.", style = AppTypography.bodyDescription)
+                        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                            TextButton(onClick = { confirmPause = false; viewModel.submit("pause", days, nearby, false) }, enabled = !state.submitting) { Text("تأیید توقف", color = DfThemeColors.error()) }
+                            TextButton(onClick = { confirmPause = false }) { Text("انصراف") }
+                        }
+                    } else TextButton(onClick = { confirmPause = true }, enabled = !state.submitting) { Text("توقف انتشار", color = DfThemeColors.error()) }
+                }
+            }
+            if (result != null) {
+                DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                        Text("نتیجه انتشار", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                        Text("${digits(result.publishedCount)} فایل منتشر شد · ${digits(result.failedCount)} ناموفق")
+                        result.failed.forEach { Text("فایل ${digits(it.propertyId)}: ${it.error.orEmpty()}", color = DfThemeColors.error()) }
+                    }
+                }
+            } else {
+                state.preview?.let { preview ->
+                    Text("${digits(preview.eligibleCount)} فایل مجاز از ${digits(preview.total)} انتخاب", style = AppTypography.cardTitle)
+                    preview.items.forEach { item ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(item.title.ifBlank { "فایل ${digits(item.propertyId)}" }, fontWeight = FontWeight.Medium)
+                                item.error?.takeIf { it.isNotBlank() }?.let { Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textMuted()) }
+                            }
+                            Text(if (item.eligible) "مجاز" else "غیرمجاز", color = if (item.eligible) DfThemeColors.primary() else DfThemeColors.error(), style = AppTypography.labelSmall)
+                        }
+                    }
+                }
+                if (eligible) {
+                    Text("مدت انتشار", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                    choices.chunked(3).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                            row.forEach { value ->
+                                FilterChip(selected = days == value, onClick = { days = value },
+                                    enabled = !state.submitting, modifier = Modifier.weight(1f),
+                                    label = { Text("${digits(value)} روز") })
+                            }
+                        }
+                    }
+                    DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                            Text("حریم خصوصی انتشار", style = AppTypography.cardTitle, color = DfThemeColors.primary())
+                            Text("آدرس دقیق، یادداشت داخلی و لینک دیوار منتشر نمی‌شوند. موقعیت عمومی فقط تقریبی است.", style = AppTypography.bodyDescription)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("نمایش امکانات اطراف")
+                                    Text("در صورت وجود اطلاعات معتبر ملک", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                                }
+                                Switch(checked = nearby, onCheckedChange = { nearby = it }, enabled = !state.submitting)
+                            }
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = consent, onCheckedChange = { consent = it }, enabled = !state.submitting)
+                        Text("انتشار عمومی اطلاعات مجاز و تصاویر ملک را تأیید می‌کنم.", modifier = Modifier.weight(1f), style = AppTypography.bodyDescription)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MarketplaceStatusCard(state: ir.divarfiling.mobile.core.network.MarketplaceState) {
+    DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            Text(state.statusLabel.ifBlank { "منتشر نشده" }, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold,
+                color = if (state.suspended) DfThemeColors.error() else DfThemeColors.primary())
+            state.statusReason.takeIf { it.isNotBlank() }?.let { Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textMuted()) }
+            if (state.expiresLabel.isNotBlank()) Text("پایان اعتبار: ${state.expiresLabel}", style = AppTypography.bodyDescription)
+            if (state.listingId != null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                    MarketplaceMetric("نمایش", state.impressions, Modifier.weight(1f))
+                    MarketplaceMetric("بازدید", state.shareViews, Modifier.weight(1f))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                    MarketplaceMetric("درخواست تماس", state.contacts, Modifier.weight(1f))
+                    MarketplaceMetric("درخواست بازدید", state.visits, Modifier.weight(1f))
+                }
+                Text("تمدیدها: ${digits(state.renewalCount)}", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+            }
+        }
+    }
+}
+
+@Composable
+internal fun MarketplaceMetric(label: String, value: Number, modifier: Modifier = Modifier) {
+    Surface(modifier = modifier, shape = AppShapes.CardSmall, color = DfThemeColors.surfaceVariant()) {
+        Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+            Text(digits(value), style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.primary())
+            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+        }
+    }
+}
