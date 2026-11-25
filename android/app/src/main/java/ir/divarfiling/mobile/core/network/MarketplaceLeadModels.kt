@@ -68,6 +68,9 @@ data class MarketplaceBuyerMatch(
     @SerialName("area_min") val areaMin: Int? = null,
     @SerialName("area_max") val areaMax: Int? = null,
     @SerialName("rooms_min") val roomsMin: Int? = null,
+    @SerialName("need_parking") val needParking: Boolean = false,
+    @SerialName("need_storage") val needStorage: Boolean = false,
+    @SerialName("need_elevator") val needElevator: Boolean = false,
     @SerialName("created_label") val date: String = "",
 )
 @Serializable
