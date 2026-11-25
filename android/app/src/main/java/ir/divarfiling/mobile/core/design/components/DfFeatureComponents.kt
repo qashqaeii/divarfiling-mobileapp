@@ -125,16 +125,16 @@ fun DfFeatureFilter(selected: Boolean, onClick: () -> Unit, label: String, modif
 }
 
 @Composable
-fun DfFeatureSearch(value: String, onValueChange: (String) -> Unit, placeholder: String, onSearch: () -> Unit) {
+fun DfFeatureSearch(value: String, onValueChange: (String) -> Unit, placeholder: String, onSearch: (String) -> Unit) {
     val focus = LocalFocusManager.current
-    val submit = { focus.clearFocus(); onSearch() }
+    val submit = { focus.clearFocus(); onSearch(value.trim()) }
     OutlinedTextField(value = value, onValueChange = onValueChange,
         modifier = Modifier.fillMaxWidth(), singleLine = true, shape = AppShapes.CardSmall,
         placeholder = { Text(placeholder, style = AppTypography.bodyDescription) },
         leadingIcon = { Icon(DfIcons.Search, null, tint = DfThemeColors.textSecondary()) },
         trailingIcon = {
             Row {
-                if (value.isNotEmpty()) IconButton(onClick = { onValueChange(""); focus.clearFocus() }) { Icon(DfIcons.X, "پاک کردن") }
+                if (value.isNotEmpty()) IconButton(onClick = { onValueChange(""); focus.clearFocus(); onSearch("") }) { Icon(DfIcons.X, "پاک کردن") }
                 IconButton(onClick = submit) { Icon(DfIcons.ArrowRight, "جست‌وجو", tint = DfThemeColors.primary()) }
             }
         }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { submit() }),
