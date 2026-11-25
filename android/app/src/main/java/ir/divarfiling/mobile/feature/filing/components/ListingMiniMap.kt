@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
-import org.osmdroid.views.MapView
+import ir.divarfiling.mobile.feature.filing.map.ComposeOwnedMapView
 import org.osmdroid.views.overlay.Marker
 
 data class MiniMapPoint(
@@ -40,7 +39,6 @@ fun ListingMiniMap(
     zoom: Double = 16.0,
     additionalPoints: List<MiniMapPoint> = emptyList(),
 ) {
-    var mapView by remember { mutableStateOf<MapView?>(null) }
     val point = remember(latitude, longitude) { GeoPoint(latitude, longitude) }
     var appliedCenter by remember { mutableStateOf<Triple<Double, Double, Double>?>(null) }
 
@@ -50,7 +48,7 @@ fun ListingMiniMap(
             .height(220.dp)
             .clip(RoundedCornerShape(16.dp)),
         factory = { ctx ->
-            MapView(ctx).apply {
+            ComposeOwnedMapView(ctx).apply {
                 layoutParams = android.view.ViewGroup.LayoutParams(
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT,
@@ -70,10 +68,12 @@ fun ListingMiniMap(
                     }
                     false
                 }
-                mapView = this
             }
         },
+        onReset = null,
+        onRelease = { view -> view.release() },
         update = { view ->
+            if (view.isReleased) return@AndroidView
             view.overlays.removeAll { it is Marker }
             val overlay = Marker(view).apply {
                 position = point
@@ -101,11 +101,6 @@ fun ListingMiniMap(
             view.invalidate()
         },
     )
-    DisposableEffect(mapView) {
-        val activeMap = mapView
-        activeMap?.onResume()
-        onDispose { activeMap?.onPause(); activeMap?.onDetach() }
-    }
 }
 
 private fun listingMapPinDrawable(context: android.content.Context): android.graphics.drawable.Drawable {
