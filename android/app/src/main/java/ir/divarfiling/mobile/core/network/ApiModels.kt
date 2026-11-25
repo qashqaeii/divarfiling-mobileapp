@@ -1586,7 +1586,19 @@ data class PropertyLocationUpdateData(
 
 @Serializable
 data class PropertyGeoReverseResultDto(
+    val street: String? = null,
+    val neighbourhood: String? = null,
+    @SerialName("old_street_name") val oldStreetName: String? = null,
+    @SerialName("street_distance_m") val streetDistanceM: Double? = null,
+    @SerialName("neighbourhood_distance_m") val neighbourhoodDistanceM: Double? = null,
+    @SerialName("field_sources") val fieldSources: Map<String, String?> = emptyMap(),
     @SerialName("confidence_level") val confidenceLevel: String? = null,
+)
+
+@Serializable
+data class PropertyGeoReverseConfirmRequest(
+    val address: String,
+    val action: String = "confirm_address",
 )
 
 @Serializable
