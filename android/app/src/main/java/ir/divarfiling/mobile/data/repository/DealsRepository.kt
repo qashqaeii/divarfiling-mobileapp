@@ -395,6 +395,10 @@ class DealsRepository @Inject constructor(
         api.updatePropertyLocation(propertyId, PropertyLocationRequest(latitude, longitude))
     }
 
+    suspend fun retryPropertyGeoReverse(propertyId: Long): ApiResult<ir.divarfiling.mobile.core.network.PropertyGeoReverseDto> = single {
+        api.retryPropertyGeoReverse(propertyId)
+    }
+
     suspend fun fetchPropertyNearbyPois(
         propertyId: Long,
         refresh: Boolean = false,
