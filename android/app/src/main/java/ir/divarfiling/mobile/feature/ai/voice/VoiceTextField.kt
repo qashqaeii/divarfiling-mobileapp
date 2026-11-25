@@ -173,7 +173,8 @@ fun VoiceTextField(
         modifier = Modifier.fillMaxWidth(),
         label = label,
         placeholder = placeholder,
-        enabled = enabled && voicePhase != VoiceInputPhase.Listening && voicePhase != VoiceInputPhase.ProcessingSpeech,
+        enabled = enabled,
+        readOnly = voicePhase == VoiceInputPhase.Listening || voicePhase == VoiceInputPhase.ProcessingSpeech,
         singleLine = singleLine,
         minLines = minLines,
         maxLines = maxLines,
@@ -210,9 +211,9 @@ fun VoiceTextField(
             else -> null
         },
     )
-    if (voicePhase == VoiceInputPhase.Listening && audioLevel > 0f) {
+    if (voicePhase == VoiceInputPhase.Listening) {
         LinearProgressIndicator(
-            progress = { audioLevel },
+            progress = { audioLevel.coerceIn(0f, 1f) },
             modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.xs),
         )
     }
@@ -255,8 +256,14 @@ fun VoiceMicButton(
         }
         IconButton(
             onClick = onClick,
-            modifier = Modifier.semantics {
-                contentDescription = if (phase == VoiceInputPhase.Listening) "توقف گوش دادن" else "شروع تشخیص گفتار"
+            enabled = phase != VoiceInputPhase.ProcessingSpeech && phase != VoiceInputPhase.RequestingPermission,
+            modifier = Modifier.size(48.dp).semantics {
+                contentDescription = when (phase) {
+                    VoiceInputPhase.Listening -> "توقف گوش دادن و ثبت متن"
+                    VoiceInputPhase.ProcessingSpeech -> "در حال ثبت گفتار"
+                    VoiceInputPhase.RequestingPermission -> "در انتظار مجوز میکروفن"
+                    else -> "شروع تشخیص گفتار"
+                }
             },
         ) {
             when (phase) {
