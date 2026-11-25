@@ -3,12 +3,9 @@ package ir.divarfiling.mobile.feature.crm.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,6 +27,7 @@ import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveKpiRow
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -85,14 +83,9 @@ fun DealsStatsRow(
                 )
             }
         }
-        stats.chunked(2).forEach { row ->
-            Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            ) {
-                row.forEach { stat ->
-                    DealStatCard(stat, modifier = Modifier.weight(1f))
-                }
+        DfAdaptiveKpiRow(preferredColumns = 2) {
+            stats.forEach { stat ->
+                DealStatCard(stat, modifier = Modifier.weight(1f))
             }
         }
     }
@@ -110,7 +103,7 @@ private data class DealStat(
 @Composable
 private fun DealStatCard(stat: DealStat, modifier: Modifier = Modifier) {
     Surface(
-        modifier = modifier.fillMaxHeight().heightIn(min = 132.dp),
+        modifier = modifier.heightIn(min = 132.dp),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
@@ -155,13 +148,11 @@ private fun DealStatCard(stat: DealStat, modifier: Modifier = Modifier) {
                 style = AppTypography.cardTitle,
                 fontWeight = FontWeight.Bold,
                 color = DfThemeColors.textPrimary(),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 stat.hint,
                 style = AppTypography.labelSmall,
-                color = DfThemeColors.textMuted(),
+                color = DfThemeColors.textSecondary(),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
