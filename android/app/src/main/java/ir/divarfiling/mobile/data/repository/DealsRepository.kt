@@ -395,6 +395,14 @@ class DealsRepository @Inject constructor(
         api.updatePropertyLocation(propertyId, PropertyLocationRequest(latitude, longitude))
     }
 
+    suspend fun geoToolAccessibility(request: ir.divarfiling.mobile.core.network.GeoToolsRequest): ApiResult<ir.divarfiling.mobile.core.network.GeoToolAccessibilityDto> = single {
+        api.geoToolAccessibility(request)
+    }
+
+    suspend fun geoToolReverse(request: ir.divarfiling.mobile.core.network.GeoToolsRequest): ApiResult<ir.divarfiling.mobile.core.network.PropertyGeoReverseResultDto> = single {
+        api.geoToolReverse(request)
+    }
+
     suspend fun confirmPropertyGeoAddress(propertyId: Long, address: String): ApiResult<ir.divarfiling.mobile.core.network.PropertyGeoReverseDto> = single {
         api.confirmPropertyGeoAddress(propertyId, ir.divarfiling.mobile.core.network.PropertyGeoReverseConfirmRequest(address))
     }
