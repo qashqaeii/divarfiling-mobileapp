@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,6 +32,7 @@ import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import androidx.compose.foundation.BorderStroke
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveKpiRow
 import ir.divarfiling.mobile.core.design.components.DfDecorImage
 
 @Composable
@@ -64,16 +66,11 @@ fun ListingDetailHeroSection(
             )
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppSpacing.screenHorizontal),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
+        DfAdaptiveKpiRow(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) {
             HeroActionChip(
-                label = if (isFavorite) "علاقه‌مندی" else "علاقه‌مندی",
+                label = if (isFavorite) "ذخیره‌شده" else "علاقه‌مندی",
                 icon = DfIcons.Heart,
-                tint = if (isFavorite) DfThemeColors.error() else DfThemeColors.primary(),
+                tint = if (isFavorite) DfThemeColors.onError() else DfThemeColors.onPrimaryContainer(),
                 background = if (isFavorite) DfThemeColors.errorContainer() else DfThemeColors.primaryContainer(),
                 onClick = onFavoriteToggle,
                 modifier = Modifier.weight(1f),
@@ -81,7 +78,7 @@ fun ListingDetailHeroSection(
             HeroActionChip(
                 label = "فایل شخصی",
                 iconRes = DfDecorIcons.Building,
-                tint = DfThemeColors.warning(),
+                tint = DfThemeColors.onWarning(),
                 background = DfThemeColors.warningContainer(),
                 onClick = onSaveAsPersonal,
                 modifier = Modifier.weight(1f),
@@ -89,7 +86,7 @@ fun ListingDetailHeroSection(
             HeroActionChip(
                 label = "کپی لینک",
                 iconRes = DfDecorIcons.Copy,
-                tint = DfThemeColors.info(),
+                tint = DfThemeColors.onInfo(),
                 background = DfThemeColors.infoContainer(),
                 onClick = onCopyLink,
                 modifier = Modifier.weight(1f),
@@ -142,7 +139,7 @@ private fun HeroActionChip(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.defaultMinSize(minHeight = 64.dp),
         shape = AppShapes.CardSmall,
         color = background,
         shadowElevation = 0.dp,
@@ -158,7 +155,7 @@ private fun HeroActionChip(
                 iconRes != null -> DfDecorImage(resId = iconRes, size = 18.dp)
                 icon != null -> Icon(
                     imageVector = icon,
-                    contentDescription = label,
+                    contentDescription = null,
                     tint = tint,
                     modifier = Modifier.size(18.dp),
                 )
@@ -168,7 +165,7 @@ private fun HeroActionChip(
                 style = AppTypography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = tint,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
