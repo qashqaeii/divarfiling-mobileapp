@@ -41,6 +41,9 @@ import ir.divarfiling.mobile.core.design.components.DfAsyncImage
 import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
+import org.osmdroid.events.MapListener
+import org.osmdroid.events.ScrollEvent
+import org.osmdroid.events.ZoomEvent
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
@@ -58,6 +61,8 @@ fun PropertyLocationMapPickerSheet(
     val defaultLat = 35.6892
     val defaultLng = 51.3890
     var mapView by remember { mutableStateOf<MapView?>(null) }
+    var selectedLat by remember { mutableStateOf(initialLatitude ?: defaultLat) }
+    var selectedLng by remember { mutableStateOf(initialLongitude ?: defaultLng) }
 
     DfModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -75,13 +80,9 @@ fun PropertyLocationMapPickerSheet(
             footer = {
                 DfSheetActions(
                     primaryText = "تأیید موقعیت",
+                    primaryEnabled = mapView != null,
                     onPrimary = {
-                        val center = mapView?.mapCenter as? GeoPoint
-                        if (center != null) {
-                            onConfirm(center.latitude, center.longitude)
-                        } else {
-                            onConfirm(initialLatitude ?: defaultLat, initialLongitude ?: defaultLng)
-                        }
+                        mapView?.mapCenter?.let { center -> onConfirm(center.latitude, center.longitude) }
                     },
                     onSecondary = onDismiss,
                 )
@@ -112,6 +113,18 @@ fun PropertyLocationMapPickerSheet(
                                 initialLongitude ?: defaultLng,
                             )
                             controller.setCenter(start)
+                            addMapListener(object : MapListener {
+                                override fun onScroll(event: ScrollEvent?): Boolean {
+                                    selectedLat = mapCenter.latitude
+                                    selectedLng = mapCenter.longitude
+                                    return false
+                                }
+                                override fun onZoom(event: ZoomEvent?): Boolean {
+                                    selectedLat = mapCenter.latitude
+                                    selectedLng = mapCenter.longitude
+                                    return false
+                                }
+                            })
                             setOnTouchListener { view, event ->
                                 when (event.actionMasked) {
                                     MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
@@ -124,15 +137,7 @@ fun PropertyLocationMapPickerSheet(
                             mapView = this
                         }
                     },
-                    update = { view ->
-                        val start = GeoPoint(
-                            initialLatitude ?: defaultLat,
-                            initialLongitude ?: defaultLng,
-                        )
-                        view.controller.setCenter(start)
-                        view.invalidate()
-                        mapView = view
-                    },
+                    update = { /* Preserve the selected map center across recomposition. */ },
                 )
                 Icon(
                     imageVector = DfIcons.MapPin,
@@ -149,23 +154,25 @@ fun PropertyLocationMapPickerSheet(
             ) {
                 PropertyCoordPreviewChip(
                     label = "عرض",
-                    value = (mapView?.mapCenter as? GeoPoint)?.latitude?.formatCoord()
-                        ?: (initialLatitude ?: defaultLat).formatCoord(),
+                    value = selectedLat.formatCoord(),
                     modifier = Modifier.weight(1f),
                 )
                 PropertyCoordPreviewChip(
                     label = "طول",
-                    value = (mapView?.mapCenter as? GeoPoint)?.longitude?.formatCoord()
-                        ?: (initialLongitude ?: defaultLng).formatCoord(),
+                    value = selectedLng.formatCoord(),
                     modifier = Modifier.weight(1f),
                 )
             }
         }
     }
 
-    DisposableEffect(Unit) {
-        mapView?.onResume()
-        onDispose { mapView?.onPause() }
+    DisposableEffect(mapView) {
+        val activeMap = mapView
+        activeMap?.onResume()
+        onDispose {
+            activeMap?.onPause()
+            activeMap?.onDetach()
+        }
     }
 }
 
