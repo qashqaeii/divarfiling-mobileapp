@@ -530,48 +530,10 @@ private fun DivarFetchButton(
         "loading" -> DfIcons.Download
         else -> DfIcons.Lock
     }
-    Surface(
-        onClick = onClick,
-        enabled = enabled && !loading && state != "loading",
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 52.dp),
-        shape = FilingChrome.shapeSmall,
-        color = DfThemeColors.primary().copy(alpha = 0.09f),
-        shadowElevation = 0.dp,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (loading || state == "loading") {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(16.dp),
-                    strokeWidth = 2.dp,
-                    color = DfThemeColors.primary(),
-                )
-            } else {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = DfThemeColors.primary(),
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = label,
-                style = AppTypography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = DfThemeColors.primary(),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
+    ir.divarfiling.mobile.core.design.components.DfUnifiedButton(
+        label, onClick, Modifier.fillMaxWidth(), ir.divarfiling.mobile.core.design.components.DfButtonKind.Tonal,
+        enabled = enabled, loading = loading || state == "loading", icon = icon,
+    )
 }
 
 @Composable
