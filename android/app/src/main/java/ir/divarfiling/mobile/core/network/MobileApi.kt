@@ -15,6 +15,15 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 
 interface MobileApi {
+    @GET("marketplace/publisher/inbox")
+    suspend fun marketplaceLeadInbox(@Query("page") page: Int, @Query("status") status: String, @Query("source") source: String, @Query("q") query: String, @Query("property_id") propertyId: Long?): ApiEnvelope
+    @POST("marketplace/publisher/inbox/{kind}/{id}")
+    suspend fun marketplaceLeadAction(@Path("kind") kind: String, @Path("id") id: Long, @Body body: MarketplaceLeadAction): ApiEnvelope
+    @GET("marketplace/publisher/advisors")
+    suspend fun marketplaceAdvisorChoices(): ApiEnvelope
+    @GET("marketplace/publisher/matches/{id}")
+    suspend fun marketplaceBuyerMatches(@Path("id") id: Long, @Query("page") page: Int): ApiEnvelope
+
     @GET("marketplace/storefront/manage/{kind}")
     suspend fun storefrontProfile(@Path("kind") kind: String): ApiEnvelope
     @PATCH("marketplace/storefront/manage/{kind}")
