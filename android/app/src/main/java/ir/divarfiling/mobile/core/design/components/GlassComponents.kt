@@ -32,6 +32,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import ir.divarfiling.mobile.core.design.DateUtils
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -59,25 +62,7 @@ private fun liquidGlassBrush(
 ): Brush {
     val isDark = DfThemeColors.isDark()
     return when (variant) {
-        DfGlassButtonVariant.Secondary -> {
-            if (isDark) {
-                Brush.verticalGradient(
-                    colors = listOf(
-                        DfThemeColors.surfaceVariant().copy(alpha = 0.95f),
-                        DfThemeColors.surface().copy(alpha = 0.88f),
-                        DfThemeColors.surface().copy(alpha = 0.82f),
-                    ),
-                )
-            } else {
-                Brush.verticalGradient(
-                    colors = listOf(
-                        DfColors.GlassHighlight.copy(alpha = 0.88f),
-                        Color.White.copy(alpha = 0.52f),
-                        Color.White.copy(alpha = 0.38f),
-                    ),
-                )
-            }
-        }
+        DfGlassButtonVariant.Secondary -> androidx.compose.ui.graphics.SolidColor(DfThemeColors.surface())
         DfGlassButtonVariant.Primary -> androidx.compose.ui.graphics.SolidColor(DfThemeColors.primary())
         DfGlassButtonVariant.Accent -> androidx.compose.ui.graphics.SolidColor(
             accent.copy(alpha = if (isDark) 0.22f else 0.12f)
@@ -91,7 +76,7 @@ private fun liquidGlassBorderColor(
     accent: Color,
 ): Color = when (variant) {
     DfGlassButtonVariant.Secondary -> {
-        if (DfThemeColors.isDark()) DfThemeColors.outlineSubtle() else DfColors.GlassBorder
+        DfThemeColors.outlineSubtle()
     }
     DfGlassButtonVariant.Primary -> Color.White.copy(alpha = if (DfThemeColors.isDark()) 0.28f else 0.52f)
     DfGlassButtonVariant.Accent -> accent.copy(alpha = if (DfThemeColors.isDark()) 0.35f else 0.42f)
@@ -188,21 +173,17 @@ fun DfLiquidBackground(modifier: Modifier = Modifier) {
 @Composable
 fun DfGlassCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 20.dp,
+    cornerRadius: Dp = 16.dp,
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(cornerRadius)
     Box(
         modifier = modifier
-            .liquidGlassSurface(shape = shape, elevation = AppElevations.floating)
+            .liquidGlassSurface(shape = shape, elevation = AppElevations.subtle)
             .then(
                 if (onClick != null) {
-                    Modifier.clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onClick,
-                    )
+                    Modifier.clickable(onClick = onClick)
                 } else {
                     Modifier
                 },
@@ -282,7 +263,7 @@ fun DfGlassChip(
 ) {
     val palette = dfButtonPalette(if (selected) DfButtonKind.Tonal else DfButtonKind.Secondary, DfThemeColors.isDark())
     androidx.compose.material3.Surface(
-        onClick = onClick, modifier = modifier.defaultMinSize(minHeight = 48.dp),
+        onClick = onClick, modifier = modifier.defaultMinSize(minHeight = 48.dp).semantics { this.selected = selected },
         shape = AppShapes.Chip, color = palette.container, contentColor = palette.content,
         border = palette.border?.let { androidx.compose.foundation.BorderStroke(1.dp, it) },
     ) {
@@ -308,7 +289,7 @@ fun DfGlassTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        DfGlassButton(text = "بازگشت", onClick = onBack, icon = null)
+        DfGlassIconButton(icon = DfIcons.ArrowRight, contentDescription = "بازگشت", onClick = onBack)
         Text(
             title,
             style = MaterialTheme.typography.titleMedium,
@@ -316,7 +297,7 @@ fun DfGlassTopBar(
             modifier = Modifier
                 .weight(1f)
                 .padding(horizontal = 8.dp),
-            maxLines = 1,
+            maxLines = 2,
         )
         if (action != null) {
             action()
@@ -333,7 +314,10 @@ fun DfConfidenceRing(
     hint: String?,
     modifier: Modifier = Modifier,
 ) {
-    val progress = (score.coerceIn(0, 100)) / 100f
+    val safeScore = score.coerceIn(0, 100)
+    val progress = safeScore / 100f
+    val track = DfThemeColors.surfaceVariant()
+    val indicator = DfThemeColors.primary()
     DfGlassCard(modifier = modifier) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -349,7 +333,7 @@ fun DfConfidenceRing(
                 androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
                     val stroke = 10.dp.toPx()
                     drawArc(
-                        color = DfColors.SurfaceVariant,
+                        color = track,
                         startAngle = -90f,
                         sweepAngle = 360f,
                         useCenter = false,
@@ -359,7 +343,7 @@ fun DfConfidenceRing(
                         ),
                     )
                     drawArc(
-                        brush = Brush.sweepGradient(listOf(DfColors.Purple, DfColors.Blue, DfColors.Purple)),
+                        color = indicator,
                         startAngle = -90f,
                         sweepAngle = 360f * progress,
                         useCenter = false,
@@ -370,14 +354,14 @@ fun DfConfidenceRing(
                     )
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("$score%", fontWeight = FontWeight.Bold, color = DfColors.PurpleDark)
-                    Text("امتیاز", style = MaterialTheme.typography.labelSmall, color = DfColors.TextMuted)
+                    Text(DateUtils.toPersianDigits(safeScore.toString()) + "٪", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+                    Text("امتیاز", style = MaterialTheme.typography.labelSmall, color = DfThemeColors.textSecondary())
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(label, fontWeight = FontWeight.SemiBold)
                 hint?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = DfColors.TextSecondary)
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = DfThemeColors.textSecondary())
                 }
             }
         }
