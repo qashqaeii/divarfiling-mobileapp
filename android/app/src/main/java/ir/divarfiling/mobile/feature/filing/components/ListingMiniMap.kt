@@ -24,6 +24,13 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 
+data class MiniMapPoint(
+    val latitude: Double,
+    val longitude: Double,
+    val title: String,
+    val subtitle: String = "",
+)
+
 @Composable
 fun ListingMiniMap(
     latitude: Double,
@@ -31,9 +38,11 @@ fun ListingMiniMap(
     title: String,
     modifier: Modifier = Modifier,
     zoom: Double = 16.0,
+    additionalPoints: List<MiniMapPoint> = emptyList(),
 ) {
     var mapView by remember { mutableStateOf<MapView?>(null) }
     val point = remember(latitude, longitude) { GeoPoint(latitude, longitude) }
+    var appliedCenter by remember { mutableStateOf<Triple<Double, Double, Double>?>(null) }
 
     AndroidView(
         modifier = modifier
@@ -72,14 +81,30 @@ fun ListingMiniMap(
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
                 icon = listingMapPinDrawable(view.context)
             }
+            additionalPoints.forEach { place ->
+                if (place.latitude in -90.0..90.0 && place.longitude in -180.0..180.0) {
+                    view.overlays.add(Marker(view).apply {
+                        position = GeoPoint(place.latitude, place.longitude)
+                        this.title = place.title
+                        snippet = place.subtitle
+                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                    })
+                }
+            }
             view.overlays.add(overlay)
-            view.controller.setCenter(point)
+            val center = Triple(latitude, longitude, zoom)
+            if (appliedCenter != center) {
+                view.controller.setZoom(zoom)
+                view.controller.setCenter(point)
+                appliedCenter = center
+            }
             view.invalidate()
         },
     )
-    DisposableEffect(Unit) {
-        mapView?.onResume()
-        onDispose { mapView?.onPause() }
+    DisposableEffect(mapView) {
+        val activeMap = mapView
+        activeMap?.onResume()
+        onDispose { activeMap?.onPause(); activeMap?.onDetach() }
     }
 }
 
