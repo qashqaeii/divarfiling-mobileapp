@@ -22,70 +22,72 @@ import ir.divarfiling.mobile.core.design.components.*
 fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, onStorefront: () -> Unit = {}, onLeads: () -> Unit = {}, viewModel: MarketplacePublisherViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var search by rememberSaveable { mutableStateOf("") }
+    var details by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.revision) { viewModel.refreshDashboard() }
     Scaffold(containerColor = DfScreenContainerColor, topBar = {
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(AppSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(DfIcons.ArrowRight, contentDescription = "بازگشت") }
-            Column(Modifier.weight(1f)) {
-                Text("بازار املاک", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-                Text("مدیریت آگهی‌ها و عملکرد انتشار", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-            }
-            TextButton(onClick = viewModel::refreshDashboard) { Text("تازه‌سازی") }
-        }
+        DfFeatureHeader("بازار املاک", "مدیریت انتشار و عملکرد آگهی‌ها", onBack, viewModel::refreshDashboard, state.dashboardLoading)
     }) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.md),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            item(key = "leads") {
-                MarketplaceEntryCard(onClick = onLeads, title = "درخواست‌های مشتریان", subtitle = "صندوق لیدها، تبدیل به CRM و تخصیص مشاور")
-            }
-            item(key = "storefront") {
-                MarketplaceEntryCard(onClick = onStorefront, title = "ویترین اختصاصی", subtitle = "پروفایل عمومی، لینک اختصاصی و درخواست مشتریان")
-            }
             state.stats?.let { stats ->
                 item(key = "stats") {
-                    DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                            Text("نمای کلی عملکرد", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                    DfFeatureCard {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            DfFeatureSection("عملکرد بازار", icon = DfIcons.BarChart)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 MarketplaceMetric("آگهی فعال", stats.active, Modifier.weight(1f))
-                                MarketplaceMetric("منقضی", stats.expired, Modifier.weight(1f))
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                                MarketplaceMetric("متوقف", stats.paused, Modifier.weight(1f))
-                                MarketplaceMetric("تعلیق", stats.suspended, Modifier.weight(1f))
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                                MarketplaceMetric("نزدیک انقضا (۷ روز)", stats.expiringSoon, Modifier.weight(1f))
-                                MarketplaceMetric("منتشر نشده", stats.unpublished, Modifier.weight(1f))
-                            }
-                            HorizontalDivider(color = DfThemeColors.outlineSubtle())
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                                MarketplaceMetric("نمایش در بازار", stats.impressions, Modifier.weight(1f))
                                 MarketplaceMetric("بازدید صفحه", stats.shareViews, Modifier.weight(1f))
+                                MarketplaceMetric("درخواست", stats.contacts + stats.visits, Modifier.weight(1f))
                             }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                                MarketplaceMetric("درخواست تماس", stats.contacts, Modifier.weight(1f))
-                                MarketplaceMetric("درخواست بازدید", stats.visits, Modifier.weight(1f))
+                            if (stats.expiringSoon > 0) {
+                                DfStatusBanner(message = DateUtils.toPersianDigits("${stats.expiringSoon} آگهی تا ۷ روز آینده منقضی می‌شود."),
+                                    actionLabel = "بررسی", onAction = { viewModel.filter("expiring_soon") })
+                            }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("منتشر نشده: " + DateUtils.toPersianDigits(stats.unpublished.toString()), Modifier.weight(1f),
+                                    style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                                TextButton(onClick = { details = !details }) {
+                                    Text(if (details) "آمار کمتر" else "جزئیات آمار")
+                                    Icon(if (details) DfIcons.ChevronUp else DfIcons.ChevronDown, null, Modifier.size(16.dp))
+                                }
+                            }
+                            if (details) {
+                                HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                                listOf(
+                                    listOf("نمایش در بازار" to stats.impressions, "تماس" to stats.contacts),
+                                    listOf("درخواست بازدید" to stats.visits, "نزدیک انقضا" to stats.expiringSoon),
+                                    listOf("منقضی" to stats.expired, "متوقف" to stats.paused),
+                                    listOf("تعلیق" to stats.suspended, "حذف‌شده" to stats.removed),
+                                ).forEach { pair ->
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        pair.forEach { (label, value) -> MarketplaceMetric(label, value, Modifier.weight(1f)) }
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
+            item(key = "actions") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MarketplaceShortcut("ویترین اختصاصی", "پروفایل عمومی", DfIcons.Building, onStorefront, Modifier.weight(1f))
+                    MarketplaceShortcut("درخواست مشتری", "لیدها و پیگیری", DfIcons.Inbox, onLeads, Modifier.weight(1f))
+                }
+            }
             item(key = "search") {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                    OutlinedTextField(value = search, onValueChange = { search = it }, label = { Text("عنوان یا محله") },
-                        modifier = Modifier.weight(1f), singleLine = true)
-                    TextButton(onClick = { viewModel.search(search.trim()) }) { Text("جست‌وجو") }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DfFeatureSection("آگهی‌های من", DateUtils.toPersianDigits("${state.total} مورد"), DfIcons.List)
+                    DfFeatureSearch(search, { search = it }, "عنوان یا محله", viewModel::search)
                 }
             }
             item(key = "filters") {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                     listOf("" to "همه", "فعال" to "فعال", "متوقف" to "متوقف", "منقضی" to "منقضی",
                         "expiring_soon" to "نزدیک انقضا", "حذف‌شده" to "حذف‌شده", "suspended" to "تعلیق").forEach { (key, label) ->
-                        FilterChip(selected = state.filter == key, onClick = { viewModel.filter(key) }, label = { Text(label) })
+                        DfFeatureFilter(selected = state.filter == key, onClick = { viewModel.filter(key) }, label = label)
                     }
                 }
             }
@@ -107,23 +109,28 @@ fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, o
                 }
             }
             items(state.rows, key = { it.id }) { row ->
-                DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                            DfListingImage(thumbnailUrl = row.thumb, modifier = Modifier.size(76.dp), shape = AppShapes.CardSmall)
-                            Column(Modifier.weight(1f)) {
-                                Text(row.title, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-                                if (row.location.isNotBlank()) Text(row.location, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                DfFeatureCard {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                            DfListingImage(thumbnailUrl = row.thumb, modifier = Modifier.size(84.dp), shape = AppShapes.CardSmall)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(row.title, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, maxLines = 2,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                if (row.location.isNotBlank()) Text(row.location, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), maxLines = 1)
+                                DfFeatureStatus(row.state.statusLabel.ifBlank { "منتشر نشده" }, positive = row.state.active, danger = row.state.suspended)
                             }
                         }
-                        if (row.priceLabel.isNotBlank()) Text(row.priceLabel, color = DfThemeColors.primary(), fontWeight = FontWeight.Medium)
-                        Text(row.state.statusLabel.ifBlank { "منتشر نشده" }, color = if (row.state.suspended) DfThemeColors.error() else DfThemeColors.primary())
-                        if (row.state.expiresLabel.isNotBlank()) Text("اعتبار تا ${row.state.expiresLabel}", style = AppTypography.labelSmall)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                            MarketplaceMetric("نمایش", row.state.impressions, Modifier.weight(1f))
-                            MarketplaceMetric("تعامل", row.state.contacts + row.state.visits, Modifier.weight(1f))
+                        if (row.priceLabel.isNotBlank()) Text(DateUtils.toPersianDigits(row.priceLabel), style = AppTypography.cardTitle,
+                            color = DfThemeColors.primary(), fontWeight = FontWeight.SemiBold)
+                        HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(DfIcons.Clock, null, Modifier.size(16.dp), tint = DfThemeColors.textSecondary())
+                            Text(if (row.state.expiresLabel.isNotBlank()) "اعتبار تا " + DateUtils.toPersianDigits(row.state.expiresLabel) else "بدون تاریخ اعتبار",
+                                Modifier.weight(1f), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                            Text(DateUtils.toPersianDigits("${row.state.impressions} نمایش"), style = AppTypography.labelSmall)
+                            Text(DateUtils.toPersianDigits("${row.state.contacts + row.state.visits} تعامل"), style = AppTypography.labelSmall)
                         }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             DfFeatureAction(text = "مدیریت انتشار", onClick = { viewModel.openProperty(row.propertyId) }, modifier = Modifier.weight(1f))
                             DfFeatureAction(secondary = true, text = "پرونده ملک", onClick = { onProperty(row.propertyId) }, modifier = Modifier.weight(1f))
                         }
@@ -136,4 +143,16 @@ fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, o
         }
     }
     MarketplacePublicationSheet(state, viewModel, onEdit = state.propertyId?.let { id -> { onProperty(id) } })
+}
+
+@Composable
+private fun MarketplaceShortcut(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(onClick = onClick, modifier = modifier, color = DfThemeColors.surface(), shape = AppShapes.Card,
+        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(icon, null, Modifier.size(22.dp), tint = DfThemeColors.primary())
+            Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(subtitle, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), maxLines = 1)
+        }
+    }
 }
