@@ -33,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -158,11 +159,13 @@ fun DfSheetScaffold(
     bodyHeightFraction: Float = 0.70f,
     footer: @Composable (() -> Unit)? = null,
     compactContent: Boolean = false,
+    contentScrollKey: Any? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val configuration = LocalConfiguration.current
     val maxSheetHeight = (configuration.screenHeightDp * bodyHeightFraction.coerceIn(0.35f, 0.92f)).dp
     val scrollState = rememberScrollState()
+    LaunchedEffect(contentScrollKey) { if (contentScrollKey != null) scrollState.scrollTo(0) }
     val outerModifier = if (footer != null) {
         modifier.fillMaxWidth().height(maxSheetHeight)
     } else {
@@ -178,6 +181,7 @@ fun DfSheetScaffold(
             iconContainerColor = iconContainerColor ?: DfThemeColors.primaryContainer(),
             iconTint = iconTint ?: DfThemeColors.primary(),
             onClose = onClose,
+            compact = compactContent,
         )
         val bodyModifier = Modifier
             .weight(1f, fill = footer != null)
@@ -216,6 +220,7 @@ fun DfSheetHeader(
     iconContainerColor: Color? = null,
     iconTint: Color? = null,
     onClose: (() -> Unit)? = null,
+    compact: Boolean = false,
 ) {
     val resolvedIconContainer = iconContainerColor ?: DfThemeColors.primaryContainer()
     val resolvedIconTint = iconTint ?: DfThemeColors.primary()
@@ -224,7 +229,7 @@ fun DfSheetHeader(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(76.dp)
+                    .height(if (compact) 52.dp else 76.dp)
                     .background(
                         Brush.verticalGradient(
                             listOf(
@@ -239,15 +244,15 @@ fun DfSheetHeader(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = AppSpacing.lg)
-                    .padding(bottom = AppSpacing.md),
+                    .padding(horizontal = if (compact) AppSpacing.md else AppSpacing.lg)
+                    .padding(bottom = if (compact) AppSpacing.sm else AppSpacing.md),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                verticalAlignment = Alignment.Top,
+                verticalAlignment = if (compact) Alignment.CenterVertically else Alignment.Top,
             ) {
                 when {
                     iconRes != null -> DfDecorIconBox(
                         resId = iconRes,
-                        containerSize = 46.dp,
+                        containerSize = if (compact) 40.dp else 46.dp,
                         imageSize = 28.dp,
                         background = resolvedIconContainer,
                     )
@@ -256,7 +261,7 @@ fun DfSheetHeader(
                         color = resolvedIconContainer,
                         border = BorderStroke(1.dp, resolvedIconTint.copy(alpha = 0.18f)),
                         shadowElevation = 0.dp,
-                        modifier = Modifier.size(46.dp),
+                        modifier = Modifier.size(if (compact) 40.dp else 46.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -272,7 +277,7 @@ fun DfSheetHeader(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    sectionLabel?.takeIf { it.isNotBlank() }?.let { label ->
+                    sectionLabel?.takeIf { !compact && it.isNotBlank() }?.let { label ->
                         Text(
                             text = label,
                             style = AppTypography.labelSmall,
@@ -292,7 +297,7 @@ fun DfSheetHeader(
                         Text(
                             text = it,
                             style = AppTypography.bodyDescription,
-                            color = DfThemeColors.textMuted(),
+                            color = if (compact) DfThemeColors.textSecondary() else DfThemeColors.textMuted(),
                         )
                     }
                 }
@@ -321,7 +326,7 @@ fun DfSheetHeader(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.lg)
+                .padding(horizontal = if (compact) AppSpacing.md else AppSpacing.lg)
                 .padding(bottom = AppSpacing.sm)
                 .height(1.dp)
                 .background(
