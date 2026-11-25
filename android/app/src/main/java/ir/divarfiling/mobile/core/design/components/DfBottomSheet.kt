@@ -39,7 +39,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -130,20 +129,6 @@ fun DfSheetDragHandle(modifier: Modifier = Modifier) {
                 .clip(CircleShape)
                 .background(DfThemeColors.outline().copy(alpha = 0.55f)),
         )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(2.dp)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            Color.Transparent,
-                            DfThemeColors.primary().copy(alpha = 0.35f),
-                            Color.Transparent,
-                        ),
-                    ),
-                ),
-        )
     }
 }
 
@@ -229,23 +214,10 @@ fun DfSheetHeader(
 ) {
     val resolvedIconContainer = iconContainerColor ?: DfThemeColors.primaryContainer()
     val resolvedIconTint = iconTint ?: DfThemeColors.primary()
+    val compactHeader = compact || LocalConfiguration.current.screenWidthDp < 360
+    val hideDecoration = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
     Column(modifier = modifier.fillMaxWidth()) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(if (compact) 52.dp else 76.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                resolvedIconTint.copy(
-                                    alpha = if (DfThemeColors.isDark()) 0.14f else 0.07f,
-                                ),
-                                Color.Transparent,
-                            ),
-                        ),
-                    ),
-            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -255,18 +227,18 @@ fun DfSheetHeader(
                 verticalAlignment = if (compact) Alignment.CenterVertically else Alignment.Top,
             ) {
                 when {
-                    iconRes != null -> DfDecorIconBox(
+                    !hideDecoration && iconRes != null -> DfDecorIconBox(
                         resId = iconRes,
-                        containerSize = if (compact) 40.dp else 46.dp,
-                        imageSize = 28.dp,
+                        containerSize = if (compactHeader) 36.dp else 42.dp,
+                        imageSize = if (compactHeader) 22.dp else 26.dp,
                         background = resolvedIconContainer,
                     )
-                    icon != null -> Surface(
+                    !hideDecoration && icon != null -> Surface(
                         shape = AppShapes.IconContainer,
                         color = resolvedIconContainer,
                         border = BorderStroke(1.dp, resolvedIconTint.copy(alpha = 0.18f)),
                         shadowElevation = 0.dp,
-                        modifier = Modifier.size(if (compact) 40.dp else 46.dp),
+                        modifier = Modifier.size(if (compactHeader) 36.dp else 42.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -302,7 +274,7 @@ fun DfSheetHeader(
                         Text(
                             text = it,
                             style = AppTypography.bodyDescription,
-                            color = if (compact) DfThemeColors.textSecondary() else DfThemeColors.textMuted(),
+                            color = DfThemeColors.textSecondary(),
                         )
                     }
                 }
@@ -312,16 +284,12 @@ fun DfSheetHeader(
                         modifier = Modifier
                             .size(48.dp)
                             .clip(CircleShape)
-                            .background(
-                                DfThemeColors.surface().copy(
-                                    alpha = if (DfThemeColors.isDark()) 0.55f else 0.82f,
-                                ),
-                            ),
+                            .background(DfThemeColors.surfaceVariant()),
                     ) {
                         Icon(
                             imageVector = DfIcons.X,
                             contentDescription = "بستن",
-                            tint = DfThemeColors.textMuted(),
+                            tint = DfThemeColors.textSecondary(),
                             modifier = Modifier.size(18.dp),
                         )
                     }
@@ -334,15 +302,7 @@ fun DfSheetHeader(
                 .padding(horizontal = if (compact) AppSpacing.md else AppSpacing.lg)
                 .padding(bottom = AppSpacing.sm)
                 .height(1.dp)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            resolvedIconTint.copy(alpha = 0.28f),
-                            DfThemeColors.outline().copy(alpha = 0.12f),
-                            Color.Transparent,
-                        ),
-                    ),
-                ),
+                .background(DfThemeColors.outlineSubtle()),
         )
     }
 }
@@ -358,7 +318,7 @@ fun DfSheetNotice(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.CardSmall,
-        color = colors.accent.copy(alpha = if (DfThemeColors.isDark()) 0.12f else 0.08f),
+        color = colors.container,
         border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.20f)),
         shadowElevation = 0.dp,
     ) {
@@ -385,7 +345,7 @@ fun DfSheetNotice(
             Text(
                 text = text,
                 style = AppTypography.bodyDescription,
-                color = DfThemeColors.textSecondary(),
+                color = colors.content,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -435,7 +395,7 @@ fun DfSheetExpandableSection(
                         Text(
                             text = it,
                             style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
+                            color = DfThemeColors.textSecondary(),
                         )
                     }
                 }
@@ -492,14 +452,7 @@ fun DfSheetSection(
                         .width(3.dp)
                         .height(if (subtitle.isNullOrBlank()) 14.dp else 28.dp)
                         .clip(AppShapes.Chip)
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    DfThemeColors.primary(),
-                                    DfThemeColors.primary().copy(alpha = 0.35f),
-                                ),
-                            ),
-                        ),
+                        .background(DfThemeColors.primary()),
                 )
                 Column(
                     modifier = Modifier.weight(1f),
@@ -515,7 +468,7 @@ fun DfSheetSection(
                         Text(
                             text = subtitle,
                             style = AppTypography.meta,
-                            color = DfThemeColors.textMuted(),
+                            color = DfThemeColors.textSecondary(),
                         )
                     }
                 }
