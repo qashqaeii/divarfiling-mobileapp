@@ -89,8 +89,10 @@ class MarketplacePublisherViewModel @Inject constructor(private val repository: 
         val property = s.property
         val id = s.propertyId
         if (id != null && (property == null || property.suspended ||
-                (action != "pause" && (!property.eligible || !consent)))) return
+                (action == "update" && (property.listingId == null || !consent)) ||
+                (action != "pause" && action != "update" && (!property.eligible || !consent)))) return
         val eligibleIds = s.preview?.items.orEmpty().filter { it.eligible }.map { it.propertyId }
+        if (action !in setOf("publish", "renew", "pause", "update")) return
         if (id == null && (!consent || eligibleIds.isEmpty() || s.bulkResult != null)) return
         mutable.update { it.copy(submitting = true, error = null) }
         sheetJob = viewModelScope.launch {
