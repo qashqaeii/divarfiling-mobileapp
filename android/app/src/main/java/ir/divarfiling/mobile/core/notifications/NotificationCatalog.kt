@@ -102,6 +102,16 @@ object NotificationCatalog {
             headsUpInForeground = false,
             replaceable = false,
         ),
+        "marketplace_lead" to NotificationSpec(
+            type = "marketplace_lead", channelId = CHANNEL_REMINDERS, channelName = "یادآورها",
+            channelDescription = "درخواست جدید بازار", importance = NotificationCompat.PRIORITY_HIGH,
+            groupKey = GROUP_REMINDERS, headsUpInForeground = true, replaceable = false,
+        ),
+        "marketplace_match" to NotificationSpec(
+            type = "marketplace_match", channelId = CHANNEL_MATCHES, channelName = "فایل پیشنهادی",
+            channelDescription = "تطبیق درخواست بازار با ملک", importance = NotificationCompat.PRIORITY_HIGH,
+            groupKey = GROUP_MATCHES, headsUpInForeground = false, replaceable = false,
+        ),
         "customer_match" to NotificationSpec(
             type = "customer_match",
             channelId = CHANNEL_MATCHES,
@@ -213,7 +223,8 @@ object NotificationCatalog {
         "reminder_call" -> "یادآور تماس · فایلینگ دیوار"
         "reminder_visit" -> "یادآور بازدید · فایلینگ دیوار"
         "today_digest" -> "برنامه امروز · فایلینگ دیوار"
-        "customer_match" -> "تطبیق ملک · فایلینگ دیوار"
+        "customer_match", "marketplace_match" -> "تطبیق ملک · فایلینگ دیوار"
+        "marketplace_lead" -> "درخواست بازار · فایلینگ دیوار"
         "license_expiry" -> "لایسنس · فایلینگ دیوار"
         "support_reply" -> "پشتیبانی · فایلینگ دیوار"
         "welcome" -> "فایلینگ دیوار"
