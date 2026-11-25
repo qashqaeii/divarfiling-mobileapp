@@ -205,9 +205,9 @@ fun MarketplaceStatusCard(state: ir.divarfiling.mobile.core.network.MarketplaceS
 @Composable
 internal fun MarketplaceMetric(label: String, value: Number, modifier: Modifier = Modifier) {
     Surface(modifier = modifier, shape = AppShapes.CardSmall, color = DfThemeColors.surfaceVariant()) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.fillMaxWidth().heightIn(min = 66.dp).padding(horizontal = 10.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(digits(value), style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.primary(), maxLines = 1)
-            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), maxLines = 2)
         }
     }
 }
