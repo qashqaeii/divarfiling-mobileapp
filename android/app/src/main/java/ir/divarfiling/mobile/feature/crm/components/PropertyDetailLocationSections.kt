@@ -4,6 +4,8 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -39,6 +41,8 @@ import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfDecorImage
 import ir.divarfiling.mobile.core.design.components.DfFeatureCard
 import ir.divarfiling.mobile.core.design.components.DfFeatureAction
+import ir.divarfiling.mobile.core.design.components.DfFeatureStatus
+import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.network.MapNavigationDto
 import ir.divarfiling.mobile.core.network.NearbyPoiGroupDto
 import ir.divarfiling.mobile.core.network.NearbyPoiItemDto
@@ -250,6 +254,7 @@ fun PropertyNearbyPoisSection(
     val displayPayload = payload ?: nearbyPoisCtx?.initialPayload
 
     var expanded by rememberSaveable(property.id.toString()) { mutableStateOf(true) }
+    var showAllGroups by rememberSaveable(property.id.toString()) { mutableStateOf(false) }
     DfFeatureCard(modifier = modifier.fillMaxWidth()) {
     Column(
         modifier = Modifier.padding(AppSpacing.md),
@@ -378,9 +383,13 @@ fun PropertyNearbyPoisSection(
                         }
                     }
                 }
-                data.groups.forEach { group ->
-                    NearbyPoiGroupCard(group)
-                }
+                val visibleGroups = if (showAllGroups) data.groups else data.groups.take(2)
+                visibleGroups.forEach { group -> NearbyPoiGroupCard(group) }
+                if (data.groups.size > 2) DfFeatureAction(
+                    text = if (showAllGroups) "نمایش کمتر" else DateUtils.toPersianDigits("همه ${data.groups.size} دسته امکانات"),
+                    onClick = { showAllGroups = !showAllGroups }, modifier = Modifier.fillMaxWidth(), secondary = true,
+                    icon = if (showAllGroups) DfIcons.ChevronUp else DfIcons.ChevronDown,
+                )
             } else if (!isLoading) {
                 Text(
                     "داده‌ای یافت نشد. دوباره «محاسبه» را بزنید.",
@@ -443,7 +452,7 @@ private fun NearbyPoiGroupCard(group: NearbyPoiGroupDto) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                "${group.label} (${group.foundCount})",
+                DateUtils.toPersianDigits("${group.label} (${group.foundCount})"),
                 style = AppTypography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -483,7 +492,7 @@ private fun NearbyPoiRow(item: NearbyPoiItemDto) {
         if (item.found) {
             Column(horizontalAlignment = Alignment.End) {
                 if (item.distanceLabel.isNotBlank()) {
-                    Text(item.distanceLabel, style = AppTypography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text(DateUtils.toPersianDigits(item.distanceLabel), style = AppTypography.labelSmall, fontWeight = FontWeight.Bold, color = DfThemeColors.primary())
                 }
                 if (item.walkLabel.isNotBlank()) {
                     Text(item.walkLabel + " (تخمینی)", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
@@ -497,57 +506,47 @@ private fun NearbyPoiRow(item: NearbyPoiItemDto) {
 @Composable
 private fun PropertyAccessScoreCard(access: PropertyAccessScoreDto) {
     val score = access.score?.takeIf { it in 0..100 } ?: return
+    var groupsExpanded by rememberSaveable { mutableStateOf(false) }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.primaryContainer(),
     ) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("امتیاز دسترسی ملک", style = AppTypography.cardTitle,
-                        color = DfThemeColors.textPrimary(), fontWeight = FontWeight.Bold)
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Box(Modifier.size(86.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(progress = { score / 100f }, modifier = Modifier.size(80.dp),
+                        color = DfThemeColors.onPrimaryContainer(), trackColor = DfThemeColors.onPrimaryContainer().copy(alpha = 0.15f), strokeWidth = 6.dp)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(DateUtils.toPersianDigits(score.toString()), style = AppTypography.statNumber,
+                            color = DfThemeColors.onPrimaryContainer(), fontWeight = FontWeight.Bold)
+                        Text("از ۱۰۰", style = AppTypography.labelSmall, color = DfThemeColors.onPrimaryContainer())
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("امتیاز دسترسی ملک", style = AppTypography.cardTitle, color = DfThemeColors.onPrimaryContainer(), fontWeight = FontWeight.Bold)
                     access.gradeLabel?.takeIf { it.isNotBlank() }?.let {
-                        Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                        Text(it, style = AppTypography.bodyDescription, color = DfThemeColors.onPrimaryContainer())
                     }
-                }
-                Text(ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits("$score از ۱۰۰"), style = AppTypography.cardTitle,
-                    color = DfThemeColors.primary(), fontWeight = FontWeight.Bold)
-            }
-            LinearProgressIndicator(
-                progress = { score / 100f },
-                modifier = Modifier.fillMaxWidth(),
-                color = DfThemeColors.primary(),
-            )
-            access.groups.forEach { group ->
-                val value = group.score?.takeIf { it in 0..100 }
-                if (value != null && group.label.isNotBlank()) {
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(group.label, modifier = Modifier.weight(1f),
-                            style = AppTypography.labelSmall, color = DfThemeColors.textPrimary())
-                        Text(ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits("$value از ۱۰۰"), style = AppTypography.labelSmall,
-                            color = DfThemeColors.textSecondary())
-                    }
-                    LinearProgressIndicator(
-                        progress = { value / 100f },
-                        modifier = Modifier.fillMaxWidth(),
-                        color = DfThemeColors.primary(),
-                    )
+                    Text("بر اساس امکانات شناسایی‌شده اطراف", style = AppTypography.labelSmall, color = DfThemeColors.onPrimaryContainer())
                 }
             }
-            access.methodNote?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+            val groups = access.groups.filter { it.score != null && it.score in 0..100 && it.label.isNotBlank() }
+            val visible = if (groupsExpanded) groups else groups.take(3)
+            visible.forEach { group ->
+                val value = group.score ?: return@forEach
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(group.label, Modifier.weight(1f), style = AppTypography.labelSmall, color = DfThemeColors.onPrimaryContainer())
+                    Text(DateUtils.toPersianDigits(value.toString()), style = AppTypography.labelSmall, color = DfThemeColors.onPrimaryContainer(), fontWeight = FontWeight.SemiBold)
+                }
+                LinearProgressIndicator(progress = { value / 100f }, modifier = Modifier.fillMaxWidth().height(5.dp),
+                    color = DfThemeColors.onPrimaryContainer(), trackColor = DfThemeColors.onPrimaryContainer().copy(alpha = 0.15f))
             }
-            access.walkDisclaimer?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-            }
+            if (groups.size > 3) DfFeatureAction(if (groupsExpanded) "نمایش کمتر" else "جزئیات همه امتیازها",
+                { groupsExpanded = !groupsExpanded }, Modifier.fillMaxWidth(), secondary = true,
+                icon = if (groupsExpanded) DfIcons.ChevronUp else DfIcons.ChevronDown)
+            access.methodNote?.takeIf { it.isNotBlank() }?.let { Text(it, style = AppTypography.labelSmall, color = DfThemeColors.onPrimaryContainer()) }
+            access.walkDisclaimer?.takeIf { it.isNotBlank() }?.let { Text(it, style = AppTypography.labelSmall, color = DfThemeColors.onPrimaryContainer()) }
         }
     }
 }
