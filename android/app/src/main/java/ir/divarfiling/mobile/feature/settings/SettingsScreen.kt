@@ -168,6 +168,10 @@ fun SettingsScreen(
                     )
                 }
 
+                item(key = "divar-account") {
+                    DivarAccountSettingsCard(Modifier.padding(horizontal = AppSpacing.screenHorizontal))
+                }
+
                 item {
                     SettingsSectionTitle(
                         title = "میانبرها",
