@@ -11,6 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.design.*
@@ -49,6 +50,10 @@ fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, v
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                                 MarketplaceMetric("متوقف", stats.paused, Modifier.weight(1f))
                                 MarketplaceMetric("تعلیق", stats.suspended, Modifier.weight(1f))
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                                MarketplaceMetric("نزدیک انقضا (۷ روز)", stats.expiringSoon, Modifier.weight(1f))
+                                MarketplaceMetric("منتشر نشده", stats.unpublished, Modifier.weight(1f))
                             }
                             HorizontalDivider(color = DfThemeColors.outlineSubtle())
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
@@ -98,8 +103,13 @@ fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, v
             items(state.rows, key = { it.id }) { row ->
                 DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                        Text(row.title, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-                        if (row.location.isNotBlank()) Text(row.location, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                            DfListingImage(thumbnailUrl = row.thumb, modifier = Modifier.size(76.dp), shape = AppShapes.CardSmall)
+                            Column(Modifier.weight(1f)) {
+                                Text(row.title, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                                if (row.location.isNotBlank()) Text(row.location, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                            }
+                        }
                         if (row.priceLabel.isNotBlank()) Text(row.priceLabel, color = DfThemeColors.primary(), fontWeight = FontWeight.Medium)
                         Text(row.state.statusLabel.ifBlank { "منتشر نشده" }, color = if (row.state.suspended) DfThemeColors.error() else DfThemeColors.primary())
                         if (row.state.expiresLabel.isNotBlank()) Text("اعتبار تا ${row.state.expiresLabel}", style = AppTypography.labelSmall)
