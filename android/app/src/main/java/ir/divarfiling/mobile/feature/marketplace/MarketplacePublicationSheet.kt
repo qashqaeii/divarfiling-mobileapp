@@ -48,13 +48,13 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
         else -> "انتشار مجدد"
     }
     val canSubmit = result != null || ((eligible || (editOnly && canEditOptions)) && consent && !state.loading && !confirmPause)
-    DfModalBottomSheet(onDismissRequest = viewModel::close, dismissOnScrimOrSwipe = !state.submitting) {
+    DfModalBottomSheet(onDismissRequest = { if (!state.submitting) viewModel.close() }, dismissOnScrimOrSwipe = !state.submitting) {
         DfSheetScaffold(
             title = if (bulk) "انتشار گروهی در بازار" else "مدیریت انتشار ملک",
             subtitle = "بازار عمومی فایلینگ دیوار",
             sectionLabel = "بازار املاک",
             icon = DfIcons.Building,
-            onClose = viewModel::close,
+            onClose = if (state.submitting) null else viewModel::close,
             bodyHeightFraction = 0.86f,
             compactContent = true,
             footer = {
@@ -92,7 +92,7 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
                 property.eligibilityError?.takeIf { it.isNotBlank() }?.let {
                     Text(it, color = DfThemeColors.error(), style = AppTypography.bodyDescription)
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DfAdaptiveFieldRow {
                     if (onEdit != null) DfFeatureAction("ویرایش فایل", { viewModel.close(); onEdit() }, Modifier.weight(1f), enabled = !state.submitting, secondary = true, icon = DfIcons.Pencil)
                     if (property.active && property.publicUrl.isNotBlank()) DfFeatureAction("کپی لینک", { clipboard.setText(AnnotatedString(property.publicUrl)) }, Modifier.weight(1f), secondary = true, icon = DfIcons.Copy)
                 }
@@ -110,7 +110,7 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
                 DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                         DfFeatureSection("نتیجه انتشار", icon = DfIcons.CircleCheck)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DfAdaptiveFieldRow {
                             MarketplaceMetric("منتشر شد", result.publishedCount, Modifier.weight(1f))
                             MarketplaceMetric("ناموفق", result.failedCount, Modifier.weight(1f))
                         }
@@ -120,7 +120,7 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
             } else {
                 state.preview?.let { preview ->
                     DfFeatureSection("بررسی فایل‌ها", "${digits(preview.total)} انتخاب", DfIcons.ClipboardList)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DfAdaptiveFieldRow {
                         MarketplaceMetric("مجاز به انتشار", preview.eligibleCount, Modifier.weight(1f))
                         MarketplaceMetric("نیازمند بررسی", preview.items.count { !it.eligible }, Modifier.weight(1f))
                     }
@@ -129,7 +129,7 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                             Column(Modifier.weight(1f)) {
                                 Text(item.title.ifBlank { "فایل ${digits(item.propertyId)}" }, fontWeight = FontWeight.Medium)
-                                item.error?.takeIf { it.isNotBlank() }?.let { Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textMuted()) }
+                                item.error?.takeIf { it.isNotBlank() }?.let { Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary()) }
                             }
                             DfFeatureStatus(if (item.eligible) "مجاز" else "غیرمجاز", positive = item.eligible, danger = !item.eligible)
                         }
@@ -139,23 +139,21 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
                 if (eligible || (editOnly && canEditOptions)) {
                     if (!editOnly) {
                     DfFeatureSection("مدت انتشار", icon = DfIcons.Calendar)
-                    choices.chunked(3).forEach { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                            row.forEach { value ->
+                    DfAdaptiveKpiRow {
+                            choices.forEach { value ->
                                 DfFeatureFilter(selected = days == value, onClick = { days = value }, enabled = !state.submitting, modifier = Modifier.weight(1f), label = "${digits(value)} روز")
                             }
-                        }
                     }
                     } else Text("تاریخ انقضا و وضعیت انتشار تغییر نمی‌کند.", style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
                     DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                             Text("حریم خصوصی انتشار", style = AppTypography.cardTitle, color = DfThemeColors.primary())
                             Text("آدرس دقیق، یادداشت داخلی و لینک دیوار منتشر نمی‌شوند. موقعیت عمومی فقط تقریبی است.", style = AppTypography.bodyDescription)
-                            property?.form?.approximateRadius?.let { Text("شعاع تقریبی: ${digits(it)} متر", style = AppTypography.labelSmall, color = DfThemeColors.textMuted()) }
+                            property?.form?.approximateRadius?.let { Text("شعاع تقریبی: ${digits(it)} متر", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary()) }
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text("نمایش امکانات اطراف")
-                                    Text("در صورت وجود اطلاعات معتبر ملک", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                                    Text("در صورت وجود اطلاعات معتبر ملک", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                                 }
                                 Switch(checked = nearby, onCheckedChange = { nearby = it }, enabled = !state.submitting)
                             }
@@ -189,11 +187,11 @@ fun MarketplaceStatusCard(state: ir.divarfiling.mobile.core.network.MarketplaceS
             state.statusReason.takeIf { it.isNotBlank() }?.let { Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary()) }
             if (state.expiresLabel.isNotBlank()) Text("پایان اعتبار: " + digits(state.expiresLabel), style = AppTypography.bodyDescription)
             if (state.listingId != null) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                DfAdaptiveFieldRow {
                     MarketplaceMetric("نمایش", state.impressions, Modifier.weight(1f))
                     MarketplaceMetric("بازدید", state.shareViews, Modifier.weight(1f))
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                DfAdaptiveFieldRow {
                     MarketplaceMetric("تماس", state.contacts, Modifier.weight(1f))
                     MarketplaceMetric("درخواست بازدید", state.visits, Modifier.weight(1f))
                 }
