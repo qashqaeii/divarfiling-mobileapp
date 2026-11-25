@@ -15,6 +15,15 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 
 interface MobileApi {
+    @GET("crm/contacts/duplicates")
+    suspend fun getContactDuplicates(@Query("q") query: String? = null): ApiEnvelope
+
+    @POST("crm/contacts/merge")
+    suspend fun mergeContacts(@Body body: ContactMergeRequest): ApiEnvelope
+
+    @GET("crm/import/{kind}/template")
+    suspend fun getCrmImportTemplate(@Path("kind") kind: String): ApiEnvelope
+
     @Multipart
     @POST("crm/import/{kind}")
     suspend fun importCrmFile(@Path("kind") kind: String, @Part file: MultipartBody.Part,
