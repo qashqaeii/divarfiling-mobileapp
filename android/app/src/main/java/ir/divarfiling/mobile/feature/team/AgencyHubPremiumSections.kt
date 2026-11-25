@@ -48,6 +48,7 @@ import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveKpiRow
 import ir.divarfiling.mobile.core.design.PresentationLabels
 import ir.divarfiling.mobile.core.design.components.DfBadge
 import ir.divarfiling.mobile.core.design.components.DfCard
@@ -113,7 +114,7 @@ fun AgencyHubSeatsSummaryCard(
                         Text(
                             "لایسنس فعال آژانس",
                             style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
+                            color = DfThemeColors.textSecondary(),
                         )
                     }
                 }
@@ -132,10 +133,7 @@ fun AgencyHubSeatsSummaryCard(
                 color = primary,
                 trackColor = DfThemeColors.surfaceVariant(),
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            ) {
+            DfAdaptiveKpiRow {
                 AgencyHubSeatStatChip(
                     label = "تخصیص",
                     value = assigned,
@@ -192,7 +190,7 @@ private fun AgencyHubSeatStatChip(
             fontWeight = FontWeight.Bold,
             color = tint,
         )
-        Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+        Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
     }
 }
 
@@ -273,7 +271,7 @@ fun AgencyHubAttentionPanel(
                                 Text(
                                     subtitle,
                                     style = AppTypography.labelSmall,
-                                    color = DfThemeColors.textMuted(),
+                                    color = DfThemeColors.textSecondary(),
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -313,12 +311,8 @@ fun AgencyHubQuickActionsRow(
             icon = DfIcons.Sparkles,
             accent = AgencyHeaderAccent.Conversation,
         )
-        actions.chunked(2).forEach { pair ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-            ) {
-                pair.forEach { action ->
+        DfAdaptiveKpiRow(preferredColumns = 2) {
+                actions.forEach { action ->
                     Surface(
                         onClick = action.onClick,
                         shape = AppShapes.Card,
@@ -334,7 +328,7 @@ fun AgencyHubQuickActionsRow(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(40.dp)
+                                    .size(32.dp)
                                     .clip(AppShapes.IconContainer)
                                     .background(DfThemeColors.primaryContainer()),
                                 contentAlignment = Alignment.Center,
@@ -357,8 +351,6 @@ fun AgencyHubQuickActionsRow(
                         }
                     }
                 }
-                if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
-            }
         }
     }
 }
@@ -392,7 +384,7 @@ fun AgencyHubExpandableSection(
                         Text(
                             subtitle,
                             style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
+                            color = DfThemeColors.textSecondary(),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
