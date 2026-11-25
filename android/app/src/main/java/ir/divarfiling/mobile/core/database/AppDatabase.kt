@@ -238,8 +238,6 @@ abstract class AppDatabase : androidx.room.RoomDatabase() {
     abstract fun syncQueueDao(): SyncQueueDao
 }
 
-@Module
-@InstallIn(SingletonComponent::class)
 private val MIGRATION_4_5 = object : Migration(4, 5) {
     override fun migrate(database: SupportSQLiteDatabase) {
         database.execSQL("ALTER TABLE sync_queue ADD COLUMN ownerUserId INTEGER NOT NULL DEFAULT 0")
@@ -249,6 +247,8 @@ private val MIGRATION_4_5 = object : Migration(4, 5) {
     }
 }
 
+@Module
+@InstallIn(SingletonComponent::class)
 object DatabaseModule {
     @Provides
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
