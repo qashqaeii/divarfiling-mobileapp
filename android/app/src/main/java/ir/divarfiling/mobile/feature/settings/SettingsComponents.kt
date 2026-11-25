@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -104,17 +105,17 @@ fun SettingsHeroCard(
                     style = AppTypography.cardTitle,
                     fontWeight = FontWeight.Bold,
                     color = DfThemeColors.textPrimary(),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 user?.agencyName?.takeIf { it.isNotBlank() }?.let {
                     Text(it, style = AppTypography.labelSmall,
-                        color = DfThemeColors.textSecondary(), maxLines = 1,
+                        color = DfThemeColors.textSecondary(), maxLines = 2,
                         overflow = TextOverflow.Ellipsis)
                 }
                 user?.phone?.takeIf { it.isNotBlank() }?.let {
                     Text(DateUtils.toPersianDigits(it), style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(), maxLines = 1,
+                        color = DfThemeColors.textSecondary(), maxLines = 2,
                         overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -179,10 +180,10 @@ fun LicenseInsightCard(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text("وضعیت لایسنس", style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted())
+                        color = DfThemeColors.textSecondary())
                     Text(license.licenseLabel, style = AppTypography.cardTitle,
                         fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary(),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 DfBadge(
                     text = when {
@@ -337,7 +338,7 @@ fun NotificationPrefRow(
                     style = AppTypography.bodyDescription,
                     fontWeight = FontWeight.Medium,
                     color = DfThemeColors.textPrimary(),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
@@ -498,7 +499,7 @@ fun SettingsInfoRow(
                         style = AppTypography.bodyDescription,
                         fontWeight = FontWeight.Medium,
                         color = DfThemeColors.textPrimary(),
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
@@ -512,9 +513,10 @@ fun SettingsInfoRow(
                 when {
                     trailing != null -> Text(
                         trailing,
+                        modifier = Modifier.widthIn(max = 100.dp),
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.primary(),
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     onClick != null -> Icon(
@@ -551,19 +553,19 @@ fun ProfileEditSheet(
     onSave: () -> Unit,
 ) {
     if (!visible) return
-    DfModalBottomSheet(onDismissRequest = onDismiss) {
+    DfModalBottomSheet(onDismissRequest = { if (!isSaving && !isUploadingAvatar) onDismiss() }, dismissOnScrimOrSwipe = !isSaving && !isUploadingAvatar) {
         DfSheetScaffold(
             title = "ویرایش پروفایل",
             subtitle = "نام، شماره و عکس نمایشی خود را به‌روز کنید",
             icon = DfIcons.Pencil,
-            onClose = onDismiss,
+            onClose = if (isSaving || isUploadingAvatar) null else onDismiss,
             footer = {
                 DfSheetActions(
                     primaryText = if (isSaving) "در حال ذخیره…" else "ذخیره تغییرات",
                     onPrimary = onSave,
                     primaryEnabled = !isSaving && !isUploadingAvatar && fullName.isNotBlank(),
                     isSubmitting = isSaving,
-                    onSecondary = onDismiss,
+                    onSecondary = { if (!isSaving && !isUploadingAvatar) onDismiss() },
                 )
             },
         ) {
