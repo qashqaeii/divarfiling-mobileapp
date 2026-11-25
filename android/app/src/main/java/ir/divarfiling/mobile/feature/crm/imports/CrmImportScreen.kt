@@ -26,6 +26,9 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let(viewModel::select)
     }
+    val templatePicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        uri?.let(viewModel::saveTemplate)
+    }
     Scaffold(containerColor = DfScreenContainerColor,
         topBar = { DfFeatureHeader("ورود اطلاعات CRM", "مخاطبین و فایل‌های شخصی", onBack) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp),
@@ -45,6 +48,11 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
                             style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
                         Text("نمونه ستون‌ها: " + state.kind.template.replace(",", "، "), style = AppTypography.labelSmall,
                             color = DfThemeColors.textSecondary())
+                        DfFeatureAction("دانلود قالب استاندارد CSV", {
+                            templatePicker.launch(state.kind.templateFilename)
+                        }, Modifier.fillMaxWidth(), secondary = true,
+                            enabled = !state.busy && !state.selecting && !state.templateBusy, loading = state.templateBusy)
+                        state.templateMessage?.let { Text(it, style = AppTypography.labelSmall, color = DfThemeColors.success()) }
                     }
                 }
             }
