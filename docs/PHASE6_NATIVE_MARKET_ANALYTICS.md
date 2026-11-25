@@ -1,4 +1,4 @@
-# Phase 6 — Native market analytics (implementation increment)
+# Phase 6 — Native market analytics (feature implementation; validation pending)
 
 ## Implemented
 - Reuse canonical Django insights engine; additive price_analysis and metric_col fields in mobile API (older clients unaffected).
@@ -13,5 +13,8 @@
 - Deploy compatible backend API to staging; run Django mobile filing API tests and Android full build (testDirectDebugUnitTest, signed release).
 - Device QA: sale, lease, empty/limited sample, older API, narrow and wide screens, RTL, font scaling, dark mode, pull refresh, multi-page selection and dismissal.
 - Phase 5 account connection remains subject to full build and live-device verification; do not claim release readiness.
-- Remaining phase 6 work: individual opportunity drilldown and dedicated outlier detail, optional access-score comparisons (not currently in listing list payload), AI-assisted analytics summaries with consent, cross-dataset comparison and richer export, plus device UI polish.
-- No automatic production deployment or version bump in this increment.
+- Follow-up implemented: opportunity and excluded-row drilldown (first 30 actual excluded rows, explicit cap); same-transaction comparison of two scoped datasets with shared metrics and relative median delta; aggregate CSV export through Android document picker; consented AI summary from numeric aggregates only with separate quota and explicit fallback; on-demand canonical accessibility score comparisons for up to three selected listings at 1 km radius.
+- AI deployment requires backend migration ai_workspace/0006_aiquota_market_analysis_used; confirm AI provider configuration and licensed access. No provider request without consent.
+- Added Android regression tests for metric compatibility, CSV formula escaping, optional score and outlier payload; Django tests for consent, aggregate-only context, ownership lookup and canonical geo scoring. Tests written, not yet executed.
+- Acceptance: verify score availability and real map coverage, exact dataset/listing navigation, large/empty datasets, comparison and CSV save after rotation, AI disabled/quota/fallback and actual UI on device. Latest verified APK predates phases 5–6; no claim of completed device QA.
+- No automatic production deployment or version bump. Release workflow remains manual by design; build mode full required.
