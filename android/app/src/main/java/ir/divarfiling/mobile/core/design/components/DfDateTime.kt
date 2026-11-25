@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -34,12 +33,10 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
-import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import java.time.Instant
@@ -247,7 +244,7 @@ fun DfJalaliDateField(
             enabled = enabled,
             modifier = Modifier.fillMaxWidth(),
             shape = AppShapes.Chip,
-            color = DfColors.PurpleContainer.copy(alpha = 0.55f),
+            color = DfThemeColors.primaryContainer().copy(alpha = 0.55f),
         ) {
             Row(
                 modifier = Modifier
@@ -259,25 +256,25 @@ fun DfJalaliDateField(
                 Icon(
                     imageVector = DfIcons.Calendar,
                     contentDescription = null,
-                    tint = DfColors.Purple,
+                    tint = DfThemeColors.primary(),
                     modifier = Modifier.size(18.dp),
                 )
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Text(label, style = AppTypography.labelSmall, color = DfColors.TextMuted)
+                    Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                     Text(
                         text = display.ifBlank { placeholder },
                         style = AppTypography.bodyDescription,
                         fontWeight = if (display.isBlank()) FontWeight.Medium else FontWeight.SemiBold,
-                        color = if (display.isBlank()) DfColors.TextMuted else DfColors.TextPrimary,
+                        color = if (display.isBlank()) DfThemeColors.textSecondary() else DfThemeColors.textPrimary(),
                     )
                 }
             }
         }
         if (!hint.isNullOrBlank()) {
-            Text(hint, style = AppTypography.labelSmall, color = DfColors.TextMuted)
+            Text(hint, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         }
         if (presets.isNotEmpty() || (allowClear && display.isNotBlank())) {
             FlowRow(
@@ -359,7 +356,7 @@ fun DfJalaliDateTimeField(
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth(),
                 shape = AppShapes.Chip,
-                color = DfColors.PurpleContainer.copy(alpha = 0.55f),
+                color = DfThemeColors.primaryContainer().copy(alpha = 0.55f),
             ) {
                 Row(
                     modifier = Modifier
@@ -371,25 +368,25 @@ fun DfJalaliDateTimeField(
                     Icon(
                         imageVector = DfIcons.Clock,
                         contentDescription = null,
-                        tint = DfColors.Purple,
+                        tint = DfThemeColors.primary(),
                         modifier = Modifier.size(18.dp),
                     )
                     Column(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        Text(label, style = AppTypography.labelSmall, color = DfColors.TextMuted)
+                        Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                         Text(
                             text = placeholder,
                             style = AppTypography.bodyDescription,
                             fontWeight = FontWeight.Medium,
-                            color = DfColors.TextMuted,
+                            color = DfThemeColors.textSecondary(),
                         )
                     }
                 }
             }
         } else {
-            Text(label, style = AppTypography.labelSmall, color = DfColors.TextMuted)
+            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
             DfDateTimeSelector(
                 millis = selectedMillis,
                 onChange = { onValueChange(DateUtils.formatJalaliDateTimeLatinFromMillis(it, zone)) },
@@ -452,20 +449,21 @@ fun DfDateTimePickerDialog(
         hour, minute, zone,
     )
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = true),
-        shape = AppShapes.Card,
-        containerColor = DfThemeColors.surface(),
-        title = {
-            Text(
-                text = title,
-                style = AppTypography.sectionTitle,
-                fontWeight = FontWeight.Bold,
-                color = DfThemeColors.textPrimary(),
-            )
-        },
-        text = {
+    DfModalBottomSheet(onDismissRequest = onDismiss) {
+        DfSheetScaffold(
+            title = title,
+            icon = if (mode == DfDateTimePickerMode.Time) DfIcons.Clock else DfIcons.Calendar,
+            onClose = onDismiss,
+            compactContent = true,
+            bodyHeightFraction = 0.86f,
+            footer = {
+                DfSheetActions(
+                    primaryText = "تأیید",
+                    onPrimary = { onConfirm(previewMillis) },
+                    onSecondary = onDismiss,
+                )
+            },
+        ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
@@ -476,7 +474,11 @@ fun DfDateTimePickerDialog(
                     border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.16f)),
                 ) {
                     Text(
-                        text = "انتخاب‌شده: ${DateUtils.formatJalaliDateTimeFromMillis(previewMillis, zone)}",
+                        text = "انتخاب‌شده: " + when (mode) {
+                            DfDateTimePickerMode.Date -> DateUtils.formatJalaliDateFromMillis(previewMillis, zone)
+                            DfDateTimePickerMode.Time -> DateUtils.formatTimeFromMillis(previewMillis, zone)
+                            DfDateTimePickerMode.Both -> DateUtils.formatJalaliDateTimeFromMillis(previewMillis, zone)
+                        },
                         style = AppTypography.bodyDescription,
                         fontWeight = FontWeight.SemiBold,
                         color = DfThemeColors.onPrimaryContainer(),
@@ -510,29 +512,8 @@ fun DfDateTimePickerDialog(
                     )
                 }
             }
-        },
-        confirmButton = {
-            DfPrimaryButton(
-                text = "تأیید",
-                onClick = {
-                    val maxDay = DateUtils.jalaliDaysInMonth(jalaliYear, jalaliMonth)
-                    onConfirm(
-                        DateUtils.jalaliDateTimeToMillis(
-                            jalaliYear,
-                            jalaliMonth,
-                            jalaliDay.coerceIn(1, maxDay),
-                            hour.coerceIn(0, 23),
-                            minute.coerceIn(0, 59),
-                            zone,
-                        ),
-                    )
-                },
-            )
-        },
-        dismissButton = {
-            DfGlassTextButton(text = "انصراف", onClick = onDismiss)
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -650,7 +631,7 @@ fun DfOccupancyVacancyDateSection(
             onClick = { expanded = !expanded },
             enabled = enabled,
             shape = AppShapes.Chip,
-            color = DfColors.SurfaceVariant,
+            color = DfThemeColors.surfaceVariant(),
         ) {
             Row(
                 modifier = Modifier
@@ -662,7 +643,7 @@ fun DfOccupancyVacancyDateSection(
                 Icon(
                     imageVector = DfIcons.Calendar,
                     contentDescription = null,
-                    tint = DfColors.Purple,
+                    tint = DfThemeColors.primary(),
                     modifier = Modifier.size(16.dp),
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -670,18 +651,18 @@ fun DfOccupancyVacancyDateSection(
                         text = "موارد بیشتر",
                         style = AppTypography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = DfColors.TextPrimary,
+                        color = DfThemeColors.textPrimary(),
                     )
                     Text(
                         text = formatted.ifBlank { "تاریخ تخلیه اختیاری — تقویم شمسی" },
                         style = AppTypography.labelSmall,
-                        color = if (formatted.isBlank()) DfColors.TextMuted else DfColors.Purple,
+                        color = if (formatted.isBlank()) DfThemeColors.textSecondary() else DfThemeColors.primary(),
                     )
                 }
                 Icon(
                     imageVector = DfIcons.ChevronDown,
                     contentDescription = if (expanded) "بستن" else "باز کردن",
-                    tint = DfColors.TextSecondary,
+                    tint = DfThemeColors.textSecondary(),
                     modifier = Modifier
                         .size(18.dp)
                         .rotate(rotation),
