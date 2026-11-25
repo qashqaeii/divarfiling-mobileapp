@@ -27,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -42,6 +44,7 @@ import ir.divarfiling.mobile.core.design.DfAnimation
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveKpiRow
 import ir.divarfiling.mobile.core.design.components.dfReveal
 import ir.divarfiling.mobile.core.design.components.rememberDfReveal
 import ir.divarfiling.mobile.feature.filing.components.FilingChrome
@@ -69,10 +72,7 @@ fun ContactsStatsRow(
             onClick = { onFilterSelect(ContactsFilters.QuickFilter.ALL) },
             entranceIndex = 0,
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
-        ) {
+        DfAdaptiveKpiRow {
             ContactsStatMiniCard(
                 label = "پیگیری",
                 value = followUpCount,
@@ -175,7 +175,8 @@ private fun ContactsKpiHeroCard(
         onClick = onClick,
         modifier = modifier
             .heightIn(min = 100.dp)
-            .dfReveal(entrance),
+            .dfReveal(entrance)
+            .semantics { this.selected = selected },
         shape = FilingChrome.shape,
         shadowElevation = 0.dp,
         color = Color.Transparent,
@@ -299,7 +300,8 @@ private fun ContactsStatMiniCard(
         onClick = onClick,
         modifier = modifier
             .defaultMinSize(minHeight = 76.dp)
-            .dfReveal(entrance),
+            .dfReveal(entrance)
+            .semantics { this.selected = selected },
         shape = FilingChrome.shapeSmall,
         color = if (selected) {
             iconTint.copy(alpha = 0.10f)
@@ -338,8 +340,9 @@ private fun ContactsStatMiniCard(
                     text = label,
                     style = AppTypography.labelSmall,
                     fontWeight = FontWeight.Medium,
-                    color = if (selected) iconTint else DfThemeColors.textSecondary(),
-                    maxLines = 1,
+                    color = DfThemeColors.textSecondary(),
+                    modifier = Modifier.weight(1f, fill = false),
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -348,7 +351,7 @@ private fun ContactsStatMiniCard(
                 text = DateUtils.toPersianDigits(display.toString()),
                 style = AppTypography.statNumber.copy(fontSize = 21.sp, lineHeight = 25.sp),
                 fontWeight = FontWeight.Bold,
-                color = if (selected) iconTint else DfThemeColors.textPrimary(),
+                color = DfThemeColors.textPrimary(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -356,7 +359,7 @@ private fun ContactsStatMiniCard(
                 text = caption,
                 style = AppTypography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.textMuted(),
+                color = DfThemeColors.textSecondary(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
