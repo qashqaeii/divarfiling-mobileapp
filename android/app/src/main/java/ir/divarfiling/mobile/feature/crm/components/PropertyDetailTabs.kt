@@ -127,6 +127,7 @@ fun PropertyDetailTabbedContent(
     aiIsFallback: Boolean = false,
     aiModelLabel: String = "",
     aiSummaryHighlights: List<String> = emptyList(),
+    aiAccessibility: ir.divarfiling.mobile.core.network.AiAccessibilitySnapshotDto? = null,
     aiNegotiationTip: String = "",
     onGenerateSummary: () -> Unit = {},
     onCopySummary: () -> Unit = {},
@@ -426,6 +427,31 @@ fun PropertyDetailTabbedContent(
                     onOpenAssistant = onGenerateSummary,
                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                 )
+            }
+            aiAccessibility?.let { access ->
+                item {
+                    DfPremiumCard(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal).fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(AppSpacing.md),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                            Text("داده واقعی دسترسی در خلاصه", style = AppTypography.cardTitle,
+                                color = DfThemeColors.textPrimary(), fontWeight = FontWeight.Bold)
+                            access.score?.let { score ->
+                                Text(DateUtils.toPersianDigits("$score از ۱۰۰") +
+                                    (access.gradeLabel.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
+                                    color = DfThemeColors.primary(), fontWeight = FontWeight.Bold)
+                            }
+                            val metadata = listOf(access.radiusLabel, access.precisionNote, access.fetchedAtLabel)
+                                .filter { it.isNotBlank() }.joinToString(" · ")
+                            if (metadata.isNotBlank()) Text(metadata, style = AppTypography.labelSmall,
+                                color = DfThemeColors.textMuted())
+                            access.topGroups.take(3).forEach { Text(it, color = DfThemeColors.textSecondary()) }
+                            access.nearest.take(3).forEach { Text(it, style = AppTypography.labelSmall,
+                                color = DfThemeColors.textSecondary()) }
+                            Text("فاصله‌ها مستقیم و زمان پیاده‌روی تخمینی است.", style = AppTypography.labelSmall,
+                                color = DfThemeColors.textMuted())
+                        }
+                    }
+                }
             }
             item {
                 PropertyFileAccessPanel(
