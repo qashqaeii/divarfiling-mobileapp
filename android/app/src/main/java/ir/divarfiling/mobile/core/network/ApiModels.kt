@@ -1586,6 +1586,8 @@ data class PropertyLocationUpdateData(
 
 @Serializable
 data class PropertyGeoReverseResultDto(
+    @SerialName("formatted_address") val formattedAddress: String? = null,
+    @SerialName("location_precision") val locationPrecision: String? = null,
     val street: String? = null,
     val neighbourhood: String? = null,
     @SerialName("old_street_name") val oldStreetName: String? = null,
@@ -1593,6 +1595,33 @@ data class PropertyGeoReverseResultDto(
     @SerialName("neighbourhood_distance_m") val neighbourhoodDistanceM: Double? = null,
     @SerialName("field_sources") val fieldSources: Map<String, String?> = emptyMap(),
     @SerialName("confidence_level") val confidenceLevel: String? = null,
+)
+
+@Serializable
+data class GeoToolsRequest(
+    val latitude: Double,
+    val longitude: Double,
+    @SerialName("radius_m") val radiusM: Int = 1000,
+)
+
+@Serializable
+data class GeoToolCategoryDto(
+    val key: String = "",
+    val label: String = "",
+    @SerialName("group_label") val groupLabel: String = "",
+    val count: Int = 0,
+    val nearest: List<NearbyPoiItemDto> = emptyList(),
+)
+
+@Serializable
+data class GeoToolAccessibilityDto(
+    val cached: Boolean = false,
+    @SerialName("radius_label") val radiusLabel: String? = null,
+    @SerialName("total_pois") val totalPois: Int = 0,
+    @SerialName("categories_found") val categoriesFound: Int = 0,
+    val categories: List<GeoToolCategoryDto> = emptyList(),
+    @SerialName("report_copy") val reportCopy: String? = null,
+    val disclaimer: String? = null,
 )
 
 @Serializable
