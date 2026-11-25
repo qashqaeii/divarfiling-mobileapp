@@ -101,8 +101,7 @@ fun FilingDatasetsSection(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun FilingDatasetCard(
     dataset: DatasetDto,
