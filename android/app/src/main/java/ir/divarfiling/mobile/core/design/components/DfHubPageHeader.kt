@@ -31,6 +31,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,6 +92,7 @@ fun DfStandardPageHeader(
     val horizontalPadding = if (embeddedInFrame) 0.dp else DfHeaderMetrics.horizontalPadding
     val verticalPadding = if (embeddedInFrame) 0.dp else DfHeaderMetrics.verticalPadding
     val sectionLabelMode = resolveSectionLabelMode(variant, sectionLabel, title, showSectionLabel)
+    val constrained = LocalConfiguration.current.screenWidthDp < 360 || LocalDensity.current.fontScale >= 1.3f
 
     Row(
         modifier = modifier
@@ -113,14 +116,14 @@ fun DfStandardPageHeader(
             sectionAccent = sectionAccent,
             titleColor = titleColor,
             variant = variant,
-            showTitleIcon = showTitleIcon,
+            showTitleIcon = showTitleIcon && !constrained,
             modifier = Modifier
                 .weight(1f)
                 .padding(end = AppSpacing.xxs),
         )
 
         DfHeaderToolbar(
-            userName = userName,
+            userName = userName.takeUnless { constrained },
             notificationCount = notificationCount,
             onNotificationsClick = onNotificationsClick,
             onMenuClick = onMenuClick,
@@ -346,7 +349,7 @@ private fun DfHeaderTitleBlock(
                 text = title,
                 style = titleStyle,
                 color = titleColor,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (subtitle.isNotBlank()) {
@@ -354,7 +357,7 @@ private fun DfHeaderTitleBlock(
                     text = subtitle,
                     style = AppTypography.bodyDescription,
                     color = DfThemeColors.textSecondary(),
-                    maxLines = if (compact) 1 else 2,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -473,7 +476,7 @@ private fun DfHubBrandLogo(
 fun DfHubBackButton(onClick: () -> Unit, compact: Boolean = false) {
     IconButton(
         onClick = onClick,
-        modifier = Modifier.size(if (compact) 36.dp else DfHeaderMetrics.actionTouchSize),
+        modifier = Modifier.size(48.dp),
     ) {
         Icon(
             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -493,7 +496,7 @@ internal fun DfHubHeaderDecorIconButton(
     badgeCount: Int = 0,
     compact: Boolean = false,
 ) {
-    val touchSize = if (compact) 32.dp else DfHeaderMetrics.actionTouchSize
+    val touchSize = 48.dp
     val iconSize = if (compact) 18.dp else DfHeaderMetrics.actionIconSize
     Box {
         IconButton(onClick = onClick, modifier = Modifier.size(touchSize)) {
@@ -523,7 +526,7 @@ internal fun DfHubHeaderIconButton(
     badgeCount: Int = 0,
     compact: Boolean = false,
 ) {
-    val touchSize = if (compact) 32.dp else DfHeaderMetrics.actionTouchSize
+    val touchSize = 48.dp
     val iconSize = if (compact) 20.dp else DfHeaderMetrics.actionIconSize
     Box {
         IconButton(onClick = onClick, modifier = Modifier.size(touchSize)) {
@@ -561,7 +564,7 @@ private fun DfHeaderNotificationBadge(
         modifier = modifier
             .defaultMinSize(minWidth = if (isWide) 16.dp else 14.dp, minHeight = 14.dp)
             .clip(shape)
-            .background(DfColors.Purple)
+            .background(DfThemeColors.errorContainer())
             .padding(horizontal = if (isWide) 4.dp else 0.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -569,7 +572,7 @@ private fun DfHeaderNotificationBadge(
             text = DateUtils.toPersianDigits(label),
             style = AppTypography.meta,
             fontWeight = FontWeight.Bold,
-            color = Color.White,
+            color = DfThemeColors.onError(),
             maxLines = 1,
         )
     }
