@@ -2,6 +2,10 @@ name: Build Release APK
 
 # Manual only: run from Actions > Build Release APK > Run workflow.
 on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       build_mode:
@@ -23,7 +27,7 @@ defaults:
 
 jobs:
   lint:
-    if: github.event_name == 'pull_request'
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
 
     steps:
@@ -83,7 +87,7 @@ jobs:
         run: ./gradlew lintDirectDebug testDirectDebugUnitTest assembleDirectDebug --no-daemon --build-cache -Dkotlin.daemon.jvmargs=-Xmx4096m
 
   release:
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
 
     steps:
