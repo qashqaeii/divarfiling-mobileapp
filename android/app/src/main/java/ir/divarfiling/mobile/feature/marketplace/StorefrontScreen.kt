@@ -207,6 +207,7 @@ private fun StorefrontLeadCard(lead: StorefrontLead, busy: Boolean, onChange: ()
 }
 
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StorefrontPreviewSheet(profile: StorefrontProfile, onDismiss: () -> Unit) {
     val agency = profile.kind == "agency"
