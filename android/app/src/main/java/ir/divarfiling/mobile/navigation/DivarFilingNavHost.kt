@@ -674,7 +674,6 @@ fun DivarFilingNavHost(
                             onBack = { navController.popBackStack() },
                             onProperty = { id -> navController.navigate(Routes.propertyDetail(id)) },
                             onContact = { id -> navController.navigate(Routes.contactDetail(id)) },
-                            onIdentitySettings = { navController.navigate(Routes.SETTINGS) },
                         )
                     }
                     composable(Routes.MARKETPLACE_PUBLISHER) {
