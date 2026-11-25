@@ -404,7 +404,7 @@ class DealsRepository @Inject constructor(
     }
 
     suspend fun confirmPropertyGeoAddress(propertyId: Long, address: String): ApiResult<ir.divarfiling.mobile.core.network.PropertyGeoReverseDto> = single {
-        api.confirmPropertyGeoAddress(propertyId, ir.divarfiling.mobile.core.network.PropertyGeoReverseConfirmRequest(address))
+        api.confirmPropertyGeoAddress(propertyId, ir.divarfiling.mobile.core.network.PropertyGeoReverseConfirmRequest(address, "confirm_address"))
     }
 
     suspend fun retryPropertyGeoReverse(propertyId: Long): ApiResult<ir.divarfiling.mobile.core.network.PropertyGeoReverseDto> = single {
