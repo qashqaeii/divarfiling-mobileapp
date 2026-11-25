@@ -78,24 +78,10 @@ private fun liquidGlassBrush(
                 )
             }
         }
-        DfGlassButtonVariant.Primary -> Brush.linearGradient(
-            colors = listOf(
-                DfColors.PurpleGradientStart.copy(alpha = if (isDark) 0.85f else 0.72f),
-                DfThemeColors.primary().copy(alpha = if (isDark) 0.78f else 0.58f),
-                DfColors.PurpleGradientEnd.copy(alpha = if (isDark) 0.68f else 0.48f),
-                Color.White.copy(alpha = if (isDark) 0.08f else 0.16f),
-            ),
+        DfGlassButtonVariant.Primary -> androidx.compose.ui.graphics.SolidColor(DfThemeColors.primary())
+        DfGlassButtonVariant.Accent -> androidx.compose.ui.graphics.SolidColor(
+            dfButtonPalette(dfAccentButtonKind(accent), isDark).container
         )
-        DfGlassButtonVariant.Accent -> {
-            val wash = if (isDark) DfThemeColors.surfaceVariant() else Color.White
-            Brush.horizontalGradient(
-                colors = listOf(
-                    accent.copy(alpha = if (isDark) 0.28f else 0.34f),
-                    accent.copy(alpha = if (isDark) 0.16f else 0.2f),
-                    wash.copy(alpha = if (isDark) 0.35f else 0.42f),
-                ),
-            )
-        }
     }
 }
 
@@ -124,12 +110,7 @@ fun Modifier.liquidGlassSurface(
         DfGlassButtonVariant.Accent -> accent.copy(alpha = 0.2f)
         DfGlassButtonVariant.Secondary -> DfThemeColors.shadow()
     }
-    val disabledBrush = Brush.verticalGradient(
-        colors = listOf(
-            DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
-            DfThemeColors.surface().copy(alpha = 0.4f),
-        ),
-    )
+    val disabledBrush = androidx.compose.ui.graphics.SolidColor(DfThemeColors.surfaceVariant())
     return this
         .shadow(
             elevation = if (enabled) elevation else AppElevations.none,
@@ -243,53 +224,12 @@ fun DfGlassButton(
     variant: DfGlassButtonVariant = DfGlassButtonVariant.Secondary,
     enabled: Boolean = true,
 ) {
-    val resolvedVariant = when {
-        variant == DfGlassButtonVariant.Primary -> DfGlassButtonVariant.Primary
-        selected -> DfGlassButtonVariant.Accent
-        else -> variant
+    val kind = when {
+        variant == DfGlassButtonVariant.Primary -> DfButtonKind.Primary
+        selected || variant == DfGlassButtonVariant.Accent -> dfAccentButtonKind(accent)
+        else -> DfButtonKind.Secondary
     }
-    val shape = AppShapes.GlassSmall
-    val contentColor = when (resolvedVariant) {
-        DfGlassButtonVariant.Primary -> Color.White
-        DfGlassButtonVariant.Accent -> accent
-        DfGlassButtonVariant.Secondary -> DfThemeColors.textPrimary()
-    }
-
-    Row(
-        modifier = modifier
-            .defaultMinSize(minHeight = DfComponentSpec.MinTouchTargetDp.dp)
-            .liquidGlassSurface(
-                shape = shape,
-                variant = resolvedVariant,
-                accent = accent,
-                enabled = enabled,
-            )
-            .then(
-                if (enabled) Modifier.clickable(onClick = onClick) else Modifier,
-            )
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = if (selected && resolvedVariant != DfGlassButtonVariant.Primary) accent else contentColor,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        Text(
-            text,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (selected || resolvedVariant == DfGlassButtonVariant.Primary) {
-                FontWeight.Bold
-            } else {
-                FontWeight.Medium
-            },
-            color = contentColor,
-        )
-    }
+    DfUnifiedButton(text, onClick, modifier, kind, enabled = enabled, compact = true, icon = icon)
 }
 
 @Composable
@@ -303,25 +243,20 @@ fun DfGlassIconButton(
     size: Dp = 40.dp,
     iconSize: Dp = 20.dp,
 ) {
-    val tint = when (variant) {
-        DfGlassButtonVariant.Primary -> Color.White
-        DfGlassButtonVariant.Accent -> accent
-        DfGlassButtonVariant.Secondary -> DfThemeColors.textSecondary()
+    val kind = when (variant) {
+        DfGlassButtonVariant.Primary -> DfButtonKind.Primary
+        DfGlassButtonVariant.Accent -> dfAccentButtonKind(accent)
+        DfGlassButtonVariant.Secondary -> DfButtonKind.Secondary
     }
-    Box(
-        modifier = modifier
-            .defaultMinSize(minWidth = DfComponentSpec.MinTouchTargetDp.dp, minHeight = DfComponentSpec.MinTouchTargetDp.dp)
-            .size(size)
-            .liquidGlassSurface(shape = AppShapes.IconContainer, variant = variant, accent = accent)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+    val palette = dfButtonPalette(kind, DfThemeColors.isDark())
+    androidx.compose.material3.Surface(
+        onClick = onClick, modifier = modifier.size(size.coerceAtLeast(48.dp)),
+        shape = AppShapes.Button, color = palette.container, contentColor = palette.content,
+        border = palette.border?.let { androidx.compose.foundation.BorderStroke(1.dp, it) },
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(iconSize),
-        )
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription, Modifier.size(iconSize))
+        }
     }
 }
 
@@ -334,23 +269,8 @@ fun DfGlassTextButton(
     compact: Boolean = false,
     enabled: Boolean = true,
 ) {
-    val shape = if (compact) AppShapes.Chip else AppShapes.GlassSmall
-    val vertical = if (compact) 6.dp else 8.dp
-    val horizontal = if (compact) 10.dp else 12.dp
-    Box(
-        modifier = modifier
-            .liquidGlassSurface(shape = shape, variant = DfGlassButtonVariant.Accent, accent = accent)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = horizontal, vertical = vertical),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            style = if (compact) AppTypography.labelSmall else MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = if (enabled) accent else DfThemeColors.textMuted(),
-        )
-    }
+    DfUnifiedButton(text, onClick, modifier, if (dfAccentButtonKind(accent) == DfButtonKind.Destructive) DfButtonKind.Destructive else DfButtonKind.Secondary,
+        enabled = enabled, compact = compact)
 }
 
 @Composable
@@ -360,25 +280,15 @@ fun DfGlassChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = CircleShape
-    Box(
-        modifier = modifier
-            .liquidGlassSurface(
-                shape = shape,
-                variant = if (selected) DfGlassButtonVariant.Accent else DfGlassButtonVariant.Secondary,
-                accent = DfColors.Purple,
-                elevation = if (selected) 8.dp else 5.dp,
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center,
+    val palette = dfButtonPalette(if (selected) DfButtonKind.Tonal else DfButtonKind.Secondary, DfThemeColors.isDark())
+    androidx.compose.material3.Surface(
+        onClick = onClick, modifier = modifier.defaultMinSize(minHeight = 48.dp),
+        shape = AppShapes.Chip, color = palette.container, contentColor = palette.content,
+        border = palette.border?.let { androidx.compose.foundation.BorderStroke(1.dp, it) },
     ) {
-        Text(
-            text,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (selected) DfColors.PurpleDark else DfColors.TextSecondary,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-        )
+        Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+            Text(text, style = AppTypography.labelLarge, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
+        }
     }
 }
 
