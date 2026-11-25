@@ -132,6 +132,7 @@ fun ContactMatchesSheet(
     }
     var selected by remember(selectionSessionId) { mutableStateOf(emptySet<String>()) }
     var activeFilter by remember { mutableStateOf(MatchFilter.ALL) }
+    var searchQuery by remember(selectionSessionId) { mutableStateOf("") }
     var messageExpanded by remember { mutableStateOf(false) }
     var shareExpanded by remember { mutableStateOf(false) }
 
@@ -145,12 +146,18 @@ fun ContactMatchesSheet(
         matches?.totalCount?.takeIf { it > 0 } ?: (crmTotalCount + divarTotalCount)
     }
 
-    val filteredMatches = remember(allMatches, activeFilter) {
-        when (activeFilter) {
+    val filteredMatches = remember(allMatches, activeFilter, searchQuery) {
+        val bySource = when (activeFilter) {
             MatchFilter.ALL -> allMatches
             MatchFilter.CRM -> allMatches.filter { it.source == "crm" }
             MatchFilter.DIVAR -> allMatches.filter { it.source == "divar" }
             MatchFilter.TOP -> allMatches.filter { it.score >= TOP_SCORE_THRESHOLD }
+        }
+        val query = searchQuery.trim()
+        if (query.isBlank()) bySource else bySource.filter { match ->
+            listOfNotNull(match.title, match.neighborhood, match.city, match.propertyType,
+                match.matchIntent, match.intentLabel, match.priceLabel, match.token)
+                .any { it.contains(query, ignoreCase = true) }
         }
     }
 
@@ -159,7 +166,7 @@ fun ContactMatchesSheet(
         contactMatchSelectionKey(it) in selected
     }
     val canSubmit = selectedCount > 0 && !isSubmitting
-    val topMatches = remember(allMatches) { allMatches.take(3) }
+    val topMatches = remember(filteredMatches) { filteredMatches.take(3) }
 
     val shareChannels = remember(contactPhone, activeChannels, socialLinks) {
         ContactSocialShare.resolveMessagingChannels(contactPhone, activeChannels, socialLinks)
@@ -233,6 +240,12 @@ fun ContactMatchesSheet(
                         topCount = allMatches.count { it.score >= TOP_SCORE_THRESHOLD },
                         onFilterChange = { activeFilter = it },
                     )
+                    DfTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        label = "جستجو در پیشنهادها",
+                        placeholder = "عنوان، محله، شهر یا نوع ملک",
+                    )
 
                     MatchSelectionToolbar(
                         selectedCount = selectedCount,
@@ -258,11 +271,11 @@ fun ContactMatchesSheet(
 
                     if (filteredMatches.isEmpty()) {
                         DfEmptyState(
-                            title = "در این فیلتر نتیجه‌ای نیست",
-                            subtitle = "فیلتر دیگری را امتحان کنید یا معیارهای مخاطب را به‌روز کنید.",
+                            title = if (searchQuery.isNotBlank()) "نتیجه‌ای برای جستجوی شما نیست" else "در این فیلتر نتیجه‌ای نیست",
+                            subtitle = "عبارت جستجو یا فیلتر دیگری را امتحان کنید.",
                             variant = DfEmptyVariant.NoResults,
                         )
-                    } else if (groups.isNotEmpty() && activeFilter == MatchFilter.ALL) {
+                    } else if (groups.isNotEmpty() && activeFilter == MatchFilter.ALL && searchQuery.isBlank()) {
                         groups.forEach { group ->
                             val groupMatches = (group.crmMatches + group.divarMatches)
                                 .sortedByDescending { it.score }

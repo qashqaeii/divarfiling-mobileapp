@@ -64,6 +64,8 @@ import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
+import ir.divarfiling.mobile.core.design.components.DfFeatureFilter
+import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.network.PropertyContactMatchItemDto
 import ir.divarfiling.mobile.core.network.PropertyContactMatchesData
 import ir.divarfiling.mobile.feature.crm.ContactShareChannel
@@ -90,17 +92,29 @@ fun PropertyContactMatchesSheet(
         matches?.matches.orEmpty().sortedByDescending { it.score }
     }
     var selected by remember(selectionSessionId) { mutableStateOf(emptySet<Long>()) }
+    var searchQuery by remember(selectionSessionId) { mutableStateOf("") }
+    var activeCustomerType by remember(selectionSessionId) { mutableStateOf("همه") }
+    var topOnly by remember(selectionSessionId) { mutableStateOf(false) }
+    val customerTypes = remember(allMatches) { allMatches.mapNotNull { it.customerType?.trim()?.takeIf(String::isNotBlank) }.distinct().sorted() }
+    val filteredMatches = remember(allMatches, searchQuery, activeCustomerType, topOnly) {
+        allMatches.filter { match ->
+            (activeCustomerType == "همه" || match.customerType == activeCustomerType) &&
+                (!topOnly || match.score >= 70) &&
+                (searchQuery.isBlank() || listOfNotNull(match.displayName(), match.phone, match.areas, match.budgetLabel, match.propertyType, match.intentLabel, match.status)
+                    .any { it.contains(searchQuery.trim(), ignoreCase = true) })
+        }
+    }
     val selectedMatches = remember(allMatches, selected) {
         allMatches.filter { it.customerId in selected }
     }
     val selectedCount = selected.size
-    val allSelected = allMatches.isNotEmpty() && selectedCount == allMatches.size
+    val allSelected = filteredMatches.isNotEmpty() && filteredMatches.all { it.customerId in selected }
     val canSubmit = selectedCount > 0 && !isSubmitting
     val serverTotal = remember(matches) {
         matches?.totalCount?.takeIf { it > 0 } ?: allMatches.size
     }
     val hasMore = matches?.hasMore == true
-    val topMatches = remember(allMatches) { allMatches.take(3) }
+    val topMatches = remember(filteredMatches) { filteredMatches.take(3) }
     var shareExpanded by remember { mutableStateOf(false) }
 
     val shareChannels = remember(selectedMatches) {
@@ -141,7 +155,8 @@ fun PropertyContactMatchesSheet(
                         onToggleShareExpanded = { if (!isSubmitting) shareExpanded = !shareExpanded },
                         onToggleSelectAll = {
                             if (!isSubmitting) {
-                                selected = if (allSelected) emptySet() else allMatches.map { it.customerId }.toSet()
+                                val filteredIds = filteredMatches.map { it.customerId }.toSet()
+                                selected = if (allSelected) selected - filteredIds else selected + filteredIds
                             }
                         },
                         onSelectTop = {
@@ -192,6 +207,34 @@ fun PropertyContactMatchesSheet(
                         topScore = allMatches.maxOfOrNull { it.score } ?: 0,
                         selectedCount = selectedCount,
                     )
+                    DfTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        label = "جستجو در مخاطبین پیشنهادی",
+                        placeholder = "نام، تلفن، منطقه یا نوع نیاز",
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    ) {
+                        DfFeatureFilter(
+                            selected = activeCustomerType == "همه" && !topOnly,
+                            onClick = { activeCustomerType = "همه"; topOnly = false },
+                            label = "همه",
+                        )
+                        DfFeatureFilter(
+                            selected = topOnly,
+                            onClick = { topOnly = !topOnly },
+                            label = "۷۰+ امتیاز",
+                        )
+                        customerTypes.forEach { type ->
+                            DfFeatureFilter(
+                                selected = activeCustomerType == type,
+                                onClick = { activeCustomerType = if (activeCustomerType == type) "همه" else type },
+                                label = type,
+                            )
+                        }
+                    }
                     if (serverTotal > allMatches.size) {
                         Text(
                             "${DateUtils.toPersianDigits(allMatches.size.toString())} از ${DateUtils.toPersianDigits(serverTotal.toString())} مخاطب نمایش داده شده",
@@ -200,7 +243,14 @@ fun PropertyContactMatchesSheet(
                             modifier = Modifier.padding(bottom = AppSpacing.xs),
                         )
                     }
-                    allMatches.forEach { match ->
+                    if (filteredMatches.isEmpty()) {
+                        DfEmptyState(
+                            title = "مخاطبی با این معیار پیدا نشد",
+                            subtitle = "جستجو یا فیلتر نوع مخاطب را تغییر دهید.",
+                            variant = DfEmptyVariant.NoResults,
+                        )
+                    }
+                    filteredMatches.forEach { match ->
                         PropertySmartMatchCard(
                             match = match,
                             selected = match.customerId in selected,
