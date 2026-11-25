@@ -46,6 +46,7 @@ data class StorefrontPatch(
     val headline: String,
     val bio: String,
     @SerialName("is_public") val isPublic: Boolean,
+    @SerialName("public_consent") val publicConsent: Boolean,
     @SerialName("accent_color") val accentColor: String,
     @SerialName("featured_listing_ids") val featured: List<Long>,
     val slug: String? = null,
