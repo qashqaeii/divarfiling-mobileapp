@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.DfComponentSpec
 
 @Composable
 private fun actionColors(kind: DfButtonKind): ButtonColors {
@@ -41,7 +42,7 @@ fun DfMaterialButton(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
-    Button(onClick = onClick, modifier = modifier.heightIn(min = 48.dp), enabled = enabled,
+    Button(onClick = onClick, modifier = modifier.heightIn(min = DfComponentSpec.MinTouchTargetDp.dp), enabled = enabled,
         shape = shape, colors = colors, elevation = elevation, border = border,
         contentPadding = contentPadding, interactionSource = interactionSource, content = content)
 }
