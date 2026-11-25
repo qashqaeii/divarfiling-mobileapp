@@ -137,6 +137,7 @@ fun ContactsScreen(
     onNavigateSettings: () -> Unit = {},
     onNavigateWebBridge: (String) -> Unit = {},
     onNavigateImport: (() -> Unit)? = null,
+    onNavigateDuplicates: (() -> Unit)? = null,
     onSmartCommandNavigateToday: () -> Unit = {},
     onSmartCommandNavigateProperties: () -> Unit = {},
     viewModel: ContactsViewModel = hiltViewModel(),
@@ -620,11 +621,12 @@ fun ContactsScreen(
                 }
                 item {
                     ContactsToolsPanel(
-                        onDownloadTemplate = { viewModel.openContactImportTemplateBridge() },
+                        onDownloadTemplate = { if (onNavigateImport != null) onNavigateImport() else viewModel.openContactImportTemplateBridge() },
                         onBulkImport = { if (onNavigateImport != null) onNavigateImport() else viewModel.openContactImportBridge() },
                         onExportClick = viewModel::openExportSheet,
                         exportPreviewCount = filteredContacts.size,
                         hasActiveFilters = hasActiveListFilters,
+                        onDuplicatesClick = onNavigateDuplicates,
                     )
                 }
                 if (state.savedFilters.isNotEmpty()) {

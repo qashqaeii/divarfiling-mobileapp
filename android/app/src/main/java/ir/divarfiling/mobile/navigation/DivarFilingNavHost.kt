@@ -109,6 +109,7 @@ object Routes {
     const val CRM_CONTACT_DETAIL = "crm/contacts/{contactId}?openMatches={openMatches}"
     const val CRM_TODAY = "crm/today"
     const val CRM_AUTOMATION = "crm/automation"
+    const val CRM_DUPLICATES = "crm/duplicates"
     const val CRM_IMPORT = "crm/import?kind={kind}"
     fun crmImport(kind: String = "contacts") = "crm/import?kind=$kind"
     const val FILING = "filing"
@@ -457,6 +458,9 @@ fun DivarFilingNavHost(
                             },
                         )
                     }
+                    composable(Routes.CRM_DUPLICATES) {
+                        ir.divarfiling.mobile.feature.crm.duplicates.ContactDuplicatesScreen(onBack = { navController.popBackStack() })
+                    }
                     composable(Routes.CRM_AUTOMATION) {
                         ir.divarfiling.mobile.feature.crm.automation.AutomationScreen(onBack = { navController.popBackStack() })
                     }
@@ -487,6 +491,7 @@ fun DivarFilingNavHost(
                                 navController.navigate(Routes.workspaceWeb(url, "ورود مخاطب"))
                             },
                             onNavigateImport = { navController.navigate(Routes.crmImport("contacts")) },
+                            onNavigateDuplicates = { navController.navigate(Routes.CRM_DUPLICATES) },
                             onSmartCommandNavigateToday = { navController.navigate(Routes.CRM_TODAY) },
                             onSmartCommandNavigateProperties = { navController.navigate(Routes.CRM_PROPERTIES) },
                         )

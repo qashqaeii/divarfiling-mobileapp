@@ -44,6 +44,7 @@ fun ContactsToolsPanel(
     onExportClick: () -> Unit,
     exportPreviewCount: Int,
     hasActiveFilters: Boolean,
+    onDuplicatesClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -126,6 +127,17 @@ fun ContactsToolsPanel(
                         accent = DfThemeColors.info(),
                         onClick = onDownloadTemplate,
                     )
+                    ContactsDataTransferDivider()
+                    onDuplicatesClick?.let { action ->
+                        ContactsDataTransferDivider()
+                        ContactsDataTransferRow(
+                            title = "بررسی مخاطبین تکراری",
+                            subtitle = "ادغام امن و حفظ سوابق پرونده‌ها",
+                            icon = DfIcons.Copy,
+                            accent = DfThemeColors.warning(),
+                            onClick = action,
+                        )
+                    }
                     ContactsDataTransferDivider()
                     ContactsDataTransferRow(
                         title = "ورود گروهی",
