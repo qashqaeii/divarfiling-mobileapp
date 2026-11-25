@@ -140,7 +140,9 @@ private fun BuyerMatchCard(match: MarketplaceBuyerMatch) {
             val area = listOfNotNull(match.areaMin?.let { "از " + digits(it) }, match.areaMax?.let { "تا " + digits(it) }).joinToString(" ")
             if (area.isNotBlank()) Text("متراژ: $area متر", style = AppTypography.labelSmall)
             match.roomsMin?.let { Text("حداقل اتاق: " + digits(it), style = AppTypography.labelSmall) }
-            Text(match.date, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+            val requirements = listOfNotNull("پارکینگ".takeIf { match.needParking }, "انباری".takeIf { match.needStorage }, "آسانسور".takeIf { match.needElevator })
+            if (requirements.isNotEmpty()) Text("امکانات الزامی: " + requirements.joinToString(" · "), style = AppTypography.labelSmall)
+            Text(digits(match.date), style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
         }
     }
 }
@@ -162,18 +164,18 @@ private fun MarketplaceLeadSheet(lead: MarketplaceLead, state: LeadInboxState, v
         }) {
             if (state.detailLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
             Text(lead.name, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-            Text(lead.status + " · " + lead.date, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+            Text(lead.status + " · " + digits(lead.date), style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
             if (lead.message.isNotBlank()) Text(lead.message, style = AppTypography.bodyDescription)
             if (lead.phone.isNotBlank()) DfSecondaryButton(text = "تماس · " + digits(lead.phone), onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", lead.phone, null))) } }, modifier = Modifier.fillMaxWidth())
             lead.propertyId?.let { id -> TextButton(onClick = { viewModel.close(); onProperty(id) }, enabled = !state.busy) { Text("پرونده ملک") } }
             lead.customerId?.let { id -> DfSecondaryButton(text = "باز کردن مخاطب CRM", onClick = { viewModel.close(); onContact(id) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) }
-            if (lead.canConvert) DfPrimaryButton(text = "ثبت یا اتصال مخاطب CRM", onClick = { viewModel.action(MarketplaceLeadAction("convert")) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth())
+            if (lead.canConvert) DfPrimaryButton(text = "ثبت یا اتصال مخاطب CRM", onClick = { viewModel.action(MarketplaceLeadAction("convert")) }, enabled = !state.busy && !state.detailLoading, modifier = Modifier.fillMaxWidth())
             if (lead.converted && lead.customerId == null) Text("مخاطب قبلاً ثبت شده؛ دسترسی مستقیم به پرونده آن ندارید.", style = AppTypography.labelSmall)
             if (lead.assignedName.isNotBlank()) Text("مشاور مسئول: " + lead.assignedName, style = AppTypography.bodyDescription)
             if (lead.canFollowUp) {
                 HorizontalDivider(color = DfThemeColors.outlineSubtle())
                 Text("پیگیری بعدی", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-                Text(lead.nextFollowUp.ifBlank { "هنوز زمان پیگیری تعیین نشده است." }, style = AppTypography.bodyDescription)
+                Text(digits(lead.nextFollowUp.ifBlank { "هنوز زمان پیگیری تعیین نشده است." }), style = AppTypography.bodyDescription)
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                     listOf(1, 3, 7, 14).forEach { days ->
                         OutlinedButton(onClick = { viewModel.action(MarketplaceLeadAction("follow_up", days = days)) }, enabled = !state.busy && !state.detailLoading) { Text(digits(days) + " روز دیگر") }
@@ -199,7 +201,7 @@ private fun MarketplaceLeadSheet(lead: MarketplaceLead, state: LeadInboxState, v
                 lead.history.forEach { event ->
                     Text(event.title, fontWeight = FontWeight.Medium)
                     if (event.content.isNotBlank()) Text(event.content, style = AppTypography.bodyDescription)
-                    Text(event.date, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                    Text(digits(event.date), style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                 }
             }
             state.advisorError?.let { DfStatusBanner(message = it) }
