@@ -87,24 +87,39 @@ class DfNotificationHelper @Inject constructor(
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val displayTitle = title.trim().ifBlank { "فایلینگ دیوار" }
+        val displayBody = body.trim().ifBlank { displayTitle }
         val summary = NotificationCatalog.summary(notificationType)
         val style = NotificationCompat.BigTextStyle()
-            .setBigContentTitle(title)
-            .bigText(body.ifBlank { title })
+            .setBigContentTitle(displayTitle)
+            .bigText(displayBody)
             .setSummaryText(summary)
         val spec = NotificationCatalog.specFor(notificationType)
         val builder = NotificationCompat.Builder(context, resolvedChannel)
             .setSmallIcon(R.drawable.ic_stat_divarfiling)
             .setLargeIcon(largeIconBitmap)
             .setColor(ContextCompat.getColor(context, R.color.notification_brand))
-            .setContentTitle(title)
-            .setContentText(body.ifBlank { title })
+            .setContentTitle(displayTitle)
+            .setContentText(displayBody)
             .setSubText(summary)
             .setStyle(style)
             .setAutoCancel(true)
             .setContentIntent(pending)
             .setPriority(spec.importance)
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setCategory(NotificationCatalog.androidCategory(notificationType))
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(
+                NotificationCompat.Builder(context, resolvedChannel)
+                    .setSmallIcon(R.drawable.ic_stat_divarfiling)
+                    .setContentTitle("فایلینگ دیوار")
+                    .setContentText("اعلان جدید")
+                    .build(),
+            )
+            .setOnlyAlertOnce(true)
+            .setShowWhen(true)
+        if (!deepLink.isNullOrBlank()) {
+            builder.addAction(0, NotificationCatalog.actionLabel(notificationType), pending)
+        }
         groupKey?.let { builder.setGroup(it) }
         val notification = builder.build()
         val notificationManager = NotificationManagerCompat.from(context)
