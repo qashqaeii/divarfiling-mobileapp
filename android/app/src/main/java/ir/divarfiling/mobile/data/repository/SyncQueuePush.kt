@@ -10,45 +10,61 @@ import kotlinx.serialization.json.JsonObject
 /** Only server-acknowledged operations are removed. Permanent conflicts are quarantined per account. */
 internal object SyncQueuePush {
     private val mutex = Mutex()
+    private const val MAX_BATCHES_PER_SYNC = 10
 
     suspend fun send(api: MobileApi, queue: SyncQueueDao, json: Json, userId: Long): Pair<Int, Int> = mutex.withLock {
         if (userId <= 0L) return@withLock 0 to 0
-        val pending = queue.getPending(userId)
-        if (pending.isEmpty()) return@withLock 0 to 0
+        var totalAcknowledged = 0
+        var totalConflicts = 0
 
-        val malformed = mutableSetOf<String>()
-        val operations = pending.mapNotNull { row ->
-            val payload = runCatching { json.parseToJsonElement(row.payloadJson) as? JsonObject }.getOrNull()
-            if (payload == null) {
-                malformed += row.opId
-                queue.markConflict(row.opId, userId, "invalid_local_payload",
-                    "ساختار عملیات ذخیره‌شده قابل خواندن نیست؛ برای جلوگیری از ارسال ناقص متوقف شد.")
-                null
-            } else SyncOperation(row.opId, row.entity, row.action, payload)
-        }
-        if (operations.isEmpty()) return@withLock 0 to malformed.size
+        repeat(MAX_BATCHES_PER_SYNC) {
+            val pending = queue.getPending(userId)
+            if (pending.isEmpty()) return@withLock totalAcknowledged to totalConflicts
 
-        val response = api.syncPush(SyncPushRequest(operations))
-        check(response.ok) { response.error ?: "ارسال صف ناموفق بود" }
-        val result = response.requireData<SyncPushResultData>(json)
-        val submitted = operations.map { it.opId }.toSet()
-        val acknowledged = acknowledgedIds(submitted, result)
-        acknowledged.forEach { queue.delete(it, userId) }
+            val malformed = mutableSetOf<String>()
+            val operations = pending.mapNotNull { row ->
+                val payload = runCatching { json.parseToJsonElement(row.payloadJson) as? JsonObject }.getOrNull()
+                if (payload == null) {
+                    malformed += row.opId
+                    queue.markConflict(
+                        row.opId, userId, "invalid_local_payload",
+                        "ساختار عملیات ذخیره‌شده قابل خواندن نیست؛ برای جلوگیری از ارسال ناقص متوقف شد.",
+                    )
+                    null
+                } else SyncOperation(row.opId, row.entity, row.action, payload)
+            }
+            totalConflicts += malformed.size
+            if (operations.isEmpty()) return@repeat
 
-        val conflicts = result.conflicts.filter { it.opId in submitted }.associateBy { it.opId }
-        var permanentConflicts = 0
-        for ((opId, conflict) in conflicts) {
-            if (opId in acknowledged) continue
-            if (conflict.reason == "in_progress") {
-                queue.incrementRetry(opId, userId)
-            } else {
-                queue.markConflict(opId, userId, conflict.reason.ifBlank { "conflict" }, conflictMessage(conflict.reason))
-                permanentConflicts++
+            val response = api.syncPush(SyncPushRequest(operations))
+            check(response.ok) { response.error ?: "ارسال صف ناموفق بود" }
+            val result = response.requireData<SyncPushResultData>(json)
+            val submitted = operations.map { it.opId }.toSet()
+            val acknowledged = acknowledgedIds(submitted, result)
+            acknowledged.forEach { queue.delete(it, userId) }
+
+            val conflicts = result.conflicts.filter { it.opId in submitted }.associateBy { it.opId }
+            var permanentConflicts = 0
+            for ((opId, conflict) in conflicts) {
+                if (opId in acknowledged) continue
+                if (conflict.reason == "in_progress") {
+                    queue.incrementRetry(opId, userId)
+                } else {
+                    queue.markConflict(opId, userId, conflict.reason.ifBlank { "conflict" }, conflictMessage(conflict.reason))
+                    permanentConflicts++
+                }
+            }
+            val transientOrUnresolved = submitted - acknowledged - conflicts.keys
+            transientOrUnresolved.forEach { queue.incrementRetry(it, userId) }
+
+            totalAcknowledged += acknowledged.size
+            totalConflicts += permanentConflicts
+            // Stop when this batch made no durable progress (e.g. server still processing).
+            if (acknowledged.isEmpty() && permanentConflicts == 0 && malformed.isEmpty()) {
+                return@withLock totalAcknowledged to totalConflicts
             }
         }
-        val transientOrUnresolved = submitted - acknowledged - conflicts.keys
-        transientOrUnresolved.forEach { queue.incrementRetry(it, userId) }
-        acknowledged.size to (permanentConflicts + malformed.size)
+        totalAcknowledged to totalConflicts
     }
 
     private fun conflictMessage(reason: String): String = when (reason) {
