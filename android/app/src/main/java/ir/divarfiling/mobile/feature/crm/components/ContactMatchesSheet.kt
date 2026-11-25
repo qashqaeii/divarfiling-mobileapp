@@ -58,6 +58,7 @@ import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveKpiRow
 import ir.divarfiling.mobile.core.design.FormatUtils
 import ir.divarfiling.mobile.core.design.components.DfEmptyState
 import ir.divarfiling.mobile.core.design.components.DfEmptyVariant
@@ -191,7 +192,7 @@ fun ContactMatchesSheet(
                     .fillMaxWidth()
                     .height((LocalConfiguration.current.screenHeightDp * 0.55f).dp)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.md),
+                    .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
             ) {
             // Render loading, empty and populated states in the same fixed viewport.
@@ -482,7 +483,7 @@ private fun MatchFilterChip(
     Surface(
         onClick = onClick,
         shape = AppShapes.Chip,
-        color = if (selected) accent.copy(alpha = 0.09f) else DfThemeColors.surfaceVariant().copy(alpha = 0.35f),
+        color = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant(),
         border = BorderStroke(
             1.dp,
             if (selected) accent.copy(alpha = 0.32f) else DfThemeColors.outline().copy(alpha = 0.16f),
@@ -497,15 +498,15 @@ private fun MatchFilterChip(
                 label,
                 style = AppTypography.labelSmall,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) accent else DfThemeColors.textSecondary(),
+                color = if (selected) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary(),
             )
-            Surface(shape = CircleShape, color = if (selected) accent else DfThemeColors.textMuted().copy(alpha = 0.2f)) {
+            Surface(shape = CircleShape, color = DfThemeColors.surface()) {
                 Text(
                     DateUtils.toPersianDigits(count.toString()),
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                     style = AppTypography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = if (selected) Color.White else DfThemeColors.textMuted(),
+                    color = DfThemeColors.textPrimary(),
                 )
             }
         }
@@ -738,9 +739,7 @@ private fun MatchInsightHero(
                 Text("${DateUtils.toPersianDigits(serverTotal.toString())} فایل",
                     style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = primary)
             }
-            Row(modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically) {
+            DfAdaptiveKpiRow {
                 MatchInsightMetric("شخصی", crmTotal, primary, Modifier.weight(1f))
                 MatchInsightMetric("دیوار", divarTotal, DfThemeColors.info(), Modifier.weight(1f))
                 MatchInsightMetric("بهترین", topScore, scoreAccent(topScore), Modifier.weight(1f), suffix = "٪")
@@ -770,7 +769,7 @@ private fun MatchInsightMetric(
                 fontWeight = FontWeight.Bold,
                 color = DfThemeColors.textPrimary(),
             )
-            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted(), maxLines = 1)
+            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), maxLines = 2)
         }
     }
 }
