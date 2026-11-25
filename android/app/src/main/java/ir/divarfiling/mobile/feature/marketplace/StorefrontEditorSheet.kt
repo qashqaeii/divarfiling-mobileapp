@@ -61,7 +61,7 @@ fun StorefrontEditorSheet(profile: StorefrontProfile, busy: Boolean, error: Stri
                     isSubmitting = busy,
                     onPrimary = {
                         onSave(StorefrontPatch(
-                            headline = headline.trim(), bio = bio.trim(), isPublic = public, accentColor = accent, featured = ids,
+                            headline = headline.trim(), bio = bio.trim(), isPublic = public, publicConsent = consent, accentColor = accent, featured = ids,
                             slug = if (agency) null else slug.trim(), specialties = if (agency) null else splitEntries(specialties),
                             cities = if (agency) null else splitEntries(cities), districts = if (agency) null else splitEntries(districts),
                             dealModes = if (agency) null else splitEntries(modes), years = if (agency) null else asciiDigits(years).toIntOrNull(),
