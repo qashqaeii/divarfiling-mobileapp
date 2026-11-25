@@ -953,6 +953,7 @@ fun PropertyDetailScreen(
                         aiIsFallback = state.aiIsFallback,
                         aiModelLabel = state.aiModelLabel,
                         aiSummaryHighlights = state.aiSummaryHighlights,
+                        aiAccessibility = state.aiAccessibility,
                         aiNegotiationTip = state.aiNegotiationTip,
                         onGenerateSummary = viewModel::summarizeProperty,
                         onCopySummary = {
