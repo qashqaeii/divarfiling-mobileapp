@@ -945,6 +945,8 @@ fun PropertyDetailScreen(
                         onFetchNearbyPois = viewModel::fetchNearbyPois,
                         nearbyPoisPayload = state.nearbyPoisPayload,
                         nearbyPoisLoading = state.nearbyPoisLoading,
+                        geoReverseLoading = state.geoReverseLoading,
+                        onRetryGeoReverse = viewModel::retryGeoReverse,
                         aiSummary = state.aiSummary,
                         isSummarizing = state.isSummarizing,
                         aiIsFallback = state.aiIsFallback,
