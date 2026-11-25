@@ -41,6 +41,8 @@ import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfStatusBanner
+import ir.divarfiling.mobile.core.design.components.DfStatusTone
 import ir.divarfiling.mobile.feature.ai.voice.VoiceTextField
 import ir.divarfiling.mobile.feature.postcall.POST_CALL_LEAD_TYPES
 import ir.divarfiling.mobile.feature.postcall.POST_CALL_OUTCOMES
@@ -71,6 +73,8 @@ fun PostCallSheetContent(
     val isMissed = metadata.callEndKind == PostCallLogic.CallEndKind.Missed
     val isOutgoing = metadata.callEndKind == PostCallLogic.CallEndKind.Outgoing
     val isAnswered = metadata.callEndKind == PostCallLogic.CallEndKind.Answered
+    val saving = state.isSubmittingLead || state.isSubmittingSession || state.isSubmittingNote ||
+        state.isSubmittingOutcome || state.isSubmittingReminder
     DfSheetScaffold(
         title = PostCallUiCopy.sheetTitle(state.mode, metadata.callEndKind),
         subtitle = headerSubtitle,
@@ -78,7 +82,7 @@ fun PostCallSheetContent(
         icon = callVisual.icon,
         iconContainerColor = callVisual.container,
         iconTint = callVisual.accent,
-        onClose = onDismiss,
+        onClose = if (saving) null else onDismiss,
         bodyHeightFraction = when {
             state.isResolving -> 0.48f
             state.mode == PostCallUiMode.Invalid || state.mode == PostCallUiMode.Error -> 0.54f
@@ -107,7 +111,9 @@ fun PostCallSheetContent(
                         .padding(vertical = AppSpacing.lg),
                     horizontalArrangement = Arrangement.Center,
                 ) {
-                    CircularProgressIndicator(color = callVisual.accent)
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp, color = callVisual.accent)
+                    Text("  در حال بررسی اطلاعات مخاطب…", style = AppTypography.bodyDescription,
+                        color = DfThemeColors.textSecondary(), modifier = Modifier.padding(top = 3.dp))
                 }
             }
             state.mode == PostCallUiMode.Invalid -> {
@@ -162,14 +168,12 @@ fun PostCallSheetContent(
                 }
             }
             state.mode == PostCallUiMode.Error -> {
-                DfSheetSection("خطا") {
-                    Text(
-                        state.error ?: "خطا در ارتباط با سرور",
-                        style = AppTypography.bodyDescription,
-                        color = DfThemeColors.textSecondary(),
-                    )
-                    DfSecondaryButton("تلاش دوباره", onClick = viewModel::retryResolve)
-                }
+                DfStatusBanner(
+                    title = "بررسی مخاطب انجام نشد",
+                    message = state.error ?: "اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.",
+                    tone = DfStatusTone.Error,
+                )
+                DfSecondaryButton("تلاش دوباره", onClick = viewModel::retryResolve, modifier = Modifier.fillMaxWidth())
             }
             state.mode == PostCallUiMode.Existing -> {
                 val contact = state.contact
@@ -278,13 +282,13 @@ fun PostCallSheetContent(
                     placeholder = if (isMissed) "یادداشت اختیاری…" else "توضیحات این تماس…",
                 )
                 state.error?.let {
-                    Text(it, color = DfThemeColors.error(), style = AppTypography.labelSmall)
+                    DfStatusBanner(message = it, tone = DfStatusTone.Error)
                 }
                 state.partialSuccessMessage?.let {
-                    Text(it, color = DfThemeColors.error(), style = AppTypography.labelSmall)
+                    DfStatusBanner(message = it, tone = DfStatusTone.Error)
                 }
                 state.successMessage?.let {
-                    Text(it, color = callVisual.accent, style = AppTypography.labelSmall)
+                    DfStatusBanner(message = it, tone = DfStatusTone.Success)
                 }
             }
             state.mode == PostCallUiMode.New -> {
@@ -344,13 +348,13 @@ fun PostCallSheetContent(
                         onAreasChange = viewModel::onLeadAreasChange,
                     )
                 state.error?.let {
-                    Text(it, color = DfThemeColors.error(), style = AppTypography.labelSmall)
+                    DfStatusBanner(message = it, tone = DfStatusTone.Error)
                 }
                 state.partialSuccessMessage?.let {
-                    Text(it, color = DfThemeColors.error(), style = AppTypography.labelSmall)
+                    DfStatusBanner(message = it, tone = DfStatusTone.Error)
                 }
                 state.successMessage?.let {
-                    Text(it, color = callVisual.accent, style = AppTypography.labelSmall)
+                    DfStatusBanner(message = it, tone = DfStatusTone.Success)
                 }
             }
         }
@@ -370,7 +374,9 @@ private fun MetaLine(label: String, value: String) {
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-        Text(value, style = AppTypography.labelSmall, fontWeight = FontWeight.Bold)
+        Text(value, style = AppTypography.labelSmall, fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f).padding(start = 12.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.End)
     }
 }
 
