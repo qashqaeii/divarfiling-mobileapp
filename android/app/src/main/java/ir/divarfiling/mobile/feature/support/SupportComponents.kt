@@ -36,6 +36,7 @@ import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveKpiRow
 import ir.divarfiling.mobile.core.design.components.DfBadge
 import ir.divarfiling.mobile.core.design.components.DfCard
 import ir.divarfiling.mobile.core.design.components.DfStatusBanner
@@ -64,12 +65,8 @@ fun SupportStatsRow(
         modifier = modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
-        metrics.chunked(2).forEach { pair ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            ) {
-                pair.forEach { (filter, value, icon) ->
+        DfAdaptiveKpiRow(preferredColumns = 2) {
+                metrics.forEach { (filter, value, icon) ->
                     SupportMetricCard(
                         value = DateUtils.toPersianDigits(value.toString()),
                         label = filter.label,
@@ -79,7 +76,6 @@ fun SupportStatsRow(
                         modifier = Modifier.weight(1f),
                     )
                 }
-            }
         }
     }
 }
@@ -127,7 +123,7 @@ private fun SupportMetricCard(
                 color = DfThemeColors.textPrimary())
             Text(label, style = AppTypography.labelSmall,
                 color = if (selected) DfThemeColors.primary() else DfThemeColors.textSecondary(),
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -166,10 +162,7 @@ fun SupportTicketTimeline(
                     color = DfThemeColors.primaryContainer(),
                     textColor = DfThemeColors.onPrimaryContainer())
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
+            DfAdaptiveKpiRow(preferredColumns = 4) {
                 supportTimelineSteps.forEach { step ->
                     val done = currentStep >= step.step
                     val active = status == step.key
@@ -249,7 +242,7 @@ fun SupportTicketListCard(
                     Text(
                         "تیکت #${DateUtils.toPersianDigits(ticket.ticketNumber.toString())}",
                         style = AppTypography.meta,
-                        color = DfThemeColors.textMuted(),
+                        color = DfThemeColors.textSecondary(),
                     )
                     if (ticket.userHasUnread) {
                         DfBadge("پاسخ جدید", color = DfThemeColors.primaryContainer(),
@@ -277,7 +270,7 @@ fun SupportTicketListCard(
                         DfBadge(supportPriorityLabel(priority), color = pBg, textColor = pFg)
                     }
                     Text(supportCategoryLabel(ticket.category),
-                        style = AppTypography.meta, color = DfThemeColors.textMuted(),
+                        style = AppTypography.meta, color = DfThemeColors.textSecondary(),
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f))
                 }
@@ -374,7 +367,7 @@ fun SupportMessageBubble(
                     Text(
                         DateUtils.formatForDisplay(it),
                         style = AppTypography.meta,
-                        color = DfThemeColors.textMuted(),
+                        color = DfThemeColors.textSecondary(),
                         modifier = Modifier.align(Alignment.End),
                     )
                 }
