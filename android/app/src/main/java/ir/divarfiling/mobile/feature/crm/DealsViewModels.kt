@@ -2762,6 +2762,7 @@ data class PropertyDetailUiState(
     val showLocationMapPicker: Boolean = false,
     val nearbyPoisPayload: NearbyPoisPayloadDto? = null,
     val nearbyPoisLoading: Boolean = false,
+    val geoReverseLoading: Boolean = false,
     val aiSummary: String = "",
     val isSummarizing: Boolean = false,
     val aiIsFallback: Boolean = false,
@@ -3169,6 +3170,22 @@ class PropertyDetailViewModel @Inject constructor(
                 }
                 is ApiResult.Error -> _uiState.update {
                     it.copy(isSubmitting = false, error = result.message)
+                }
+            }
+        }
+    }
+
+    fun retryGeoReverse() {
+        val state = _uiState.value
+        if (state.geoReverseLoading || state.isSubmitting || state.detail?.canEdit != true) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(geoReverseLoading = true, error = null) }
+            when (val result = repository.retryPropertyGeoReverse(propertyId)) {
+                is ApiResult.Success -> _uiState.update {
+                    it.copy(geoReverseLoading = false, detail = it.detail?.copy(geoReverseCtx = result.data))
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(geoReverseLoading = false, error = result.message)
                 }
             }
         }
