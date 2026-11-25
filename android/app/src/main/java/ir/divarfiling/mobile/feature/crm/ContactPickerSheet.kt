@@ -108,7 +108,8 @@ fun ContactPickerSheet(
             icon = DfIcons.Users,
             onClose = onDismiss,
             scrollable = false,
-            bodyHeightFraction = 0.80f,
+            bodyHeightFraction = 0.86f,
+            compactContent = true,
         ) {
             DfSearchField(
                 value = state.query,
@@ -132,7 +133,7 @@ fun ContactPickerSheet(
                 )
                 else -> {
                     LazyColumn(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().weight(1f),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         contentPadding = PaddingValues(bottom = AppSpacing.xl),
                     ) {
@@ -217,7 +218,8 @@ fun ListingPickerSheet(
             icon = DfIcons.Home,
             onClose = onDismiss,
             scrollable = false,
-            bodyHeightFraction = 0.80f,
+            bodyHeightFraction = 0.86f,
+            compactContent = true,
             sectionLabel = "فایلینگ",
         ) {
             DfSearchField(
@@ -242,7 +244,7 @@ fun ListingPickerSheet(
                 )
                 else -> {
                     LazyColumn(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().weight(1f),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         contentPadding = PaddingValues(bottom = AppSpacing.xl),
                     ) {
@@ -255,7 +257,7 @@ fun ListingPickerSheet(
                                 Text(
                                     listOfNotNull(listing.district, listing.city).joinToString("، "),
                                     style = AppTypography.labelSmall,
-                                    color = DfThemeColors.textMuted(),
+                                    color = DfThemeColors.textSecondary(),
                                 )
                             }
                         }
