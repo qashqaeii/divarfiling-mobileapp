@@ -228,7 +228,7 @@ fun AgencySpaceProvenanceBadge(
 
             if (onOpenSpaceItem != null) {
 
-                androidx.compose.material3.TextButton(
+                ir.divarfiling.mobile.core.design.components.DfMaterialTextButton(
 
                     onClick = { onOpenSpaceItem(itemId) },
 
