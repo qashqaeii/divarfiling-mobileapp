@@ -78,7 +78,7 @@ fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, v
             item(key = "filters") {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                     listOf("" to "همه", "فعال" to "فعال", "متوقف" to "متوقف", "منقضی" to "منقضی",
-                        "حذف‌شده" to "حذف‌شده", "suspended" to "تعلیق").forEach { (key, label) ->
+                        "expiring_soon" to "نزدیک انقضا", "حذف‌شده" to "حذف‌شده", "suspended" to "تعلیق").forEach { (key, label) ->
                         FilterChip(selected = state.filter == key, onClick = { viewModel.filter(key) }, label = { Text(label) })
                     }
                 }
