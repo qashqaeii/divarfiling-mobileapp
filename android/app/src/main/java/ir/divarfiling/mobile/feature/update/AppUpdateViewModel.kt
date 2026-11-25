@@ -13,6 +13,7 @@ import ir.divarfiling.mobile.core.update.ApkInstaller
 import ir.divarfiling.mobile.core.update.AppUpdatePreferences
 import ir.divarfiling.mobile.data.repository.ApiResult
 import ir.divarfiling.mobile.data.repository.AppUpdateRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -68,7 +69,13 @@ class AppUpdateViewModel @Inject constructor(
 
     fun checkOnLaunch() {
         viewModelScope.launch {
-            val lastCheck = preferences.getLastCheckAt()
+            val lastCheck = try {
+                preferences.getLastCheckAt()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                0L
+            }
             val due = System.currentTimeMillis() - lastCheck >= AppUpdatePreferences.SOFT_CHECK_INTERVAL_MS
             if (!due && _uiState.value.phase != AppUpdatePhase.Idle) return@launch
             checkInternal(manual = false, ignoreDismiss = false, suppressModal = false)
@@ -147,7 +154,7 @@ class AppUpdateViewModel @Inject constructor(
                     }
                     return
                 }
-                val showModal = forceEffective || (!suppressModal && (manual || dismissed < data.versionCode))
+                val showModal = forceEffective || _uiState.value.visible || (!suppressModal && (manual || dismissed < data.versionCode))
                 _uiState.update {
                     it.copy(
                         phase = AppUpdatePhase.Available,
@@ -174,6 +181,11 @@ class AppUpdateViewModel @Inject constructor(
                 }
             }
         }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            _uiState.update { it.copy(phase = AppUpdatePhase.Error, visible = manual || it.visible || it.forceUpdate,
+                error = "بررسی نسخه انجام نشد. لطفاً دوباره تلاش کنید.", message = null) }
         } finally {
             checking = false
         }
@@ -191,8 +203,14 @@ class AppUpdateViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
-            state.version?.takeIf { state.updateRequired }?.let { preferences.dismissVersion(it.versionCode) }
             _uiState.update { it.copy(visible = false) }
+            try {
+                state.version?.takeIf { state.updateRequired }?.let { preferences.dismissVersion(it.versionCode) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // The update remains available from the dashboard even if preferences cannot be saved.
+            }
         }
     }
 
