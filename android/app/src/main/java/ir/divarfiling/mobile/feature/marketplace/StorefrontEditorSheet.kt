@@ -8,6 +8,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.text.KeyboardOptions
 import ir.divarfiling.mobile.core.design.*
 import ir.divarfiling.mobile.core.design.components.*
@@ -41,6 +47,7 @@ fun StorefrontEditorSheet(profile: StorefrontProfile, busy: Boolean, error: Stri
     var accent by rememberSaveable(profile.kind) { mutableStateOf(profile.accentColor) }
     var selected by rememberSaveable(profile.kind) { mutableStateOf(profile.featured.joinToString(",")) }
     var featuredQuery by rememberSaveable { mutableStateOf("") }
+    var section by rememberSaveable(profile.kind) { mutableStateOf(0) }
     val ids = selected.split(',').mapNotNull { it.toLongOrNull() }.distinct()
     val validYears = asciiDigits(years).toIntOrNull()?.let { it in 0..80 } == true
     val valid = headline.length <= 200 && bio.length <= 5000 &&
@@ -54,8 +61,11 @@ fun StorefrontEditorSheet(profile: StorefrontProfile, busy: Boolean, error: Stri
             icon = DfIcons.Building,
             onClose = onDismiss,
             bodyHeightFraction = 0.9f,
+            compactContent = true,
             footer = {
-                DfFeatureSheetActions(
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (!valid && !busy) Text("عنوان، شناسه، اطلاعات تماس و تأیید انتشار را بررسی کنید.", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                    DfFeatureSheetActions(
                     primaryText = "ذخیره تغییرات",
                     primaryEnabled = valid,
                     isSubmitting = busy,
@@ -73,10 +83,17 @@ fun StorefrontEditorSheet(profile: StorefrontProfile, busy: Boolean, error: Stri
                     },
                     onSecondary = onDismiss,
                 )
+                }
             },
         ) {
             error?.let { DfStatusBanner(message = it) }
-            Text("هویت عمومی", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("هویت", "ارتباط", "ظاهر و املاک", "انتشار").forEachIndexed { index, label ->
+                    DfFeatureFilter(section == index, { section = index }, label, enabled = !busy)
+                }
+            }
+            if (section == 0) {
+            DfFeatureSection("هویت عمومی", icon = DfIcons.User)
             StorefrontField("عنوان ویترین", headline, { headline = it.take(200) }, busy)
             StorefrontField("معرفی و درباره ما", bio, { bio = it.take(5000) }, busy, multiline = true)
             if (!agency) {
@@ -99,8 +116,9 @@ fun StorefrontEditorSheet(profile: StorefrontProfile, busy: Boolean, error: Stri
                     }
                 }
             }
-            HorizontalDivider(color = DfThemeColors.outlineSubtle())
-            Text("راه‌های ارتباطی و حریم خصوصی", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+            }
+            if (section == 1) {
+            DfFeatureSection("ارتباط و حریم خصوصی", icon = DfIcons.Lock)
             OutlinedTextField(value = phone, onValueChange = { phone = it.take(if (agency) 32 else 20) }, label = { Text(if (agency) "شماره دفتر" else "شماره کاری") },
                 modifier = Modifier.fillMaxWidth(), enabled = !busy, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
             StorefrontSwitch("نمایش عمومی شماره تماس", "فقط شماره واردشده در این بخش نمایش داده می‌شود.", showPhone, !busy) { showPhone = it }
@@ -108,18 +126,22 @@ fun StorefrontEditorSheet(profile: StorefrontProfile, busy: Boolean, error: Stri
                 StorefrontSwitch("نمایش موقعیت دفتر", "موقعیت ثبت‌شده دفتر در تنظیمات آژانس", showMap, !busy) { showMap = it }
                 StorefrontSwitch("پذیرش درخواست همکاری", "امکان ارسال درخواست همکاری از ویترین", cooperation, !busy) { cooperation = it }
             } else StorefrontSwitch("نمایش شبکه‌های اجتماعی", "شبکه‌های ثبت‌شده در پروفایل", showSocial, !busy) { showSocial = it }
-            HorizontalDivider(color = DfThemeColors.outlineSubtle())
-            Text("رنگ برند ویترین", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+            }
+            if (section == 2) {
+            DfFeatureSection("رنگ برند ویترین", icon = DfIcons.Sparkles)
             listOf(listOf("#5B4BDB" to "بنفش", "#2563EB" to "آبی"), listOf("#0F766E" to "سبزآبی", "#334155" to "خاکستری")).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                     row.forEach { (hex, label) ->
                         FilterChip(selected = accent.equals(hex, ignoreCase = true), onClick = { accent = hex }, enabled = !busy, modifier = Modifier.weight(1f), label = {
-                            Text("●  $label", color = androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(hex)))
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Surface(Modifier.size(14.dp), shape = CircleShape, color = Color(android.graphics.Color.parseColor(hex))) {}
+                                Text(label, color = DfThemeColors.textPrimary())
+                            }
                         })
                     }
                 }
             }
-            Text("املاک منتخب · ${DateUtils.toPersianDigits(ids.size.toString())} از ۲۴", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+            DfFeatureSection("املاک منتخب", "${DateUtils.toPersianDigits(ids.size.toString())} از ۲۴", DfIcons.Star)
             if (profile.choices.isEmpty()) Text("ابتدا آگهی فعال در بازار منتشر کنید.", style = AppTypography.bodyDescription)
             else {
                 StorefrontField("جست‌وجوی آگهی", featuredQuery, { featuredQuery = it }, busy)
@@ -135,13 +157,20 @@ fun StorefrontEditorSheet(profile: StorefrontProfile, busy: Boolean, error: Stri
                 }
                 if (filtered.size > 40) Text("برای یافتن سایر آگهی‌ها، عنوان را جست‌وجو کنید.", style = AppTypography.labelSmall)
             }
-            HorizontalDivider(color = DfThemeColors.outlineSubtle())
+            }
+            if (section == 3) {
+            DfFeatureSection("وضعیت انتشار", icon = DfIcons.Building)
             StorefrontSwitch("ویترین عمومی", "نمایش ویترین و امکان دریافت درخواست از بازدیدکنندگان", public, !busy) { public = it; consent = false }
             if (public && !profile.isPublic) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = consent, onCheckedChange = { consent = it }, enabled = !busy)
                     Text("نمایش عمومی اطلاعات انتخاب‌شده را تأیید می‌کنم.", modifier = Modifier.weight(1f), style = AppTypography.bodyDescription)
                 }
+            }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (section > 0) DfFeatureAction("قبلی", { section-- }, Modifier.weight(1f), secondary = true, enabled = !busy)
+                if (section < 3) DfFeatureAction("بخش بعدی", { section++ }, Modifier.weight(1f), secondary = true, enabled = !busy)
             }
         }
     }
@@ -150,7 +179,7 @@ fun StorefrontEditorSheet(profile: StorefrontProfile, busy: Boolean, error: Stri
 @Composable
 private fun StorefrontField(label: String, value: String, onChange: (String) -> Unit, busy: Boolean, multiline: Boolean = false) {
     OutlinedTextField(value = value, onValueChange = onChange, label = { Text(label) }, modifier = Modifier.fillMaxWidth(),
-        enabled = !busy, singleLine = !multiline, minLines = if (multiline) 3 else 1, maxLines = if (multiline) 7 else 1)
+        enabled = !busy, singleLine = !multiline, minLines = if (multiline) 3 else 1, maxLines = if (multiline) 7 else 1, shape = AppShapes.CardSmall)
 }
 
 @Composable
