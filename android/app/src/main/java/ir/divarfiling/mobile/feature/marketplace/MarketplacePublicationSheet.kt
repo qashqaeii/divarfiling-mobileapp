@@ -208,20 +208,23 @@ fun MarketplaceEntryCard(
     modifier: Modifier = Modifier,
     title: String = "مدیریت بازار املاک",
     subtitle: String = "انتشار عمومی فایل‌ها، آمار و تمدید آگهی‌ها",
+    icon: androidx.compose.ui.graphics.vector.ImageVector = DfIcons.Building,
 ) {
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Card,
-        color = DfThemeColors.primaryContainer(),
-        border = androidx.compose.foundation.BorderStroke(androidx.compose.ui.unit.Dp(1f), DfThemeColors.primary().copy(alpha = 0.18f)),
+        color = DfThemeColors.surface(),
+        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
-        Row(Modifier.padding(AppSpacing.md), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-            Icon(DfIcons.Building, contentDescription = null, tint = DfThemeColors.primary())
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Surface(shape = AppShapes.CardSmall, color = DfThemeColors.primaryContainer()) {
+                Icon(icon, contentDescription = null, tint = DfThemeColors.onPrimaryContainer(), modifier = Modifier.padding(9.dp).size(21.dp))
+            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                 Text(title, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
-                Text(subtitle, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                Text(subtitle, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), maxLines = 2)
             }
             Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.primary())
         }
