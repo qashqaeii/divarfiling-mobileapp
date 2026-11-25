@@ -12,7 +12,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.*
 
-enum class DfButtonKind { Primary, Secondary, Tonal, Destructive, DestructiveFilled, Text }
+enum class DfButtonKind { Primary, Secondary, Tonal, Success, Warning, Info, Destructive, DestructiveFilled, Text }
 
 data class DfButtonPalette(val container: Color, val content: Color, val border: Color? = null)
 
@@ -33,6 +33,9 @@ fun dfButtonPalette(kind: DfButtonKind, dark: Boolean, enabled: Boolean = true):
         DfButtonKind.Tonal -> DfButtonPalette(
             if (dark) AppColors.Dark.PurpleContainer else AppColors.PurpleContainer,
             if (dark) AppColors.Dark.OnPurpleContainer else AppColors.PurpleDark)
+        DfButtonKind.Success -> DfButtonPalette(if (dark) AppColors.Dark.SuccessContainer else AppColors.SuccessContainer, if (dark) AppColors.Dark.OnSuccess else AppColors.OnSuccess)
+        DfButtonKind.Warning -> DfButtonPalette(if (dark) AppColors.Dark.WarningContainer else AppColors.WarningContainer, if (dark) AppColors.Dark.OnWarning else AppColors.OnWarning)
+        DfButtonKind.Info -> DfButtonPalette(if (dark) AppColors.Dark.InfoContainer else AppColors.InfoContainer, if (dark) AppColors.Dark.OnInfo else AppColors.OnInfo)
         DfButtonKind.Destructive -> DfButtonPalette(
             if (dark) AppColors.Dark.ErrorContainer else AppColors.ErrorContainer,
             if (dark) AppColors.Dark.OnError else AppColors.OnError)
@@ -47,6 +50,9 @@ fun dfButtonPalette(kind: DfButtonKind, dark: Boolean, enabled: Boolean = true):
 @Composable
 internal fun dfAccentButtonKind(accent: Color): DfButtonKind = when (accent) {
     AppColors.Rose, AppColors.Dark.Rose, AppColors.OnError, AppColors.Dark.OnError -> DfButtonKind.Destructive
+    AppColors.Green, AppColors.Dark.Green, AppColors.OnSuccess, AppColors.Dark.OnSuccess -> DfButtonKind.Success
+    AppColors.Amber, AppColors.Dark.Amber, AppColors.OnWarning, AppColors.Dark.OnWarning -> DfButtonKind.Warning
+    AppColors.Blue, AppColors.Dark.Blue, AppColors.OnInfo, AppColors.Dark.OnInfo -> DfButtonKind.Info
     else -> DfButtonKind.Tonal
 }
 
