@@ -322,9 +322,10 @@ fun PropertyDetailTabbedContent(
                                 color = DfThemeColors.textPrimary(), fontWeight = FontWeight.Bold)
                             Text(
                                 when {
-                                    geoReverseLoading -> "در حال تشخیص آدرس…"
                                     geo.hasStored && geo.formattedAddress.isNotBlank() -> geo.formattedAddress
+                                    geoReverseLoading -> "در حال تشخیص آدرس…"
                                     !geo.hasCoords -> "ابتدا موقعیت ملک را ثبت کنید."
+                                    !geo.enabled -> "سرویس تشخیص آدرس در حال حاضر فعال نیست."
                                     geo.failed -> "تشخیص آدرس ناموفق بود."
                                     geo.pending -> "در انتظار پردازش آدرس"
                                     else -> "آدرس هوشمند هنوز آماده نیست."
@@ -376,7 +377,8 @@ fun PropertyDetailTabbedContent(
                                     }
                                 }
                             }
-                            if (geo.hasCoords && detail.canEdit) {
+                            if (geoReverseLoading) androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            if (geo.enabled && geo.hasCoords && detail.canEdit) {
                                 TextButton(onClick = onRetryGeoReverse, enabled = !geoReverseLoading && !isSubmitting) {
                                     Text(if (geo.hasStored) "به‌روزرسانی آدرس" else "تشخیص آدرس")
                                 }
@@ -384,19 +386,15 @@ fun PropertyDetailTabbedContent(
                         }
                     }
                     if (confirmAddress) {
-                        androidx.compose.material3.AlertDialog(
-                            onDismissRequest = { confirmAddress = false },
-                            title = { Text("ثبت آدرس پیشنهادی") },
-                            text = { Text("آدرس فعلی با آدرس زیر جایگزین می‌شود.\n\n${geo.formattedAddress}") },
-                            confirmButton = {
-                                TextButton(onClick = {
-                                    confirmAddress = false
-                                    onConfirmGeoAddress(geo.formattedAddress)
-                                }) { Text("ثبت آدرس") }
+                        ir.divarfiling.mobile.core.design.components.DfConfirmBottomSheet(
+                            title = "ثبت آدرس پیشنهادی",
+                            message = "آدرس فعلی با آدرس زیر جایگزین می‌شود.\n\n${geo.formattedAddress}",
+                            confirmText = "ثبت آدرس",
+                            onConfirm = {
+                                confirmAddress = false
+                                onConfirmGeoAddress(geo.formattedAddress)
                             },
-                            dismissButton = {
-                                TextButton(onClick = { confirmAddress = false }) { Text("انصراف") }
-                            },
+                            onDismiss = { confirmAddress = false },
                         )
                     }
                 }
