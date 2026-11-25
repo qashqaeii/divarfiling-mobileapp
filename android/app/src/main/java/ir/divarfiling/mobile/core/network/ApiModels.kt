@@ -2450,6 +2450,7 @@ data class DatasetInsightsData(
     @SerialName("amenities_coverage") val amenitiesCoverage: kotlinx.serialization.json.JsonElement? = null,
     @SerialName("data_quality") val dataQuality: kotlinx.serialization.json.JsonObject = kotlinx.serialization.json.JsonObject(emptyMap()),
     @SerialName("market_sentiment") val marketSentiment: kotlinx.serialization.json.JsonObject = kotlinx.serialization.json.JsonObject(emptyMap()),
+    @SerialName("outlier_details") val outlierDetails: kotlinx.serialization.json.JsonObject = kotlinx.serialization.json.JsonObject(emptyMap()),
 )
 
 @Serializable

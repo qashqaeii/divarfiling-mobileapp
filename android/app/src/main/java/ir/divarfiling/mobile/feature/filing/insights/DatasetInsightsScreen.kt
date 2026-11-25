@@ -60,6 +60,7 @@ import ir.divarfiling.mobile.feature.filing.components.FilingSectionTitle
 @Composable
 fun DatasetInsightsScreen(
     onBack: () -> Unit,
+    onListingClick: (String) -> Unit = {},
     viewModel: DatasetInsightsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -175,6 +176,7 @@ fun DatasetInsightsScreen(
                             )
                         }
                         item(key = "market-analytics") { MarketAnalyticsDashboard(insights) }
+                        item(key = "advanced-analytics") { AdvancedAnalyticsPanel(insights, state, viewModel, onListingClick) }
                         if (snapshot.second.isNotEmpty() || snapshot.first.isNotEmpty()) {
                             item {
                                 InsightsSummarySection(

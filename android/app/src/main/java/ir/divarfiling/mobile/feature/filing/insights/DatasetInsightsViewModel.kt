@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.divarfiling.mobile.core.network.DatasetInsightsData
+import ir.divarfiling.mobile.core.network.DatasetDto
 import ir.divarfiling.mobile.data.repository.ApiResult
 import ir.divarfiling.mobile.data.repository.FilingRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +21,13 @@ data class DatasetInsightsUiState(
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val error: String? = null,
+    val choices: List<DatasetDto> = emptyList(),
+    val choicePage: Int = 0,
+    val choiceHasMore: Boolean = true,
+    val choicesLoading: Boolean = false,
+    val comparison: DatasetInsightsData? = null,
+    val compareLoading: Boolean = false,
+    val compareError: String? = null,
 )
 
 @HiltViewModel
@@ -50,6 +58,33 @@ class DatasetInsightsViewModel @Inject constructor(
                 is ApiResult.Error -> _uiState.update {
                     it.copy(isLoading = false, isRefreshing = false, error = result.message)
                 }
+            }
+        }
+    }
+
+    fun loadChoices() {
+        val s = _uiState.value
+        if (s.choicesLoading || !s.choiceHasMore) return
+        _uiState.update { it.copy(choicesLoading = true, compareError = null) }
+        viewModelScope.launch {
+            val page = s.choicePage + 1
+            when (val result = repository.getDatasets(page = page)) {
+                is ApiResult.Success -> _uiState.update {
+                    it.copy(choices = (it.choices + result.data.items).distinctBy { row -> row.id }.filterNot { row -> row.id == datasetId },
+                        choicePage = page, choiceHasMore = result.data.hasMore, choicesLoading = false)
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(choicesLoading = false, compareError = result.message) }
+            }
+        }
+    }
+
+    fun compare(id: String) {
+        if (id == datasetId || _uiState.value.compareLoading) return
+        _uiState.update { it.copy(compareLoading = true, compareError = null, comparison = null) }
+        viewModelScope.launch {
+            when (val result = repository.getDatasetInsights(id)) {
+                is ApiResult.Success -> _uiState.update { it.copy(comparison = result.data, compareLoading = false) }
+                is ApiResult.Error -> _uiState.update { it.copy(compareLoading = false, compareError = result.message) }
             }
         }
     }

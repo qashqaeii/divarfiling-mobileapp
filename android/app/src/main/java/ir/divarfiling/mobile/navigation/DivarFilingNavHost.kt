@@ -832,7 +832,8 @@ fun DivarFilingNavHost(
                         route = Routes.FILING_INSIGHTS,
                         arguments = listOf(navArgument("datasetId") { type = NavType.StringType }),
                     ) {
-                        DatasetInsightsScreen(onBack = { navController.popBackStack() })
+                        DatasetInsightsScreen(onBack = { navController.popBackStack() },
+                            onListingClick = { token -> navController.navigate(Routes.listingDetail(token)) })
                     }
                     composable(
                         route = Routes.FILING_MAP,
