@@ -9,7 +9,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
@@ -30,8 +29,7 @@ fun DfFeatureCard(modifier: Modifier = Modifier, content: @Composable () -> Unit
 fun DfFeatureAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     enabled: Boolean = true, loading: Boolean = false, secondary: Boolean = false,
     icon: ImageVector? = null) {
-    val dark = DfThemeColors.isDark()
-    val foreground = if (dark) Color(0xFF17112B) else Color.White
+    val foreground = MaterialTheme.colorScheme.onPrimary
     val content: @Composable RowScope.() -> Unit = {
         if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp,
             color = if (secondary) DfThemeColors.primary() else foreground)
@@ -86,9 +84,9 @@ fun DfFeatureHeader(title: String, subtitle: String, onBack: () -> Unit, onRefre
 @Composable
 fun DfFeatureStatus(label: String, positive: Boolean = false, danger: Boolean = false, warning: Boolean = false) {
     val color = when {
-        danger -> DfThemeColors.error()
-        warning -> if (DfThemeColors.isDark()) DfThemeColors.warning() else Color(0xFF8A5300)
-        positive -> if (DfThemeColors.isDark()) DfThemeColors.success() else Color(0xFF12634A)
+        danger -> DfThemeColors.onError()
+        warning -> DfThemeColors.onWarning()
+        positive -> DfThemeColors.onSuccess()
         else -> DfThemeColors.textSecondary()
     }
     val bg = when {
