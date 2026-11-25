@@ -8,6 +8,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +36,7 @@ internal fun ListingComparisonPanel(listings: List<ListingDto>, onRemove: (Strin
     val geo by geoViewModel.results.collectAsStateWithLifecycle()
     val geoBusy by geoViewModel.busy.collectAsStateWithLifecycle()
     LaunchedEffect(listings.map { Triple(it.token, it.latitude, it.longitude) }) { geoViewModel.reset() }
+    DisposableEffect(geoViewModel) { onDispose { geoViewModel.reset() } }
     Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         DfFeatureSection("مقایسه آگهی‌ها", detail = DateUtils.toPersianDigits(listings.size.toString()) + " ملک", icon = DfIcons.Scale)

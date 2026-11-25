@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -50,18 +51,18 @@ internal fun analyticsCsv(data: DatasetInsightsData): String {
 @Composable
 internal fun AdvancedAnalyticsPanel(data: DatasetInsightsData, state: DatasetInsightsUiState,
     viewModel: DatasetInsightsViewModel, onListingClick: (String) -> Unit) {
-    var compareOpen by remember { mutableStateOf(false) }
+    var compareOpen by rememberSaveable { mutableStateOf(false) }
     var aiConsent by remember { mutableStateOf(false) }
     if (aiConsent) AlertDialog(onDismissRequest = { aiConsent = false },
         title = { Text("تحلیل هوشمند بازار") },
         text = { Text("فقط آمار تجمیعی قیمت و تعداد نمونه‌ها برای پردازش هوشمند ارسال می‌شود؛ عنوان آگهی، شماره تماس، نشانی و اطلاعات مالک ارسال نمی‌شود. ادامه می‌دهید؟") },
         confirmButton = { DfFeatureAction("تأیید و تحلیل", { aiConsent = false; viewModel.summarizeMarket() }) },
         dismissButton = { DfFeatureAction("انصراف", { aiConsent = false }, secondary = true) })
-    var excludedOpen by remember { mutableStateOf(false) }
+    var excludedOpen by rememberSaveable { mutableStateOf(false) }
     var exportMessage by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var pendingCsv by remember { mutableStateOf<String?>(null) }
+    var pendingCsv by rememberSaveable { mutableStateOf<String?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         val content = pendingCsv
         pendingCsv = null
@@ -101,7 +102,7 @@ internal fun AdvancedAnalyticsPanel(data: DatasetInsightsData, state: DatasetIns
                             val obj = raw as? JsonObject ?: return@forEach
                             Text(obj.marketText("title") ?: "آگهی", style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
                             listOf("price" to "قیمت", "deposit" to "رهن", "rent" to "اجاره").forEach { (key, label) ->
-                                obj.marketText(key)?.toLongOrNull()?.takeIf { it > 0 }?.let {
+                                obj.marketText(key)?.toBigDecimalOrNull()?.takeIf { it.signum() > 0 }?.let { runCatching { it.longValueExact() }.getOrNull() }?.let {
                                     Text(label + ": " + FormatUtils.formatPriceToman(it), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                                 }
                             }
@@ -121,7 +122,9 @@ internal fun AdvancedAnalyticsPanel(data: DatasetInsightsData, state: DatasetIns
                     if (compareOpen && state.choicePage == 0) viewModel.loadChoices()
                 }, Modifier.fillMaxWidth(), secondary = true)
                 if (compareOpen) {
-                    state.choices.forEach { item ->
+                    var search by rememberSaveable { mutableStateOf("") }
+                    DfFeatureSearch(search, { search = it }, "جست‌وجو در پوشه‌های دریافت‌شده", {})
+                    state.choices.filter { search.isBlank() || it.name.contains(search.trim(), ignoreCase = true) }.forEach { item ->
                         DfFeatureAction(item.name, { viewModel.compare(item.id) }, Modifier.fillMaxWidth(),
                             enabled = !state.compareLoading, secondary = true)
                     }
@@ -143,6 +146,8 @@ internal fun AdvancedAnalyticsPanel(data: DatasetInsightsData, state: DatasetIns
                         Text(m.title, style = AppTypography.labelLarge)
                         Text("اول: " + a.medianLabel + " · " + DateUtils.toPersianDigits(a.count.toString()) + " نمونه", style = AppTypography.labelSmall)
                         Text("دوم: " + b.medianLabel + " · " + DateUtils.toPersianDigits(b.count.toString()) + " نمونه", style = AppTypography.labelSmall)
+                        val difference = ((b.median - a.median) / a.median * 100).takeIf { it.isFinite() }
+                        difference?.let { delta -> Text("اختلاف میانه نسبت به پوشه اول: " + DateUtils.toPersianDigits(java.lang.String.format(java.util.Locale.US, "%+.1f", delta)) + "٪", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary()) }
                     }
                     Text("مقایسه توصیفی است؛ تفاوت شهر، محله، زمان و نوع ملک می‌تواند بر نتیجه اثر بگذارد.",
                         style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())

@@ -1633,8 +1633,6 @@ data class GeoToolMarkerDto(
 
 @Serializable
 data class GeoToolAccessibilityDto(
-    @SerialName("accessibility_score") val accessibilityScore: Int? = null,
-    @SerialName("accessibility_grade_label") val accessibilityGradeLabel: String? = null,
     val markers: List<GeoToolMarkerDto> = emptyList(),
     val cached: Boolean = false,
     @SerialName("radius_label") val radiusLabel: String? = null,
@@ -1643,6 +1641,8 @@ data class GeoToolAccessibilityDto(
     val categories: List<GeoToolCategoryDto> = emptyList(),
     @SerialName("report_copy") val reportCopy: String? = null,
     val disclaimer: String? = null,
+    @SerialName("accessibility_score") val accessibilityScore: Int? = null,
+    @SerialName("accessibility_grade_label") val accessibilityGradeLabel: String? = null,
 )
 
 @Serializable
