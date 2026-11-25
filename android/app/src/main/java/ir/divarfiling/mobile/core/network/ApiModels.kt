@@ -1621,7 +1621,18 @@ data class GeoToolCategoryDto(
 )
 
 @Serializable
+data class GeoToolMarkerDto(
+    val key: String = "",
+    val name: String = "",
+    val label: String = "",
+    @SerialName("distance_label") val distanceLabel: String = "",
+    val lat: Double? = null,
+    val lng: Double? = null,
+)
+
+@Serializable
 data class GeoToolAccessibilityDto(
+    val markers: List<GeoToolMarkerDto> = emptyList(),
     val cached: Boolean = false,
     @SerialName("radius_label") val radiusLabel: String? = null,
     @SerialName("total_pois") val totalPois: Int = 0,
