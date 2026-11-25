@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.design.*
@@ -35,14 +36,8 @@ fun MarketplaceLeadScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, onCont
         state.notice?.let { snackbar.showSnackbar(it); viewModel.clearNotice() }
     }
     Scaffold(containerColor = DfScreenContainerColor, snackbarHost = { SnackbarHost(snackbar) }, topBar = {
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(AppSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(DfIcons.ArrowRight, contentDescription = "بازگشت") }
-            Column(Modifier.weight(1f)) {
-                Text(if (propertyId == null) "درخواست‌های بازار" else "درخواست‌های این ملک", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-                Text(state.propertyTitle.ifBlank { "مدیریت سرنخ و پیگیری مشتریان" }, style = AppTypography.labelSmall, color = DfThemeColors.textMuted(), maxLines = 1)
-            }
-            TextButton(onClick = viewModel::refresh) { Text("تازه‌سازی") }
-        }
+        DfFeatureHeader(if (propertyId == null) "درخواست‌های بازار" else "درخواست‌های این ملک",
+            state.propertyTitle.ifBlank { "سرنخ‌ها و پیگیری مشتریان" }, onBack, viewModel::refresh, state.loading || state.matching)
     }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             if (propertyId == null) item(key = "metrics") {
@@ -52,8 +47,8 @@ fun MarketplaceLeadScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, onCont
                 }
             } else item(key = "tabs") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                    FilterChip(selected = !showMatches, onClick = { showMatches = false }, modifier = Modifier.weight(1f), label = { Text("درخواست مستقیم") })
-                    FilterChip(selected = showMatches, onClick = { showMatches = true }, modifier = Modifier.weight(1f), label = { Text("تطبیق · " + digits(state.matchTotal)) })
+                    DfFeatureFilter(selected = !showMatches, onClick = { showMatches = false }, modifier = Modifier.weight(1f), label = "درخواست مستقیم")
+                    DfFeatureFilter(selected = showMatches, onClick = { showMatches = true }, modifier = Modifier.weight(1f), label = "تطبیق · " + digits(state.matchTotal))
                 }
             }
             if (showMatches && propertyId != null) {
@@ -67,40 +62,45 @@ fun MarketplaceLeadScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, onCont
                 if (state.matchesMore) item(key = "match_more") { DfFeatureAction(secondary = true, text = "نمایش بیشتر", onClick = { viewModel.loadMatches(true) }, enabled = !state.matching, modifier = Modifier.fillMaxWidth()) }
             } else {
                 item(key = "search") {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                        OutlinedTextField(value = search, onValueChange = { search = it }, label = { Text("نام، شماره یا پیام") }, singleLine = true, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { viewModel.filters(query = search) }) { Text("جست‌وجو") }
-                    }
+                    DfFeatureSearch(search, { search = it }, "نام، شماره یا پیام") { viewModel.filters(query = it) }
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                         listOf("" to "همه", "جدید" to "جدید", "پیگیری‌شده" to "پیگیری‌شده").forEach { (key, label) ->
-                            FilterChip(selected = state.status == key, onClick = { viewModel.filters(status = key) }, label = { Text(label) })
+                            DfFeatureFilter(selected = state.status == key, onClick = { viewModel.filters(status = key) }, label = label)
                         }
                     }
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                         listOf("" to "همه منابع", "listing" to "آگهی بازار", "storefront" to "ویترین").forEach { (key, label) ->
-                            FilterChip(selected = state.source == key, onClick = { viewModel.filters(source = key) }, label = { Text(label) })
+                            DfFeatureFilter(selected = state.source == key, onClick = { viewModel.filters(source = key) }, label = label)
                         }
                     }
-                    Text(digits(state.total) + " درخواست", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                    DfFeatureSection("درخواست‌ها", digits(state.total) + " مورد", DfIcons.Inbox)
                 }
                 if (state.loading) item(key = "loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 state.error?.let { error -> item(key = "error") { DfStatusBanner(message = error, actionLabel = "تلاش مجدد", onAction = { viewModel.load() }) } }
                 if (!state.loading && state.error == null && state.rows.isEmpty()) item(key = "empty") { LeadEmpty("درخواستی پیدا نشد", "درخواست‌های تماس، بازدید و ویترین در این صندوق قرار می‌گیرند.") }
                 items(state.rows, key = { it.key }) { lead ->
                     DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Surface(shape = AppShapes.CardSmall, color = DfThemeColors.primaryContainer()) {
+                                    Icon(DfIcons.User, null, Modifier.padding(10.dp).size(20.dp), tint = DfThemeColors.onPrimaryContainer())
+                                }
                                 Column(Modifier.weight(1f)) {
                                     Text(lead.name.ifBlank { "متقاضی" }, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                                     Text(listOf(lead.source, lead.type.replace('_',' '), lead.date).filter { it.isNotBlank() }.joinToString(" · "), style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                                 }
-                                Text(lead.status, color = if (lead.status == "جدید") DfThemeColors.primary() else DfThemeColors.textSecondary(), style = AppTypography.labelSmall)
+                                DfFeatureStatus(lead.status, positive = lead.status != "جدید", warning = lead.status == "جدید")
                             }
                             if (lead.listingTitle.isNotBlank()) Text(lead.listingTitle, style = AppTypography.bodyDescription)
                             if (lead.message.isNotBlank()) Text(lead.message, maxLines = 2, style = AppTypography.bodyDescription)
-                            Text(if (lead.converted) "مخاطب CRM ثبت شده" else "نیاز به ثبت مخاطب", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-                            if (lead.assignedName.isNotBlank()) Text("مشاور مسئول: " + lead.assignedName, style = AppTypography.labelSmall)
-                            DfFeatureAction(text = "مدیریت درخواست", onClick = { viewModel.open(lead) }, modifier = Modifier.fillMaxWidth())
+                            HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(if (lead.converted) "متصل به CRM" else "ثبت نشده در CRM", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                                    if (lead.assignedName.isNotBlank()) Text("مسئول: " + lead.assignedName, style = AppTypography.labelSmall, maxLines = 1)
+                                }
+                                DfFeatureAction(text = "مدیریت", onClick = { viewModel.open(lead) }, secondary = true)
+                            }
                         }
                     }
                 }
@@ -127,15 +127,19 @@ private fun BuyerMatchCard(match: MarketplaceBuyerMatch) {
         Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("متقاضی " + match.intent, modifier = Modifier.weight(1f), style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-                Text("منطبق", color = DfThemeColors.primary(), style = AppTypography.labelSmall)
+                DfFeatureStatus("منطبق", positive = true)
             }
             Text(listOf(match.city, match.propertyType, match.districts.joinToString("، ")).filter { it.isNotBlank() }.joinToString(" · "), style = AppTypography.bodyDescription)
-            if (match.intent == "خرید") {
-                Text("بودجه از " + money(match.budgetMin))
-                Text("بودجه تا " + money(match.budgetMax), color = DfThemeColors.primary())
-            } else {
-                Text("سقف رهن: " + money(match.depositMax), color = DfThemeColors.primary())
-                Text("سقف اجاره ماهانه: " + money(match.rentMax), color = DfThemeColors.primary())
+            Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surfaceVariant()) {
+                Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (match.intent == "خرید") {
+                        LeadBudgetLine("حداقل بودجه", money(match.budgetMin))
+                        LeadBudgetLine("حداکثر بودجه", money(match.budgetMax))
+                    } else {
+                        LeadBudgetLine("سقف رهن", money(match.depositMax))
+                        LeadBudgetLine("اجاره ماهانه", money(match.rentMax))
+                    }
+                }
             }
             val area = listOfNotNull(match.areaMin?.let { "از " + digits(it) }, match.areaMax?.let { "تا " + digits(it) }).joinToString(" ")
             if (area.isNotBlank()) Text("متراژ: $area متر", style = AppTypography.labelSmall)
@@ -154,7 +158,7 @@ private fun MarketplaceLeadSheet(lead: MarketplaceLead, state: LeadInboxState, v
     var assigning by rememberSaveable(lead.key) { mutableStateOf(false) }
     var member by rememberSaveable(lead.key) { mutableStateOf<Long?>(null) }
     DfModalBottomSheet(onDismissRequest = viewModel::close, dismissOnScrimOrSwipe = !state.busy) {
-        DfSheetScaffold(title = "مدیریت درخواست", subtitle = lead.source, onClose = viewModel::close, bodyHeightFraction = 0.88f, footer = {
+        DfSheetScaffold(title = "مدیریت درخواست", subtitle = lead.source, onClose = viewModel::close, bodyHeightFraction = 0.86f, compactContent = true, footer = {
             DfFeatureSheetActions(primaryText = if (assigning) "تأیید تخصیص" else if (lead.status == "جدید") "ثبت پیگیری" else "بازگشت به جدید",
                 primaryEnabled = !state.detailLoading && (!assigning || (member != null && lead.canAssign)),
                 isSubmitting = state.busy, onPrimary = {
@@ -163,9 +167,20 @@ private fun MarketplaceLeadSheet(lead: MarketplaceLead, state: LeadInboxState, v
                 }, onSecondary = { if (assigning) assigning = false else viewModel.close() })
         }) {
             if (state.detailLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
-            Text(lead.name, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-            Text(lead.status + " · " + digits(lead.date), style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-            if (lead.message.isNotBlank()) Text(lead.message, style = AppTypography.bodyDescription)
+            DfFeatureCard {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(DfIcons.User, null, Modifier.size(24.dp), tint = DfThemeColors.primary())
+                        Column(Modifier.weight(1f)) {
+                            Text(lead.name, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                            Text(digits(lead.date), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                        }
+                        DfFeatureStatus(lead.status, warning = lead.status == "جدید", positive = lead.status != "جدید")
+                    }
+                    if (lead.message.isNotBlank()) Text(lead.message, style = AppTypography.bodyDescription)
+                }
+            }
+            DfFeatureSection("ارتباط و پرونده مشتری", icon = DfIcons.Phone)
             if (lead.phone.isNotBlank()) DfFeatureAction(secondary = true, text = "تماس · " + digits(lead.phone), onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", lead.phone, null))) } }, modifier = Modifier.fillMaxWidth())
             lead.propertyId?.let { id -> TextButton(onClick = { viewModel.close(); onProperty(id) }, enabled = !state.busy) { Text("پرونده ملک") } }
             lead.customerId?.let { id -> DfFeatureAction(secondary = true, text = "باز کردن مخاطب CRM", onClick = { viewModel.close(); onContact(id) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) }
@@ -174,7 +189,7 @@ private fun MarketplaceLeadSheet(lead: MarketplaceLead, state: LeadInboxState, v
             if (lead.assignedName.isNotBlank()) Text("مشاور مسئول: " + lead.assignedName, style = AppTypography.bodyDescription)
             if (lead.canFollowUp) {
                 HorizontalDivider(color = DfThemeColors.outlineSubtle())
-                Text("پیگیری بعدی", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                DfFeatureSection("پیگیری بعدی", icon = DfIcons.Calendar)
                 Text(digits(lead.nextFollowUp.ifBlank { "هنوز زمان پیگیری تعیین نشده است." }), style = AppTypography.bodyDescription)
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                     listOf(1, 3, 7, 14).forEach { days ->
@@ -184,7 +199,7 @@ private fun MarketplaceLeadSheet(lead: MarketplaceLead, state: LeadInboxState, v
             }
             if (lead.canAssign && !assigning) DfFeatureAction(secondary = true, text = "تخصیص به مشاور", onClick = { assigning = true; viewModel.loadAdvisors() }, enabled = !state.busy, modifier = Modifier.fillMaxWidth())
             if (assigning) {
-                Text("انتخاب مشاور مسئول", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                DfFeatureSection("انتخاب مشاور مسئول", icon = DfIcons.Users)
                 Text("پرونده CRM به مشاور منتخب تخصیص داده می‌شود.", style = AppTypography.bodyDescription)
                 if (state.advisorsLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (!state.advisorsLoading && state.advisors.isEmpty()) Text("مشاور فعالی پیدا نشد.")
@@ -197,14 +212,27 @@ private fun MarketplaceLeadSheet(lead: MarketplaceLead, state: LeadInboxState, v
             }
             if (lead.history.isNotEmpty()) {
                 HorizontalDivider(color = DfThemeColors.outlineSubtle())
-                Text("تاریخچه درخواست", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                DfFeatureSection("تاریخچه درخواست", icon = DfIcons.Clock)
                 lead.history.forEach { event ->
-                    Text(event.title, fontWeight = FontWeight.Medium)
-                    if (event.content.isNotBlank()) Text(event.content, style = AppTypography.bodyDescription)
-                    Text(digits(event.date), style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                        Icon(DfIcons.CircleCheck, null, Modifier.padding(top = 2.dp).size(18.dp), tint = DfThemeColors.primary())
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(event.title, fontWeight = FontWeight.Medium)
+                            if (event.content.isNotBlank()) Text(event.content, style = AppTypography.bodyDescription)
+                            Text(digits(event.date), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                        }
+                    }
                 }
             }
             state.advisorError?.let { DfStatusBanner(message = it) }
         }
+    }
+}
+
+@Composable
+private fun LeadBudgetLine(label: String, amount: String) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, Modifier.weight(1f), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+        Text(amount, style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold, color = DfThemeColors.primary())
     }
 }
