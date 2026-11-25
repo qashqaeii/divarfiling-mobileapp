@@ -1533,7 +1533,28 @@ data class NearbyPoiGroupDto(
 )
 
 @Serializable
+data class PropertyAccessGroupDto(
+    val key: String = "",
+    val label: String = "",
+    val score: Int? = null,
+    @SerialName("found_count") val foundCount: Int? = null,
+    @SerialName("category_count") val categoryCount: Int? = null,
+)
+
+@Serializable
+data class PropertyAccessScoreDto(
+    val score: Int? = null,
+    val grade: String? = null,
+    @SerialName("grade_label") val gradeLabel: String? = null,
+    val groups: List<PropertyAccessGroupDto> = emptyList(),
+    @SerialName("method_note") val methodNote: String? = null,
+    @SerialName("walk_disclaimer") val walkDisclaimer: String? = null,
+    val summary: String? = null,
+)
+
+@Serializable
 data class NearbyPoisPayloadDto(
+    @SerialName("access_score") val accessScore: PropertyAccessScoreDto? = null,
     val ok: Boolean = true,
     val cached: Boolean = false,
     @SerialName("fetched_at") val fetchedAt: String? = null,
@@ -1548,6 +1569,7 @@ data class NearbyPoisPayloadDto(
 
 @Serializable
 data class NearbyPoisContextDto(
+    @SerialName("access_score") val accessScore: PropertyAccessScoreDto? = null,
     @SerialName("has_coords") val hasCoords: Boolean = false,
     @SerialName("has_stored") val hasStored: Boolean = false,
     @SerialName("initial_payload") val initialPayload: NearbyPoisPayloadDto? = null,
