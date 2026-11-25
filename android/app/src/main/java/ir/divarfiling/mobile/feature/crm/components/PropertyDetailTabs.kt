@@ -306,7 +306,7 @@ fun PropertyDetailTabbedContent(
             }
             onMarketplaceLeads?.let { action ->
                 item {
-                    ir.divarfiling.mobile.feature.marketplace.MarketplaceEntryCard(onClick = action, title = "درخواست‌ها و تطبیق بازار", subtitle = "متقاضیان این ملک و درخواست‌های عمومی منطبق", modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal))
+                    ir.divarfiling.mobile.feature.marketplace.MarketplaceEntryCard(onClick = action, title = "درخواست‌ها و تطبیق بازار", subtitle = "متقاضیان این ملک و درخواست‌های عمومی منطبق", icon = DfIcons.Inbox, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal))
                 }
             }
             onMarketplace?.let { action ->
