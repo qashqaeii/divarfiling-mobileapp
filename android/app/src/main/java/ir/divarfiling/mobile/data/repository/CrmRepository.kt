@@ -55,6 +55,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.withLock
 import ir.divarfiling.mobile.core.network.toApiFailure
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
