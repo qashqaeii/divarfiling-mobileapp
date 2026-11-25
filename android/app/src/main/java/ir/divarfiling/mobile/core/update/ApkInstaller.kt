@@ -22,7 +22,16 @@ class ApkInstaller @Inject constructor(
     }
 
     fun apkFile(filename: String = "divar-filing-update.apk"): File =
-        File(updatesDir(), filename.ifBlank { "divar-filing-update.apk" })
+        File(updatesDir(), filename.substringAfterLast('/').substringAfterLast('\\')
+            .takeIf { it.matches(Regex("[A-Za-z0-9._-]+")) && it.endsWith(".apk", ignoreCase = true) }
+            ?: "divar-filing-update.apk")
+
+    @Suppress("DEPRECATION")
+    fun isExpectedApk(file: File, expectedVersionCode: Int): Boolean {
+        val info = context.packageManager.getPackageArchiveInfo(file.absolutePath, 0) ?: return false
+        val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else info.versionCode.toLong()
+        return info.packageName == context.packageName && code == expectedVersionCode.toLong()
+    }
 
     fun canInstallPackages(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
