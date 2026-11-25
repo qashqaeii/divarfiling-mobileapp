@@ -4252,6 +4252,16 @@ data class DivarContactStatusDto(
 )
 
 @Serializable
+data class DivarSessionProbeDto(val outcome: String = "", @SerialName("checked_at") val checkedAt: String? = null)
+
+@Serializable
+data class DivarSessionReviewDto(
+    val ok: Boolean = true,
+    val probe: DivarSessionProbeDto = DivarSessionProbeDto(),
+    val status: DivarSessionStatusDto = DivarSessionStatusDto(),
+)
+
+@Serializable
 data class DivarOtpSendRequest(
     val phone: String,
 )
