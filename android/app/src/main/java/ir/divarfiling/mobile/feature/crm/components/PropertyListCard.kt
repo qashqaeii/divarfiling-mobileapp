@@ -156,6 +156,13 @@ fun PropertyListCard(
                         overflow = TextOverflow.Ellipsis,
                     )
 
+                    property.marketplaceStatus?.let { market ->
+                        PropertyBadge(
+                            text = "بازار: " + market.label.ifBlank { "منتشر نشده" },
+                            color = if (market.suspended) DfThemeColors.error() else if (market.active) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                            bg = if (market.active) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant(),
+                        )
+                    }
                     if (property.folders.isNotEmpty()) {
                         Row(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
