@@ -41,6 +41,7 @@ import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
 import ir.divarfiling.mobile.core.design.FormatUtils
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfDecorImage
@@ -109,7 +110,7 @@ fun LicenseStatusHero(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text("لایسنس فعلی", style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted())
+                        color = DfThemeColors.textSecondary())
                     Text(
                         license.plan?.takeIf { it.isNotBlank() } ?: "بدون پلن فعال",
                         style = AppTypography.cardTitle,
@@ -140,13 +141,13 @@ fun LicenseStatusHero(
                 Text(
                     "خرید: ${formatLicenseDate(license.purchasedAt ?: license.startedAt) ?: "—"}",
                     style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
+                    color = DfThemeColors.textSecondary(),
                     modifier = Modifier.weight(1f),
                 )
                 Text(
                     "انقضا: ${formatLicenseDate(license.expiresAt) ?: "—"}",
                     style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
+                    color = DfThemeColors.textSecondary(),
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -208,7 +209,7 @@ private fun PlanModeTab(
         onClick = onClick,
         modifier = modifier,
         shape = RoundedCornerShape(10.dp),
-        color = if (selected) DfThemeColors.surface() else Color.Transparent,
+        color = if (selected) DfThemeColors.primaryContainer() else Color.Transparent,
         shadowElevation = if (selected) AppElevations.subtle else AppElevations.none,
         border = if (selected) BorderStroke(1.dp, DfColors.Purple.copy(alpha = 0.18f)) else null,
     ) {
@@ -222,7 +223,7 @@ private fun PlanModeTab(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (selected) DfColors.Purple else DfThemeColors.textMuted(),
+                tint = if (selected) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary(),
                 modifier = Modifier.size(16.dp),
             )
             Spacer(modifier = Modifier.width(6.dp))
@@ -230,7 +231,7 @@ private fun PlanModeTab(
                 text = label,
                 style = AppTypography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = if (selected) DfColors.Purple else DfThemeColors.textSecondary(),
+                color = if (selected) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary(),
             )
         }
     }
@@ -352,7 +353,7 @@ fun PersonalPlanCard(
                             Text(
                                 format.format(plan.unitOriginalPrice()),
                                 style = AppTypography.meta,
-                                color = DfThemeColors.textMuted(),
+                                color = DfThemeColors.textSecondary(),
                                 textDecoration = TextDecoration.LineThrough,
                             )
                         }
@@ -365,7 +366,7 @@ fun PersonalPlanCard(
                         Text(
                             "قیمت پایه — تخفیف‌ها در خلاصه",
                             style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
+                            color = DfThemeColors.textSecondary(),
                         )
                     }
                 }
@@ -597,7 +598,7 @@ private fun AgencyDurationCard(
             Text(
                 durationMetaFa(plan.planType),
                 style = AppTypography.labelSmall,
-                color = DfThemeColors.textMuted(),
+                color = DfThemeColors.textSecondary(),
             )
             Text(
                 format.format(plan.unitFinalPrice()),
@@ -605,7 +606,7 @@ private fun AgencyDurationCard(
                 fontWeight = FontWeight.Bold,
                 color = DfColors.Purple,
             )
-            Text("هر مشاور", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+            Text("هر مشاور", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         }
     }
 }
@@ -712,11 +713,11 @@ private fun AgencyPricingBreakdown(
             modifier = Modifier.padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(modifier = Modifier.fillMaxWidth()) {
+            DfAdaptiveFieldRow {
                 AgencyBreakdownItem("تعداد مشاور", persianQty, Modifier.weight(1f))
                 AgencyBreakdownItem("کلید مستقل", persianQty, Modifier.weight(1f))
             }
-            Row(modifier = Modifier.fillMaxWidth()) {
+            DfAdaptiveFieldRow {
                 AgencyBreakdownItem("ظرفیت دستگاه", persianSlots, Modifier.weight(1f))
                 AgencyBreakdownItem("قیمت پایه هر نفر", FormatUtils.formatPriceToman(baseUnit), Modifier.weight(1f))
             }
@@ -754,7 +755,7 @@ private fun AgencyBreakdownItem(
     highlight: Boolean = false,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+        Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         Text(
             value,
             style = AppTypography.labelSmall,
@@ -802,7 +803,7 @@ fun PlansCheckoutBottomBar(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text("خلاصه سفارش", style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted())
+                            color = DfThemeColors.textSecondary())
                         Text(
                             selectedPlan.name + if (selectedPlan.isAgencyPlan() && quantity > 1) {
                                 " · ${DateUtils.toPersianDigits(quantity.toString())} لایسنس"
@@ -810,7 +811,7 @@ fun PlansCheckoutBottomBar(
                             style = AppTypography.bodyDescription,
                             fontWeight = FontWeight.SemiBold,
                             color = DfThemeColors.textPrimary(),
-                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
                     }
                     Text(FormatUtils.formatPriceToman(total),
@@ -826,11 +827,7 @@ fun PlansCheckoutBottomBar(
                 modifier = Modifier.fillMaxWidth(),
             )
             // Keep both secondary paths available after returning from a payment page.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            DfAdaptiveFieldRow {
                 if (showStartUsing) {
                     DfSecondaryButton(
                         text = "شروع استفاده",
@@ -1086,7 +1083,7 @@ fun LicenseQuantityStepper(
                     Text(
                         "مشاور",
                         style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
+                        color = DfThemeColors.textSecondary(),
                     )
                 }
                 QuantityStepButton(
@@ -1287,7 +1284,7 @@ private fun RenewalModeChip(
             Text(
                 subtitle,
                 style = AppTypography.labelSmall,
-                color = DfThemeColors.textMuted(),
+                color = DfThemeColors.textSecondary(),
                 maxLines = 1,
             )
         }
@@ -1345,7 +1342,7 @@ fun LicenseCheckoutSummary(
                 "خلاصه سفارش",
                 style = AppTypography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = DfThemeColors.textMuted(),
+                color = DfThemeColors.textSecondary(),
             )
             Text(
                 planName,
@@ -1363,7 +1360,7 @@ fun LicenseCheckoutSummary(
                 Text(
                     "${FormatUtils.formatPriceToman(unitPrice)} برای هر مشاور",
                     style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
+                    color = DfThemeColors.textSecondary(),
                 )
             }
             Row(
@@ -1529,7 +1526,7 @@ fun LicensePlanCard(
                     Text(
                         format.format(plan.unitOriginalPrice()),
                         style = AppTypography.meta,
-                        color = DfThemeColors.textMuted(),
+                        color = DfThemeColors.textSecondary(),
                         textDecoration = TextDecoration.LineThrough,
                     )
                 }
@@ -1555,7 +1552,7 @@ fun LicensePlanCard(
                             else -> "مبلغ پلن"
                         },
                         style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
+                        color = DfThemeColors.textSecondary(),
                     )
                 }
             }
