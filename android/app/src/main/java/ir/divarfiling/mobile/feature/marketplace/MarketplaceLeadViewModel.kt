@@ -36,6 +36,7 @@ data class LeadInboxState(
     val matchError: String? = null,
     val notice: String? = null,
     val selected: MarketplaceLead? = null,
+    val detailLoading: Boolean = false,
     val advisors: List<MarketplaceAdvisor> = emptyList(),
     val advisorsLoading: Boolean = false,
     val advisorError: String? = null,
@@ -50,6 +51,7 @@ class MarketplaceLeadViewModel @Inject constructor(private val repository: Marke
     private var inboxJob: Job? = null
     private var matchJob: Job? = null
     private var advisorJob: Job? = null
+    private var detailJob: Job? = null
     init { refresh() }
 
     fun refresh() { load(); if (propertyId != null) loadMatches() }
@@ -96,9 +98,18 @@ class MarketplaceLeadViewModel @Inject constructor(private val repository: Marke
         }
     }
 
-    fun open(lead: MarketplaceLead) { mutable.update { it.copy(selected = lead, advisors = emptyList(), advisorError = null) } }
+    fun open(lead: MarketplaceLead) {
+        detailJob?.cancel()
+        mutable.update { it.copy(selected = lead, advisors = emptyList(), advisorError = null, detailLoading = true) }
+        detailJob = viewModelScope.launch {
+            when (val r = repository.detail(lead)) {
+                is ApiResult.Success -> mutable.update { if (it.selected?.key == lead.key) it.copy(selected = r.data, detailLoading = false) else it }
+                is ApiResult.Error -> mutable.update { if (it.selected?.key == lead.key) it.copy(advisorError = r.message, detailLoading = false) else it }
+            }
+        }
+    }
     fun close() {
-        if (!mutable.value.busy) { advisorJob?.cancel(); mutable.update { it.copy(selected = null, advisorsLoading = false) } }
+        if (!mutable.value.busy) { advisorJob?.cancel(); detailJob?.cancel(); mutable.update { it.copy(selected = null, advisorsLoading = false, detailLoading = false) } }
     }
     fun loadAdvisors() {
         if (mutable.value.selected?.canAssign != true) return
@@ -115,7 +126,7 @@ class MarketplaceLeadViewModel @Inject constructor(private val repository: Marke
     fun action(action: MarketplaceLeadAction) {
         val s = mutable.value
         val lead = s.selected ?: return
-        if (s.busy) return
+        if (s.busy || s.detailLoading) return
         mutable.update { it.copy(busy = true, notice = null, advisorError = null) }
         viewModelScope.launch {
             when (val r = repository.action(lead, action)) {
