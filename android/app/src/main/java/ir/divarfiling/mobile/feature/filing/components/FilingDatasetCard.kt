@@ -5,6 +5,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +35,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -97,6 +102,7 @@ fun FilingDatasetsSection(
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FilingDatasetCard(
     dataset: DatasetDto,
@@ -139,6 +145,7 @@ fun FilingDatasetCard(
     val dateLabel = (dataset.updatedAt ?: dataset.createdAt)?.let { timestamp ->
         DateUtils.formatJalaliDateTime(timestamp) ?: DateUtils.formatJalaliDate(timestamp)
     }
+    val compact = LocalConfiguration.current.screenWidthDp < 360 || LocalDensity.current.fontScale >= 1.3f
     val adsLabel = "${DateUtils.toPersianDigits(dataset.itemCount.toString())} آگهی"
 
     Surface(
@@ -159,14 +166,14 @@ fun FilingDatasetCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(118.dp)
+                .heightIn(min = 118.dp)
                 .clip(FilingChrome.shape),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
                     .width(3.dp)
-                    .fillMaxHeight()
+                    .height(92.dp)
                     .background(accent.copy(alpha = 0.9f)),
             )
             FilingDatasetThumb(
@@ -178,16 +185,15 @@ fun FilingDatasetCard(
                 accent = accent,
                 modifier = Modifier
                     .padding(start = 10.dp, top = 10.dp, bottom = 10.dp)
-                    .width(84.dp)
-                    .fillMaxHeight()
+                    .width(if (compact) 60.dp else 84.dp)
+                    .height(if (compact) 84.dp else 98.dp)
                     .clip(AppShapes.CardSmall),
             )
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
+                    .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
@@ -220,9 +226,9 @@ fun FilingDatasetCard(
                     }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         FilingMetaChip(
                             text = adsLabel,
@@ -242,7 +248,7 @@ fun FilingDatasetCard(
                         Text(
                             text = jalaliDate,
                             style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
+                            color = DfThemeColors.textSecondary(),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -251,12 +257,11 @@ fun FilingDatasetCard(
             }
             Column(
                 modifier = Modifier
-                    .padding(end = 4.dp)
-                    .fillMaxHeight(),
+                    .padding(end = 2.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                IconButton(onClick = onExport, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = onExport, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = DfIcons.Download,
                         contentDescription = "خروجی",
@@ -267,7 +272,7 @@ fun FilingDatasetCard(
                 Box {
                     IconButton(
                         onClick = { showMenu = true },
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(48.dp),
                     ) {
                         Icon(
                             imageVector = DfIcons.MoreVertical,
