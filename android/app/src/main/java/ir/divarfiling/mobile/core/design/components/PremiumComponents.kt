@@ -92,16 +92,16 @@ fun DfBottomNavigation(
                 spotColor = DfThemeColors.primary().copy(alpha = 0.05f),
             ),
         shape = AppShapes.BottomNav,
-        color = DfThemeColors.surface().copy(alpha = 0.98f),
+        color = DfThemeColors.surface(),
         tonalElevation = 0.dp,
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.55f)),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(74.dp)
+                .defaultMinSize(minHeight = 72.dp)
                 .padding(horizontal = AppSpacing.xxs, vertical = 3.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             items.forEach { item ->
@@ -110,6 +110,7 @@ fun DfBottomNavigation(
                     isSelected = selectedRoute == item.route,
                     onClick = { onItemClick(item.route) },
                     isCenter = item.isCenter,
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -122,6 +123,7 @@ private fun DfSideNavItem(
     isSelected: Boolean,
     onClick: () -> Unit,
     isCenter: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     val tint = if (isSelected) DfThemeColors.primary() else DfThemeColors.textSecondary()
     val tabLabel = item.badge?.takeIf { it > 0 }?.let { count ->
@@ -129,9 +131,8 @@ private fun DfSideNavItem(
     } ?: item.label
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .widthIn(min = 52.dp, max = 76.dp)
-            .defaultMinSize(minHeight = 60.dp)
+        modifier = modifier
+            .defaultMinSize(minHeight = 64.dp)
             .clip(AppShapes.Chip)
             .semantics {
                 role = Role.Tab
@@ -143,11 +144,11 @@ private fun DfSideNavItem(
                 indication = ripple(bounded = true),
                 onClick = onClick,
             )
-            .padding(horizontal = AppSpacing.xxs, vertical = AppSpacing.xxs),
+            .padding(horizontal = 2.dp, vertical = AppSpacing.xxs),
     ) {
         // No background plate on Home or More (or the other tabs).
         // Selection is expressed through label weight/tint, never an icon bubble.
-        Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.size(34.dp), contentAlignment = Alignment.Center) {
             if (item.iconRes != null) {
                 DfDecorImage(
                     resId = item.iconRes,
@@ -155,9 +156,9 @@ private fun DfSideNavItem(
                     contentDescription = null,
                     alpha = if (isSelected) 1f else 0.92f,
                 )
-            } else {
+            } else if (item.icon != null) {
                 Icon(
-                    imageVector = item.icon!!,
+                    imageVector = item.icon,
                     contentDescription = null,
                     tint = tint,
                     modifier = Modifier.size(if (isCenter) 28.dp else 22.dp),
@@ -167,16 +168,16 @@ private fun DfSideNavItem(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .offset(x = 6.dp, y = (-4).dp)
-                        .size(16.dp)
+                        .offset(x = 4.dp, y = (-3).dp)
+                        .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
                         .clip(CircleShape)
-                        .background(AppColors.Rose),
+                        .background(DfThemeColors.errorContainer()),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = if (count > 9) "9+" else count.toString(),
                         style = AppTypography.labelSmall,
-                        color = Color.White,
+                        color = DfThemeColors.onError(),
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                     )
@@ -188,13 +189,15 @@ private fun DfSideNavItem(
             style = AppTypography.bottomNav,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
             color = tint,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .padding(top = 1.dp)
                 .fillMaxWidth(),
         )
+        Box(Modifier.padding(top = 3.dp).size(width = 18.dp, height = 3.dp)
+            .clip(CircleShape).background(if (isSelected) tint else Color.Transparent))
     }
 }
 
