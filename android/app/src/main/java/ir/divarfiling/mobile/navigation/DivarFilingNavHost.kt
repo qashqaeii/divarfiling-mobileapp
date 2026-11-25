@@ -147,7 +147,8 @@ object Routes {
     const val CRM_PROPERTY_MAP = "crm/properties/map"
     const val CRM_PROPERTIES = "crm/properties"
     const val MARKETPLACE_PUBLISHER = "marketplace/publisher"
-    const val MARKETPLACE_STOREFRONT = "marketplace/storefront"
+    const val MARKETPLACE_STOREFRONT = "marketplace/storefront/{kind}"
+    fun marketplaceStorefront(kind: String = "consultant") = "marketplace/storefront/$kind"
     const val CRM_PROPERTY_DETAIL = "crm/properties/{propertyId}?openEdit={openEdit}"
     const val CRM_PROPERTY_CONTENT_STUDIO = "crm/properties/{propertyId}/content-studio"
     const val NOTIFICATIONS = "notifications"
@@ -669,7 +670,7 @@ fun DivarFilingNavHost(
                             },
                         )
                     }
-                    composable(Routes.MARKETPLACE_STOREFRONT) {
+                    composable(Routes.MARKETPLACE_STOREFRONT, arguments = listOf(navArgument("kind") { type = NavType.StringType })) {
                         ir.divarfiling.mobile.feature.marketplace.StorefrontScreen(
                             onBack = { navController.popBackStack() },
                             onProperty = { id -> navController.navigate(Routes.propertyDetail(id)) },
@@ -678,7 +679,7 @@ fun DivarFilingNavHost(
                     }
                     composable(Routes.MARKETPLACE_PUBLISHER) {
                         ir.divarfiling.mobile.feature.marketplace.MarketplacePublisherScreen(
-                            onStorefront = { navController.navigate(Routes.MARKETPLACE_STOREFRONT) },
+                            onStorefront = { navController.navigate(Routes.marketplaceStorefront()) },
                             onBack = { navController.popBackStack() },
                             onProperty = { id -> navController.navigate(Routes.propertyDetail(id)) },
                         )
@@ -995,6 +996,7 @@ fun DivarFilingNavHost(
                             onBack = { navController.popBackStack() },
                             onOpenActivity = { navController.navigate(Routes.TEAM_ACTIVITY) },
                             onOpenProfile = { navController.navigate(Routes.TEAM_PROFILE) },
+                            onOpenStorefront = { navController.navigate(Routes.marketplaceStorefront("agency")) },
                             onOpenAudit = { navController.navigate(Routes.TEAM_AUDIT) },
                             onOpenBridge = { url ->
                                 navController.navigate(Routes.workspaceWeb(url, "تنظیمات پیشرفته"))
