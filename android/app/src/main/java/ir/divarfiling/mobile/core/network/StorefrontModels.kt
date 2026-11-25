@@ -17,6 +17,7 @@ data class StorefrontProfile(
     @SerialName("public_url") val publicUrl: String = "",
     @SerialName("cover_url") val coverUrl: String = "",
     @SerialName("identity_url") val identityUrl: String = "",
+    @SerialName("has_custom_identity") val hasCustomIdentity: Boolean = false,
     @SerialName("accent_color") val accentColor: String = "#5B4BDB",
     val specialties: List<String> = emptyList(),
     @SerialName("coverage_cities") val cities: List<String> = emptyList(),
