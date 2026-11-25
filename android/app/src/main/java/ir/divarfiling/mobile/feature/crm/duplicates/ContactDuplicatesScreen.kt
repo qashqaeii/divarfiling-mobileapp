@@ -142,9 +142,11 @@ private fun DuplicateGroupCard(
             DfFeatureAction(
                 "ادغام پرونده انتخاب‌شده",
                 {
-                    val primary = contacts.firstOrNull { it.id == primaryId } ?: return@DfFeatureAction
-                    val secondary = contacts.firstOrNull { it.id == secondaryId } ?: return@DfFeatureAction
-                    onMerge(MergeTarget(primary.id, secondary.id, primary.name, secondary.name, group.phone))
+                    val primary = contacts.firstOrNull { it.id == primaryId }
+                    val secondary = contacts.firstOrNull { it.id == secondaryId }
+                    if (primary != null && secondary != null) {
+                        onMerge(MergeTarget(primary.id, secondary.id, primary.name, secondary.name, group.phone))
+                    }
                 },
                 Modifier.fillMaxWidth(),
                 enabled = primaryId > 0L && secondaryId > 0L && primaryId != secondaryId && !isMerging,
