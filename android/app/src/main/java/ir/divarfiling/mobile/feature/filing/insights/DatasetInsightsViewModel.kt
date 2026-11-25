@@ -28,6 +28,9 @@ data class DatasetInsightsUiState(
     val comparison: DatasetInsightsData? = null,
     val compareLoading: Boolean = false,
     val compareError: String? = null,
+    val aiResult: ir.divarfiling.mobile.core.network.AiTextResult? = null,
+    val aiLoading: Boolean = false,
+    val aiError: String? = null,
 )
 
 @HiltViewModel
@@ -85,6 +88,17 @@ class DatasetInsightsViewModel @Inject constructor(
             when (val result = repository.getDatasetInsights(id)) {
                 is ApiResult.Success -> _uiState.update { it.copy(comparison = result.data, compareLoading = false) }
                 is ApiResult.Error -> _uiState.update { it.copy(compareLoading = false, compareError = result.message) }
+            }
+        }
+    }
+
+    fun summarizeMarket() {
+        if (_uiState.value.aiLoading || datasetId.isBlank()) return
+        _uiState.update { it.copy(aiLoading = true, aiError = null, aiResult = null) }
+        viewModelScope.launch {
+            when (val result = repository.getDatasetMarketAi(datasetId)) {
+                is ApiResult.Success -> _uiState.update { it.copy(aiResult = result.data, aiLoading = false) }
+                is ApiResult.Error -> _uiState.update { it.copy(aiError = result.message, aiLoading = false) }
             }
         }
     }

@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -50,6 +51,12 @@ internal fun analyticsCsv(data: DatasetInsightsData): String {
 internal fun AdvancedAnalyticsPanel(data: DatasetInsightsData, state: DatasetInsightsUiState,
     viewModel: DatasetInsightsViewModel, onListingClick: (String) -> Unit) {
     var compareOpen by remember { mutableStateOf(false) }
+    var aiConsent by remember { mutableStateOf(false) }
+    if (aiConsent) AlertDialog(onDismissRequest = { aiConsent = false },
+        title = { Text("تحلیل هوشمند بازار") },
+        text = { Text("فقط آمار تجمیعی قیمت و تعداد نمونه‌ها برای پردازش هوشمند ارسال می‌شود؛ عنوان آگهی، شماره تماس، نشانی و اطلاعات مالک ارسال نمی‌شود. ادامه می‌دهید؟") },
+        confirmButton = { DfFeatureAction("تأیید و تحلیل", { aiConsent = false; viewModel.summarizeMarket() }) },
+        dismissButton = { DfFeatureAction("انصراف", { aiConsent = false }, secondary = true) })
     var excludedOpen by remember { mutableStateOf(false) }
     var exportMessage by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
@@ -145,6 +152,15 @@ internal fun AdvancedAnalyticsPanel(data: DatasetInsightsData, state: DatasetIns
         DfFeatureCard {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 DfFeatureSection("گزارش تحلیلی")
+                DfFeatureAction("تحلیل با هوش مصنوعی", { aiConsent = true }, Modifier.fillMaxWidth(),
+                    loading = state.aiLoading, enabled = !state.aiLoading && data.availableMetrics().isNotEmpty())
+                state.aiError?.let { DfErrorBanner(it) }
+                state.aiResult?.let { result ->
+                    DfFeatureStatus(if (result.isFallback) "تحلیل داخلی سیستم" else "تحلیل هوشمند", positive = !result.isFallback)
+                    Text(result.text, style = AppTypography.bodyDescription, color = DfThemeColors.textPrimary())
+                    result.quotaRemaining?.let { Text("سهمیه باقی‌مانده: " + DateUtils.toPersianDigits(it.toString()), style = AppTypography.labelSmall) }
+                    Text("خروجی پیشنهادی است؛ پیش از تصمیم‌گیری آمار مرجع را بررسی کنید.", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                }
                 Text("فایل CSV شامل آمار کلی، گروه‌های محله و متراژ؛ بدون شماره تماس و نشانی دقیق.",
                     style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
                 DfFeatureAction("ذخیره گزارش CSV", {

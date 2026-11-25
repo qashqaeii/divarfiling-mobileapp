@@ -1633,6 +1633,8 @@ data class GeoToolMarkerDto(
 
 @Serializable
 data class GeoToolAccessibilityDto(
+    @SerialName("accessibility_score") val accessibilityScore: Int? = null,
+    @SerialName("accessibility_grade_label") val accessibilityGradeLabel: String? = null,
     val markers: List<GeoToolMarkerDto> = emptyList(),
     val cached: Boolean = false,
     @SerialName("radius_label") val radiusLabel: String? = null,
@@ -2430,6 +2432,9 @@ data class DatasetInsightsMetaDto(
     @SerialName("is_rent") val isRent: Boolean = false,
     @SerialName("filter_value_label") val filterValueLabel: String = "قیمت",
 )
+
+@Serializable
+data class DatasetMarketAiRequest(val consent: Boolean)
 
 @Serializable
 data class DatasetInsightsData(

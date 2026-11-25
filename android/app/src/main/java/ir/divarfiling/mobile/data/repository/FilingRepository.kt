@@ -252,6 +252,18 @@ class FilingRepository @Inject constructor(
         }
     }
 
+    suspend fun getDatasetMarketAi(datasetId: String): ApiResult<ir.divarfiling.mobile.core.network.AiTextResult> {
+        return try {
+            val response = api.datasetMarketAi(datasetId, ir.divarfiling.mobile.core.network.DatasetMarketAiRequest(true))
+            if (!response.ok) return ApiResult.Error(response.error ?: "تحلیل هوشمند ناموفق بود")
+            ApiResult.Success(response.requireData(json))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ApiResult.Error(e.message ?: "خطای شبکه")
+        }
+    }
+
     suspend fun getDatasetMap(datasetId: String): ApiResult<DatasetMapData> {
         return try {
             val response = api.getDatasetMap(datasetId)

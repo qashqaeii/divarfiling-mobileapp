@@ -7,6 +7,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.*
@@ -26,7 +30,11 @@ internal fun comparisonAmenity(value: Boolean?): String = when (value) {
 }
 
 @Composable
-internal fun ListingComparisonPanel(listings: List<ListingDto>, onRemove: (String) -> Unit, onClose: () -> Unit) {
+internal fun ListingComparisonPanel(listings: List<ListingDto>, onRemove: (String) -> Unit, onClose: () -> Unit,
+    geoViewModel: ListingGeoComparisonViewModel = hiltViewModel()) {
+    val geo by geoViewModel.results.collectAsStateWithLifecycle()
+    val geoBusy by geoViewModel.busy.collectAsStateWithLifecycle()
+    LaunchedEffect(listings.map { Triple(it.token, it.latitude, it.longitude) }) { geoViewModel.reset() }
     Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         DfFeatureSection("مقایسه آگهی‌ها", detail = DateUtils.toPersianDigits(listings.size.toString()) + " ملک", icon = DfIcons.Scale)
@@ -49,7 +57,9 @@ internal fun ListingComparisonPanel(listings: List<ListingDto>, onRemove: (Strin
                 "پارکینگ" to { comparisonAmenity(it.hasParking) },
                 "انباری" to { comparisonAmenity(it.hasStorage) },
                 "آسانسور" to { comparisonAmenity(it.hasElevator) },
-                "ارزیابی بازار" to { it.verdict?.ifBlank { "—" } ?: "—" }
+                "ارزیابی بازار" to { it.verdict?.ifBlank { "—" } ?: "—" },
+                "امتیاز دسترسی" to { item -> geo[item.token]?.let { g -> g.score?.let { score -> "$score / 100" } ?: g.error ?: "در دسترس نیست" } ?: "—" },
+                "نقاط اطراف (۱ کیلومتر)" to { item -> geo[item.token]?.points?.toString() ?: "—" }
             )
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.width(105.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -64,6 +74,10 @@ internal fun ListingComparisonPanel(listings: List<ListingDto>, onRemove: (Strin
                     }
                 }
             }
+            DfFeatureAction("مقایسه دسترسی‌های اطراف", { geoViewModel.analyze(listings) }, Modifier.fillMaxWidth(),
+                enabled = !geoBusy, loading = geoBusy, secondary = true)
+            Text("امتیاز بر پایه نقاط ثبت‌شده در نقشه، با شعاع یکسان ۱ کیلومتر و فاصله خط مستقیم است؛ نبود داده به معنی نبود امکانات نیست.",
+                style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
             Text("رهن، اجاره و قیمت فروش جدا نمایش داده شده‌اند؛ ارزیابی بازار هر آگهی وابسته به نمونه مرجع خود آن است.",
                 style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
         }

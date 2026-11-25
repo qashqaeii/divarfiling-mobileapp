@@ -890,6 +890,9 @@ interface MobileApi {
     @GET("filing/datasets/{id}/insights")
     suspend fun getDatasetInsights(@Path("id") datasetId: String): ApiEnvelope
 
+    @POST("filing/datasets/{id}/insights/ai")
+    suspend fun datasetMarketAi(@Path("id") datasetId: String, @Body body: DatasetMarketAiRequest): ApiEnvelope
+
     @GET("filing/datasets/{id}/map")
     suspend fun getDatasetMap(@Path("id") datasetId: String): ApiEnvelope
 
