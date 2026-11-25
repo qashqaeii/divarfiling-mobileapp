@@ -154,12 +154,13 @@ private fun MarketplaceLeadSheet(lead: MarketplaceLead, state: LeadInboxState, v
     DfModalBottomSheet(onDismissRequest = viewModel::close, dismissOnScrimOrSwipe = !state.busy) {
         DfSheetScaffold(title = "مدیریت درخواست", subtitle = lead.source, onClose = viewModel::close, bodyHeightFraction = 0.88f, footer = {
             DfSheetActions(primaryText = if (assigning) "تأیید تخصیص" else if (lead.status == "جدید") "ثبت پیگیری" else "بازگشت به جدید",
-                primaryEnabled = !assigning || (member != null && lead.canAssign),
+                primaryEnabled = !state.detailLoading && (!assigning || (member != null && lead.canAssign)),
                 isSubmitting = state.busy, onPrimary = {
                     if (assigning) member?.let { viewModel.action(MarketplaceLeadAction("assign", memberId = it)); assigning = false }
                     else viewModel.action(MarketplaceLeadAction("status", status = if (lead.status == "جدید") "پیگیری‌شده" else "جدید"))
                 }, onSecondary = { if (assigning) assigning = false else viewModel.close() })
         }) {
+            if (state.detailLoading) LinearProgressIndicator(Modifier.fillMaxWidth())
             Text(lead.name, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
             Text(lead.status + " · " + lead.date, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
             if (lead.message.isNotBlank()) Text(lead.message, style = AppTypography.bodyDescription)
@@ -169,6 +170,16 @@ private fun MarketplaceLeadSheet(lead: MarketplaceLead, state: LeadInboxState, v
             if (lead.canConvert) DfPrimaryButton(text = "ثبت یا اتصال مخاطب CRM", onClick = { viewModel.action(MarketplaceLeadAction("convert")) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth())
             if (lead.converted && lead.customerId == null) Text("مخاطب قبلاً ثبت شده؛ دسترسی مستقیم به پرونده آن ندارید.", style = AppTypography.labelSmall)
             if (lead.assignedName.isNotBlank()) Text("مشاور مسئول: " + lead.assignedName, style = AppTypography.bodyDescription)
+            if (lead.canFollowUp) {
+                HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                Text("پیگیری بعدی", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                Text(lead.nextFollowUp.ifBlank { "هنوز زمان پیگیری تعیین نشده است." }, style = AppTypography.bodyDescription)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                    listOf(1, 3, 7, 14).forEach { days ->
+                        OutlinedButton(onClick = { viewModel.action(MarketplaceLeadAction("follow_up", days = days)) }, enabled = !state.busy && !state.detailLoading) { Text(digits(days) + " روز دیگر") }
+                    }
+                }
+            }
             if (lead.canAssign && !assigning) DfSecondaryButton(text = "تخصیص به مشاور", onClick = { assigning = true; viewModel.loadAdvisors() }, enabled = !state.busy, modifier = Modifier.fillMaxWidth())
             if (assigning) {
                 Text("انتخاب مشاور مسئول", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
@@ -180,6 +191,15 @@ private fun MarketplaceLeadSheet(lead: MarketplaceLead, state: LeadInboxState, v
                         RadioButton(selected = member == advisor.id, onClick = { member = advisor.id }, enabled = !state.busy)
                         Text(advisor.name, modifier = Modifier.weight(1f))
                     }
+                }
+            }
+            if (lead.history.isNotEmpty()) {
+                HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                Text("تاریخچه درخواست", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                lead.history.forEach { event ->
+                    Text(event.title, fontWeight = FontWeight.Medium)
+                    if (event.content.isNotBlank()) Text(event.content, style = AppTypography.bodyDescription)
+                    Text(event.date, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                 }
             }
             state.advisorError?.let { DfStatusBanner(message = it) }
