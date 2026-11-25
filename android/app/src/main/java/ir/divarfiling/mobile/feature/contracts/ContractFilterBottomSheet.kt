@@ -19,6 +19,7 @@ import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
 import ir.divarfiling.mobile.core.design.components.DfSoftChip
 import ir.divarfiling.mobile.core.design.components.DfTextField
@@ -49,10 +50,7 @@ fun ContractFiltersBottomSheet(
             onClose = onDismiss,
             bodyHeightFraction = 0.82f,
             footer = {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                ) {
+                DfAdaptiveFieldRow {
                     ContractPremiumButton(
                         text = "نمایش قراردادها",
                         onClick = onApply,
