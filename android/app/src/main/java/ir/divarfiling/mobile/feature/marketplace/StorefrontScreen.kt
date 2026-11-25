@@ -40,6 +40,8 @@ fun StorefrontScreen(
     var inbox by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable(state.kind) { mutableStateOf(false) }
     var removeCover by rememberSaveable(state.kind) { mutableStateOf(false) }
+    var removeIdentity by rememberSaveable(state.kind) { mutableStateOf(false) }
+    val identityPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> uri?.let(viewModel::uploadIdentity) }
     var search by rememberSaveable(state.kind) { mutableStateOf("") }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let(viewModel::upload)
@@ -101,8 +103,9 @@ fun StorefrontScreen(
                             DfPrimaryButton(text = "ویرایش ویترین", onClick = { editing = true }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                                 DfSecondaryButton(text = "تغییر کاور", onClick = { picker.launch("image/*") }, enabled = !state.busy, modifier = Modifier.weight(1f))
-                                DfSecondaryButton(text = "تصویر هویت", onClick = onIdentitySettings, enabled = !state.busy, modifier = Modifier.weight(1f))
+                                DfSecondaryButton(text = if (state.kind == "agency") "تغییر لوگو" else "تغییر عکس مشاور", onClick = { identityPicker.launch("image/*") }, enabled = !state.busy, modifier = Modifier.weight(1f))
                             }
+                            if (profile.hasCustomIdentity) TextButton(onClick = { removeIdentity = true }, enabled = !state.busy) { Text("حذف تصویر اختصاصی", color = DfThemeColors.error()) }
                             if (profile.coverUrl.isNotBlank()) TextButton(onClick = { removeCover = true }, enabled = !state.busy) { Text("حذف کاور", color = DfThemeColors.error()) }
                             if (profile.isPublic && profile.publicUrl.startsWith("https://")) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
@@ -172,6 +175,8 @@ fun StorefrontScreen(
         }
     }
     if (editing && profile != null) StorefrontEditorSheet(profile, state.busy, state.error, onSave = viewModel::save, onDismiss = { if (!state.busy) editing = false })
+    if (removeIdentity) DfConfirmBottomSheet(title = "حذف تصویر اختصاصی", message = "تصویر اختصاصی از تنظیمات عمومی حذف می‌شود و در صورت وجود، تصویر پیش‌فرض نمایش داده می‌شود.", confirmText = "حذف", destructive = true, isSubmitting = state.busy,
+        onConfirm = { removeIdentity = false; viewModel.deleteIdentity() }, onDismiss = { removeIdentity = false })
     if (removeCover) DfConfirmBottomSheet(title = "حذف کاور ویترین", message = "تصویر کاور از ویترین حذف می‌شود.", confirmText = "حذف", destructive = true, isSubmitting = state.busy,
         onConfirm = { removeCover = false; viewModel.deleteCover() }, onDismiss = { removeCover = false })
 }
