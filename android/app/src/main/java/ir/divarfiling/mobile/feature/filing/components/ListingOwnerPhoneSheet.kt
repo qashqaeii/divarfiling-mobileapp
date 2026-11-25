@@ -24,6 +24,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.AlertDialog
+import ir.divarfiling.mobile.core.design.DateUtils
+import ir.divarfiling.mobile.core.design.components.DfFeatureCard
+import ir.divarfiling.mobile.core.design.components.DfFeatureStatus
+import ir.divarfiling.mobile.core.design.components.DfFeatureSection
+import ir.divarfiling.mobile.core.design.components.DfUnifiedButton
+import ir.divarfiling.mobile.core.design.components.DfButtonKind
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -90,13 +99,23 @@ fun ListingOwnerPhoneSheet(
     onDivarRetryAfterCaptcha: () -> Unit = {},
     divarUrl: String? = null,
     onOpenDivar: (() -> Unit)? = null,
+    divarListingOutcome: String = "",
+    divarStatusFailed: Boolean = false,
+    divarOtpRemaining: Int = 0,
+    divarResendRemaining: Int = 0,
+    divarFetched: Boolean = false,
+    divarConnectionLimited: Boolean = false,
+    onDivarRefresh: () -> Unit = {},
+    onDivarResendOtp: () -> Unit = {},
 ) {
     val busy = isSaving || divarBusy
     val showConnectFlow = divarEnabled && divarConnectStep != "idle"
     val showCaptchaFlow = divarEnabled && divarButtonState == "captcha" && onDivarOpenCaptcha != null
     val previewName = name.trim().ifBlank { "مالک ثبت‌نشده" }
     val hasPhone = phone.isNotBlank()
-    val canSave = !busy && (name.trim().isNotBlank() || phone.isNotBlank())
+    val canSave = !busy && !showConnectFlow && (name.trim().isNotBlank() || phone.isNotBlank()) &&
+        (phone.isBlank() || PhoneNormalizer.isValidIranContactPhone(phone))
+    var confirmDisconnect by remember { mutableStateOf(false) }
 
     DfSheetScaffold(
         title = "مالک آگهی",
@@ -109,11 +128,12 @@ fun ListingOwnerPhoneSheet(
         icon = DfIcons.User,
         iconContainerColor = DfThemeColors.primaryContainer(),
         iconTint = DfThemeColors.primary(),
-        onClose = onDismiss,
+        onClose = { if (!busy) onDismiss() },
+        compactContent = true,
         bodyHeightFraction = when {
-            showConnectFlow || showCaptchaFlow -> 0.84f
+            showConnectFlow || showCaptchaFlow -> 0.88f
             hasPhone -> 0.74f
-            else -> 0.66f
+            else -> 0.79f
         },
         footer = {
             DfSheetActions(
@@ -121,7 +141,7 @@ fun ListingOwnerPhoneSheet(
                 onPrimary = onSave,
                 primaryEnabled = canSave,
                 isSubmitting = isSaving,
-                onSecondary = onDismiss,
+                onSecondary = { if (!busy) onDismiss() },
             )
         },
     ) {
@@ -132,19 +152,65 @@ fun ListingOwnerPhoneSheet(
             maskedDivarPhone = divarPhoneMasked,
         )
 
-        if (divarEnabled && divarShowConnectedBadge) {
-            DivarSessionBar(
-                maskedPhone = divarPhoneMasked,
-                enabled = !busy,
-                onDisconnect = onDivarDisconnect,
-            )
+        if (divarStatusLoading) {
+            androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+            Text("در حال بررسی اتصال دیوار…", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+        } else if (divarStatusFailed) {
+            DfFeatureCard {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("وضعیت اتصال در دسترس نیست", style = AppTypography.cardTitle)
+                    DfUnifiedButton("بررسی مجدد", onDivarRefresh, Modifier.fillMaxWidth(), DfButtonKind.Secondary, enabled = !busy, compact = true)
+                }
+            }
+        } else if (divarEnabled) {
+            DfFeatureCard {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("حساب دیوار", Modifier.weight(1f), style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold)
+                        DfFeatureStatus(when (divarButtonState) {
+                            "fetch" -> "متصل"
+                            "review" -> "نیازمند بررسی"
+                            "reconnect" -> "ورود مجدد"
+                            "captcha" -> "تأیید امنیتی"
+                            "provider_blocked" -> "محدود"
+                            else -> "متصل نیست"
+                        }, positive = divarButtonState == "fetch", warning = divarConnectionLimited || divarButtonState in setOf("review", "reconnect", "captcha"))
+                    }
+                    if (divarPhoneMasked.isNotBlank()) Text(DateUtils.toPersianDigits(divarPhoneMasked), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                    val hint = when (divarButtonState) {
+                        "review" -> "اعتبار نشست نیاز به بررسی دارد؛ هنوز قطع اتصال قطعی نیست."
+                        "reconnect" -> "برای دریافت شماره دوباره وارد حساب دیوار شوید."
+                        "captcha" -> "دیوار تأیید امنیتی می‌خواهد؛ آن را فقط در صفحه رسمی انجام دهید."
+                        "provider_blocked" -> "دریافت شماره در حال حاضر از سمت دیوار محدود است."
+                        else -> ""
+                    }
+                    if (hint.isNotBlank()) Text(hint, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DfUnifiedButton("تازه‌سازی", onDivarRefresh, Modifier.weight(1f), DfButtonKind.Secondary, enabled = !busy && !showConnectFlow, compact = true)
+                        if (divarShowConnectedBadge || divarPhoneMasked.isNotBlank()) DfUnifiedButton("قطع اتصال", { confirmDisconnect = true }, Modifier.weight(1f), DfButtonKind.Destructive, enabled = !busy && !showConnectFlow, compact = true)
+                    }
+                }
+            }
+        }
+
+        if (divarListingOutcome == "chat_only") {
+            DfFeatureCard {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DfFeatureStatus("آگهی چت‌محور", warning = true)
+                    Text("دیوار برای این آگهی شماره تماس عمومی ارائه نمی‌کند. ارتباط از طریق چت رسمی دیوار امکان‌پذیر است.", style = AppTypography.bodyDescription)
+                    if (onOpenDivar != null) DfUnifiedButton("مشاهده و چت در دیوار", onOpenDivar, Modifier.fillMaxWidth(), DfButtonKind.Secondary, icon = DfIcons.ExternalLink)
+                }
+            }
+        }
+        if (divarFetched) {
+            DfFeatureStatus("شماره دریافت شد؛ برای ثبت نهایی ذخیره کنید.", positive = true)
         }
 
         OwnerContactFormCard(
             name = name,
             phone = phone,
             busy = busy,
-            divarEnabled = divarEnabled,
+            divarEnabled = divarEnabled && !divarStatusFailed && divarListingOutcome != "chat_only" && !showCaptchaFlow,
             divarButtonState = divarButtonState,
             divarBusy = divarBusy || divarStatusLoading,
             connectStepIdle = divarConnectStep == "idle",
@@ -185,6 +251,8 @@ fun ListingOwnerPhoneSheet(
                 onVerifyOtp = onDivarVerifyOtp,
                 onCancel = onDivarCancelConnect,
                 onBackToPhone = onDivarBackToPhone,
+                otpRemaining = divarOtpRemaining, resendRemaining = divarResendRemaining,
+                onResend = onDivarResendOtp,
             )
         }
 
@@ -196,7 +264,7 @@ fun ListingOwnerPhoneSheet(
             )
         }
 
-        if (onOpenDivar != null && !divarUrl.isNullOrBlank()) {
+        if (onOpenDivar != null && !divarUrl.isNullOrBlank() && divarListingOutcome != "chat_only") {
             DfSecondaryButton(
                 text = "مشاهده آگهی در دیوار",
                 onClick = onOpenDivar,
@@ -219,6 +287,14 @@ fun ListingOwnerPhoneSheet(
                 .padding(horizontal = 8.dp),
         )
     }
+    if (confirmDisconnect) AlertDialog(
+        onDismissRequest = { confirmDisconnect = false },
+        title = { Text("قطع اتصال حساب دیوار") },
+        text = { Text("اتصال حساب دیوار در فایلینگ قطع می‌شود. برای دریافت شماره دوباره باید وارد شوید. اطلاعات مالک ذخیره‌شده حذف نمی‌شود.") },
+        confirmButton = { DfUnifiedButton("قطع اتصال", { confirmDisconnect = false; onDivarDisconnect() }, kind = DfButtonKind.DestructiveFilled, compact = true) },
+        dismissButton = { DfUnifiedButton("انصراف", { confirmDisconnect = false }, kind = DfButtonKind.Secondary, compact = true) },
+    )
+
 }
 
 @Composable
@@ -522,6 +598,8 @@ private fun DivarFetchButton(
         state == "fetch" -> "دریافت شماره از دیوار"
         state == "captcha" -> "حل کپچا در دیوار"
         state == "reconnect" -> "اتصال مجدد به دیوار"
+        state == "review" -> "بررسی نشست و دریافت شماره"
+        state == "provider_blocked" -> "بررسی وضعیت محدودیت"
         else -> "اتصال به دیوار"
     }
     val icon: ImageVector = when (state) {
@@ -581,6 +659,9 @@ private fun DivarConnectPanel(
     onVerifyOtp: () -> Unit,
     onCancel: () -> Unit,
     onBackToPhone: () -> Unit,
+    otpRemaining: Int,
+    resendRemaining: Int,
+    onResend: () -> Unit,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -619,13 +700,15 @@ private fun DivarConnectPanel(
                 DfPrimaryButton(
                     text = if (busy) "در حال ارسال…" else "ارسال کد تأیید",
                     onClick = onSendOtp,
-                    enabled = !busy,
+                    enabled = !busy && resendRemaining == 0 && PhoneNormalizer.isValidIranMobile(phone),
                     loading = busy,
                     compact = true,
                 )
+                if (resendRemaining > 0) Text(DateUtils.toPersianDigits("ارسال مجدد پس از $resendRemaining ثانیه"), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                 DfSecondaryButton(
                     text = "انصراف",
                     onClick = onCancel,
+                    enabled = !busy,
                     modifier = Modifier.fillMaxWidth(),
                     compact = true,
                 )
@@ -639,10 +722,11 @@ private fun DivarConnectPanel(
                     keyboardType = KeyboardType.Number,
                     leadingIcon = DfIcons.Lock,
                 )
+                Text(if (otpRemaining > 0) DateUtils.toPersianDigits("اعتبار کد: $otpRemaining ثانیه") else "مهلت کد تمام شده است.", style = AppTypography.labelLarge, color = if (otpRemaining > 0) DfThemeColors.textSecondary() else DfThemeColors.error())
                 DfPrimaryButton(
                     text = if (busy) "در حال تأیید…" else "تأیید و اتصال",
                     onClick = onVerifyOtp,
-                    enabled = !busy,
+                    enabled = !busy && otpRemaining > 0 && otp.length >= 4,
                     loading = busy,
                     compact = true,
                 )
@@ -651,18 +735,21 @@ private fun DivarConnectPanel(
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 ) {
                     DfSecondaryButton(
-                        text = "ارسال مجدد",
-                        onClick = onBackToPhone,
+                        text = if (resendRemaining > 0) DateUtils.toPersianDigits("$resendRemaining ثانیه") else "ارسال مجدد",
+                        onClick = onResend,
+                        enabled = !busy && resendRemaining == 0,
                         modifier = Modifier.weight(1f),
                         compact = true,
                     )
                     DfSecondaryButton(
                         text = "انصراف",
                         onClick = onCancel,
+                        enabled = !busy,
                         modifier = Modifier.weight(1f),
                         compact = true,
                     )
                 }
+                DfUnifiedButton("تغییر شماره", onBackToPhone, Modifier.fillMaxWidth(), DfButtonKind.Text, enabled = !busy, compact = true)
             }
         }
     }
@@ -710,7 +797,7 @@ private fun DivarStepDot(
                 text = index.toString(),
                 style = AppTypography.meta,
                 fontWeight = FontWeight.Bold,
-                color = if (active) Color.White else DfThemeColors.textMuted(),
+                color = if (active) androidx.compose.material3.MaterialTheme.colorScheme.onPrimary else DfThemeColors.textSecondary(),
             )
         }
         Text(
