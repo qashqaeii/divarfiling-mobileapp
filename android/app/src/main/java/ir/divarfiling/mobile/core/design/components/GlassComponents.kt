@@ -269,8 +269,8 @@ fun DfGlassTextButton(
     compact: Boolean = false,
     enabled: Boolean = true,
 ) {
-    DfUnifiedButton(text, onClick, modifier, dfAccentButtonKind(accent).let { if (it == DfButtonKind.Tonal) DfButtonKind.Secondary else it },
-        enabled = enabled, compact = compact)
+    DfUnifiedButton(text, onClick, modifier, dfAccentButtonKind(accent).let { if (it == DfButtonKind.Tonal) DfButtonKind.Text else it },
+        enabled = enabled, compact = true)
 }
 
 @Composable
