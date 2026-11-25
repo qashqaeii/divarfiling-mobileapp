@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,6 +44,7 @@ import ir.divarfiling.mobile.core.network.NearbyPoiGroupDto
 import ir.divarfiling.mobile.core.network.NearbyPoiItemDto
 import ir.divarfiling.mobile.core.network.NearbyPoisPayloadDto
 import ir.divarfiling.mobile.core.network.PropertyDto
+import ir.divarfiling.mobile.core.network.PropertyAccessScoreDto
 import ir.divarfiling.mobile.feature.filing.components.ListingMiniMap
 
 @Composable
@@ -345,6 +347,10 @@ fun PropertyNearbyPoisSection(
             }
         }
 
+        (displayPayload?.accessScore ?: nearbyPoisCtx?.accessScore)?.let { score ->
+            PropertyAccessScoreCard(score)
+        }
+
         displayPayload?.let { data ->
             if (data.foundCount > 0 || data.groups.isNotEmpty()) {
                 NearbyPoisMetaRow(payload = data)
@@ -469,6 +475,65 @@ private fun NearbyPoiRow(item: NearbyPoiItemDto) {
                 if (item.walkLabel.isNotBlank()) {
                     Text(item.walkLabel, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                 }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun PropertyAccessScoreCard(access: PropertyAccessScoreDto) {
+    val score = access.score?.takeIf { it in 0..100 } ?: return
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = AppShapes.CardSmall,
+        color = DfThemeColors.primaryContainer(),
+    ) {
+        Column(
+            modifier = Modifier.padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("امتیاز دسترسی ملک", style = AppTypography.cardTitle,
+                        color = DfThemeColors.textPrimary(), fontWeight = FontWeight.Bold)
+                    access.gradeLabel?.takeIf { it.isNotBlank() }?.let {
+                        Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                    }
+                }
+                Text("$score / ۱۰۰", style = AppTypography.cardTitle,
+                    color = DfThemeColors.primary(), fontWeight = FontWeight.Bold)
+            }
+            LinearProgressIndicator(
+                progress = { score / 100f },
+                modifier = Modifier.fillMaxWidth(),
+                color = DfThemeColors.primary(),
+            )
+            access.groups.forEach { group ->
+                val value = group.score?.takeIf { it in 0..100 }
+                if (value != null && group.label.isNotBlank()) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(group.label, modifier = Modifier.weight(1f),
+                            style = AppTypography.labelSmall, color = DfThemeColors.textPrimary())
+                        Text("$value از ۱۰۰", style = AppTypography.labelSmall,
+                            color = DfThemeColors.textSecondary())
+                    }
+                    LinearProgressIndicator(
+                        progress = { value / 100f },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = DfThemeColors.primary(),
+                    )
+                }
+            }
+            access.methodNote?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+            }
+            access.walkDisclaimer?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
             }
         }
     }
