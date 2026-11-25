@@ -26,7 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.material3.AlertDialog
+import ir.divarfiling.mobile.core.design.components.DfConfirmBottomSheet
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.components.DfFeatureCard
 import ir.divarfiling.mobile.core.design.components.DfFeatureStatus
@@ -281,19 +281,20 @@ fun ListingOwnerPhoneSheet(
                 "با ذخیره، اطلاعات مالک روی همین آگهی نگه داشته می‌شود."
             },
             style = AppTypography.meta,
-            color = DfThemeColors.textMuted(),
+            color = DfThemeColors.textSecondary(),
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp),
         )
     }
-    if (confirmDisconnect) AlertDialog(
-        onDismissRequest = { confirmDisconnect = false },
-        title = { Text("قطع اتصال حساب دیوار") },
-        text = { Text("اتصال حساب دیوار در فایلینگ قطع می‌شود. برای دریافت شماره دوباره باید وارد شوید. اطلاعات مالک ذخیره‌شده حذف نمی‌شود.") },
-        confirmButton = { DfUnifiedButton("قطع اتصال", { confirmDisconnect = false; onDivarDisconnect() }, kind = DfButtonKind.DestructiveFilled, compact = true) },
-        dismissButton = { DfUnifiedButton("انصراف", { confirmDisconnect = false }, kind = DfButtonKind.Secondary, compact = true) },
+    if (confirmDisconnect) DfConfirmBottomSheet(
+        title = "قطع اتصال حساب دیوار",
+        message = "اتصال حساب دیوار در فایلینگ قطع می‌شود. برای دریافت شماره دوباره باید وارد شوید. اطلاعات مالک ذخیره‌شده حذف نمی‌شود.",
+        onConfirm = { confirmDisconnect = false; onDivarDisconnect() },
+        onDismiss = { confirmDisconnect = false },
+        confirmText = "قطع اتصال",
+        destructive = true,
     )
 
 }
@@ -359,7 +360,7 @@ private fun OwnerIdentityPreview(
                             if (maskedDivarPhone.isNotBlank()) append(" · $maskedDivarPhone")
                         },
                         style = AppTypography.meta,
-                        color = DfColors.Green,
+                        color = DfThemeColors.success(),
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -399,7 +400,7 @@ private fun DivarSessionBar(
                 Icon(
                     imageVector = DfIcons.Check,
                     contentDescription = null,
-                    tint = DfColors.Green,
+                    tint = DfThemeColors.success(),
                     modifier = Modifier.size(14.dp),
                 )
             }
@@ -408,13 +409,13 @@ private fun DivarSessionBar(
                     text = "حساب دیوار متصل است",
                     style = AppTypography.meta,
                     fontWeight = FontWeight.Bold,
-                    color = DfColors.Green,
+                    color = DfThemeColors.success(),
                 )
                 if (maskedPhone.isNotBlank()) {
                     Text(
                         text = maskedPhone,
                         style = AppTypography.meta,
-                        color = DfThemeColors.textMuted(),
+                        color = DfThemeColors.textSecondary(),
                         maxLines = 1,
                     )
                 }
@@ -575,7 +576,7 @@ private fun SoftOwnerField(
                         Text(
                             text = placeholder,
                             style = AppTypography.bodyDescription,
-                            color = DfThemeColors.textMuted(),
+                            color = DfThemeColors.textSecondary(),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
