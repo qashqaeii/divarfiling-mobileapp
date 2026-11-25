@@ -278,7 +278,8 @@ class HomeViewModel @Inject constructor(
             "extract_complete", "new_dataset" -> HomeNotificationType.ExtractSuccess
             "extract_schedule_created", "extract_schedule_due" -> HomeNotificationType.ExtractSuccess
             "price_drop" -> HomeNotificationType.PriceDrop
-            "customer_match" -> HomeNotificationType.NewMatch
+            "customer_match", "marketplace_match" -> HomeNotificationType.NewMatch
+            "marketplace_lead" -> HomeNotificationType.FollowUp
             "license_expiry" -> HomeNotificationType.License
             "overdue_followup", "today_digest", "reminder_call", "reminder_visit" -> HomeNotificationType.FollowUp
             "support_reply" -> HomeNotificationType.Support
