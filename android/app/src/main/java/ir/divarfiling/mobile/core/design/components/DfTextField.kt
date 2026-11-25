@@ -1,8 +1,7 @@
 package ir.divarfiling.mobile.core.design.components
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
@@ -13,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import ir.divarfiling.mobile.core.design.AppShapes
-import ir.divarfiling.mobile.core.design.AppSpacing
+import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfThemeColors
 
@@ -41,59 +40,58 @@ fun DfTextField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     val isError = !errorText.isNullOrBlank()
-    Column(modifier = modifier.fillMaxWidth()) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = enabled,
-            readOnly = readOnly,
-            singleLine = singleLine,
-            minLines = minLines,
-            maxLines = maxLines,
-            label = label?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
-            placeholder = placeholder?.let {
-                {
-                    Text(
-                        it,
-                        style = AppTypography.bodyDescription,
-                        color = DfThemeColors.textMuted(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            },
-            leadingIcon = leadingIcon,
-            trailingIcon = trailingIcon,
-            isError = isError,
-            keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions,
-            visualTransformation = visualTransformation,
-            shape = AppShapes.Field,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = DfThemeColors.primary(),
-                unfocusedBorderColor = DfThemeColors.outline(),
-                errorBorderColor = DfThemeColors.error(),
-                focusedLabelColor = DfThemeColors.primary(),
-                cursorColor = DfThemeColors.primary(),
-                focusedTextColor = DfThemeColors.textPrimary(),
-                unfocusedTextColor = DfThemeColors.textPrimary(),
-                focusedContainerColor = DfThemeColors.surface(),
-                unfocusedContainerColor = DfThemeColors.surface(),
-            ),
-        )
-        val caption = errorText?.takeIf { it.isNotBlank() } ?: helperText
-        if (!caption.isNullOrBlank()) {
-            Text(
-                text = caption,
-                style = AppTypography.meta,
-                color = if (isError) DfThemeColors.error() else DfThemeColors.textMuted(),
-                modifier = Modifier.padding(
-                    start = AppSpacing.sm,
-                    top = AppSpacing.xxs,
-                    end = AppSpacing.sm,
-                ),
-            )
-        }
-    }
+    val caption = errorText?.takeIf { it.isNotBlank() } ?: helperText
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
+        enabled = enabled,
+        readOnly = readOnly,
+        singleLine = singleLine,
+        minLines = minLines,
+        maxLines = maxLines,
+        label = label?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+        placeholder = placeholder?.let {
+            {
+                Text(
+                    it,
+                    style = AppTypography.bodyDescription,
+                    color = DfThemeColors.textSecondary(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        isError = isError,
+        supportingText = caption?.takeIf { it.isNotBlank() }?.let { message ->
+            {
+                Text(message, style = AppTypography.meta, color = if (isError) DfThemeColors.onError() else DfThemeColors.textSecondary())
+            }
+        },
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        visualTransformation = visualTransformation,
+        shape = AppShapes.Field,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = DfThemeColors.primary(),
+            unfocusedBorderColor = DfThemeColors.outline(),
+            errorBorderColor = DfThemeColors.error(),
+            focusedLabelColor = DfThemeColors.primary(),
+            unfocusedLabelColor = DfThemeColors.textSecondary(),
+            errorLabelColor = DfThemeColors.onError(),
+            errorCursorColor = DfThemeColors.onError(),
+            errorTextColor = DfThemeColors.textPrimary(),
+            errorContainerColor = DfThemeColors.surface(),
+            disabledContainerColor = DfThemeColors.surfaceVariant(),
+            disabledTextColor = DfThemeColors.textSecondary(),
+            disabledLabelColor = DfThemeColors.textSecondary(),
+            cursorColor = DfThemeColors.primary(),
+            focusedTextColor = DfThemeColors.textPrimary(),
+            unfocusedTextColor = DfThemeColors.textPrimary(),
+            focusedContainerColor = DfThemeColors.surface(),
+            unfocusedContainerColor = DfThemeColors.surface(),
+        ),
+    )
 }
