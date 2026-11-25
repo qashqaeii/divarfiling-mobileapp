@@ -75,7 +75,7 @@ fun DfExpandableSection(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (actionLabel != null && onAction != null) {
-                    androidx.compose.material3.TextButton(onClick = onAction) {
+                    ir.divarfiling.mobile.core.design.components.DfMaterialTextButton(onClick = onAction) {
                         Text(actionLabel, color = DfColors.Purple)
                     }
                 }
