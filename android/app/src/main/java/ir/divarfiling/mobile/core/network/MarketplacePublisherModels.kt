@@ -19,7 +19,21 @@ data class MarketplacePublishForm(
 )
 
 @Serializable
+data class MarketplacePublicPreview(
+    val title: String = "",
+    val location: String = "",
+    @SerialName("deal_mode") val dealMode: String = "",
+    @SerialName("property_type") val propertyType: String = "",
+    val area: Double? = null,
+    @SerialName("sale_price") val salePrice: Long? = null,
+    val deposit: Long? = null,
+    val rent: Long? = null,
+    val images: List<String> = emptyList(),
+)
+
+@Serializable
 data class MarketplaceState(
+    val preview: MarketplacePublicPreview? = null,
     val eligible: Boolean = false,
     @SerialName("eligibility_error") val eligibilityError: String? = null,
     @SerialName("listing_id") val listingId: Long? = null,
@@ -61,6 +75,8 @@ data class MarketplacePreviewItem(
 
 @Serializable
 data class MarketplacePreview(
+    @SerialName("default_days") val defaultDays: Int = 30,
+    @SerialName("day_choices") val dayChoices: List<Int> = emptyList(),
     val items: List<MarketplacePreviewItem> = emptyList(),
     val total: Int = 0,
     @SerialName("eligible_count") val eligibleCount: Int = 0,
@@ -77,6 +93,8 @@ data class MarketplaceBulkResult(
 
 @Serializable
 data class MarketplaceStats(
+    @SerialName("expiring_soon") val expiringSoon: Int = 0,
+    val unpublished: Int = 0,
     val active: Int = 0,
     val paused: Int = 0,
     val expired: Int = 0,
