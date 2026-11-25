@@ -70,6 +70,10 @@ import ir.divarfiling.mobile.core.design.components.DfDecorImage
 import ir.divarfiling.mobile.core.design.components.DfBadge
 import ir.divarfiling.mobile.core.design.components.DfEmptyState
 import ir.divarfiling.mobile.core.design.components.DfPremiumCard
+import ir.divarfiling.mobile.core.design.components.DfFeatureCard
+import ir.divarfiling.mobile.core.design.components.DfFeatureAction
+import ir.divarfiling.mobile.core.design.components.DfFeatureStatus
+import ir.divarfiling.mobile.core.design.components.DfFeatureSection
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.FeatureProfilePanels
@@ -330,13 +334,12 @@ fun PropertyDetailTabbedContent(
                 item {
                     val context = LocalContext.current
                     var confirmAddress by rememberSaveable(geo.formattedAddress) { mutableStateOf(false) }
-                    DfPremiumCard(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal).fillMaxWidth()) {
+                    DfFeatureCard(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal).fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(AppSpacing.md),
                             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                         ) {
-                            Text("آدرس هوشمند ملک", style = AppTypography.cardTitle,
-                                color = DfThemeColors.textPrimary(), fontWeight = FontWeight.Bold)
+                            DfFeatureSection("آدرس هوشمند ملک", icon = DfIcons.MapPin)
                             Text(
                                 when {
                                     geo.hasStored && geo.formattedAddress.isNotBlank() -> geo.formattedAddress
@@ -361,8 +364,7 @@ fun PropertyDetailTabbedContent(
                                     "low", "approximate" -> "اطمینان محدود"
                                     else -> "اطمینان نامشخص"
                                 }
-                                Text("$precision · $confidence", style = AppTypography.labelSmall,
-                                    color = DfThemeColors.textMuted())
+                                DfFeatureStatus("$precision · $confidence", positive = geo.locationPrecision == "exact" && geo.result?.confidenceLevel == "high", warning = geo.locationPrecision != "exact")
                                 geo.result?.let { result ->
                                     val street = result.street?.takeIf { it.isNotBlank() }
                                         ?: result.fieldSources["street_suggested"]?.takeIf { it.isNotBlank() }
@@ -376,21 +378,18 @@ fun PropertyDetailTabbedContent(
                                         }
                                     }
                                     result.streetDistanceM?.takeIf { it.isFinite() && it >= 0 }?.let {
-                                        Text("فاصله تا خیابان: ${it.toInt()} متر", style = AppTypography.labelSmall,
+                                        Text(DateUtils.toPersianDigits("فاصله تا خیابان: ${it.toInt()} متر"), style = AppTypography.labelSmall,
                                             color = DfThemeColors.textMuted())
                                     }
                                 }
                                 if (geo.formattedAddress.isNotBlank()) {
-                                    TextButton(onClick = {
+                                    DfFeatureAction("کپی آدرس", {
                                         val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                                         clipboard.setPrimaryClip(android.content.ClipData.newPlainText("آدرس ملک", geo.formattedAddress))
-                                    }) { Text("کپی آدرس") }
+                                    }, Modifier.fillMaxWidth(), secondary = true, icon = DfIcons.Copy)
                                     if (detail.canEdit && property.address.orEmpty().trim() != geo.formattedAddress.trim()) {
-                                        Button(
-                                            onClick = { confirmAddress = true },
-                                            enabled = !geoReverseLoading && !isSubmitting,
-                                            modifier = Modifier.fillMaxWidth(),
-                                        ) { Text("استفاده در پرونده ملک") }
+                                        DfFeatureAction("استفاده در پرونده ملک", { confirmAddress = true }, Modifier.fillMaxWidth(),
+                                            enabled = !geoReverseLoading && !isSubmitting, icon = DfIcons.Check)
                                     }
                                 }
                             }
@@ -445,11 +444,10 @@ fun PropertyDetailTabbedContent(
             }
             aiAccessibility?.let { access ->
                 item {
-                    DfPremiumCard(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal).fillMaxWidth()) {
+                    DfFeatureCard(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal).fillMaxWidth()) {
                         Column(modifier = Modifier.padding(AppSpacing.md),
                             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                            Text("داده واقعی دسترسی در خلاصه", style = AppTypography.cardTitle,
-                                color = DfThemeColors.textPrimary(), fontWeight = FontWeight.Bold)
+                            DfFeatureSection("دسترسی در خلاصه ملک", icon = DfIcons.Compass)
                             access.score?.let { score ->
                                 Text(DateUtils.toPersianDigits("$score از ۱۰۰") +
                                     (access.gradeLabel.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
@@ -459,8 +457,8 @@ fun PropertyDetailTabbedContent(
                                 .filter { it.isNotBlank() }.joinToString(" · ")
                             if (metadata.isNotBlank()) Text(metadata, style = AppTypography.labelSmall,
                                 color = DfThemeColors.textMuted())
-                            access.topGroups.take(3).forEach { Text(it, color = DfThemeColors.textSecondary()) }
-                            access.nearest.take(3).forEach { Text(it, style = AppTypography.labelSmall,
+                            access.topGroups.take(3).forEach { Text(DateUtils.toPersianDigits(it), style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary()) }
+                            access.nearest.take(3).forEach { Text(DateUtils.toPersianDigits(it), style = AppTypography.labelSmall,
                                 color = DfThemeColors.textSecondary()) }
                             Text("فاصله‌ها مستقیم و زمان پیاده‌روی تخمینی است.", style = AppTypography.labelSmall,
                                 color = DfThemeColors.textMuted())
