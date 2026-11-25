@@ -37,8 +37,8 @@ import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfDecorImage
-import ir.divarfiling.mobile.core.design.components.DfPremiumCard
-import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
+import ir.divarfiling.mobile.core.design.components.DfFeatureCard
+import ir.divarfiling.mobile.core.design.components.DfFeatureAction
 import ir.divarfiling.mobile.core.network.MapNavigationDto
 import ir.divarfiling.mobile.core.network.NearbyPoiGroupDto
 import ir.divarfiling.mobile.core.network.NearbyPoiItemDto
@@ -62,7 +62,7 @@ fun PropertyLocationSection(
         lat in -90.0..90.0 && lng in -180.0..180.0 &&
         !(lat == 0.0 && lng == 0.0)
 
-    DfPremiumCard(modifier = modifier.fillMaxWidth()) {
+    DfFeatureCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(AppSpacing.md),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
@@ -250,7 +250,7 @@ fun PropertyNearbyPoisSection(
     val displayPayload = payload ?: nearbyPoisCtx?.initialPayload
 
     var expanded by rememberSaveable(property.id.toString()) { mutableStateOf(true) }
-    DfPremiumCard(modifier = modifier.fillMaxWidth()) {
+    DfFeatureCard(modifier = modifier.fillMaxWidth()) {
     Column(
         modifier = Modifier.padding(AppSpacing.md),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
@@ -437,7 +437,7 @@ private fun NearbyPoiHighlightPill(item: NearbyPoiItemDto) {
 
 @Composable
 private fun NearbyPoiGroupCard(group: NearbyPoiGroupDto) {
-    DfPremiumCard(modifier = Modifier.fillMaxWidth()) {
+    DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(6.dp),
