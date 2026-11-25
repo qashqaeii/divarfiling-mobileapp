@@ -483,21 +483,10 @@ fun DfFab(
     contentDescription: String,
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier = modifier
-            .size(56.dp)
-            .liquidGlassSurface(
-                shape = CircleShape,
-                variant = DfGlassButtonVariant.Primary,
-                elevation = AppElevations.floating,
-            )
-            .semantics {
-                this.contentDescription = contentDescription
-                role = androidx.compose.ui.semantics.Role.Button
-            }
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
+    val palette = dfButtonPalette(DfButtonKind.Primary, DfThemeColors.isDark())
+    FloatingActionButton(onClick = onClick, modifier = modifier.semantics { this.contentDescription = contentDescription },
+        shape = AppShapes.Button, containerColor = palette.container, contentColor = palette.content,
+        elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 2.dp, pressedElevation = 4.dp)) {
         icon()
     }
 }
@@ -510,31 +499,7 @@ fun DfExtendedFab(
     modifier: Modifier = Modifier,
     contentDescription: String = text,
 ) {
-    Row(
-        modifier = modifier
-            .liquidGlassSurface(
-                shape = AppShapes.Hero,
-                variant = DfGlassButtonVariant.Primary,
-                elevation = AppElevations.floating,
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            modifier = Modifier.size(18.dp),
-            tint = Color.White,
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
-        )
-    }
+    DfUnifiedButton(text, onClick, modifier.semantics { this.contentDescription = contentDescription }, icon = icon)
 }
 
 @Composable
@@ -548,51 +513,8 @@ fun DfActionButton(
     contentColor: Color = DfColors.Purple,
     filled: Boolean = false,
 ) {
-    val variant = if (filled) DfGlassButtonVariant.Primary else DfGlassButtonVariant.Secondary
-    val labelColor = when (variant) {
-        DfGlassButtonVariant.Primary -> Color.White
-        else -> DfThemeColors.textPrimary()
-    }
-    val iconTint = when (variant) {
-        DfGlassButtonVariant.Primary -> Color.White
-        else -> contentColor
-    }
-    Row(
-        modifier = modifier
-            .defaultMinSize(minHeight = DfComponentSpec.MinTouchTargetDp.dp)
-            .liquidGlassSurface(
-                shape = AppShapes.GlassSmall,
-                variant = variant,
-                accent = contentColor,
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        when {
-            iconRes != null -> Icon(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(18.dp),
-            )
-            icon != null -> Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        Text(
-            text,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (filled) FontWeight.Bold else FontWeight.SemiBold,
-            color = labelColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    DfUnifiedButton(text, onClick, modifier, if (filled) DfButtonKind.Primary else DfButtonKind.Secondary,
+        compact = true, icon = icon, leading = iconRes?.let { res -> @Composable { Icon(painterResource(res), null, Modifier.size(18.dp)) } })
 }
 
 @Composable
