@@ -147,6 +147,7 @@ object Routes {
     const val CRM_PROPERTY_MAP = "crm/properties/map"
     const val CRM_PROPERTIES = "crm/properties"
     const val MARKETPLACE_PUBLISHER = "marketplace/publisher"
+    const val MARKETPLACE_STOREFRONT = "marketplace/storefront"
     const val CRM_PROPERTY_DETAIL = "crm/properties/{propertyId}?openEdit={openEdit}"
     const val CRM_PROPERTY_CONTENT_STUDIO = "crm/properties/{propertyId}/content-studio"
     const val NOTIFICATIONS = "notifications"
@@ -668,8 +669,17 @@ fun DivarFilingNavHost(
                             },
                         )
                     }
+                    composable(Routes.MARKETPLACE_STOREFRONT) {
+                        ir.divarfiling.mobile.feature.marketplace.StorefrontScreen(
+                            onBack = { navController.popBackStack() },
+                            onProperty = { id -> navController.navigate(Routes.propertyDetail(id)) },
+                            onContact = { id -> navController.navigate(Routes.contactDetail(id)) },
+                            onIdentitySettings = { navController.navigate(Routes.SETTINGS) },
+                        )
+                    }
                     composable(Routes.MARKETPLACE_PUBLISHER) {
                         ir.divarfiling.mobile.feature.marketplace.MarketplacePublisherScreen(
+                            onStorefront = { navController.navigate(Routes.MARKETPLACE_STOREFRONT) },
                             onBack = { navController.popBackStack() },
                             onProperty = { id -> navController.navigate(Routes.propertyDetail(id)) },
                         )
