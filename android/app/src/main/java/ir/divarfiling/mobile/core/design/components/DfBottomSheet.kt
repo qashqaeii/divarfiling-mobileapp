@@ -157,6 +157,7 @@ fun DfSheetScaffold(
     // Short dialogs wrap their content; longer forms get a more usable scroll viewport.
     bodyHeightFraction: Float = 0.70f,
     footer: @Composable (() -> Unit)? = null,
+    compactContent: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val configuration = LocalConfiguration.current
@@ -191,11 +192,11 @@ fun DfSheetScaffold(
                 },
             )
             .imePadding()
-            .padding(horizontal = AppSpacing.lg)
-            .padding(bottom = if (footer == null) AppSpacing.xl else AppSpacing.stickyBarClearance)
+            .padding(horizontal = if (compactContent) AppSpacing.md else AppSpacing.lg)
+            .padding(bottom = if (compactContent) AppSpacing.md else if (footer == null) AppSpacing.xl else AppSpacing.stickyBarClearance)
         Column(
             modifier = bodyModifier,
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(if (compactContent) AppSpacing.sm else AppSpacing.md),
             content = content,
         )
         footer?.let {
