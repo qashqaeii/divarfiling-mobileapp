@@ -48,7 +48,7 @@ fun ExtractStartButton(
         modifier = modifier.fillMaxWidth(),
         onClick = onClick,
         enabled = enabled,
-        shape = AppShapes.CardSmall,
+        shape = AppShapes.Button,
         color = if (enabled) DfThemeColors.primary() else DfThemeColors.surfaceVariant(),
         border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle()),
     ) {
@@ -60,7 +60,7 @@ fun ExtractStartButton(
             Icon(
                 imageVector = DfIcons.ArrowRight,
                 contentDescription = null,
-                tint = if (enabled) Color.White else DfThemeColors.textMuted(),
+                tint = if (enabled) androidx.compose.material3.MaterialTheme.colorScheme.onPrimary else DfThemeColors.textSecondary(),
                 modifier = Modifier.size(22.dp),
             )
             Column(
@@ -71,14 +71,14 @@ fun ExtractStartButton(
                     text = title,
                     style = AppTypography.cardTitle,
                     fontWeight = FontWeight.Bold,
-                    color = if (enabled) Color.White else DfThemeColors.textMuted(),
+                    color = if (enabled) androidx.compose.material3.MaterialTheme.colorScheme.onPrimary else DfThemeColors.textSecondary(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = subtitle,
                     style = AppTypography.labelSmall,
-                    color = if (enabled) Color.White.copy(alpha = 0.86f) else DfThemeColors.textMuted(),
+                    color = if (enabled) androidx.compose.material3.MaterialTheme.colorScheme.onPrimary else DfThemeColors.textSecondary(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -86,7 +86,7 @@ fun ExtractStartButton(
             Icon(
                 imageVector = DfIcons.Layers,
                 contentDescription = null,
-                tint = if (enabled) Color.White.copy(alpha = 0.9f) else DfThemeColors.textMuted(),
+                tint = if (enabled) androidx.compose.material3.MaterialTheme.colorScheme.onPrimary else DfThemeColors.textSecondary(),
                 modifier = Modifier.size(22.dp),
             )
         }
