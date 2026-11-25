@@ -72,8 +72,7 @@ class SyncRepository @Inject constructor(
 
     suspend fun discardConflict(opId: String): Boolean {
         val userId = sessionStore.getUser()?.id ?: return false
-        syncQueue.discardConflict(opId, userId)
-        return syncQueue.countConflicts(userId) >= 0
+        return syncQueue.discardConflict(opId, userId) > 0
     }
 
     private val syncMutex = kotlinx.coroutines.sync.Mutex()
@@ -99,7 +98,7 @@ class SyncRepository @Inject constructor(
                     cursor = cursor,
                 )
                 if (!response.ok) {
-                    return@withLock ApiResult.Error(response.error ?: "خطا در دریافت sync")
+                    return@sync ApiResult.Error(response.error ?: "خطا در دریافت sync")
                 }
                 val data = response.requireData<SyncPullData>(json)
                 if (sessionStore.getUser()?.id != userId) {
@@ -120,7 +119,7 @@ class SyncRepository @Inject constructor(
                 cursor = if (data.hasMore) {
                     val next = data.nextCursor
                     if (next.isNullOrBlank() || !seenCursors.add(next))
-                        return@withLock ApiResult.Error("صفحه‌بندی همگام‌سازی ناقص است؛ دوباره تلاش کنید.")
+                        return@sync ApiResult.Error("صفحه‌بندی همگام‌سازی ناقص است؛ دوباره تلاش کنید.")
                     next
                 } else null
             } while (cursor != null)

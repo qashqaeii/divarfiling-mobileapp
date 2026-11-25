@@ -209,7 +209,7 @@ interface SyncQueueDao {
     suspend fun markConflict(opId: String, userId: Long, reason: String, message: String)
 
     @Query("DELETE FROM sync_queue WHERE opId = :opId AND ownerUserId = :userId AND isConflict = 1")
-    suspend fun discardConflict(opId: String, userId: Long)
+    suspend fun discardConflict(opId: String, userId: Long): Int
 
     @Query("DELETE FROM sync_queue")
     suspend fun clear()
