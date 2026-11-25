@@ -55,8 +55,9 @@ fun FilingInputSheet(
             sectionLabel = sectionLabel,
             icon = icon,
             onClose = if (isSubmitting) null else onDismiss,
-            scrollable = false,
-            bodyHeightFraction = 0.48f,
+            scrollable = true,
+            compactContent = true,
+            bodyHeightFraction = 0.82f,
             footer = {
                 DfSheetActions(
                     primaryText = confirmText,
