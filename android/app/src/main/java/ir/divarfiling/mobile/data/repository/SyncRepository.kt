@@ -11,6 +11,7 @@ import ir.divarfiling.mobile.core.database.ReminderCacheDao
 import ir.divarfiling.mobile.core.database.SyncQueueDao
 import ir.divarfiling.mobile.core.database.SyncQueueEntity
 import ir.divarfiling.mobile.core.datastore.SessionStore
+import ir.divarfiling.mobile.core.session.SessionTransitionGuard
 import ir.divarfiling.mobile.core.notifications.ReminderSyncManager
 import ir.divarfiling.mobile.core.network.ContactDto
 import ir.divarfiling.mobile.core.network.DealDto
@@ -49,13 +50,41 @@ class SyncRepository @Inject constructor(
     private val syncQueue: SyncQueueDao,
     private val reminderSyncManager: ReminderSyncManager,
     private val json: Json,
+    private val sessionGuard: SessionTransitionGuard,
 ) {
-    suspend fun getPendingCount(): Int = syncQueue.countPending()
+    suspend fun getPendingCount(): Int {
+        val userId = sessionStore.getUser()?.id ?: return 0
+        syncQueue.adoptUnowned(userId)
+        return syncQueue.countPending(userId)
+    }
+
+    suspend fun getConflictCount(): Int {
+        val userId = sessionStore.getUser()?.id ?: return 0
+        syncQueue.adoptUnowned(userId)
+        return syncQueue.countConflicts(userId)
+    }
+
+    suspend fun getConflicts(): List<SyncQueueEntity> {
+        val userId = sessionStore.getUser()?.id ?: return emptyList()
+        syncQueue.adoptUnowned(userId)
+        return syncQueue.getConflicts(userId)
+    }
+
+    suspend fun discardConflict(opId: String): Boolean {
+        val userId = sessionStore.getUser()?.id ?: return false
+        syncQueue.discardConflict(opId, userId)
+        return syncQueue.countConflicts(userId) >= 0
+    }
+
     private val syncMutex = kotlinx.coroutines.sync.Mutex()
 
-    suspend fun syncAll(): ApiResult<SyncResult> = syncMutex.withLock {
+    suspend fun syncAll(): ApiResult<SyncResult> = sessionGuard.mutex.withLock session@ {
+        syncMutex.withLock sync@ {
         try {
-            val pushed = pushPending()
+            val userId = sessionStore.getUser()?.id
+                ?: return@sync ApiResult.Error("نشست فعال نیست؛ برای همگام‌سازی دوباره وارد شوید.", "AUTH_REQUIRED")
+            syncQueue.adoptUnowned(userId)
+            val pushed = pushPending(userId)
             val since = sessionStore.getLastSyncAt()
             var cursor: String? = null
             val seenCursors = mutableSetOf<String>()
@@ -73,6 +102,9 @@ class SyncRepository @Inject constructor(
                     return@withLock ApiResult.Error(response.error ?: "خطا در دریافت sync")
                 }
                 val data = response.requireData<SyncPullData>(json)
+                if (sessionStore.getUser()?.id != userId) {
+                    return@sync ApiResult.Error("حساب کاربری هنگام همگام‌سازی تغییر کرد؛ دوباره تلاش کنید.", "SESSION_CHANGED")
+                }
                 mergePull(data)
                 data.reminders?.let { batch ->
                     batch.deletedIds.forEach { reminderSyncManager.cancelReminder(it) }
@@ -109,6 +141,7 @@ class SyncRepository @Inject constructor(
         } catch (e: Exception) {
             ApiResult.Error(e.message ?: "خطای sync")
         }
+        }
     }
 
     private suspend fun mergePull(data: SyncPullData) {
@@ -142,9 +175,17 @@ class SyncRepository @Inject constructor(
         }
     }
 
-    suspend fun pushPending(): Pair<Int, Int> = SyncQueuePush.send(api, syncQueue, json)
+    suspend fun pushPending(): Pair<Int, Int> = sessionGuard.mutex.withLock {
+        val userId = sessionStore.getUser()?.id ?: return@withLock 0 to 0
+        syncQueue.adoptUnowned(userId)
+        pushPending(userId)
+    }
 
-    suspend fun enqueue(entity: String, action: String, payload: Map<String, String>) {
+    private suspend fun pushPending(userId: Long): Pair<Int, Int> =
+        SyncQueuePush.send(api, syncQueue, json, userId)
+
+    suspend fun enqueue(entity: String, action: String, payload: Map<String, String>) = sessionGuard.mutex.withLock {
+        val userId = sessionStore.getUser()?.id ?: return@withLock
         val jsonPayload = json.encodeToString(
             kotlinx.serialization.serializer<Map<String, String>>(),
             payload,
@@ -156,6 +197,7 @@ class SyncRepository @Inject constructor(
                 action = action,
                 payloadJson = jsonPayload,
                 createdAt = System.currentTimeMillis(),
+                ownerUserId = userId,
             ),
         )
     }
