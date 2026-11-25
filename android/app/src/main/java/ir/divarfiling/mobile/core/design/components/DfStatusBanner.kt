@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.core.design.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -72,8 +73,8 @@ fun DfStatusTone.defaultIcon(): ImageVector = when (this) {
     DfStatusTone.Success -> DfIcons.CircleCheck
     DfStatusTone.Warning -> DfIcons.TriangleAlert
     DfStatusTone.Error -> DfIcons.TriangleAlert
-    DfStatusTone.Info -> DfIcons.Sparkles
-    DfStatusTone.Locked -> DfIcons.Sparkles
+    DfStatusTone.Info -> DfIcons.Info
+    DfStatusTone.Locked -> DfIcons.Lock
 }
 
 /**
@@ -95,21 +96,22 @@ fun DfStatusBanner(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Banner,
         color = colors.container,
+        border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.18f)),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 48.dp)
-                .padding(AppSpacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.Top,
         ) {
             if (icon != null) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = colors.accent,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.padding(top = 2.dp).size(22.dp),
                 )
             }
             Column(
