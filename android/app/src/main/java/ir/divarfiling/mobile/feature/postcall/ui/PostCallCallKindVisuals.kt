@@ -73,7 +73,7 @@ object PostCallCallKindVisuals {
         val container = lerp(surface, baseAccent, blend)
         val gradientStart = lerp(surface, baseAccent, blend * 0.65f)
         val gradientEnd = lerp(surface, baseAccent, gradientStrong)
-        val accent = baseAccent.copy(alpha = if (muted) 0.55f else 0.62f)
+        val accent = baseAccent.copy(alpha = if (muted) 0.85f else 1f)
         val onContainer = DfThemeColors.textPrimary().copy(alpha = 0.92f)
         return PostCallCallKindVisual(
             accent = accent,
