@@ -39,6 +39,7 @@ import ir.divarfiling.mobile.core.design.components.DfPremiumCard
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.feature.crm.components.PropertyLocationMapPickerSheet
 import ir.divarfiling.mobile.feature.filing.components.ListingMiniMap
+import ir.divarfiling.mobile.feature.filing.components.MiniMapPoint
 
 @Composable
 fun GeoToolsScreen(
@@ -48,6 +49,14 @@ fun GeoToolsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
     var picker by rememberSaveable { mutableStateOf(false) }
+    var markerCategory by rememberSaveable(state.latitude, state.longitude, state.radiusM) { mutableStateOf<String?>(null) }
+    val markerRows = state.access?.markers.orEmpty()
+    val visibleMarkers = markerRows.filter { markerCategory == null || it.key == markerCategory }
+        .take(80).mapNotNull { marker ->
+            val mLat = marker.lat ?: return@mapNotNull null
+            val mLng = marker.lng ?: return@mapNotNull null
+            MiniMapPoint(mLat, mLng, marker.name.ifBlank { marker.label }, marker.distanceLabel)
+        }
     val lat = state.latitude
     val lng = state.longitude
     Scaffold(
@@ -78,7 +87,19 @@ fun GeoToolsScreen(
                         Text("موقعیت مورد بررسی", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                         if (lat != null && lng != null) {
                             ListingMiniMap(latitude = lat, longitude = lng, title = "موقعیت انتخاب‌شده",
-                                modifier = Modifier.fillMaxWidth())
+                                modifier = Modifier.fillMaxWidth(),
+                                zoom = when (state.radiusM) { 500 -> 15.0; 1000 -> 14.0; 2000 -> 13.0; else -> 12.5 },
+                                additionalPoints = visibleMarkers,
+                            )
+                            if (markerRows.isNotEmpty()) {
+                                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(DateUtils.toPersianDigits("${visibleMarkers.size} نقطه روی نقشه"),
+                                        modifier = Modifier.weight(1f), style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                                    if (markerCategory != null) TextButton(onClick = { markerCategory = null }) { Text("همه نقاط") }
+                                }
+                                Text("برای دیدن نقاط یک دسته، کارت همان دسته را از پایین انتخاب کنید.",
+                                    style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                            }
                         } else {
                             Text("یک نقطه روی نقشه انتخاب کنید. نیازی به ساخت فایل ملک نیست.",
                                 color = DfThemeColors.textSecondary())
@@ -157,6 +178,11 @@ fun GeoToolsScreen(
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(category.label, modifier = Modifier.weight(1f), style = AppTypography.cardTitle)
                                 Text(DateUtils.toPersianDigits("${category.count} مورد"), color = DfThemeColors.primary())
+                            }
+                            if (markerRows.any { it.key == category.key }) {
+                                TextButton(onClick = { markerCategory = if (markerCategory == category.key) null else category.key }) {
+                                    Text(if (markerCategory == category.key) "نمایش همه نقاط" else "نمایش روی نقشه")
+                                }
                             }
                             category.nearest.forEach { place ->
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
