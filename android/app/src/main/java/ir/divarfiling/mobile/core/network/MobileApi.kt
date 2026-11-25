@@ -804,6 +804,12 @@ interface MobileApi {
     @GET("filing/listings/{token}/divar-contact/status")
     suspend fun getDivarContactListingStatus(@Path("token") token: String): ApiEnvelope
 
+    @GET("filing/divar-contact/status")
+    suspend fun getDivarAccountStatus(): ApiEnvelope
+
+    @POST("filing/divar-contact/review")
+    suspend fun reviewDivarAccount(): ApiEnvelope
+
     @POST("filing/divar-contact/otp/send")
     suspend fun sendDivarContactOtp(@Body body: DivarOtpSendRequest): ApiEnvelope
 
