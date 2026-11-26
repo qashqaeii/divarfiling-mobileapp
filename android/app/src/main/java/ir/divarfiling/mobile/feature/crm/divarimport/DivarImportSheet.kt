@@ -2,6 +2,11 @@ package ir.divarfiling.mobile.feature.crm.divarimport
 
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.SystemClock
+import kotlinx.coroutines.delay
+import ir.divarfiling.mobile.core.design.DateUtils
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -31,6 +36,17 @@ fun DivarImportSheet(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    LaunchedEffect(state.savedId) {
+        state.savedId?.let { id -> viewModel.reset(); onOpenProperty(id) }
+    }
+    var remaining by remember(state.expiresAt) { mutableStateOf(0L) }
+    LaunchedEffect(state.expiresAt) {
+        while (state.expiresAt > 0) {
+            remaining = ((state.expiresAt - SystemClock.elapsedRealtime() + 999L) / 1000L).coerceAtLeast(0L)
+            if (remaining == 0L) break
+            delay(1000)
+        }
+    }
     DfModalBottomSheet(onDismissRequest = {
         if (!state.loading) { viewModel.reset(); onDismiss() }
     }) {
@@ -74,7 +90,42 @@ fun DivarImportSheet(
             state.preview?.let { preview ->
                 DivarPropertyPreviewContent(preview = preview, selectedFolderId = state.folderId,
                     onFolderSelected = viewModel::selectFolder)
-                DfSecondaryButton(text = "بررسی لینک دیگر", onClick = { viewModel.editUrl(state.url) },
+                if (preview.canSave && state.error?.code != "LICENSE_REQUIRED") {
+                    OutlinedTextField(value = state.title, onValueChange = viewModel::editTitle,
+                        label = { Text("عنوان فایل") }, enabled = !state.loading, singleLine = true,
+                        modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = state.notes, onValueChange = viewModel::editNotes,
+                        label = { Text("یادداشت شخصی (اختیاری)") }, enabled = !state.loading,
+                        minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth())
+                    Text("فایل به‌صورت شخصی و پیش‌نویس ذخیره می‌شود.", style = AppTypography.meta,
+                        color = DfThemeColors.textSecondary())
+                    if (remaining > 0 && state.error?.code != "PREVIEW_EXPIRED") {
+                        Text("مهلت ثبت: " + DateUtils.toPersianDigits((remaining / 60).toString()) + ":" +
+                            DateUtils.toPersianDigits((remaining % 60).toString().padStart(2, '0')),
+                            style = AppTypography.meta, color = DfThemeColors.textSecondary())
+                        DfPrimaryButton(text = if (state.loading) "در حال ثبت ملک…" else "ثبت در فایل‌های شخصی",
+                            enabled = !state.loading && state.title.isNotBlank(), onClick = viewModel::save,
+                            modifier = Modifier.fillMaxWidth())
+                    } else {
+                        DfSecondaryButton(text = "دریافت مجدد پیش‌نمایش", enabled = !state.loading,
+                            onClick = viewModel::preview, modifier = Modifier.fillMaxWidth())
+                    }
+                } else {
+                    Text("پیش‌نمایش رایگان است؛ برای ثبت ملک به اشتراک فعال نیاز دارید.",
+                        style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+                    val purchaseUrl = state.error?.licensePurchaseUrl ?: preview.licensePurchaseUrl
+                    val uri = Uri.parse(purchaseUrl)
+                    var purchaseError by remember(purchaseUrl) { mutableStateOf(false) }
+                    if (uri.scheme == "https" && uri.host in listOf("divarfiling.ir", "www.divarfiling.ir")) {
+                        DfPrimaryButton(text = "مشاهده اشتراک‌ها", enabled = !state.loading, onClick = {
+                            purchaseError = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }.isFailure
+                        }, modifier = Modifier.fillMaxWidth())
+                    }
+                    if (purchaseError) DfErrorBanner("باز کردن صفحه خرید ممکن نشد.")
+                    DfSecondaryButton(text = "بررسی مجدد اشتراک", enabled = !state.loading,
+                        onClick = viewModel::preview, modifier = Modifier.fillMaxWidth())
+                }
+                DfSecondaryButton(text = "بررسی لینک دیگر", enabled = !state.loading, onClick = { viewModel.editUrl(state.url) },
                     modifier = Modifier.fillMaxWidth())
             }
             if (state.preview == null) DfPrimaryButton(text = if (state.loading) "در حال دریافت اطلاعات…" else "دریافت مشخصات ملک",
