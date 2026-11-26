@@ -797,6 +797,9 @@ interface MobileApi {
         @QueryMap filters: Map<String, String> = emptyMap(),
     ): ApiEnvelope
 
+    @POST("filing/listings/{token}/image-failure")
+    suspend fun reportListingImageFailure(@Path("token") token: String, @Body body: Map<String, String>): ApiEnvelope
+
     @GET("filing/listings/{token}")
     suspend fun getListingDetail(@Path("token") token: String): ApiEnvelope
 

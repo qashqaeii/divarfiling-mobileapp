@@ -35,6 +35,7 @@ fun DfListingImage(
     contentScale: ContentScale = ContentScale.Crop,
     shape: Shape = RoundedCornerShape(0.dp),
     contentDescription: String? = null,
+    onRemoteImageFailure: (() -> Unit)? = null,
 ) {
     val candidates = remember(thumbnailUrl, images) {
         ListingImageUtils.buildGalleryUrls(thumbnailUrl, images)
@@ -67,6 +68,13 @@ fun DfListingImage(
                             }
                             DfImageShimmer(modifier = Modifier.fillMaxSize(), shape = shape)
                         } else {
+                            val error = painter.state as? AsyncImagePainter.State.Error
+                            LaunchedEffect(activeUrl, error) {
+                                val cause = error?.result?.throwable
+                                if (cause is coil.network.HttpException && cause.response.code in listOf(404, 410)) {
+                                    onRemoteImageFailure?.invoke()
+                                }
+                            }
                             DfListingImagePlaceholder(contentDescription = contentDescription)
                         }
                     }

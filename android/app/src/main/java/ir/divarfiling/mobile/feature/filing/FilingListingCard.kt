@@ -67,6 +67,7 @@ fun FilingListingCard(
     entranceIndex: Int = 0,
     modifier: Modifier = Modifier,
 ) {
+    val healthReporter: ListingImageHealthViewModel = androidx.hilt.navigation.compose.hiltViewModel()
     val advertiserBadge = ListingAdvertiserUtils.badgeStyle(listing)
     val txLabel = ListingPriceUtils.transactionLabel(listing)
     val isRental = ListingPriceUtils.isRental(listing)
@@ -127,6 +128,7 @@ fun FilingListingCard(
             ) {
                 DfListingImage(
                     thumbnailUrl = listing.thumbnailUrl,
+                    onRemoteImageFailure = { healthReporter.report(listing.token) },
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                 )
