@@ -127,6 +127,17 @@ fun PropertiesScreen(
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    var showDivarImport by remember { mutableStateOf(false) }
+    if (showDivarImport) {
+        ir.divarfiling.mobile.feature.crm.divarimport.DivarImportSheet(
+            onDismiss = { showDivarImport = false },
+            onOpenProperty = { id ->
+                showDivarImport = false
+                viewModel.refresh()
+                onPropertyClick(id)
+            },
+        )
+    }
     var showFilingOrganizer by remember { mutableStateOf(false) }
     val organizerVisible = showFilingOrganizer || state.selectedCabinetId != null || state.selectedFolderId != null
     val hasSavableCriteria = state.query.isNotBlank() ||
@@ -507,6 +518,13 @@ fun PropertiesScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = AppSpacing.screenHorizontal),
+                    )
+                }
+                item {
+                    DfSecondaryButton(
+                        text = "افزودن از لینک دیوار",
+                        onClick = { showDivarImport = true },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
                     )
                 }
                 if (onNavigateImport != null) item {
