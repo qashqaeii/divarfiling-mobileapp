@@ -31,6 +31,7 @@ internal fun DivarPropertyPreviewContent(
     preview: DivarPropertyPreview,
     selectedFolderId: Long?,
     onFolderSelected: (Long?) -> Unit,
+    enabled: Boolean = true,
 ) {
     val property = preview.property
     val images = remember(property) {
@@ -38,7 +39,7 @@ internal fun DivarPropertyPreviewContent(
             ?.filter { it.startsWith("https://") }?.distinct().orEmpty()
     }
     var expanded by remember(preview.previewId) { mutableStateOf(false) }
-    Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .45f)) {
+    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column(Modifier.fillMaxWidth().padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             if (images.isNotEmpty()) {
                 DfImageGallery(images, modifier = Modifier.clip(RoundedCornerShape(14.dp)), heroHeight = 190.dp)
@@ -52,8 +53,14 @@ internal fun DivarPropertyPreviewContent(
             val prices = listOf("sale_price" to "قیمت فروش", "deposit" to "ودیعه", "monthly_rent" to "اجاره ماهانه")
             prices.forEach { (key, label) ->
                 property.value(key)?.let {
-                    Text(label, style = AppTypography.meta, color = DfThemeColors.textSecondary())
-                    Text(formattedNumber(it) + " تومان", style = AppTypography.cardTitle, color = DfThemeColors.primary())
+                    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(label, style = AppTypography.meta)
+                            Text(formattedNumber(it) + " تومان", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
             }
             HorizontalDivider()
@@ -62,9 +69,13 @@ internal fun DivarPropertyPreviewContent(
                 .chunked(2).forEach { pair ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                         pair.forEach { (label, value) ->
-                            Column(Modifier.weight(1f)) {
-                                Text(label, style = AppTypography.meta, color = DfThemeColors.textSecondary())
-                                Text(value, style = AppTypography.cardTitle)
+                            Surface(Modifier.weight(1f), shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant) {
+                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(label, style = AppTypography.meta)
+                                    Text(value, style = AppTypography.cardTitle)
+                                }
                             }
                         }
                     }
@@ -87,10 +98,10 @@ internal fun DivarPropertyPreviewContent(
     var folderMenu by remember(preview.previewId) { mutableStateOf(false) }
     val selected = preview.folders.firstOrNull { it.id == selectedFolderId }
     Box(Modifier.fillMaxWidth()) {
-        OutlinedButton(onClick = { folderMenu = true }, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { folderMenu = true }, enabled = enabled && preview.folders.isNotEmpty(), modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
             Text(selected?.let { listOf(it.cabinetName, it.name).filter(String::isNotBlank).joinToString(" / ") } ?: "بدون زونکن")
         }
-        DropdownMenu(expanded = folderMenu, onDismissRequest = { folderMenu = false }) {
+        DropdownMenu(expanded = folderMenu && enabled, onDismissRequest = { folderMenu = false }) {
             DropdownMenuItem(text = { Text("بدون زونکن") }, onClick = { onFolderSelected(null); folderMenu = false })
             preview.folders.forEach { folder ->
                 DropdownMenuItem(text = { Text(listOf(folder.cabinetName, folder.name).filter(String::isNotBlank).joinToString(" / ")) },

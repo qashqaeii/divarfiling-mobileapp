@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,15 +24,16 @@ internal fun ListingSourceHealthBadge(health: ListingSourceHealthDto?, modifier:
         "active" -> "فعال در دیوار" to DfThemeColors.success()
         "suspected" -> "نیازمند بررسی" to DfThemeColors.warning()
         "not_found" -> "یافت نشد؛ حذف تأیید نشده" to DfThemeColors.warning()
-        "inactive_confirmed" -> "غیرفعال تأییدشده" to DfThemeColors.onError()
+        "inactive_confirmed" -> "غیرفعال تأییدشده" to MaterialTheme.colorScheme.error
         "temporary_error" -> "خطای موقت بررسی" to DfThemeColors.textSecondary()
         else -> "بررسی‌نشده" to DfThemeColors.textSecondary()
     }
-    Surface(modifier = modifier, shape = RoundedCornerShape(12.dp), color = color.copy(alpha = .09f)) {
-        Column(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Surface(modifier = if (detailed) modifier.fillMaxWidth() else modifier, shape = RoundedCornerShape(if (detailed) 16.dp else 10.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, color.copy(alpha = .35f))) {
+        Column(Modifier.padding(horizontal = if (detailed) 14.dp else 9.dp, vertical = if (detailed) 12.dp else 5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (detailed) Text("وضعیت آگهی در منبع", style = AppTypography.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.size(7.dp).background(color, CircleShape))
-                Text(label, style = AppTypography.labelSmall, color = color)
+                Text(label, style = if (detailed) AppTypography.cardTitle else AppTypography.labelSmall, color = color)
             }
             if (detailed) {
                 health?.lastCheckedAt?.takeIf { it.isNotBlank() }?.let {

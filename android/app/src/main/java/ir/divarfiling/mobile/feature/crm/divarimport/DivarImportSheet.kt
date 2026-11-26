@@ -13,6 +13,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
@@ -54,11 +61,26 @@ fun DivarImportSheet(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
                 .padding(horizontal = AppSpacing.screenHorizontal)
                 .padding(bottom = AppSpacing.lg).navigationBarsPadding().imePadding(),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
         ) {
-            Text("افزودن ملک از دیوار", style = AppTypography.sectionTitle, color = DfThemeColors.textPrimary())
-            Text("لینک آگهی ملکی را وارد کنید تا مشخصات آن بدون ورود دستی دریافت شود.",
-                style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (state.preview == null) "مرحله ۱ از ۲ · ورود لینک" else "مرحله ۲ از ۲ · بررسی و ثبت",
+                        style = AppTypography.meta)
+                    Text("افزودن ملک از دیوار", style = AppTypography.sectionTitle)
+                    Text(if (state.preview == null) "لینک آگهی را کپی کنید؛ مشخصات ملک به‌صورت خودکار دریافت می‌شود."
+                        else "مشخصات را بررسی کنید و فایل را در زونکن دلخواه ذخیره کنید.",
+                        style = AppTypography.bodyDescription)
+                    LinearProgressIndicator(progress = { if (state.preview == null) .5f else 1f },
+                        modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .15f))
+                }
+            }
             if (state.preview == null) {
             OutlinedTextField(
                 value = state.url,
@@ -66,6 +88,8 @@ fun DivarImportSheet(
                 label = { Text("لینک آگهی") },
                 placeholder = { Text("https://divar.ir/v/…") },
                 singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr),
                 enabled = !state.loading,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 modifier = Modifier.fillMaxWidth(),
@@ -77,7 +101,14 @@ fun DivarImportSheet(
                     if (clip != null && clip.itemCount > 0) viewModel.editUrl(clip.getItemAt(0).coerceToText(context).toString())
                 }, modifier = Modifier.fillMaxWidth())
             }
-            if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            AnimatedVisibility(visible = state.loading, enter = fadeIn(), exit = fadeOut()) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                    Text(if (state.preview == null) "در حال دریافت مشخصات آگهی…" else "در حال پردازش درخواست…",
+                        style = AppTypography.bodyDescription, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             state.error?.let { failure ->
                 DfErrorBanner(failure.message)
                 failure.existingPropertyId?.let { id ->
@@ -88,14 +119,14 @@ fun DivarImportSheet(
                 }
             }
             state.preview?.let { preview ->
-                DivarPropertyPreviewContent(preview = preview, selectedFolderId = state.folderId,
+                DivarPropertyPreviewContent(preview = preview, selectedFolderId = state.folderId, enabled = !state.loading,
                     onFolderSelected = viewModel::selectFolder)
                 if (preview.canSave && state.error?.code != "LICENSE_REQUIRED") {
                     OutlinedTextField(value = state.title, onValueChange = viewModel::editTitle,
-                        label = { Text("عنوان فایل") }, enabled = !state.loading, singleLine = true,
+                        shape = RoundedCornerShape(14.dp), label = { Text("عنوان فایل") }, enabled = !state.loading, singleLine = true,
                         modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = state.notes, onValueChange = viewModel::editNotes,
-                        label = { Text("یادداشت شخصی (اختیاری)") }, enabled = !state.loading,
+                        shape = RoundedCornerShape(14.dp), label = { Text("یادداشت شخصی (اختیاری)") }, enabled = !state.loading,
                         minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth())
                     Text("فایل به‌صورت شخصی و پیش‌نویس ذخیره می‌شود.", style = AppTypography.meta,
                         color = DfThemeColors.textSecondary())
@@ -131,8 +162,9 @@ fun DivarImportSheet(
             if (state.preview == null) DfPrimaryButton(text = if (state.loading) "در حال دریافت اطلاعات…" else "دریافت مشخصات ملک",
                 onClick = viewModel::preview, enabled = !state.loading && state.url.isNotBlank(),
                 modifier = Modifier.fillMaxWidth())
-            DfSecondaryButton(text = "انصراف", enabled = !state.loading,
-                onClick = { viewModel.reset(); onDismiss() }, modifier = Modifier.fillMaxWidth())
+            TextButton(onClick = { viewModel.reset(); onDismiss() }, enabled = !state.loading, modifier = Modifier.fillMaxWidth()) {
+                Text("انصراف", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
