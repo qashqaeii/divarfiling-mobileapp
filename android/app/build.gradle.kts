@@ -132,6 +132,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.coil.compose)
+    implementation(libs.coil.gif)
     implementation(libs.osmdroid.android)
     implementation(libs.icons.lucide)
     implementation(libs.androidx.security.crypto)

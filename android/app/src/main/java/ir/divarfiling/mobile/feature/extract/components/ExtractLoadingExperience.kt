@@ -1,11 +1,5 @@
 package ir.divarfiling.mobile.feature.extract.components
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -73,23 +66,19 @@ fun ExtractLoadingExperience(
         else -> formatDuration(remainingSeconds)
     }
 
-    val pulse by rememberInfiniteTransition(label = "extractPulse").animateFloat(
-        initialValue = 0.96f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse),
-        label = "pulseScale",
-    )
-
     DfCard(modifier = modifier.fillMaxWidth()) {
         Column(
             verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
+                ) {
                     Text(
                         if (batchJobTotal > 1) "استخراج گروهی…" else "در حال استخراج…",
                         style = AppTypography.cardTitle,
@@ -114,42 +103,27 @@ fun ExtractLoadingExperience(
                         color = DfThemeColors.textSecondary(),
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .scale(pulse)
-                        .size(68.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (hasMeasuredProgress) CircularProgressIndicator(
-                        progress = { barProgress },
-                        modifier = Modifier.size(68.dp),
-                        strokeWidth = 5.dp,
-                        color = DfThemeColors.primary(),
-                        trackColor = DfThemeColors.surfaceVariant(),
-                    ) else CircularProgressIndicator(
-                        modifier = Modifier.size(68.dp),
-                        strokeWidth = 4.dp,
-                        color = DfThemeColors.primary(),
-                        trackColor = DfThemeColors.surfaceVariant(),
-                    )
-                    Text(
-                        text = percentLabel,
-                        style = AppTypography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = DfThemeColors.primary(),
-                    )
-                }
+                ExtractRobotAnimation(modifier = Modifier.size(96.dp))
             }
 
-            if (hasMeasuredProgress) LinearProgressIndicator(
-                progress = { barProgress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(AppShapes.Chip),
-                color = DfThemeColors.primary(),
-                trackColor = DfThemeColors.surfaceVariant(),
-            )
+            val progressModifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(AppShapes.Chip)
+            if (hasMeasuredProgress) {
+                LinearProgressIndicator(
+                    progress = { barProgress },
+                    modifier = progressModifier,
+                    color = DfThemeColors.primary(),
+                    trackColor = DfThemeColors.surfaceVariant(),
+                )
+            } else {
+                LinearProgressIndicator(
+                    modifier = progressModifier,
+                    color = DfThemeColors.primary(),
+                    trackColor = DfThemeColors.surfaceVariant(),
+                )
+            }
 
             if (hasMeasuredProgress) {
                 Text(
