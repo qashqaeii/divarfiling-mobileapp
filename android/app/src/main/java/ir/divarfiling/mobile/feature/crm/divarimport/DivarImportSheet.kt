@@ -43,6 +43,7 @@ fun DivarImportSheet(
             Text("افزودن ملک از دیوار", style = AppTypography.sectionTitle, color = DfThemeColors.textPrimary())
             Text("لینک آگهی ملکی را وارد کنید تا مشخصات آن بدون ورود دستی دریافت شود.",
                 style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+            if (state.preview == null) {
             OutlinedTextField(
                 value = state.url,
                 onValueChange = viewModel::editUrl,
@@ -59,6 +60,7 @@ fun DivarImportSheet(
                     val clip = clipboard?.primaryClip
                     if (clip != null && clip.itemCount > 0) viewModel.editUrl(clip.getItemAt(0).coerceToText(context).toString())
                 }, modifier = Modifier.fillMaxWidth())
+            }
             if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             state.error?.let { failure ->
                 DfErrorBanner(failure.message)
@@ -70,10 +72,12 @@ fun DivarImportSheet(
                 }
             }
             state.preview?.let { preview ->
-                Text((preview.property["title"] as? JsonPrimitive)?.content.orEmpty(), style = AppTypography.cardTitle)
-                Text("اطلاعات آگهی دریافت شد.", style = AppTypography.bodyDescription)
+                DivarPropertyPreviewContent(preview = preview, selectedFolderId = state.folderId,
+                    onFolderSelected = viewModel::selectFolder)
+                DfSecondaryButton(text = "بررسی لینک دیگر", onClick = { viewModel.editUrl(state.url) },
+                    modifier = Modifier.fillMaxWidth())
             }
-            DfPrimaryButton(text = if (state.loading) "در حال دریافت اطلاعات…" else "دریافت مشخصات ملک",
+            if (state.preview == null) DfPrimaryButton(text = if (state.loading) "در حال دریافت اطلاعات…" else "دریافت مشخصات ملک",
                 onClick = viewModel::preview, enabled = !state.loading && state.url.isNotBlank(),
                 modifier = Modifier.fillMaxWidth())
             DfSecondaryButton(text = "انصراف", enabled = !state.loading,

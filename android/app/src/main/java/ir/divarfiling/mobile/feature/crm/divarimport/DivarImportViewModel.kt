@@ -11,6 +11,7 @@ import javax.inject.Inject
 data class DivarImportState(
     val url: String = "",
     val loading: Boolean = false,
+    val folderId: Long? = null,
     val preview: DivarPropertyPreview? = null,
     val error: DivarImportResult.Failure? = null,
 )
@@ -26,6 +27,13 @@ class DivarImportViewModel @Inject constructor(private val repository: DivarImpo
 
     fun editUrl(value: String) {
         if (!mutable.value.loading) mutable.value = DivarImportState(url = value.take(2048))
+    }
+
+    fun selectFolder(id: Long?) {
+        val current = mutable.value
+        if (!current.loading && (id == null || current.preview?.folders?.any { it.id == id } == true)) {
+            mutable.value = current.copy(folderId = id)
+        }
     }
 
     fun preview() {
