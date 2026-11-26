@@ -15,6 +15,12 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 
 interface MobileApi {
+    @POST("crm/properties/from-divar/preview")
+    suspend fun previewDivarProperty(@Body body: ir.divarfiling.mobile.feature.crm.divarimport.DivarPreviewRequest): retrofit2.Response<ApiEnvelope>
+
+    @POST("crm/properties/from-divar/save")
+    suspend fun saveDivarProperty(@Body body: ir.divarfiling.mobile.feature.crm.divarimport.DivarSaveRequest): retrofit2.Response<ApiEnvelope>
+
     @GET("crm/contacts/duplicates")
     suspend fun getContactDuplicates(@Query("q") query: String? = null): ApiEnvelope
 
