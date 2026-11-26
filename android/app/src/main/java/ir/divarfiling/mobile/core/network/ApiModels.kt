@@ -633,6 +633,12 @@ data class ListingRetentionDto(
 )
 
 @Serializable
+data class ListingSourceHealthDto(
+    val status: String = "unchecked",
+    @SerialName("last_checked_at") val lastCheckedAt: String? = null,
+)
+
+@Serializable
 data class ListingDto(
     val token: String,
     val title: String? = null,
@@ -670,6 +676,7 @@ data class ListingDto(
     @SerialName("is_added_to_personal") val isAddedToPersonal: Boolean = false,
     @SerialName("personal_property_id") val personalPropertyId: Long? = null,
     val retention: ListingRetentionDto? = null,
+    @SerialName("source_health") val sourceHealth: ListingSourceHealthDto? = null,
 )
 
 @Serializable
@@ -2116,6 +2123,7 @@ data class ListingDetailDto(
     @SerialName("is_added_to_personal") val isAddedToPersonal: Boolean = false,
     @SerialName("personal_property_id") val personalPropertyId: Long? = null,
     val retention: ListingRetentionDto? = null,
+    @SerialName("source_health") val sourceHealth: ListingSourceHealthDto? = null,
 )
 
 @Serializable

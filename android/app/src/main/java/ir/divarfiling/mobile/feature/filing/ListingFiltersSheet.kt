@@ -358,6 +358,18 @@ fun ListingFiltersSheet(
             }
 
             FilterPremiumSection(
+                title = "وضعیت آگهی در دیوار",
+                subtitle = "براساس آخرین بررسی سرور",
+            ) {
+                DfFilterChipRow(
+                    options = listOf("" to "همه", "active" to "فعال", "review" to "نیازمند بررسی",
+                        "not_found" to "یافت نشد", "removed" to "غیرفعال تأییدشده", "unchecked" to "بررسی‌نشده")
+                        .map { DfFilterOption(it.first, it.second) },
+                    selected = draft.sourceStatus,
+                    onSelect = { draft = draft.copy(sourceStatus = it) },
+                )
+            }
+            FilterPremiumSection(
                 title = "ارزش پیشنهادی",
                 subtitle = "نسبت قیمت آگهی به میانه بازار",
             ) {

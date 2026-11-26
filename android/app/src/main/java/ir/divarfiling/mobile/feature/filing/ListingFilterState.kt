@@ -21,6 +21,7 @@ data class ListingFilterState(
     val newOnly: Boolean = false,
     val retentionWarning: Boolean = false,
     val sort: String = "",
+    val sourceStatus: String = "",
 ) {
     fun activeCount(includeSort: Boolean = false): Int {
         var n = 0
@@ -40,6 +41,7 @@ data class ListingFilterState(
         if (unique) n++
         if (newOnly) n++
         if (retentionWarning) n++
+        if (sourceStatus.isNotBlank()) n++
         if (includeSort && sort.isNotBlank()) n++
         return n
     }
@@ -63,6 +65,7 @@ data class ListingFilterState(
         if (newOnly) out["new_only"] = "1"
         if (retentionWarning) out["retention_warning"] = "1"
         if (sort.isNotBlank()) out["sort"] = sort
+        if (sourceStatus.isNotBlank()) out["source_status"] = sourceStatus
         if (!datasetId.isNullOrBlank()) out["dataset_id"] = datasetId
         return out
     }
@@ -89,6 +92,7 @@ data class ListingFilterState(
             newOnly = params["new_only"] == "1",
             retentionWarning = params["retention_warning"] == "1",
             sort = params["sort"].orEmpty(),
+            sourceStatus = params["source_status"].orEmpty(),
         )
     }
 }

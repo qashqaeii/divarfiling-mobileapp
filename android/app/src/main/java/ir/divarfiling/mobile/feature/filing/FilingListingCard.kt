@@ -227,6 +227,8 @@ fun FilingListingCard(
                     }
                 }
 
+                ListingSourceHealthBadge(listing.sourceHealth)
+
                 if (specs.isNotEmpty()) {
                     Text(
                         text = specs.joinToString("  ·  "),

@@ -600,6 +600,10 @@ private fun ListingDetailContent(
             }
 
             item {
+                ListingSourceHealthBadge(listing.sourceHealth, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal), detailed = true)
+            }
+
+            item {
                 ListingDetailCommandPanel(
                     onEdit = onEdit,
                     onSaveAsPersonal = onSaveAsPersonal,
