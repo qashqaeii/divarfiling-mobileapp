@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.feature.settings
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -126,7 +127,7 @@ fun SettingsScreen(
             onRefresh = viewModel::refreshAll,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(padding).consumeWindowInsets(padding)
                 .statusBarsPadding(),
         ) {
             if (state.isLoading && state.user == null) {
@@ -135,7 +136,7 @@ fun SettingsScreen(
             }
 
             LazyColumn(
-                contentPadding = PaddingValues(bottom = AppSpacing.fabClearance),
+                contentPadding = PaddingValues(bottom = AppSpacing.lg),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
             ) {
                 item {
