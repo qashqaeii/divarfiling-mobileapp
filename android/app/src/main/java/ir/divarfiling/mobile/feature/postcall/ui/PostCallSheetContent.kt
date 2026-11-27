@@ -137,7 +137,7 @@ fun PostCallSheetContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = AppSpacing.sm)
-                                .clickable { viewModel.selectAmbiguousContact(c) },
+                                .clickable(enabled = !saving) { viewModel.selectAmbiguousContact(c) },
                             shape = RoundedCornerShape(14.dp),
                             color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
                         ) {
@@ -159,7 +159,7 @@ fun PostCallSheetContent(
                                 Text(
                                     "انتخاب این مخاطب",
                                     style = AppTypography.labelSmall,
-                                    color = DfColors.Purple,
+                                    color = DfThemeColors.primary(),
                                     modifier = Modifier.padding(top = AppSpacing.xs),
                                 )
                             }
