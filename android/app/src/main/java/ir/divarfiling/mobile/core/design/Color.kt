@@ -40,7 +40,7 @@ object AppColors {
 
     val TextPrimary = Color(0xFF0F172A)
     val TextSecondary = Color(0xFF475569)
-    val TextMuted = Color(0xFF94A3B8)
+    val TextMuted = Color(0xFF526278)
 
     val Shadow = Color(0x0F0F172A)
     val GlassOverlay = Color(0xCCFFFFFF)
@@ -96,8 +96,8 @@ object AppColors {
         val OutlineSubtle = Color(0xFF243044)
 
         val TextPrimary = Color(0xFFF1F5F9)
-        val TextSecondary = Color(0xFF94A3B8)
-        val TextMuted = Color(0xFF64748B)
+        val TextSecondary = Color(0xFFB0BDCE)
+        val TextMuted = Color(0xFF98A7BA)
 
         val Shadow = Color(0x66000000)
         val GlassOverlay = Color(0xCC152033)
