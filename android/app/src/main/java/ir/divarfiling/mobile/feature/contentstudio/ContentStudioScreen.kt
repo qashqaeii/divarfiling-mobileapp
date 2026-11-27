@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.feature.contentstudio
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -207,11 +208,11 @@ fun ContentStudioScreen(
         containerColor = DfThemeColors.background(),
     ) { padding ->
         when {
-            state.loading -> LoadingBlock(Modifier.fillMaxSize().padding(padding))
+            state.loading -> LoadingBlock(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding))
             state.errorCode == "MANIFEST_VERSION_MISMATCH" || state.errorCode == "MANIFEST_UNAVAILABLE" -> {
                 DfEmptyState(
-                    modifier = Modifier.fillMaxSize().padding(padding).padding(AppSpacing.screenHorizontal),
-                    title = "Manifest در دسترس نیست",
+                    modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).padding(AppSpacing.screenHorizontal),
+                    title = "قالب در دسترس نیست",
                     subtitle = state.error ?: "نسخه قالب با سرور هماهنگ نیست.",
                     actionLabel = "تلاش مجدد",
                     onAction = viewModel::refresh,
@@ -220,7 +221,7 @@ fun ContentStudioScreen(
             }
             state.editableScene != null && state.property != null -> {
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(padding),
+                    modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
                     PcsStudioFormatBar(
@@ -278,7 +279,7 @@ fun ContentStudioScreen(
                                 modifier = Modifier.weight(1f),
                             )
                             DfSecondaryButton(
-                                text = "Reset",
+                                text = "بازنشانی",
                                 onClick = viewModel::resetInteractiveCropValues,
                                 modifier = Modifier.weight(1f),
                             )
@@ -317,7 +318,7 @@ fun ContentStudioScreen(
                         )
                         if (selectedLayer?.type in setOf("image", "decor", "logo")) {
                             DfSecondaryButton(
-                                text = "Crop روی بوم",
+                                text = "برش تصویر روی بوم",
                                 onClick = viewModel::enterInteractiveCropMode,
                                 modifier = Modifier.weight(1f),
                             )
@@ -328,7 +329,7 @@ fun ContentStudioScreen(
             }
             state.error != null -> {
                 DfEmptyState(
-                    modifier = Modifier.fillMaxSize().padding(padding).padding(AppSpacing.screenHorizontal),
+                    modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).padding(AppSpacing.screenHorizontal),
                     title = "خطا",
                     subtitle = state.error.orEmpty(),
                     actionLabel = "تلاش مجدد",
@@ -338,9 +339,9 @@ fun ContentStudioScreen(
             }
             else -> {
                 DfEmptyState(
-                    modifier = Modifier.fillMaxSize().padding(padding),
+                    modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
                     title = "صحنه بارگذاری نشد",
-                    subtitle = "قالب یا Manifest نامعتبر است.",
+                    subtitle = "اطلاعات قالب برای نمایش معتبر نیست.",
                     actionLabel = "بارگذاری مجدد",
                     onAction = viewModel::refresh,
                 )
