@@ -21,9 +21,9 @@ import ir.divarfiling.mobile.core.design.*
 /** Content owns its padding; avoid the double inset of nested premium cards. */
 @Composable
 fun DfFeatureCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Surface(modifier = modifier.fillMaxWidth(), shape = AppShapes.Card,
+    Surface(modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.SoftScale), shape = AppShapes.Card,
         color = DfThemeColors.surface(), border = BorderStroke(1.dp, DfThemeColors.cardOutline()),
-        tonalElevation = 0.dp) { content() }
+        tonalElevation = 0.dp) { DfRevealContent(content) }
 }
 
 @Composable
@@ -50,8 +50,8 @@ fun DfFeatureHeader(title: String, subtitle: String, onBack: () -> Unit, onRefre
                 verticalAlignment = Alignment.CenterVertically) {
                 DfHubBackButton(onClick = onBack, compact = true)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(title, style = AppTypography.sectionTitle, color = DfThemeColors.textPrimary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textSecondary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(title, modifier = Modifier.dfMotionReveal(DfRevealPattern.Split, 0), style = AppTypography.sectionTitle, color = DfThemeColors.textPrimary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, modifier = Modifier.dfMotionReveal(DfRevealPattern.Split, 1), style = AppTypography.meta, color = DfThemeColors.textSecondary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 if (onRefresh != null) IconButton(onClick = onRefresh, enabled = !refreshing, modifier = Modifier.size(DfHeaderMetrics.actionTouchSize)) {
                     if (refreshing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -88,7 +88,7 @@ fun DfFeatureStatus(label: String, positive: Boolean = false, danger: Boolean = 
 
 @Composable
 fun DfFeatureSection(title: String, detail: String? = null, icon: ImageVector? = null) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    BoxWithConstraints(Modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Progressive)) {
         val compact = maxWidth.value / LocalDensity.current.fontScale.coerceAtLeast(1f) < 280f
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             icon?.let { Icon(it, null, Modifier.size(19.dp), tint = DfThemeColors.primary()) }
