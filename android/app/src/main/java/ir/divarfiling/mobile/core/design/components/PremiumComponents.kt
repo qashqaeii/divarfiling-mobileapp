@@ -233,7 +233,7 @@ fun DfPremiumCard(
     containerColor: Color = DfThemeColors.surface(),
     content: @Composable () -> Unit,
 ) {
-    val cardModifier = modifier.fillMaxWidth()
+    val cardModifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.SoftScale)
     val elevation = if (DfThemeColors.isDark()) AppElevations.none else AppElevations.subtle
     if (onClick != null) {
         Surface(
@@ -251,7 +251,7 @@ fun DfPremiumCard(
                     .padding(AppSpacing.cardPadding),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
-                content()
+                DfRevealContent(content)
             }
         }
     } else {
@@ -269,7 +269,7 @@ fun DfPremiumCard(
                     .padding(AppSpacing.cardPadding),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
-                content()
+                DfRevealContent(content)
             }
         }
     }
@@ -284,7 +284,7 @@ fun DfSectionTitle(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Progressive),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
