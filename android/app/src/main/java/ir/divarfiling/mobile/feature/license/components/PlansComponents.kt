@@ -1,5 +1,8 @@
 package ir.divarfiling.mobile.feature.license.components
 
+import ir.divarfiling.mobile.core.design.components.DfRevealPattern
+import ir.divarfiling.mobile.core.design.components.dfMotionReveal
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -82,7 +85,7 @@ fun LicenseStatusHero(
         else -> "غیرفعال"
     }
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Progressive, 0),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
@@ -256,7 +259,7 @@ fun PersonalPlanCard(
 
     Surface(
         onClick = { if (!blocked) onSelect() },
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.SoftScale, 0),
         shape = AppShapes.Card,
         color = when {
             blocked -> DfThemeColors.surfaceVariant().copy(alpha = 0.55f)
@@ -783,7 +786,7 @@ fun PlansCheckoutBottomBar(
 ) {
     // Keep pricing and the primary action visible without obscuring the plans above.
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.FinalCta, 2),
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
         color = DfThemeColors.surface(),
         shadowElevation = if (DfThemeColors.isDark()) 0.dp else AppElevations.subtle,
