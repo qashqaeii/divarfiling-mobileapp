@@ -96,7 +96,7 @@ class DfRevealState internal constructor(
     private val initialScale: Float,
     private val initialAlpha: Float,
     internal val thresholdPx: Float,
-    internal val onVisible: () -> Unit,
+    internal val onVisibilityChanged: (Boolean) -> Unit,
 ) {
     private val fraction: Float get() = if (active) progress.value.coerceIn(0f, 1f) else 1f
     val alpha: Float get() = initialAlpha + (1f - initialAlpha) * fraction
@@ -152,18 +152,20 @@ fun rememberDfReveal(
         initialScale = initialScale,
         initialAlpha = pattern.initialAlpha,
         thresholdPx = with(density) { 24.dp.toPx() },
-        onVisible = { if (!visible && !played && allowed) visible = true },
+        onVisibilityChanged = { inViewport ->
+            if (allowed && visible != inViewport) visible = inViewport
+        },
     )
 }
 
 fun Modifier.dfReveal(state: DfRevealState): Modifier = if (!state.active) this else this
     .onGloballyPositioned { coordinates ->
-        if (coordinates.isAttached && !state.started) {
+        if (coordinates.isAttached) {
             // boundsInWindow clips against parent scroll containers and the window.
             val bounds = coordinates.boundsInWindow()
-            if (isRevealVisible(bounds.width, bounds.height, coordinates.size.height, state.thresholdPx)) {
-                state.onVisible()
-            }
+            state.onVisibilityChanged(
+                isRevealVisible(bounds.width, bounds.height, coordinates.size.height, state.thresholdPx),
+            )
         }
     }
     .graphicsLayer {
