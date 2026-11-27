@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.license
 
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -89,6 +91,7 @@ fun PlansScreen(
     val showAgencyPanel = state.planMode == PlanMode.Agency && state.agencyPlans.isNotEmpty()
 
     Scaffold(
+        modifier = Modifier.imePadding(),
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
@@ -102,7 +105,7 @@ fun PlansScreen(
                     isVerifying = state.isVerifying,
                     canCheckout = state.selectedPlanId != null &&
                         state.phoneVerified && state.isPriceReadyForCheckout &&
-                        !state.isCheckingOut && state.selectedPlan?.purchaseBlocked != true,
+                        !state.isCheckingOut && !state.isVerifying && state.selectedPlan?.purchaseBlocked != true,
                     showStartUsing = state.license.valid,
                     checkoutLabel = buildCheckoutButtonLabel(selectedPlan, selectedQuantity, checkoutTotal),
                     onCheckout = { viewModel.startCheckout { url -> ExternalBrowser.open(context, url) } },
@@ -115,7 +118,7 @@ fun PlansScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(padding).consumeWindowInsets(padding)
                 .statusBarsPadding(),
             contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
