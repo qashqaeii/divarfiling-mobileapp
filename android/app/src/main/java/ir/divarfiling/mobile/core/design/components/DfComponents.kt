@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -213,33 +214,22 @@ fun DfDropdown(
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    LaunchedEffect(enabled) { if (!enabled) expanded = false }
     ExposedDropdownMenuBox(
         expanded = expanded && enabled,
         onExpandedChange = { if (enabled) expanded = !expanded },
         modifier = modifier.fillMaxWidth(),
     ) {
-        OutlinedTextField(
+        DfTextField(
             value = value,
             onValueChange = {},
             readOnly = true,
-            label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            label = label,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded && enabled) },
             modifier = Modifier.menuAnchor().fillMaxWidth(),
             enabled = enabled,
-            singleLine = true,
-            shape = DfShapes.Field,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = DfThemeColors.primary(),
-                focusedLabelColor = DfThemeColors.primary(),
-                unfocusedLabelColor = DfThemeColors.textSecondary(),
-                focusedTextColor = DfThemeColors.textPrimary(),
-                unfocusedTextColor = DfThemeColors.textPrimary(),
-                focusedContainerColor = DfThemeColors.surface(),
-                unfocusedContainerColor = DfThemeColors.surface(),
-                unfocusedBorderColor = DfThemeColors.outline(),
-            ),
         )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        ExposedDropdownMenu(expanded = expanded && enabled, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
                 DfPremiumDropdownMenuItem(
                     text = option,
