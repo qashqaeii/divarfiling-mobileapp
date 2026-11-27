@@ -8,8 +8,6 @@ import android.os.SystemClock
 import kotlinx.coroutines.delay
 import ir.divarfiling.mobile.core.design.DateUtils
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -29,6 +27,11 @@ import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
+import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
+import ir.divarfiling.mobile.core.design.components.DfSheetActions
+import ir.divarfiling.mobile.core.design.components.DfTextField
+import ir.divarfiling.mobile.core.design.components.DfUnifiedButton
+import ir.divarfiling.mobile.core.design.components.DfButtonKind
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfErrorBanner
@@ -54,14 +57,35 @@ fun DivarImportSheet(
             delay(1000)
         }
     }
-    DfModalBottomSheet(onDismissRequest = {
-        if (!state.loading) { viewModel.reset(); onDismiss() }
-    }) {
-        Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = AppSpacing.screenHorizontal)
-                .padding(bottom = AppSpacing.lg).navigationBarsPadding().imePadding(),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+    val close: () -> Unit = { if (!state.loading) { viewModel.reset(); onDismiss() } }
+    val preview = state.preview
+    val canSave = preview?.canSave == true && state.error?.code != "LICENSE_REQUIRED"
+    val previewValid = remaining > 0 && state.error?.code != "PREVIEW_EXPIRED"
+    DfModalBottomSheet(onDismissRequest = close, dismissOnScrimOrSwipe = !state.loading) {
+        DfSheetScaffold(
+            title = "افزودن ملک از دیوار",
+            onClose = if (state.loading) null else close,
+            contentScrollKey = preview != null,
+            footer = {
+                when {
+                    preview == null -> DfSheetActions(
+                        primaryText = "دریافت مشخصات ملک", onPrimary = viewModel::preview,
+                        primaryEnabled = state.url.isNotBlank(), isSubmitting = state.loading,
+                        onSecondary = close,
+                    )
+                    canSave && previewValid -> DfSheetActions(
+                        primaryText = "ثبت در فایل‌های شخصی", onPrimary = viewModel::save,
+                        primaryEnabled = state.title.isNotBlank(), isSubmitting = state.loading,
+                        onSecondary = close,
+                    )
+                    canSave -> DfSheetActions(
+                        primaryText = "دریافت مجدد پیش‌نمایش", onPrimary = viewModel::preview,
+                        isSubmitting = state.loading, onSecondary = close,
+                    )
+                    else -> DfUnifiedButton("بستن", close, Modifier.fillMaxWidth(),
+                        kind = DfButtonKind.Secondary, enabled = !state.loading)
+                }
+            },
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -72,7 +96,6 @@ fun DivarImportSheet(
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(if (state.preview == null) "مرحله ۱ از ۲ · ورود لینک" else "مرحله ۲ از ۲ · بررسی و ثبت",
                         style = AppTypography.meta)
-                    Text("افزودن ملک از دیوار", style = AppTypography.sectionTitle)
                     Text(if (state.preview == null) "لینک آگهی را کپی کنید؛ مشخصات ملک به‌صورت خودکار دریافت می‌شود."
                         else "مشخصات را بررسی کنید و فایل را در زونکن دلخواه ذخیره کنید.",
                         style = AppTypography.bodyDescription)
@@ -82,14 +105,13 @@ fun DivarImportSheet(
                 }
             }
             if (state.preview == null) {
-            OutlinedTextField(
+            DfTextField(
                 value = state.url,
                 onValueChange = viewModel::editUrl,
-                label = { Text("لینک آگهی") },
-                placeholder = { Text("https://divar.ir/v/…") },
+                label = "لینک آگهی",
+                placeholder = "https://divar.ir/v/…",
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                textStyle = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr),
+                textStyle = AppTypography.body.copy(textDirection = TextDirection.Ltr),
                 enabled = !state.loading,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 modifier = Modifier.fillMaxWidth(),
@@ -122,24 +144,20 @@ fun DivarImportSheet(
                 DivarPropertyPreviewContent(preview = preview, selectedFolderId = state.folderId, enabled = !state.loading,
                     onFolderSelected = viewModel::selectFolder)
                 if (preview.canSave && state.error?.code != "LICENSE_REQUIRED") {
-                    OutlinedTextField(value = state.title, onValueChange = viewModel::editTitle,
-                        shape = RoundedCornerShape(14.dp), label = { Text("عنوان فایل") }, enabled = !state.loading, singleLine = true,
-                        modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = state.notes, onValueChange = viewModel::editNotes,
-                        shape = RoundedCornerShape(14.dp), label = { Text("یادداشت شخصی (اختیاری)") }, enabled = !state.loading,
-                        minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth())
+                    DfTextField(value = state.title, onValueChange = viewModel::editTitle,
+                        label = "عنوان فایل", enabled = !state.loading, singleLine = true)
+                    DfTextField(value = state.notes, onValueChange = viewModel::editNotes,
+                        label = "یادداشت شخصی (اختیاری)", enabled = !state.loading,
+                        singleLine = false, minLines = 2, maxLines = 4)
                     Text("فایل به‌صورت شخصی و پیش‌نویس ذخیره می‌شود.", style = AppTypography.meta,
                         color = DfThemeColors.textSecondary())
                     if (remaining > 0 && state.error?.code != "PREVIEW_EXPIRED") {
                         Text("مهلت ثبت: " + DateUtils.toPersianDigits((remaining / 60).toString()) + ":" +
                             DateUtils.toPersianDigits((remaining % 60).toString().padStart(2, '0')),
                             style = AppTypography.meta, color = DfThemeColors.textSecondary())
-                        DfPrimaryButton(text = if (state.loading) "در حال ثبت ملک…" else "ثبت در فایل‌های شخصی",
-                            enabled = !state.loading && state.title.isNotBlank(), onClick = viewModel::save,
-                            modifier = Modifier.fillMaxWidth())
                     } else {
-                        DfSecondaryButton(text = "دریافت مجدد پیش‌نمایش", enabled = !state.loading,
-                            onClick = viewModel::preview, modifier = Modifier.fillMaxWidth())
+                        Text("اعتبار پیش‌نمایش پایان یافته؛ دوباره اطلاعات را دریافت کنید.",
+                            style = AppTypography.meta, color = DfThemeColors.onWarning())
                     }
                 } else {
                     Text("پیش‌نمایش رایگان است؛ برای ثبت ملک به اشتراک فعال نیاز دارید.",
@@ -158,12 +176,6 @@ fun DivarImportSheet(
                 }
                 DfSecondaryButton(text = "بررسی لینک دیگر", enabled = !state.loading, onClick = { viewModel.editUrl(state.url) },
                     modifier = Modifier.fillMaxWidth())
-            }
-            if (state.preview == null) DfPrimaryButton(text = if (state.loading) "در حال دریافت اطلاعات…" else "دریافت مشخصات ملک",
-                onClick = viewModel::preview, enabled = !state.loading && state.url.isNotBlank(),
-                modifier = Modifier.fillMaxWidth())
-            TextButton(onClick = { viewModel.reset(); onDismiss() }, enabled = !state.loading, modifier = Modifier.fillMaxWidth()) {
-                Text("انصراف", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
