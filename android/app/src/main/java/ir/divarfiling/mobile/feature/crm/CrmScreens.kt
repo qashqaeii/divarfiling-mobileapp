@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -419,13 +420,14 @@ fun ContactsScreen(
         },
 
     ) { padding ->
-        val listBottomPad = AppSpacing.listScrollBelowExtendedFab
+        val listBottomPad = AppSpacing.lg
         DfPullRefresh(
             isRefreshing = state.isRefreshing,
             onRefresh = viewModel::refresh,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .consumeWindowInsets(padding)
                 .statusBarsPadding(),
         ) {
             LazyColumn(
@@ -1077,6 +1079,7 @@ fun TodayScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .consumeWindowInsets(padding)
                 .statusBarsPadding(),
         ) {
             LazyColumn(
@@ -1156,7 +1159,7 @@ fun TodayScreen(
                         item {
                             val doneCount = TodayFilters.doneCount(today)
                             DfEmptyState(
-                                title = "$doneCount کار امروز انجام شده",
+                                title = "${DateUtils.toPersianDigits(doneCount.toString())} کار امروز انجام شده",
                                 subtitle = "کارهای تکمیل‌شده از صف امروز حذف می‌شوند و در این لیست نمایش داده نمی‌شوند.",
                                 variant = DfEmptyVariant.Empty,
                                 modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
@@ -1165,13 +1168,36 @@ fun TodayScreen(
                     } else if (displayedEntries.isEmpty()) {
                         item {
                             DfEmptyState(
-                                title = if (state.query.isNotBlank()) "نتیجه‌ای یافت نشد" else "امروز کاری ندارید",
-                                subtitle = if (state.query.isNotBlank()) {
-                                    "عبارت جستجو یا فیلتر را تغییر دهید"
-                                } else {
-                                    "پیگیری جدیدی برای امروز ثبت نشده"
+                                title = when {
+                                    state.query.isNotBlank() -> "نتیجه‌ای یافت نشد"
+                                    activeTab == TodayFilterTab.Overdue -> "کار معوقی ندارید"
+                                    activeTab == TodayFilterTab.Done -> "کار تکمیل‌شده‌ای نیست"
+                                    activeTab == TodayFilterTab.Reminders -> "یادآوری برای امروز نیست"
+                                    else -> "امروز کاری ندارید"
+                                },
+                                subtitle = when {
+                                    state.query.isNotBlank() -> "عبارت جستجو یا فیلتر را تغییر دهید"
+                                    activeTab == TodayFilterTab.Overdue -> "برای مشاهده سایر پیگیری‌ها به همه کارها برگردید."
+                                    activeTab == TodayFilterTab.Done -> "با انجام پیگیری‌ها، کارهای تکمیل‌شده اینجا نمایش داده می‌شوند."
+                                    activeTab == TodayFilterTab.Reminders -> "یک یادآور برای پیگیری جدید ثبت کنید."
+                                    else -> "پیگیری جدیدی برای امروز ثبت نشده"
                                 },
                                 variant = if (state.query.isNotBlank()) DfEmptyVariant.NoResults else DfEmptyVariant.Empty,
+                                actionLabel = when {
+                                    state.query.isNotBlank() -> "پاک کردن جستجو"
+                                    activeTab == TodayFilterTab.Overdue || activeTab == TodayFilterTab.Done -> "همه کارها"
+                                    else -> "ثبت یادآور"
+                                },
+                                onAction = {
+                                    when {
+                                        state.query.isNotBlank() -> viewModel.onQueryChange("")
+                                        activeTab == TodayFilterTab.Overdue || activeTab == TodayFilterTab.Done -> {
+                                            showDoneSummary = false
+                                            selectedTab = TodayFilterTab.All
+                                        }
+                                        else -> viewModel.toggleNewTaskSheet(true)
+                                    }
+                                },
                                 modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                             )
                         }
@@ -1184,6 +1210,7 @@ fun TodayScreen(
                                 item = entry.item,
                                 isOverdue = entry.isOverdue,
                                 isActionRunning = state.isActionRunning,
+                                isCompleted = activeTab == TodayFilterTab.Done || entry.item.reminder?.done == true,
                                 onCall = {
                                     entry.item.contact?.phone?.let { phone ->
                                         haptics.tick()
@@ -1243,7 +1270,8 @@ fun TodayScreen(
     }
 
     if (state.showNewTaskSheet) {
-        DfModalBottomSheet(onDismissRequest = { viewModel.toggleNewTaskSheet(false) }) {
+        DfModalBottomSheet(onDismissRequest = { if (!state.isActionRunning) viewModel.toggleNewTaskSheet(false) },
+            dismissOnScrimOrSwipe = !state.isActionRunning) {
             TodayNewTaskSheet(
                 contacts = state.contactPicker,
                 selectedContactId = state.newTaskContactId,
