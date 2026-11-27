@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.filing.insights
 
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveKpiRow
+import androidx.compose.foundation.layout.consumeWindowInsets
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -72,11 +74,11 @@ fun DatasetInsightsScreen(
             onRefresh = viewModel::refresh,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(padding).consumeWindowInsets(padding)
                 .statusBarsPadding(),
         ) {
             when {
-                state.isLoading -> {
+                state.isLoading && insights == null -> {
                     Column(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
@@ -275,25 +277,20 @@ private fun InsightsOverviewSection(
                 subtitle = "شاخص‌های پایهٔ این پوشه",
                 icon = DfIcons.Layers,
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            DfAdaptiveKpiRow(preferredColumns = 3) {
                 OverviewMetric(
                     value = DateUtils.toPersianDigits(rowCount.toString()),
-                    label = "ردیف",
+                    label = "کل ردیف‌ها",
                     modifier = Modifier.weight(1f),
                 )
-                OverviewMetricDivider()
                 OverviewMetric(
                     value = DateUtils.toPersianDigits(cleanCount.toString()),
-                    label = "تمیز",
+                    label = "ردیف‌های تمیز",
                     modifier = Modifier.weight(1f),
                 )
-                OverviewMetricDivider()
                 OverviewMetric(
                     value = DateUtils.toPersianDigits(geoCount.toString()),
-                    label = "موقعیت",
+                    label = "دارای موقعیت",
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -378,7 +375,7 @@ private fun OverviewMetric(
             style = AppTypography.sectionTitle,
             fontWeight = FontWeight.Bold,
             color = DfThemeColors.textPrimary(),
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
