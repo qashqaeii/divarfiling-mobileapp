@@ -155,9 +155,11 @@ private fun PropertiesStatCell(
 }
 
 @Preview(showBackground = true, widthDp = 360)
+@Preview(name = "Large numbers and large text", showBackground = true, widthDp = 320, fontScale = 1.5f)
+@Preview(name = "Dark KPI", showBackground = true, widthDp = 390, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun PropertiesStatsRowPreview() {
     DivarFilingTheme {
-        PropertiesStatsRow(totalCount = 24, saleCount = 14, rentCount = 8, activeCount = 18)
+        PropertiesStatsRow(totalCount = 12540, saleCount = 8140, rentCount = 4400, activeCount = 10980)
     }
 }
