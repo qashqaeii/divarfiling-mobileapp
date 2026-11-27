@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.crm.components
 
+import ir.divarfiling.mobile.core.design.components.rememberDfCount
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -134,25 +136,7 @@ fun ContactsStatsRow(
     }
 }
 
-@Composable
-private fun rememberContactsCount(target: Int, play: Boolean): Int {
-    val anim = remember { Animatable(0f) }
-    var hasEntered by remember { mutableStateOf(false) }
-    LaunchedEffect(play, target) {
-        if (!play) {
-            anim.snapTo(0f)
-            return@LaunchedEffect
-        }
-        if (!hasEntered) {
-            anim.snapTo(0f)
-            anim.animateTo(target.toFloat(), DfAnimation.tweenCount)
-            hasEntered = true
-        } else {
-            anim.animateTo(target.toFloat(), DfAnimation.tweenMedium)
-        }
-    }
-    return anim.value.roundToInt()
-}
+
 
 @Composable
 private fun ContactsKpiHeroCard(
@@ -163,7 +147,7 @@ private fun ContactsKpiHeroCard(
     modifier: Modifier = Modifier,
 ) {
     val entrance = rememberDfReveal(index = entranceIndex)
-    val display = rememberContactsCount(totalCount, entrance.started)
+    val display = rememberDfCount(totalCount, entrance.started)
     val gradient = Brush.linearGradient(
         colors = listOf(
             Color(0xFF6B5CE7),
@@ -295,7 +279,7 @@ private fun ContactsStatMiniCard(
     modifier: Modifier = Modifier,
 ) {
     val entrance = rememberDfReveal(index = entranceIndex)
-    val display = rememberContactsCount(value, entrance.started)
+    val display = rememberDfCount(value, entrance.started)
     Surface(
         onClick = onClick,
         modifier = modifier
