@@ -1,5 +1,8 @@
 package ir.divarfiling.mobile.feature.crm.components
 
+import ir.divarfiling.mobile.core.design.components.DfRevealPattern
+import ir.divarfiling.mobile.core.design.components.dfMotionReveal
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -99,7 +102,7 @@ fun ContactListCard(
                 onClick()
             }
         },
-        modifier = modifier.fillMaxWidth().semantics { if (selectionMode) this.selected = selected },
+        modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.SoftScale).semantics { if (selectionMode) this.selected = selected },
         shape = FilingChrome.shape,
         color = if (selected) {
             androidx.compose.ui.graphics.lerp(DfThemeColors.surface(), DfThemeColors.primary(), 0.08f)
