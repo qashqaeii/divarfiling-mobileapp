@@ -13,11 +13,13 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +34,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.design.AppSpacing
+import ir.divarfiling.mobile.core.design.DateUtils
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
+import ir.divarfiling.mobile.core.design.components.DfUnifiedButton
+import ir.divarfiling.mobile.core.design.components.DfButtonKind
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
@@ -82,6 +88,10 @@ fun ExtractScreen(
     val districtName = state.districts.firstOrNull { it.id == state.districtId }?.name
 
     rememberDebouncedQuery(state.placeQuery) { viewModel.onPlaceSearchDebounced(it) }
+    val listState = rememberLazyListState()
+    LaunchedEffect(state.isRunning, state.lastDatasetId, state.error) {
+        if (state.isRunning || state.lastDatasetId != null || state.error != null) listState.scrollToItem(0)
+    }
 
     DfPullRefresh(
         isRefreshing = false,
@@ -90,10 +100,11 @@ fun ExtractScreen(
             .fillMaxSize()
             .statusBarsPadding(),
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = AppSpacing.bottomNavHeight + 160.dp),
+            state = listState,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(bottom = AppSpacing.md),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
         ) {
             item {
@@ -127,6 +138,51 @@ fun ExtractScreen(
                         message = "سقف استخراج روزانه تکمیل شده است. فردا دوباره تلاش کنید.",
                         tone = DfStatusTone.Warning,
                         title = "محدودیت روزانه",
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                    )
+                }
+            }
+
+            if (state.isRunning) {
+                item {
+                    Column(
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    ) {
+                        ExtractLoadingExperience(
+                            phase = extractPhaseFromProgress(
+                                state.progressCurrent,
+                                state.progressTotal,
+                                state.isRunning,
+                            ),
+                            progressCurrent = state.progressCurrent,
+                            progressTotal = state.progressTotal,
+                            batchJobLabel = state.batchJobLabel,
+                            batchJobIndex = state.batchJobIndex,
+                            batchJobTotal = state.batchJobTotal,
+                        )
+                        if (keyboardVisible) DfUnifiedButton("لغو استخراج", viewModel::cancel,
+                            Modifier.fillMaxWidth(), kind = DfButtonKind.Destructive)
+                    }
+                }
+            }
+
+            state.message?.let { message ->
+                item {
+                    ExtractResultSummaryCard(
+                        message = message,
+                        stats = state.lastUploadStats,
+                        datasetId = state.lastDatasetId,
+                        onViewDataset = onViewDataset,
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                    )
+                }
+            }
+
+            state.error?.let { error ->
+                item {
+                    DfErrorBanner(
+                        error,
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                     )
                 }
@@ -206,29 +262,6 @@ fun ExtractScreen(
                 )
             }
 
-            if (state.isRunning) {
-                item {
-                    Column(
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                    ) {
-                        ExtractLoadingExperience(
-                            phase = extractPhaseFromProgress(
-                                state.progressCurrent,
-                                state.progressTotal,
-                                state.isRunning,
-                            ),
-                            progressCurrent = state.progressCurrent,
-                            progressTotal = state.progressTotal,
-                            batchJobLabel = state.batchJobLabel,
-                            batchJobIndex = state.batchJobIndex,
-                            batchJobTotal = state.batchJobTotal,
-                        )
-                        DfPrimaryButton(text = "لغو استخراج", onClick = viewModel::cancel)
-                    }
-                }
-            }
-
             item {
                 ExtractScheduleCard(
                     selectedHours = state.scheduleIntervalHours,
@@ -250,61 +283,34 @@ fun ExtractScreen(
                 )
             }
 
-            state.message?.let { message ->
-                item {
-                    ExtractResultSummaryCard(
-                        message = message,
-                        stats = state.lastUploadStats,
-                        datasetId = state.lastDatasetId,
-                        onViewDataset = onViewDataset,
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                    )
-                }
-            }
-
-            state.error?.let { error ->
-                item {
-                    DfErrorBanner(
-                        error,
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                    )
-                }
-            }
         }
         if (!keyboardVisible) {
             Surface(
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding(),
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
                 color = DfThemeColors.surface().copy(alpha = 0.98f),
                 shadowElevation = 0.dp,
             ) {
-                val completedDatasetId = state.lastDatasetId
-                val hasCompletedResult = !state.isRunning && !completedDatasetId.isNullOrBlank() &&
-                    state.lastUploadStats != null && state.error == null
                 ExtractStartButton(
                     enabled = when {
                         state.isRunning -> true
-                        hasCompletedResult -> true
                         else -> canExtract && state.canExtractNow && state.maxItems > 0 &&
                             (state.batchPreset == ExtractBatchPreset.SINGLE || state.selectedBatchJobs.isNotEmpty())
                     },
                     onClick = {
                         when {
                             state.isRunning -> viewModel.cancel()
-                            hasCompletedResult -> onViewDataset(completedDatasetId!!)
                             else -> viewModel.startExtraction()
                         }
                     },
                     title = when {
                         state.isRunning -> "لغو استخراج"
-                        hasCompletedResult -> "مشاهده در فایلینگ"
                         state.isBatchMode -> "شروع استخراج گروهی"
                         else -> "شروع استخراج"
                     },
                     subtitle = when {
                         state.isRunning -> "عملیات استخراج در حال انجام است"
-                        hasCompletedResult -> "مشاهده فایل‌های ذخیره‌شده"
-                        state.isBatchMode -> "${state.selectedBatchJobs.size} زیردسته · تا ${state.maxItems} آگهی در هر دسته"
-                        else -> "تا ${state.maxItems} آگهی · تنظیمات انتخاب‌شده"
+                        state.isBatchMode -> "${DateUtils.toPersianDigits(state.selectedBatchJobs.size.toString())} زیردسته · تا ${DateUtils.toPersianDigits(state.maxItems.toString())} آگهی در هر دسته"
+                        else -> "تا ${DateUtils.toPersianDigits(state.maxItems.toString())} آگهی · تنظیمات انتخاب‌شده"
                     },
                     modifier = Modifier.padding(
                         horizontal = AppSpacing.screenHorizontal,
@@ -400,10 +406,7 @@ private fun FilterRangeRow(
     enabled: Boolean,
     monetary: Boolean = false,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-    ) {
+    DfAdaptiveFieldRow {
         if (monetary) {
             ir.divarfiling.mobile.core.design.components.DfMoneyField(
                 value = leftValue,
