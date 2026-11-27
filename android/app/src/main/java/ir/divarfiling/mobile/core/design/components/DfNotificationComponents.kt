@@ -216,7 +216,7 @@ fun DfNotificationItem(
 
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().semantics {
+        modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Progressive).semantics {
             stateDescription = if (!isRead) "خوانده‌نشده" else "خوانده‌شده"
         },
         shape = AppShapes.CardSmall,
