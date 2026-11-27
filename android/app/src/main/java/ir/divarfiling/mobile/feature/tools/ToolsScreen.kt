@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.tools
 
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -102,7 +104,7 @@ fun ToolsScreen(
         DfPullRefresh(
             isRefreshing = state.isRefreshing,
             onRefresh = viewModel::refresh,
-            modifier = Modifier.fillMaxSize().padding(padding).statusBarsPadding(),
+            modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).statusBarsPadding().imePadding(),
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -279,8 +281,8 @@ fun ToolsScreen(
                                     category.description,
                                     modifier = Modifier.weight(1f),
                                     style = AppTypography.labelSmall,
-                                    color = DfThemeColors.textMuted(),
-                                    maxLines = 1,
+                                    color = DfThemeColors.textSecondary(),
+                                    maxLines = 2,
                                 )
                             }
                         }
