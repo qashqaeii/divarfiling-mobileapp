@@ -1,5 +1,9 @@
 package ir.divarfiling.mobile.feature.crm.calendar
 
+import ir.divarfiling.mobile.core.design.components.dfMotionReveal
+
+import ir.divarfiling.mobile.core.design.components.DfRevealPattern
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -620,7 +624,7 @@ private fun ReminderCard(
     val overdue = reminder.dueAt?.let(::dueDate)?.isBefore(LocalDate.now()) == true
     val accent = if (overdue) DfThemeColors.error() else DfThemeColors.primary()
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Progressive),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
