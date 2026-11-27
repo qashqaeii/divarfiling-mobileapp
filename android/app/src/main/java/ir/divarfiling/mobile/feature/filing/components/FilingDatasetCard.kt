@@ -80,6 +80,7 @@ fun FilingDatasetsSection(
         ) {
             Text(
                 text = title,
+                modifier = Modifier.weight(1f).padding(end = AppSpacing.xs),
                 style = AppTypography.sectionTitle,
                 fontWeight = FontWeight.SemiBold,
                 color = DfThemeColors.textPrimary(),
