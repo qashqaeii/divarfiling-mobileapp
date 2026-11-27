@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.core.design.components
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -38,15 +40,16 @@ fun rememberDfReveal(
     // One animation per item composition. Reordering a live list must not
     // restart its entrance or leave an item partially transparent.
     LaunchedEffect(Unit) {
-        delay((index.coerceIn(0, 5) * DfAnimation.Stagger).toLong())
+        delay((index.coerceIn(0, 2) * DfAnimation.Stagger).toLong())
         started = true
         progress.animateTo(1f, DfAnimation.tweenReveal)
     }
 
     val fraction = progress.value.coerceIn(0f, 1f)
+    val offsetPx = with(LocalDensity.current) { offsetY.dp.toPx() }
     return DfRevealState(
-        alpha = fraction,
-        offsetY = offsetY * (1f - fraction),
+        alpha = 0.85f + 0.15f * fraction,
+        offsetY = offsetPx * (1f - fraction),
         scale = initialScale + (1f - initialScale) * fraction,
         started = started,
     )
