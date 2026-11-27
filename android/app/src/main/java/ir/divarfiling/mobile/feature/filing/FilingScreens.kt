@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
@@ -178,6 +181,7 @@ fun DatasetsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .consumeWindowInsets(padding)
                 .statusBarsPadding(),
         ) {
             LazyColumn(
@@ -247,26 +251,25 @@ fun DatasetsScreen(
                             FilingDatasetsSection(
                                 title = location,
                                 count = datasets.size,
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                                    datasets.forEachIndexed { index, dataset ->
-                                        FilingDatasetCard(
-                                            dataset = dataset,
-                                            onClick = { onDatasetClick(dataset.id) },
-                                            onExport = { viewModel.openExportSheet(dataset) },
-                                            onDelete = { viewModel.openDeleteSheet(dataset) },
-                                            showLocation = location == FilingDatasetFilters.UNGROUPED_LOCATION,
-                                            entranceIndex = index,
-                                        )
-                                    }
-                                }
-                            }
+                            ) {}
+                        }
+                        itemsIndexed(datasets, key = { _, dataset -> "dataset-${dataset.id}" }) { index, dataset ->
+                            FilingDatasetCard(
+                                dataset = dataset,
+                                onClick = { onDatasetClick(dataset.id) },
+                                onExport = { viewModel.openExportSheet(dataset) },
+                                onDelete = { viewModel.openDeleteSheet(dataset) },
+                                showLocation = location == FilingDatasetFilters.UNGROUPED_LOCATION,
+                                entranceIndex = index,
+                                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                            )
                         }
                     }
                     if (state.hasMore) {
                         item {
                             TextButton(
                                 onClick = viewModel::loadMore,
+                                enabled = !state.isLoadingMore,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(if (state.isLoadingMore) "در حال بارگذاری…" else "مشاهده بیشتر")
@@ -462,6 +465,7 @@ fun ListingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .consumeWindowInsets(padding)
                 .statusBarsPadding(),
         ) {
             LazyColumn(
@@ -510,14 +514,6 @@ fun ListingsScreen(
                     )
                 }
                 item {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (!comparisonMode) {
-                            DfFeatureAction("مقایسه آگهی‌ها", { comparisonMode = true }, Modifier.fillMaxWidth(), secondary = true, icon = DfIcons.Scale)
-                        }
-                    }
-                }
-                item {
                     ListingsSearchFilterPanel(
                         query = state.query,
                         onQueryChange = viewModel::onQueryChange,
@@ -541,6 +537,13 @@ fun ListingsScreen(
                             )
                         },
                     )
+                }
+                if (!comparisonMode && state.listings.isNotEmpty()) {
+                    item(key = "compare-action") {
+                        DfFeatureAction("مقایسه آگهی‌ها", { comparisonMode = true },
+                            Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+                            secondary = true, icon = DfIcons.Scale)
+                    }
                 }
                 state.error?.let { error ->
                     item {
@@ -820,6 +823,7 @@ fun FilingSearchScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
+                    .consumeWindowInsets(padding)
                     .statusBarsPadding(),
             ) {
                 FilingOsmdroidMap(
@@ -846,6 +850,7 @@ fun FilingSearchScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
                             .padding(horizontal = AppSpacing.screenHorizontal),
                         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     ) {
@@ -865,7 +870,7 @@ fun FilingSearchScreen(
                             onClick = viewModel::openDatasetSelector,
                         )
                         DfSoftChip(
-                            text = if (filterCount > 0) "فیلتر ($filterCount)" else "فیلتر",
+                            text = if (filterCount > 0) "فیلتر (${DateUtils.toPersianDigits(filterCount.toString())})" else "فیلتر",
                             selected = filterCount > 0,
                             onClick = { showFilters = true },
                         )
@@ -919,6 +924,7 @@ fun FilingSearchScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
+                    .consumeWindowInsets(padding)
                     .statusBarsPadding(),
             ) {
                 LazyColumn(
@@ -944,6 +950,7 @@ fun FilingSearchScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
                                     .padding(horizontal = AppSpacing.screenHorizontal),
                                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                             ) {
@@ -1037,6 +1044,7 @@ fun FilingSearchScreen(
                             item {
                                 TextButton(
                                     onClick = viewModel::loadMore,
+                                    enabled = !state.isLoadingMore,
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Text(if (state.isLoadingMore) "در حال بارگذاری…" else "بارگذاری بیشتر")
