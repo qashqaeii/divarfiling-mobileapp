@@ -33,6 +33,8 @@ import androidx.compose.material3.Text
 import ir.divarfiling.mobile.core.design.components.DfMaterialTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -95,7 +97,11 @@ fun SmartToolCalculatorScreen(
     val listState = rememberLazyListState()
     LaunchedEffect(computation) {
         if (computation is ToolCalculation.Ready) {
-            listState.animateScrollToItem(if (toolId == SmartToolId.Compare) 4 else 3)
+            // Wait for the result item to enter the layout before scrolling.
+            val minimumCount = 4 + if (toolId == SmartToolId.Compare) 1 else 0
+            val count = snapshotFlow { listState.layoutInfo.totalItemsCount }
+                .first { it >= minimumCount }
+            listState.animateScrollToItem(count - 1)
         }
     }
 
