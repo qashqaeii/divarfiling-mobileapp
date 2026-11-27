@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.DropdownMenuItem
@@ -84,6 +85,7 @@ fun CloudExtractScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .consumeWindowInsets(padding)
                 .statusBarsPadding(),
         ) {
             LazyColumn(
@@ -142,7 +144,7 @@ fun CloudExtractScreen(
                         DfErrorBanner(error, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal))
                     }
                 }
-                if (state.isLoading) {
+                if (state.isLoading && state.jobs.isEmpty()) {
                     item {
                         DfCardListSkeleton(count = 3, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal))
                     }
@@ -252,11 +254,11 @@ private fun CloudJobCard(
     val statusTitle = when (statusTone) {
         DfStatusTone.Success -> "موفق"
         DfStatusTone.Error -> "ناموفق"
-        DfStatusTone.Info -> "در حال اجرا"
+        DfStatusTone.Info -> if (job.status.lowercase() == "running") "در حال اجرا" else "در صف اجرا"
         else -> job.status
     }
     val progress = if (job.maxItems > 0) {
-        min(1f, job.ingestedCount.toFloat() / job.maxItems)
+        (job.ingestedCount.toFloat() / job.maxItems).coerceIn(0f, 1f)
     } else {
         0f
     }
@@ -312,10 +314,10 @@ private fun CloudJobCard(
                         style = AppTypography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = when (statusTone) {
-                            DfStatusTone.Success -> DfThemeColors.success()
-                            DfStatusTone.Error -> DfThemeColors.error()
-                            DfStatusTone.Info -> DfThemeColors.info()
-                            else -> DfThemeColors.warning()
+                            DfStatusTone.Success -> DfThemeColors.onSuccess()
+                            DfStatusTone.Error -> DfThemeColors.onError()
+                            DfStatusTone.Info -> DfThemeColors.onInfo()
+                            else -> DfThemeColors.onWarning()
                         },
                     )
                 }
