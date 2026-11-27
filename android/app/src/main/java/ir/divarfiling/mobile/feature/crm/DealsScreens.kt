@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -199,6 +200,7 @@ fun DealsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .consumeWindowInsets(padding)
                 .statusBarsPadding(),
         ) {
             LazyColumn(
@@ -522,7 +524,6 @@ fun DealDetailScreen(
         bottomBar = {
             if (
                 deal != null &&
-                !state.isLoading &&
                 !DealsFilters.isTerminalStage(deal.stage, state.stageDefs)
             ) {
                 DealJourneyStickyBar(
@@ -539,10 +540,11 @@ fun DealDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .consumeWindowInsets(padding)
                 .statusBarsPadding(),
         ) {
             when {
-                state.isLoading -> DfDetailSkeleton()
+                state.isLoading && deal == null -> DfDetailSkeleton()
                 deal != null -> {
                     val tab = state.selectedTab
                     LazyColumn(
