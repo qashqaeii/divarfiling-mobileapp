@@ -33,8 +33,8 @@ import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
-import ir.divarfiling.mobile.core.design.components.DfGlassButtonVariant
-import ir.divarfiling.mobile.core.design.components.liquidGlassSurface
+import ir.divarfiling.mobile.core.design.components.DfButtonKind
+import ir.divarfiling.mobile.core.design.components.dfButtonPalette
 
 @Composable
 fun ExtractStartButton(
@@ -43,14 +43,18 @@ fun ExtractStartButton(
     modifier: Modifier = Modifier,
     title: String = "شروع استخراج",
     subtitle: String = "استخراج آگهی‌ها را با تنظیمات فوق آغاز کنید",
+    isCancellingAction: Boolean = false,
 ) {
+    val palette = dfButtonPalette(if (isCancellingAction) DfButtonKind.Destructive else DfButtonKind.Primary,
+        DfThemeColors.isDark(), enabled)
     Surface(
         modifier = modifier.fillMaxWidth(),
         onClick = onClick,
         enabled = enabled,
         shape = AppShapes.Button,
-        color = if (enabled) DfThemeColors.primary() else DfThemeColors.surfaceVariant(),
-        border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle()),
+        color = palette.container,
+        contentColor = palette.content,
+        border = palette.border?.let { BorderStroke(1.dp, it) },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
@@ -58,9 +62,9 @@ fun ExtractStartButton(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = DfIcons.ArrowRight,
+                imageVector = if (isCancellingAction) DfIcons.X else DfIcons.ArrowRight,
                 contentDescription = null,
-                tint = if (enabled) androidx.compose.material3.MaterialTheme.colorScheme.onPrimary else DfThemeColors.textSecondary(),
+                tint = palette.content,
                 modifier = Modifier.size(22.dp),
             )
             Column(
@@ -71,22 +75,22 @@ fun ExtractStartButton(
                     text = title,
                     style = AppTypography.cardTitle,
                     fontWeight = FontWeight.Bold,
-                    color = if (enabled) androidx.compose.material3.MaterialTheme.colorScheme.onPrimary else DfThemeColors.textSecondary(),
-                    maxLines = 1,
+                    color = palette.content,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = subtitle,
                     style = AppTypography.labelSmall,
-                    color = if (enabled) androidx.compose.material3.MaterialTheme.colorScheme.onPrimary else DfThemeColors.textSecondary(),
-                    maxLines = 1,
+                    color = palette.content,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Icon(
+            if (!isCancellingAction) Icon(
                 imageVector = DfIcons.Layers,
                 contentDescription = null,
-                tint = if (enabled) androidx.compose.material3.MaterialTheme.colorScheme.onPrimary else DfThemeColors.textSecondary(),
+                tint = palette.content,
                 modifier = Modifier.size(22.dp),
             )
         }
