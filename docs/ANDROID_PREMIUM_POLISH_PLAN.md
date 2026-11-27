@@ -74,9 +74,22 @@ Implemented:
 
 Verification: source review and commit comparison only. Android CI/lint/unit tests, screenshot rendering, live extraction/cancel, pagination, actual IME and devices not verified in connector session. No new assets or dependencies needed; existing GIF retained. No API, license, version or brand changes. Phase 5 implementation slice is committed; not final visual acceptance. Remaining filing checks include favorites, dedicated image gallery and map interactions, full filter/selector regression and actual result rendering.
 
+## Phase 6 — CRM & Daily Workflow (MASTER EXECUTION scope)
+Baseline: 044121fe8f1458144b52197bd0f92e3d951be6ac.
+
+Implemented:
+- Contacts: consume Scaffold padding and remove unused extended-FAB list clearance (create action is inline).
+- Contact dossier: retain loaded data during refresh, namespace lazy item keys for reminders, deals, properties, documents and listings, tighten vertical padding.
+- Today: filter-specific empty states and recovery actions, Persian completed count, hide phone/WhatsApp controls when no phone exists, hide completion/postpone for completed tasks, wrap badges independently of title, use semantic completed/warning colors and 48dp action targets. New-task sheet blocks dismissal during actual submission.
+- Requirement forms: existing money field preserved; numeric ranges now reuse shared text fields and adaptive layout.
+- Matching: contact-to-property selection toolbar wraps; full-width shared suggestion CTA with busy state; dismissal guarded during submit. Property-to-contact footer separates count and wrapping selection controls; existing dismissal guard retained.
+- Calendar: retain cached selected-day reminders during refresh/error where available; balance summary columns and date heading.
+- Deal and property details: retain already-loaded content during refresh; deal contextual actions remain present for non-terminal deals. Consume Scaffold insets across affected CRM screens.
+
+Verification: static source review, commit comparison and targeted source reread. No Gradle/CI success or device rendering confirmed. Actual matching pagination, selection, submit/share, reminder actions, calendar month/week/day, form accessibility and refresh behavior require runtime QA. No API or model changes, no dependencies or version bump, no new image assets. Existing artwork retained. Phase 6 is a focused implementation slice, not exhaustive screen-by-screen acceptance; remaining CRM hub and advanced form/workflow visual checks stay open for final QA.
+
 ## Revised remaining scope (MASTER EXECUTION PROMPT)
 The original first four phases above remain intact; do not repeat already committed work. Home/onboarding/login page-specific review (MASTER phase 4) remains open and must be tracked separately.
-6. CRM & Daily Workflow: contacts, requirements, matching, today, follow-ups, calendar, deals.
 7. Agency, Analytics & Professional Tools; remaining specialized contracts/handover/content studio/marketplace.
 8. System Experiences: post-call, notifications, subscriptions/licenses, support, settings, in-app updates.
 9. Visual Assets, Motion & Responsive Refinement; light/dark and accessibility validation across all screens.
