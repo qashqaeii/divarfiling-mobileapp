@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.filing.components
 
+import ir.divarfiling.mobile.core.design.components.rememberDfCount
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -109,25 +111,7 @@ fun FilingStatsRow(
     }
 }
 
-@Composable
-private fun rememberFilingCount(target: Int, play: Boolean): Int {
-    val anim = remember { Animatable(0f) }
-    var hasEntered by remember { mutableStateOf(false) }
-    LaunchedEffect(play, target) {
-        if (!play) {
-            anim.snapTo(0f)
-            return@LaunchedEffect
-        }
-        if (!hasEntered) {
-            anim.snapTo(0f)
-            anim.animateTo(target.toFloat(), DfAnimation.tweenCount)
-            hasEntered = true
-        } else {
-            anim.animateTo(target.toFloat(), DfAnimation.tweenMedium)
-        }
-    }
-    return anim.value.roundToInt()
-}
+
 
 @Composable
 private fun FilingKpiHeroCard(
@@ -137,7 +121,7 @@ private fun FilingKpiHeroCard(
     modifier: Modifier = Modifier,
 ) {
     val entrance = rememberDfReveal(index = entranceIndex)
-    val displayAds = rememberFilingCount(totalAds, entrance.started)
+    val displayAds = rememberDfCount(totalAds, entrance.started)
     val gradient = Brush.linearGradient(
         colors = listOf(
             Color(0xFF6B5CE7),
@@ -258,7 +242,7 @@ private fun FilingStatMiniCard(
 ) {
     val entrance = rememberDfReveal(index = entranceIndex)
     val displayValue = if (valueInt != null) {
-        DateUtils.toPersianDigits(rememberFilingCount(valueInt, entrance.started).toString())
+        DateUtils.toPersianDigits(rememberDfCount(valueInt, entrance.started).toString())
     } else {
         valueText.orEmpty()
     }
