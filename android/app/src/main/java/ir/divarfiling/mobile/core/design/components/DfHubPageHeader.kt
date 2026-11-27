@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -31,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -92,47 +92,49 @@ fun DfStandardPageHeader(
     val horizontalPadding = if (embeddedInFrame) 0.dp else DfHeaderMetrics.horizontalPadding
     val verticalPadding = if (embeddedInFrame) 0.dp else DfHeaderMetrics.verticalPadding
     val sectionLabelMode = resolveSectionLabelMode(variant, sectionLabel, title, showSectionLabel)
-    val constrained = LocalConfiguration.current.screenWidthDp < 360 || LocalDensity.current.fontScale >= 1.3f
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
+    BoxWithConstraints(
+        modifier = modifier.fillMaxWidth()
             .padding(horizontal = horizontalPadding, vertical = verticalPadding),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (variant == DfHeaderVariant.Detail) {
-            onBack?.let { DfHubBackButton(onClick = it, compact = true) }
+        val constrained = isHeaderContentConstrained(maxWidth.value, LocalDensity.current.fontScale)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (variant == DfHeaderVariant.Detail) {
+                onBack?.let { DfHubBackButton(onClick = it, compact = true) }
+            }
+
+            DfHeaderTitleBlock(
+                title = title,
+                subtitle = subtitle,
+                sectionLabel = sectionLabel?.takeIf { sectionLabelMode == DfSectionLabelMode.Eyebrow },
+                titleIcon = titleIcon,
+                titleIconRes = titleIconRes,
+                titleIconBackground = titleIconBackground,
+                iconTint = sectionAccent,
+                sectionAccent = sectionAccent,
+                titleColor = titleColor,
+                variant = variant,
+                showTitleIcon = showTitleIcon && !constrained,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = AppSpacing.xxs),
+            )
+
+            DfHeaderToolbar(
+                userName = userName.takeUnless { constrained },
+                notificationCount = notificationCount,
+                onNotificationsClick = onNotificationsClick,
+                onMenuClick = onMenuClick,
+                onBack = if (variant != DfHeaderVariant.Detail) onBack else null,
+                menuIcon = menuIcon,
+                showBrandLogo = showBrandLogo,
+                compact = variant == DfHeaderVariant.Detail,
+                toolbarContent = toolbarContent,
+            )
         }
-
-        DfHeaderTitleBlock(
-            title = title,
-            subtitle = subtitle,
-            sectionLabel = sectionLabel?.takeIf { sectionLabelMode == DfSectionLabelMode.Eyebrow },
-            titleIcon = titleIcon,
-            titleIconRes = titleIconRes,
-            titleIconBackground = titleIconBackground,
-            iconTint = sectionAccent,
-            sectionAccent = sectionAccent,
-            titleColor = titleColor,
-            variant = variant,
-            showTitleIcon = showTitleIcon && !constrained,
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = AppSpacing.xxs),
-        )
-
-        DfHeaderToolbar(
-            userName = userName.takeUnless { constrained },
-            notificationCount = notificationCount,
-            onNotificationsClick = onNotificationsClick,
-            onMenuClick = onMenuClick,
-            onBack = if (variant != DfHeaderVariant.Detail) onBack else null,
-            menuIcon = menuIcon,
-            showBrandLogo = showBrandLogo,
-            compact = variant == DfHeaderVariant.Detail,
-            toolbarContent = toolbarContent,
-        )
     }
 }
 
@@ -476,7 +478,7 @@ private fun DfHubBrandLogo(
 fun DfHubBackButton(onClick: () -> Unit, compact: Boolean = false) {
     IconButton(
         onClick = onClick,
-        modifier = Modifier.size(48.dp),
+        modifier = Modifier.size(DfHeaderMetrics.actionTouchSize),
     ) {
         Icon(
             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -496,7 +498,7 @@ internal fun DfHubHeaderDecorIconButton(
     badgeCount: Int = 0,
     compact: Boolean = false,
 ) {
-    val touchSize = 48.dp
+    val touchSize = DfHeaderMetrics.actionTouchSize
     val iconSize = if (compact) 18.dp else DfHeaderMetrics.actionIconSize
     Box {
         IconButton(onClick = onClick, modifier = Modifier.size(touchSize)) {
@@ -526,7 +528,7 @@ internal fun DfHubHeaderIconButton(
     badgeCount: Int = 0,
     compact: Boolean = false,
 ) {
-    val touchSize = 48.dp
+    val touchSize = DfHeaderMetrics.actionTouchSize
     val iconSize = if (compact) 20.dp else DfHeaderMetrics.actionIconSize
     Box {
         IconButton(onClick = onClick, modifier = Modifier.size(touchSize)) {
