@@ -83,12 +83,12 @@ fun PropertyListCard(
         },
         modifier = modifier.fillMaxWidth().semantics { if (selectionMode) this.selected = selected },
         shape = AppShapes.Card,
-        color = DfThemeColors.surface(),
+        color = if (selected) androidx.compose.ui.graphics.lerp(DfThemeColors.surface(), DfThemeColors.primary(), 0.08f) else DfThemeColors.surface(),
         border = BorderStroke(
-            1.dp,
-            if (selected) DfThemeColors.primary().copy(alpha = 0.75f) else DfThemeColors.outlineSubtle(),
+            if (selected) 1.5.dp else 1.dp,
+            if (selected) DfThemeColors.primary() else DfThemeColors.cardOutline(),
         ),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = if (DfThemeColors.isDark()) AppElevations.none else AppElevations.subtle,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
@@ -107,8 +107,8 @@ fun PropertyListCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
+                    .padding(AppSpacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(if (compact) AppSpacing.xs else AppSpacing.sm),
                 verticalAlignment = Alignment.Top,
             ) {
                 if (selectionMode) {
@@ -300,18 +300,18 @@ fun PropertyListCard(
                             (priceLines.ifEmpty { listOf("مبلغ رهن و اجاره ثبت نشده") }).forEach { line ->
                                 Text(
                                     text = line,
-                                    style = AppTypography.labelLarge,
+                                    style = AppTypography.cardTitle,
                                     fontWeight = FontWeight.Bold,
-                                    color = dealAccent,
+                                    color = DfThemeColors.textPrimary(),
                                     maxLines = 2,
                                 )
                             }
                         } else {
                             Text(
                                 text = PropertyFilters.priceSummary(property),
-                                style = AppTypography.labelLarge,
+                                style = AppTypography.cardTitle,
                                 fontWeight = FontWeight.Bold,
-                                color = dealAccent,
+                                color = DfThemeColors.textPrimary(),
                                 maxLines = 3,
                             )
                         }
@@ -360,7 +360,7 @@ fun PropertyListCard(
                             .height(28.dp)
                             .background(
                                 Brush.verticalGradient(
-                                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)),
+                                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f)),
                                 ),
                             ),
                     )
@@ -376,7 +376,7 @@ fun PropertyListCard(
                     }
                     if (property.images.size > 1 && cover != null) {
                         Text(
-                            text = "${property.images.size} عکس",
+                            text = "${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(property.images.size.toString())} عکس",
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
                                 .padding(6.dp),
