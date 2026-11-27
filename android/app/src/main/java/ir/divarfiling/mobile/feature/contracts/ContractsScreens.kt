@@ -331,10 +331,10 @@ private fun ContractListCard(
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Hero,
+        shape = AppShapes.Card,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = 2.dp,
+        border = BorderStroke(1.dp, DfThemeColors.cardOutline()),
+        shadowElevation = if (DfThemeColors.isDark()) 0.dp else 1.dp,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
@@ -378,7 +378,6 @@ private fun ContractListCard(
                         )
                     }
                 }
-                DfBadge(text = item.statusLabel, color = badgeBackground, textColor = badgeText)
             }
             if (item.primaryParty.isNotBlank()) {
                 Row(
@@ -405,16 +404,17 @@ private fun ContractListCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
             ) {
+                DfBadge(text = item.statusLabel, color = badgeBackground, textColor = badgeText)
                 if (item.currentVersionNumber > 0) {
                     DfBadge(
                         text = "نسخه ${DateUtils.toPersianDigits(item.currentVersionNumber.toString())}",
                         color = DfThemeColors.primaryContainer(),
-                        textColor = DfThemeColors.primary(),
+                        textColor = DfThemeColors.onPrimaryContainer(),
                     )
                 }
                 if (item.signatureStatus.isNotBlank()) {
@@ -422,8 +422,8 @@ private fun ContractListCard(
                         item.signatureStatus,
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textSecondary(),
-                        maxLines = 1,
-                        modifier = Modifier.weight(1f, fill = false),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
