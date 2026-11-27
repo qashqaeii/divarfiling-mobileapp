@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -127,10 +128,10 @@ fun ContactDetailScreen(
         DfPullRefresh(
             isRefreshing = state.isRefreshing,
             onRefresh = viewModel::refresh,
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
         ) {
             when {
-                state.isLoading -> DfDetailSkeleton()
+                state.isLoading && state.data == null -> DfDetailSkeleton()
                 state.error != null && state.data == null -> {
                     DfDetailPageHeader(
                         title = "جزئیات مخاطب",
@@ -172,8 +173,8 @@ fun ContactDetailScreen(
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
-                            top = AppSpacing.md,
-                            bottom = AppSpacing.xxxl,
+                            top = AppSpacing.xs,
+                            bottom = AppSpacing.xl,
                         ),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
                     ) {
@@ -240,7 +241,7 @@ fun ContactDetailScreen(
                         val reminders = detail.reminders
                         if (reminders.isNotEmpty()) {
                             item { ContactDetailSectionHeader("یادآورها", reminders.size) }
-                            items(reminders, key = { it.id ?: it.hashCode().toLong() }) { reminder ->
+                            items(reminders, key = { "reminder-${it.id ?: it.hashCode().toLong()}" }) { reminder ->
                                 reminder.id?.let { id ->
                                     ContactReminderCard(
                                         reminder = reminder,
@@ -265,7 +266,7 @@ fun ContactDetailScreen(
                                 )
                             }
                         } else {
-                            items(deals, key = { it.id }) { deal ->
+                            items(deals, key = { "deal-${it.id}" }) { deal ->
                                 ContactDealCard(deal, onClick = { onDealClick(deal.id) })
                             }
                         }
@@ -273,7 +274,7 @@ fun ContactDetailScreen(
                         val properties = detail.properties
                         if (properties.isNotEmpty()) {
                             item { ContactDetailSectionHeader("املاک مرتبط", properties.size) }
-                            items(properties, key = { it.id }) { property ->
+                            items(properties, key = { "property-${it.id}" }) { property ->
                                 PropertyListCard(
                                     property = property,
                                     onClick = { onPropertyClick(property.id) },
@@ -285,7 +286,7 @@ fun ContactDetailScreen(
                         val documents = detail.documents
                         if (documents.isNotEmpty()) {
                             item { ContactDetailSectionHeader("مدارک", documents.size) }
-                            items(documents, key = { it.id }) { doc ->
+                            items(documents, key = { "document-${it.id}" }) { doc ->
                                 ContactDocumentCard(
                                     document = doc,
                                     onOpen = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) },
@@ -297,7 +298,7 @@ fun ContactDetailScreen(
                         val listings = detail.linkedListings
                         if (listings.isNotEmpty()) {
                             item { ContactDetailSectionHeader("فایل‌های ارسال‌شده", listings.size) }
-                            items(listings, key = { it.id }) { listing ->
+                            items(listings, key = { "listing-${it.id}" }) { listing ->
                                 ContactLinkedListingCard(
                                     listing = listing,
                                     onShareWhatsApp = {
