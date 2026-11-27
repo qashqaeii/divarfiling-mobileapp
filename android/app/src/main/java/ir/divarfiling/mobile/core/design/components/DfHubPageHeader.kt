@@ -349,6 +349,7 @@ private fun DfHeaderTitleBlock(
             }
             Text(
                 text = title,
+                modifier = Modifier.dfMotionReveal(DfRevealPattern.Split, 0),
                 style = titleStyle,
                 color = titleColor,
                 maxLines = 2,
@@ -357,6 +358,7 @@ private fun DfHeaderTitleBlock(
             if (subtitle.isNotBlank()) {
                 Text(
                     text = subtitle,
+                    modifier = Modifier.dfMotionReveal(DfRevealPattern.Split, 1),
                     style = AppTypography.bodyDescription,
                     color = DfThemeColors.textSecondary(),
                     maxLines = 2,
