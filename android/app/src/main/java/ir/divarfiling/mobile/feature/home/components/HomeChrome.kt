@@ -21,19 +21,9 @@ object HomeChrome {
 
     @Composable
     fun border(emphasized: Boolean = false): BorderStroke {
-        val base = DfThemeColors.outlineSubtle()
-        return BorderStroke(
-            width = 1.dp,
-            color = if (emphasized) {
-                DfThemeColors.primary().copy(alpha = 0.22f)
-            } else {
-                base.copy(alpha = if (DfThemeColors.isDark()) 0.55f else 0.72f)
-            },
-        )
+        return BorderStroke(1.dp, DfThemeColors.cardOutline(emphasized))
     }
 
     @Composable
-    fun surface(): Color = DfThemeColors.surface().copy(
-        alpha = if (DfThemeColors.isDark()) 0.92f else 0.96f,
-    )
+    fun surface(): Color = DfThemeColors.workspaceCardSurface()
 }
