@@ -272,6 +272,7 @@ fun DfSheetHeader(
                     }
                     Text(
                         text = title,
+                        modifier = Modifier.dfMotionReveal(DfRevealPattern.Split, 0),
                         style = AppTypography.sectionTitle,
                         fontWeight = FontWeight.Bold,
                         color = DfThemeColors.textPrimary(),
@@ -279,6 +280,7 @@ fun DfSheetHeader(
                     subtitle?.takeIf { it.isNotBlank() }?.let {
                         Text(
                             text = it,
+                            modifier = Modifier.dfMotionReveal(DfRevealPattern.Split, 1),
                             style = AppTypography.bodyDescription,
                             color = DfThemeColors.textSecondary(),
                         )
@@ -435,7 +437,7 @@ fun DfSheetSection(
         color = DfThemeColors.outlineSubtle(),
     )
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Progressive),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = border,
@@ -479,7 +481,7 @@ fun DfSheetSection(
                     }
                 }
             }
-            content()
+            DfRevealContent { content() }
         }
     }
 }
@@ -498,7 +500,8 @@ fun DfSheetFooter(
                 .imePadding()
                 .background(DfThemeColors.surface())
                 .padding(horizontal = if (LocalConfiguration.current.screenWidthDp < 360) AppSpacing.sm else AppSpacing.md)
-                .padding(top = AppSpacing.xs, bottom = AppSpacing.sm),
+                .padding(top = AppSpacing.xs, bottom = AppSpacing.sm)
+                .dfMotionReveal(DfRevealPattern.FinalCta, 2),
         ) {
             content()
         }
