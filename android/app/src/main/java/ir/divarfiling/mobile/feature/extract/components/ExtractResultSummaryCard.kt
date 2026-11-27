@@ -1,7 +1,5 @@
 package ir.divarfiling.mobile.feature.extract.components
 
-import ir.divarfiling.mobile.core.design.components.DfRevealPattern
-import ir.divarfiling.mobile.core.design.components.dfMotionReveal
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +33,7 @@ fun ExtractResultSummaryCard(
     datasetId: String?,
     modifier: Modifier = Modifier,
 ) {
-    ExtractSectionCard(modifier = modifier.dfMotionReveal(DfRevealPattern.Progressive)) {
+    ExtractSectionCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
