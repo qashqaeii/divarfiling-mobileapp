@@ -183,7 +183,7 @@ private fun AppUpdateSheet(
         AppUpdatePhase.Error -> DfThemeColors.error()
         else -> DfThemeColors.primary()
     }
-    DfModalBottomSheet(onDismissRequest = onDismiss, dismissOnScrimOrSwipe = canDismiss) {
+    DfModalBottomSheet(onDismissRequest = { if (canDismiss) onDismiss() }, dismissOnScrimOrSwipe = canDismiss) {
         DfSheetScaffold(
             title = updateTitle(state),
             subtitle = updateSubtitle(state),
@@ -193,7 +193,7 @@ private fun AppUpdateSheet(
             iconTint = accent,
             onClose = if (canDismiss) onDismiss else null,
             bodyHeightFraction = 0.86f,
-            contentScrollKey = state.phase,
+            contentScrollKey = state.updateRequired,
             footer = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     when (state.phase) {
