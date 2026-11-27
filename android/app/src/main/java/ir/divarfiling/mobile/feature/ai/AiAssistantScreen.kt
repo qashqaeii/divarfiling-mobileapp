@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.ai
 
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -121,7 +123,7 @@ fun AiAssistantScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding).consumeWindowInsets(padding),
         ) {
             AiAmbientBackground()
             DfPullRefresh(
@@ -129,16 +131,16 @@ fun AiAssistantScreen(
                 onRefresh = viewModel::refresh,
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding(),
+                    .statusBarsPadding().imePadding(),
             ) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = AppSpacing.xxxl),
+                    contentPadding = PaddingValues(bottom = AppSpacing.lg),
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
                 ) {
                     item {
                         DfHubPageHeader(
-                            title = "دستیار AI",
+                            title = "دستیار هوشمند",
                             subtitle = "پیش‌نویس، خلاصه و فرمان صوتی/متنی",
                             sectionLabel = DfHeaderSections.AI,
                             titleIconRes = DfDecorIcons.Sparkles,
@@ -203,7 +205,7 @@ fun AiAssistantScreen(
                         }
                     }
 
-                    if (state.isSubmitting || state.isLoading) {
+                    if (state.isSubmitting) {
                         item {
                             DfStatusBanner(
                                 message = "در حال پردازش درخواست… لطفاً صبر کنید.",
