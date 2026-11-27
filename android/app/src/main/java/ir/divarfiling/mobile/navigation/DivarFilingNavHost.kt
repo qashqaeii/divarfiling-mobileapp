@@ -1,6 +1,12 @@
 package ir.divarfiling.mobile.navigation
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
+import ir.divarfiling.mobile.core.design.components.LocalDfMotionAllowed
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.ime
@@ -245,6 +251,7 @@ fun DivarFilingNavHost(
     sessionViewModel: SessionViewModel = hiltViewModel(),
 ) {
     val navController = rememberNavController()
+    val motionAllowed = LocalDfMotionAllowed.current
     var isLoggedIn by remember { mutableStateOf<Boolean?>(null) }
 
     LaunchedEffect(Unit) {
@@ -262,7 +269,11 @@ fun DivarFilingNavHost(
                     onDeepLinkHandled()
                 }
             }
-            NavHost(navController, startDestination = Routes.LOGIN) {
+            NavHost(
+                navController, startDestination = Routes.LOGIN,
+                enterTransition = { if (motionAllowed) fadeIn(tween(200)) else EnterTransition.None },
+                exitTransition = { if (motionAllowed) fadeOut(tween(120)) else ExitTransition.None },
+            ) {
                 composable(Routes.LOGIN) {
                     LoginScreen(
                         onLoggedIn = { isLoggedIn = true },
@@ -397,6 +408,10 @@ fun DivarFilingNavHost(
                     navController = navController,
                     startDestination = Routes.HOME,
                     modifier = Modifier.fillMaxSize(),
+                    enterTransition = { if (motionAllowed) fadeIn(tween(200)) else EnterTransition.None },
+                    exitTransition = { if (motionAllowed) fadeOut(tween(120)) else ExitTransition.None },
+                    popEnterTransition = { if (motionAllowed) fadeIn(tween(160)) else EnterTransition.None },
+                    popExitTransition = { if (motionAllowed) fadeOut(tween(100)) else ExitTransition.None },
                 ) {
                     composable(Routes.HOME) {
                         HomeScreen(
