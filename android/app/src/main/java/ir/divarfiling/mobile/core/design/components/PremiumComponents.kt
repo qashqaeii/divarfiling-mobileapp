@@ -240,7 +240,7 @@ fun DfPremiumCard(
             modifier = cardModifier,
             shape = AppShapes.Card,
             color = containerColor,
-            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+            border = BorderStroke(1.dp, DfThemeColors.cardOutline()),
             shadowElevation = elevation,
             tonalElevation = 0.dp,
         ) {
@@ -258,7 +258,7 @@ fun DfPremiumCard(
             modifier = cardModifier,
             shape = AppShapes.Card,
             color = containerColor,
-            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+            border = BorderStroke(1.dp, DfThemeColors.cardOutline()),
             shadowElevation = elevation,
             tonalElevation = 0.dp,
         ) {
