@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.feature.notifications
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.ComponentActivity
@@ -77,7 +78,7 @@ fun NotificationsScreen(
             onRefresh = viewModel::refresh,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(padding).consumeWindowInsets(padding)
                 .statusBarsPadding()
                 .navigationBarsPadding(),
         ) {
@@ -88,8 +89,16 @@ fun NotificationsScreen(
                     onBack = onBack,
                 )
 
+                if (usesInAppApkUpdate && !updateState.visible && updateState.updateRequired) {
+                    AppUpdateInlineBanner(
+                        state = updateState,
+                        onPrimaryClick = updateViewModel::showUpdate,
+                        onOpenStore = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) },
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.xs),
+                    )
+                }
                 when {
-                    state.isLoading -> {
+                    state.isLoading && state.items.isEmpty() -> {
                         DfNotificationListSkeleton(
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                         )
@@ -144,17 +153,6 @@ fun NotificationsScreen(
                                     )
                                 }
                             }
-                            if (usesInAppApkUpdate && !updateState.visible && updateState.updateRequired) {
-                                item {
-                                    AppUpdateInlineBanner(
-                                        state = updateState,
-                                        onPrimaryClick = updateViewModel::showUpdate,
-                                        onOpenStore = { url ->
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                                        },
-                                    )
-                                }
-                            }
                             if (state.unreadCount > 0 || state.isMarkingAllRead) {
                                 item {
                                     DfNotificationToolbar(
@@ -190,7 +188,7 @@ fun NotificationsScreen(
                                     DfSecondaryButton(
                                         text = if (state.isLoadingMore) "در حال بارگذاری…" else "بیشتر",
                                         onClick = viewModel::loadMore,
-                                        enabled = !state.isLoadingMore,
+                                        enabled = !state.isLoadingMore && !state.isRefreshing && !state.isLoading,
                                         loading = state.isLoadingMore,
                                     )
                                 }
