@@ -1,5 +1,9 @@
 package ir.divarfiling.mobile.feature.team
 
+import ir.divarfiling.mobile.core.design.components.dfMotionReveal
+
+import ir.divarfiling.mobile.core.design.components.DfRevealPattern
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -240,7 +244,7 @@ fun TeamMetricsRow(
     modifier: Modifier = Modifier,
 ) {
     if (metrics.isEmpty()) return
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+    Column(modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Staggered), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
         metrics.chunked(2).forEach { rowMetrics ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -350,7 +354,7 @@ fun TeamDestinationCard(
 ) {
     Surface(
         onClick = destination.onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.SoftScale),
         shape = AppShapes.Hero,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
@@ -512,7 +516,7 @@ fun TeamThreadListCard(
     val timeLabel = DateUtils.formatRelativeFa(thread.updatedAt)
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Progressive),
         shape = AppShapes.Card,
         color = if (unread) {
             DfThemeColors.primaryContainer().copy(alpha = 0.25f)
@@ -762,7 +766,7 @@ fun TeamAnnouncementListCard(
     }
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Progressive),
         color = if (unread) DfThemeColors.primaryContainer().copy(alpha = 0.2f) else DfThemeColors.surface(),
         border = BorderStroke(
             1.dp,
@@ -870,7 +874,7 @@ fun TeamLeadListCard(
     val assigned = lead.assignedTo != null
     val relativeDate = lead.createdAt.takeIf { it.isNotBlank() }?.let(DateUtils::formatRelativeFa)
     Surface(
-        modifier = modifier.fillMaxWidth().then(
+        modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Progressive).then(
             if (selectableLead && enabled) Modifier.clickable(onClick = onToggle)
             else Modifier,
         ),
@@ -1656,7 +1660,7 @@ fun TeamInvitationCompactCard(
     val canAct = pending && actionsEnabled && !isResending
 
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.SoftScale),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
