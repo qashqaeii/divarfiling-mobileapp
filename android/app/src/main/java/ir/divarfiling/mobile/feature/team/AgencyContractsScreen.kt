@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.feature.team
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.WindowInsets
@@ -233,7 +234,7 @@ fun AgencyContractsScreen(
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             TeamAmbientBackground()
             when {
                 state.forbidden -> {
@@ -273,7 +274,7 @@ fun AgencyContractsScreen(
                                     onBack = onBack,
                                 )
                             }
-                            if (!state.isLoading) {
+                            if (!state.isLoading || state.items.isNotEmpty()) {
                                 item {
                                     AgencyContractsStatsRow(
                                         stats = state.stats,
@@ -324,7 +325,7 @@ fun AgencyContractsScreen(
                                     item { DfErrorBanner(message = err, modifier = Modifier.padding(horizontal = pad)) }
                                 }
                             }
-                            if (state.isLoading) {
+                            if (state.isLoading && state.items.isEmpty()) {
                                 item { DfCardListSkeleton(modifier = Modifier.padding(horizontal = pad)) }
                             } else if (state.items.isEmpty()) {
                                 item {
@@ -375,7 +376,7 @@ fun AgencyContractsScreen(
                                         DfSecondaryButton(
                                             text = if (state.isLoadingMore) "در حال بارگذاری…" else "نمایش بیشتر",
                                             onClick = viewModel::loadMore,
-                                            enabled = !state.isLoadingMore,
+                                            enabled = !state.isLoadingMore && !state.isRefreshing && !state.isLoading,
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .padding(horizontal = pad),
