@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppElevations
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveKpiRow
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
@@ -57,10 +58,10 @@ fun DealListCard(
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Hero,
+        shape = AppShapes.Card,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        border = BorderStroke(1.dp, DfThemeColors.cardOutline()),
+        shadowElevation = if (DfThemeColors.isDark()) AppElevations.none else AppElevations.subtle,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
@@ -142,7 +143,7 @@ fun DealListCard(
                                     "نیاز به پیگیری · ${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(deal.daysInStage.toString())} روز",
                                     style = AppTypography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = DfThemeColors.warning(),
+                                    color = DfThemeColors.onWarning(),
                                 )
                             }
                         }
@@ -166,10 +167,7 @@ fun DealListCard(
                         )
                     }
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                ) {
+                DfAdaptiveKpiRow(preferredColumns = 3) {
                     DealListMetric(
                         label = "ارزش معامله",
                         value = deal.amount?.let { FormatUtils.formatPriceShort(it) + " تومان" } ?: "تعیین نشده",
@@ -192,7 +190,7 @@ fun DealListCard(
                         label = "احتمال بستن",
                         value = "${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(progress.toString())}٪",
                         icon = DfIcons.Percent,
-                        modifier = Modifier.weight(0.75f),
+                        modifier = Modifier.weight(1f),
                     )
                 }
                 HorizontalDivider(color = DfThemeColors.outlineSubtle())
@@ -210,7 +208,7 @@ fun DealListCard(
                         style = AppTypography.labelSmall,
                         fontWeight = if (next != null) FontWeight.SemiBold else FontWeight.Normal,
                         color = if (deal.nextAction?.isOverdue == true)
-                            DfThemeColors.warning() else DfThemeColors.textSecondary(),
+                            DfThemeColors.onWarning() else DfThemeColors.textSecondary(),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -256,14 +254,14 @@ private fun DealListMetric(
                 )
                 Text(
                     label, style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
-                    maxLines = 1,
+                    color = DfThemeColors.textSecondary(),
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             Text(
                 value,
-                style = AppTypography.labelSmall,
+                style = AppTypography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = DfThemeColors.textPrimary(),
                 maxLines = 2,
