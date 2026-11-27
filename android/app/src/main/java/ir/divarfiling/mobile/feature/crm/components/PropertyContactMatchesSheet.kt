@@ -305,6 +305,7 @@ fun PropertyContactMatchesSheet(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PropertyMatchSuggestFooter(
     selectedCount: Int,
@@ -324,10 +325,9 @@ private fun PropertyMatchSuggestFooter(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
         ) {
             Text(
                 text = if (selectedCount > 0) {
@@ -338,11 +338,11 @@ private fun PropertyMatchSuggestFooter(
                 style = AppTypography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = if (selectedCount > 0) DfThemeColors.info() else DfThemeColors.textSecondary(),
-                modifier = Modifier.weight(1f),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xxs)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs)) {
                 DfGlassTextButton(text = "۳ برتر", onClick = onSelectTop, compact = true,
                     enabled = !isSubmitting)
                 DfGlassTextButton(
