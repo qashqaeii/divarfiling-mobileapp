@@ -29,7 +29,7 @@ fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, o
         DfFeatureHeader("بازار املاک", "مدیریت انتشار و عملکرد آگهی‌ها", onBack, viewModel::refreshDashboard, state.dashboardLoading)
     }) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
             contentPadding = PaddingValues(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.md),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
@@ -38,7 +38,7 @@ fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, o
                     DfFeatureCard {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             DfFeatureSection("عملکرد بازار", icon = DfIcons.BarChart)
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            DfAdaptiveKpiRow(preferredColumns = 3) {
                                 MarketplaceMetric("آگهی فعال", stats.active, Modifier.weight(1f))
                                 MarketplaceMetric("بازدید صفحه", stats.shareViews, Modifier.weight(1f))
                                 MarketplaceMetric("درخواست", stats.contacts + stats.visits, Modifier.weight(1f))
@@ -73,7 +73,7 @@ fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, o
                 }
             }
             item(key = "actions") {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DfAdaptiveFieldRow {
                     MarketplaceShortcut("ویترین اختصاصی", "پروفایل عمومی", DfIcons.Building, onStorefront, Modifier.weight(1f))
                     MarketplaceShortcut("درخواست مشتری", "لیدها و پیگیری", DfIcons.Inbox, onLeads, Modifier.weight(1f))
                 }
@@ -95,16 +95,18 @@ fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, o
             if (state.dashboardLoading) item(key = "loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             state.dashboardError?.let { error ->
                 item(key = "error") {
-                    Text(error, color = DfThemeColors.error())
-                    TextButton(onClick = viewModel::refreshDashboard) { Text("تلاش مجدد") }
+                    DfErrorBanner(message = error, onRetry = viewModel::refreshDashboard)
                 }
             }
             if (!state.dashboardLoading && state.dashboardError == null && state.rows.isEmpty()) {
                 item(key = "empty") {
                     DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(AppSpacing.lg), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                            Text("آگهی‌ای در این فهرست نیست", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-                            Text("از فایل‌های شخصی، ملک واجد شرایط را انتخاب و در بازار منتشر کنید.", color = DfThemeColors.textSecondary())
+                            val filtered = search.isNotBlank() || state.filter.isNotBlank()
+                            Text(if (filtered) "نتیجه‌ای مطابق فیلتر پیدا نشد" else "آگهی‌ای در این فهرست نیست",
+                                style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                            Text(if (filtered) "عبارت جستجو یا فیلتر را تغییر دهید." else "از فایل‌های شخصی، ملک واجد شرایط را انتخاب و در بازار منتشر کنید.",
+                                color = DfThemeColors.textSecondary())
                         }
                     }
                 }
@@ -131,7 +133,7 @@ fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, o
                             Text(DateUtils.toPersianDigits("${row.state.impressions} نمایش"), style = AppTypography.labelSmall)
                             Text(DateUtils.toPersianDigits("${row.state.contacts + row.state.visits} تعامل"), style = AppTypography.labelSmall)
                         }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DfAdaptiveFieldRow {
                             DfFeatureAction(text = "مدیریت انتشار", onClick = { viewModel.openProperty(row.propertyId) }, modifier = Modifier.weight(1f))
                             DfFeatureAction(secondary = true, text = "پرونده ملک", onClick = { onProperty(row.propertyId) }, modifier = Modifier.weight(1f))
                         }
