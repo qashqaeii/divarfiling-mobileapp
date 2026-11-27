@@ -39,6 +39,8 @@ import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfFilterChipRow
 import ir.divarfiling.mobile.core.design.components.DfFilterOption
 import ir.divarfiling.mobile.core.design.components.DfMoneyField
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
+import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
 import ir.divarfiling.mobile.core.util.PhoneNormalizer
 import ir.divarfiling.mobile.feature.crm.ContactTypeVisuals
@@ -572,10 +574,7 @@ fun ContactMoneyRangeRow(
     onMaxChange: (String) -> Unit,
     money: Boolean = false,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    DfAdaptiveFieldRow {
         if (money) {
             DfMoneyField(
                 value = minValue,
@@ -592,27 +591,25 @@ fun ContactMoneyRangeRow(
                 enabled = enabled,
             )
         } else {
-            OutlinedTextField(
+            DfTextField(
                 value = minValue,
                 onValueChange = onMinChange,
-                label = { Text(minLabel) },
+                label = minLabel,
                 modifier = Modifier.weight(1f),
-                shape = AppShapes.Field,
                 singleLine = true,
                 enabled = enabled,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                placeholder = { Text("از", color = DfThemeColors.textMuted()) },
+                placeholder = "از",
             )
-            OutlinedTextField(
+            DfTextField(
                 value = maxValue,
                 onValueChange = onMaxChange,
-                label = { Text(maxLabel) },
+                label = maxLabel,
                 modifier = Modifier.weight(1f),
-                shape = AppShapes.Field,
                 singleLine = true,
                 enabled = enabled,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                placeholder = { Text("تا", color = DfThemeColors.textMuted()) },
+                placeholder = "تا",
             )
         }
     }
