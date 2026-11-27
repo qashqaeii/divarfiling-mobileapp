@@ -59,12 +59,27 @@ Implemented:
 
 Verification: source review, compare diff, existing adaptive layout implementation reused. No Gradle execution, rendered preview or device test in connector session. CI and visual acceptance pending for phases 1–4. No API, version, brand palette or dependency changes. Other specialized list surfaces remain for phases 5–7.
 
-## Remaining phases
-5. Main and high-frequency screens.
-6. Specialized workflows (contracts, handover, content studio, agency, extraction, marketplace, AI, etc.).
-7. Light/dark contrast and readability.
-8. Motion and micro-interactions.
-9. Feedback, notifications and system states.
-10. Visual regression, performance, CI, device validation and release preparation.
+## Phase 5 — Filing, Listings & Extraction (MASTER EXECUTION scope)
+Baseline: b6f9a83b1e01039cbe3e1f2d35c830d734b13b45.
+
+Implemented:
+- Filing hub: individually keyed lazy dataset cards within existing location groups, rather than composing an entire group as one item. Existing grouping and actions retained.
+- Listings: search/filter controls before optional comparison action; no empty comparison item; repeated pagination taps disabled while loading.
+- Cross-dataset search: horizontally scrollable mode/dataset/filter controls for narrow widths; Persian filter counts.
+- Listing details: retention warnings before quick actions; key property specifications before secondary sections; less vertical separation.
+- Device extraction: progress, result and errors near top; existing robot artwork retained; measured footer replaces fixed 224dp reserved space; keyboard inset and adaptive range fields. On completion, the result card opens the saved dataset and the footer allows starting another extraction. Cancel has separate semantic color/icon.
+- Scheduled extraction: keep existing schedules visible when background loading occurs.
+- Cloud extraction: keep existing jobs visible during refresh; distinguish pending/queued and running labels; clamp progress and use semantic foreground colors.
+- Filing/extraction screen Scaffold padding consumed to avoid repeated system insets.
+
+Verification: source review and commit comparison only. Android CI/lint/unit tests, screenshot rendering, live extraction/cancel, pagination, actual IME and devices not verified in connector session. No new assets or dependencies needed; existing GIF retained. No API, license, version or brand changes. Phase 5 implementation slice is committed; not final visual acceptance. Remaining filing checks include favorites, dedicated image gallery and map interactions, full filter/selector regression and actual result rendering.
+
+## Revised remaining scope (MASTER EXECUTION PROMPT)
+The original first four phases above remain intact; do not repeat already committed work. Home/onboarding/login page-specific review (MASTER phase 4) remains open and must be tracked separately.
+6. CRM & Daily Workflow: contacts, requirements, matching, today, follow-ups, calendar, deals.
+7. Agency, Analytics & Professional Tools; remaining specialized contracts/handover/content studio/marketplace.
+8. System Experiences: post-call, notifications, subscriptions/licenses, support, settings, in-app updates.
+9. Visual Assets, Motion & Responsive Refinement; light/dark and accessibility validation across all screens.
+10. Final Product Quality Assurance: remaining pages, complete CI, device visual regression, performance and release preparation.
 
 For each phase: inspect current main, reuse existing components, record changed files and actual checks, avoid repeated work, and preserve behavior.
