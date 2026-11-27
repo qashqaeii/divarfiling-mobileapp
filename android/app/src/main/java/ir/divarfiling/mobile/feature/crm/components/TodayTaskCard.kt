@@ -22,6 +22,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,14 +65,15 @@ fun TodayTaskCard(
     isCompleted: Boolean = false,
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    LaunchedEffect(isActionRunning) { if (isActionRunning) showMenu = false }
     val contactName = TodayTaskLabels.contactName(item)
     val taskTitle = TodayTaskLabels.titleLabel(item)
     val typeLabel = TodayTaskLabels.typeLabel(item.type)
     val dueLabel = TodayTaskLabels.dueLabel(item)
     val phone = item.contact?.phone
     val accent = taskAccentColor(contactName)
-    val statusColor = if (isOverdue) DfThemeColors.onError() else DfThemeColors.onPrimaryContainer()
-    val statusBg = if (isOverdue) DfThemeColors.errorContainer() else DfThemeColors.primaryContainer()
+    val statusColor = if (isCompleted) DfThemeColors.onSuccess() else if (isOverdue) DfThemeColors.onError() else DfThemeColors.onPrimaryContainer()
+    val statusBg = if (isCompleted) DfThemeColors.successContainer() else if (isOverdue) DfThemeColors.errorContainer() else DfThemeColors.primaryContainer()
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -79,7 +81,7 @@ fun TodayTaskCard(
         color = DfThemeColors.surface(),
         border = BorderStroke(
             1.dp,
-            if (isOverdue) DfThemeColors.error().copy(alpha = 0.45f) else DfThemeColors.cardOutline(),
+            if (isOverdue && !isCompleted) DfThemeColors.error().copy(alpha = 0.45f) else DfThemeColors.cardOutline(),
         ),
         shadowElevation = if (DfThemeColors.isDark()) AppElevations.none else AppElevations.subtle,
     ) {
