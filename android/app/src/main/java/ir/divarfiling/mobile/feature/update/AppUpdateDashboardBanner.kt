@@ -68,6 +68,8 @@ fun AppUpdateDashboardBanner(
                     AppUpdatePhase.Downloading -> "مشاهده پیشرفت دانلود"
                     AppUpdatePhase.ReadyToInstall -> "ادامه نصب"
                     AppUpdatePhase.Error -> "بررسی و تلاش دوباره"
+                    AppUpdatePhase.AwaitingInstallPermission -> "ادامه تنظیمات نصب"
+                    AppUpdatePhase.Installing -> "مشاهده وضعیت نصب"
                     else -> "مشاهده و به‌روزرسانی"
                 },
                 onClick = onInAppUpdateClick ?: onDownloadClick,
