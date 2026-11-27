@@ -110,7 +110,7 @@ fun HomeScreen(
             contentPadding = PaddingValues(
                 top = AppSpacing.xxs,
                 // Scaffold already clears the bottom bar; keep a calm end inset for the last section.
-                bottom = AppSpacing.xxl,
+                bottom = AppSpacing.lg,
             ),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
         ) {
@@ -326,6 +326,8 @@ private fun buildQuickActions(
 @Preview(showBackground = true, widthDp = 360, heightDp = 800, name = "Home 360×800")
 @Preview(showBackground = true, widthDp = 390, heightDp = 844, name = "Home 390×844")
 @Preview(showBackground = true, widthDp = 412, heightDp = 915, name = "Home 412×915")
+@Preview(showBackground = true, widthDp = 320, heightDp = 900, fontScale = 1.5f, name = "Home compact large text")
+@Preview(showBackground = true, widthDp = 390, heightDp = 844, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES, name = "Home dark")
 @Composable
 private fun HomeScreenPreview() {
     DivarFilingTheme {
@@ -346,7 +348,7 @@ internal fun HomeScreenContentPreview() {
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             top = AppSpacing.xxs,
-            bottom = AppSpacing.xxl,
+            bottom = AppSpacing.lg,
         ),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
     ) {
