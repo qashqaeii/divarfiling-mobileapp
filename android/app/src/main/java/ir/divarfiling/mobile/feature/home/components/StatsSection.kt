@@ -1,5 +1,9 @@
 package ir.divarfiling.mobile.feature.home.components
 
+import ir.divarfiling.mobile.core.design.components.LocalDfMotionAllowed
+
+import androidx.compose.runtime.saveable.rememberSaveable
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -182,50 +186,47 @@ private fun KpiLoadingPlaceholders() {
 
 @Composable
 private fun rememberKpiCount(target: Int, play: Boolean): Int {
-    val anim = remember { Animatable(0f) }
-    var hasEntered by remember { mutableStateOf(false) }
-    LaunchedEffect(play, target) {
-        if (!play) {
-            anim.snapTo(0f)
-            return@LaunchedEffect
-        }
-        if (!hasEntered) {
-            anim.snapTo(0f)
-            anim.animateTo(target.toFloat(), DfAnimation.tweenCount)
-            hasEntered = true
-        } else {
-            anim.animateTo(target.toFloat(), DfAnimation.tweenMedium)
+    val allowed = LocalDfMotionAllowed.current
+    var hasEntered by rememberSaveable { mutableStateOf(false) }
+    val anim = remember { Animatable(if (hasEntered || !allowed) target.toFloat() else 0f) }
+    LaunchedEffect(play, target, allowed) {
+        when {
+            !allowed -> {
+                hasEntered = true
+                anim.snapTo(target.toFloat())
+            }
+            !play -> anim.snapTo(if (hasEntered) target.toFloat() else 0f)
+            !hasEntered -> {
+                hasEntered = true
+                anim.animateTo(target.toFloat(), tween(420, easing = FastOutSlowInEasing))
+            }
+            else -> anim.animateTo(target.toFloat(), DfAnimation.tweenFast)
         }
     }
-    return anim.value.toInt()
+    return if (allowed) anim.value.toInt() else target
 }
 
 @Composable
 private fun rememberKpiProgress(targetPercent: Int, play: Boolean): Float {
-    val anim = remember { Animatable(0f) }
-    var hasEntered by remember { mutableStateOf(false) }
-    val target = (targetPercent.coerceIn(0, 100)) / 100f
-    LaunchedEffect(play, target) {
-        if (!play) {
-            anim.snapTo(0f)
-            return@LaunchedEffect
-        }
-        if (!hasEntered) {
-            anim.snapTo(0f)
-            anim.animateTo(
-                targetValue = target,
-                animationSpec = tween(
-                    durationMillis = DfAnimation.Slow + 120,
-                    delayMillis = 90,
-                    easing = FastOutSlowInEasing,
-                ),
-            )
-            hasEntered = true
-        } else {
-            anim.animateTo(target, DfAnimation.tweenMedium)
+    val allowed = LocalDfMotionAllowed.current
+    var hasEntered by rememberSaveable { mutableStateOf(false) }
+    val target = targetPercent.coerceIn(0, 100) / 100f
+    val anim = remember { Animatable(if (hasEntered || !allowed) target else 0f) }
+    LaunchedEffect(play, target, allowed) {
+        when {
+            !allowed -> {
+                hasEntered = true
+                anim.snapTo(target)
+            }
+            !play -> anim.snapTo(if (hasEntered) target else 0f)
+            !hasEntered -> {
+                hasEntered = true
+                anim.animateTo(target, tween(360, easing = FastOutSlowInEasing))
+            }
+            else -> anim.animateTo(target, DfAnimation.tweenFast)
         }
     }
-    return anim.value
+    return if (allowed) anim.value else target
 }
 
 @Composable
