@@ -30,8 +30,22 @@ Implemented:
 
 Verification: source review and commit diff inspection only; Gradle/CI completion and actual keyboard, scroll, gesture navigation and screen rendering still need verification. Phase 1 visual acceptance also remains pending. No navigation routes, API contracts, palette, font or version changed.
 
+## Phase 3 — sheets, actions and form refinement
+Baseline: efa3afe0f35e9008ae4958cd182dd22b47e01811.
+
+Implemented:
+- Shared modal state reads the latest dismiss policy; busy confirmations/import cannot be swiped away while submitting.
+- Smaller handle/footer spacing; responsive action layout uses available width, font scale and action label lengths.
+- Busy buttons keep semantic action colors and their labels with a spinner, disabled clicks and accessibility state description.
+- Shared text field supports explicit text direction/style; dropdowns reuse it and close when disabled.
+- Search field highlights focus.
+- Divar link import uses shared sheet scaffold, fields and sticky preview/save/retry/cancel controls. License purchase and duplicate handling preserved.
+- Money editor rejects invalid/overflowing edits without clearing the existing value, retaining grouped Persian display.
+- Added tests for action layout and monetary input/offsets.
+
+Verification: static source/diff review only; new tests have not been run. Verify Gradle CI, real IME, long forms, modal dismissal, font scaling and accessibility on device. Previous phases also await visual sign-off. No backend, brand, version or dependency changes.
+
 ## Remaining phases
-3. Buttons, sheets, forms, filters and keyboard.
 4. Cards, lists and information hierarchy.
 5. Main and high-frequency screens.
 6. Specialized workflows (contracts, handover, content studio, agency, extraction, marketplace, AI, etc.).
