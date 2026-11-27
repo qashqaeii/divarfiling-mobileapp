@@ -59,6 +59,7 @@ import ir.divarfiling.mobile.core.design.AppElevations
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DateUtils
 import androidx.compose.ui.tooling.preview.Preview
 import ir.divarfiling.mobile.core.design.DfAnimation
 import ir.divarfiling.mobile.core.design.DfIcons
@@ -86,7 +87,7 @@ fun DfBottomNavigation(
             .fillMaxWidth()
             .navigationBarsPadding()
             .shadow(
-                elevation = AppElevations.card,
+                elevation = if (DfThemeColors.isDark()) AppElevations.none else AppElevations.subtle,
                 shape = AppShapes.BottomNav,
                 ambientColor = DfThemeColors.shadow(),
                 spotColor = DfThemeColors.primary().copy(alpha = 0.05f),
@@ -94,13 +95,13 @@ fun DfBottomNavigation(
         shape = AppShapes.BottomNav,
         color = DfThemeColors.surface(),
         tonalElevation = 0.dp,
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.55f)),
+        border = BorderStroke(1.dp, DfThemeColors.cardOutline()),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 72.dp)
-                .padding(horizontal = AppSpacing.xxs, vertical = 3.dp),
+                .defaultMinSize(minHeight = AppSpacing.bottomNavHeight)
+                .padding(horizontal = AppSpacing.xxs, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -132,7 +133,7 @@ private fun DfSideNavItem(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
-            .defaultMinSize(minHeight = 64.dp)
+            .defaultMinSize(minHeight = 60.dp)
             .clip(AppShapes.Chip)
             .semantics {
                 role = Role.Tab
@@ -144,11 +145,11 @@ private fun DfSideNavItem(
                 indication = ripple(bounded = true),
                 onClick = onClick,
             )
-            .padding(horizontal = 2.dp, vertical = AppSpacing.xxs),
+            .padding(horizontal = 2.dp, vertical = 2.dp),
     ) {
         // No background plate on Home or More (or the other tabs).
         // Selection is expressed through label weight/tint, never an icon bubble.
-        Box(modifier = Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
             if (item.iconRes != null) {
                 DfDecorImage(
                     resId = item.iconRes,
@@ -175,7 +176,7 @@ private fun DfSideNavItem(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = if (count > 9) "9+" else count.toString(),
+                        text = DateUtils.toPersianDigits(if (count > 9) "9+" else count.toString()),
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.onError(),
                         fontWeight = FontWeight.Bold,
@@ -196,7 +197,7 @@ private fun DfSideNavItem(
                 .padding(top = 1.dp)
                 .fillMaxWidth(),
         )
-        Box(Modifier.padding(top = 3.dp).size(width = 18.dp, height = 3.dp)
+        Box(Modifier.padding(top = 2.dp).size(width = 18.dp, height = 3.dp)
             .clip(CircleShape).background(if (isSelected) tint else Color.Transparent))
     }
 }
