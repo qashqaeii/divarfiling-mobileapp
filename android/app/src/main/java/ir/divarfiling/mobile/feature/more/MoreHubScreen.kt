@@ -1,5 +1,9 @@
 package ir.divarfiling.mobile.feature.more
 
+import ir.divarfiling.mobile.core.design.components.dfMotionReveal
+
+import ir.divarfiling.mobile.core.design.components.DfRevealPattern
+
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.ComponentActivity
@@ -593,7 +597,7 @@ private fun MoreHubRow(
     }
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 64.dp),
+        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 64.dp).dfMotionReveal(DfRevealPattern.Progressive),
         shape = if (inGroup) AppShapes.CardSmall else AppShapes.Card,
         color = if (inGroup) Color.Transparent else DfThemeColors.surface(),
         border = if (inGroup) null else BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
