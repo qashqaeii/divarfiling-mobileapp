@@ -120,6 +120,7 @@ fun rememberDfReveal(
         pattern == DfRevealPattern.Split || pattern == DfRevealPattern.FinalCta)
     var played by rememberSaveable { mutableStateOf(false) }
     val started = remember { mutableStateOf(played) }
+    var completed by remember { mutableStateOf(played || !allowed) }
     var visible by remember { mutableStateOf(false) }
     val progress = remember { Animatable(if (played || !allowed) 1f else 0f) }
     LaunchedEffect(visible, allowed) {
@@ -127,22 +128,25 @@ fun rememberDfReveal(
             played = true
             started.value = true
             progress.snapTo(1f)
+            completed = true
         } else if (visible && !played) {
             // Record before the delay, so leaving/recycling mid-animation does not replay.
             played = true
             delay(revealDelayMs(pattern, index).toLong())
             started.value = true
             progress.animateTo(1f, tween(pattern.durationMs, easing = FastOutSlowInEasing))
+            completed = true
         } else if (played) {
             started.value = true
             progress.snapTo(1f)
+            completed = true
         }
     }
     val density = LocalDensity.current
     return DfRevealState(
         progress = progress.asState(),
         hasStarted = started,
-        active = allowed,
+        active = allowed && !completed,
         offsetPx = with(density) { offsetY.dp.toPx() },
         initialScale = initialScale,
         initialAlpha = pattern.initialAlpha,
