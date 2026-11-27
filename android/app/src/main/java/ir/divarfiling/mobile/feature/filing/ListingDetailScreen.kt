@@ -580,7 +580,7 @@ private fun ListingDetailContent(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = AppSpacing.xxxl),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sectionGap),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
     ) {
             item {
                 ListingDetailGallerySection(
@@ -603,6 +603,19 @@ private fun ListingDetailContent(
                 ListingSourceHealthBadge(listing.sourceHealth, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal), detailed = true)
             }
 
+            if (ListingRetentionUtils.isWarning(listing.retention)) {
+                item {
+                    DfStatusBanner(
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                        title = "این فایل در آستانه پاک‌سازی است",
+                        message = ListingRetentionUtils.warningMessage(listing.retention?.daysRemaining),
+                        tone = DfStatusTone.Warning,
+                        actionLabel = if (!listing.isAddedToPersonal) "انتقال به فایل شخصی" else null,
+                        onAction = if (!listing.isAddedToPersonal) onSaveAsPersonal else null,
+                    )
+                }
+            }
+
             item {
                 ListingDetailCommandPanel(
                     onEdit = onEdit,
@@ -622,17 +635,11 @@ private fun ListingDetailContent(
                 )
             }
 
-            if (ListingRetentionUtils.isWarning(listing.retention)) {
-                item {
-                    DfStatusBanner(
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                        title = "این فایل در آستانه پاک‌سازی است",
-                        message = ListingRetentionUtils.warningMessage(listing.retention?.daysRemaining),
-                        tone = DfStatusTone.Warning,
-                        actionLabel = if (!listing.isAddedToPersonal) "انتقال به فایل شخصی" else null,
-                        onAction = if (!listing.isAddedToPersonal) onSaveAsPersonal else null,
-                    )
-                }
+            item {
+                ListingSpecsCard(
+                    listing = listing,
+                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                )
             }
 
             if (listing.market != null) {
@@ -669,13 +676,6 @@ private fun ListingDetailContent(
                     onUnlink = onUnlinkContact,
                     onEditOwner = onOwnerPhone,
                     onEditTenant = onEdit,
-                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                )
-            }
-
-            item {
-                ListingSpecsCard(
-                    listing = listing,
                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                 )
             }
