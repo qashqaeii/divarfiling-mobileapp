@@ -1,5 +1,9 @@
 package ir.divarfiling.mobile.feature.team
 
+import ir.divarfiling.mobile.core.design.components.dfMotionReveal
+
+import ir.divarfiling.mobile.core.design.components.DfRevealPattern
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -47,6 +51,7 @@ fun AgencyHubHeader(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .dfMotionReveal(DfRevealPattern.Split)
             .statusBarsPadding()
             .padding(horizontal = teamHorizontalPadding())
             .padding(top = AppSpacing.xs, bottom = AppSpacing.xs),
