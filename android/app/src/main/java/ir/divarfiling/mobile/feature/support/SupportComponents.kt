@@ -1,5 +1,9 @@
 package ir.divarfiling.mobile.feature.support
 
+import ir.divarfiling.mobile.core.design.components.dfMotionReveal
+
+import ir.divarfiling.mobile.core.design.components.DfRevealPattern
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -216,7 +220,7 @@ fun SupportTicketListCard(
     val (badgeBg, badgeFg) = ticketStatusColors(ticket.status)
     val preview = ticket.description.trim().ifBlank { ticket.subject }
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Progressive),
         onClick = onClick,
         color = DfThemeColors.surface(),
         shape = AppShapes.Card,
