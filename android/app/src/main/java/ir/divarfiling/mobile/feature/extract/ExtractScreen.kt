@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -98,7 +99,8 @@ fun ExtractScreen(
         onRefresh = viewModel::refreshGate,
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding(),
+            .statusBarsPadding()
+            .imePadding(),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
@@ -291,6 +293,7 @@ fun ExtractScreen(
                 shadowElevation = 0.dp,
             ) {
                 ExtractStartButton(
+                    isCancellingAction = state.isRunning,
                     enabled = when {
                         state.isRunning -> true
                         else -> canExtract && state.canExtractNow && state.maxItems > 0 &&
