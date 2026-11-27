@@ -70,10 +70,9 @@ fun DatasetSummaryCard(
             ?: DatasetDisplayUtils.humanizeSegment(dataset.category),
     ).joinToString(" · ")
     val reveal = rememberDfReveal(index = 1)
-    val entrance = rememberDfReveal(index = 1)
     val displayCount = rememberListingsCount(
         target = if (isFiltered) shownCount else totalCount,
-        play = entrance.started,
+        play = reveal.started,
     )
     val gradient = Brush.linearGradient(
         colors = listOf(
