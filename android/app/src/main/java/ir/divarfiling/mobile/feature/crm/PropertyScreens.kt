@@ -660,6 +660,7 @@ fun PropertiesScreen(
                             DfSectionHeader(
                                 title = "فایل‌ها",
                                 count = state.propertiesTotal.takeIf { it > 0 } ?: state.properties.size,
+                                modifier = Modifier.weight(1f),
                                 useSoftCard = false,
                             )
                             TextButton(onClick = viewModel::toggleSelectMode) {
