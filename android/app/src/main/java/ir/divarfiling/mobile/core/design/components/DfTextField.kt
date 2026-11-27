@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import ir.divarfiling.mobile.core.design.AppShapes
 import androidx.compose.ui.unit.dp
@@ -38,19 +39,21 @@ fun DfTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    textStyle: TextStyle = AppTypography.body,
 ) {
     val isError = !errorText.isNullOrBlank()
     val caption = errorText?.takeIf { it.isNotBlank() } ?: helperText
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
+        textStyle = textStyle,
         modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
         enabled = enabled,
         readOnly = readOnly,
         singleLine = singleLine,
         minLines = minLines,
         maxLines = maxLines,
-        label = label?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+        label = label?.let { { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
         placeholder = placeholder?.let {
             {
                 Text(
