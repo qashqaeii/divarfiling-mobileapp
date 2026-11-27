@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.team
 
+import ir.divarfiling.mobile.core.design.components.DfErrorBanner
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
@@ -974,7 +976,7 @@ fun AgencyAdvisorDetailScreen(
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             TeamAmbientBackground()
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -1270,7 +1272,7 @@ fun AgencyPerformanceScreen(
         sortAgencyPerformanceMembers(state.members, sortKey)
     }
     Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), containerColor = DfScreenContainerColor) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             TeamAmbientBackground()
             DfPullRefresh(
                 isRefreshing = state.isRefreshing,
@@ -1291,11 +1293,12 @@ fun AgencyPerformanceScreen(
                     )
                 }
                 item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = pad),
                         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     ) {
-                        listOf("today" to "امروز", "week" to "این هفته", "month" to "این ماه").forEach { (key, label) ->
+                        items(listOf("today" to "امروز", "week" to "این هفته", "month" to "این ماه"), key = { it.first }) { (key, label) ->
                             DfSoftChip(
                                 text = label,
                                 selected = state.rangeKey == key,
@@ -1304,7 +1307,7 @@ fun AgencyPerformanceScreen(
                         }
                     }
                 }
-                item {
+                if (!state.isLoading && state.totals.isNotEmpty()) item(key = "performance-summary") {
                     val rangeLabel = when (state.rangeKey) {
                         "today" -> "امروز"
                         "month" -> "این ماه"
@@ -1380,6 +1383,9 @@ fun AgencyPerformanceScreen(
                             modifier = Modifier.padding(horizontal = pad),
                         )
                     }
+                }
+                if (state.error != null && state.members.isNotEmpty()) item(key = "performance-refresh-error") {
+                    DfErrorBanner(message = state.error.orEmpty(), modifier = Modifier.padding(horizontal = pad))
                 }
                 when {
                     state.isLoading -> item { DfCardListSkeleton(modifier = Modifier.padding(horizontal = pad)) }
@@ -1603,7 +1609,7 @@ fun AgencySeatsScreen(
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Box(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             TeamAmbientBackground()
             DfPullRefresh(
                 isRefreshing = state.isRefreshing,
@@ -1745,7 +1751,7 @@ fun AgencyAdvancedSettingsScreen(
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Box(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             TeamAmbientBackground()
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
