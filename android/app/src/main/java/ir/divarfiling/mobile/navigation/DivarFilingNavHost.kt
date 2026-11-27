@@ -2,9 +2,12 @@ package ir.divarfiling.mobile.navigation
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import dagger.hilt.android.EntryPointAccessors
 import ir.divarfiling.mobile.feature.postcall.PostCallEntryPoint
 import ir.divarfiling.mobile.feature.postcall.ui.PostCallInAppOverlay
@@ -337,11 +340,13 @@ fun DivarFilingNavHost(
                 }
             }
 
+            // Editing forms need the viewport, not a redundant global tab strip above the IME.
+            val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
             Scaffold(
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 containerColor = DfScreenContainerColor,
                 bottomBar = {
-                    if (showBottomBar) {
+                    if (showBottomBar && !keyboardVisible) {
                         DfBottomNavigation(
                             items = bottomItems,
                             selectedRoute = when {
@@ -383,7 +388,8 @@ fun DivarFilingNavHost(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(padding),
+                        .padding(padding)
+                        .consumeWindowInsets(padding),
                 ) {
                     // Fixed workspace wallpaper behind all tab screens (does not scroll).
                     ir.divarfiling.mobile.core.design.components.DfLiquidBackground()
