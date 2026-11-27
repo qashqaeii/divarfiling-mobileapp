@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.feature.postcall.ui
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -254,7 +255,7 @@ fun PostCallSetupScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding).consumeWindowInsets(padding),
             contentPadding = PaddingValues(
                 horizontal = AppSpacing.screenHorizontal,
                 vertical = AppSpacing.md,
@@ -380,12 +381,12 @@ private fun SetupPermissionRowView(
         SetupRowStatus.Pending -> "نیاز به اقدام"
         SetupRowStatus.Manual -> "نیاز به تنظیم دستی"
         SetupRowStatus.UserConfirmed -> "تأییدشده توسط شما"
-        SetupRowStatus.Denied -> "رد شده — دوباره تلاش کن"
+        SetupRowStatus.Denied -> "دسترسی رد شده؛ دوباره تلاش کنید"
         SetupRowStatus.Error -> "مشکل در بررسی دسترسی"
     }
     val statusTint = when (row.status) {
-        SetupRowStatus.Granted -> Color(0xFF2E7D32)
-        SetupRowStatus.UserConfirmed -> Color(0xFFE65100)
+        SetupRowStatus.Granted -> DfThemeColors.success()
+        SetupRowStatus.UserConfirmed -> DfThemeColors.warning()
         SetupRowStatus.Manual -> DfThemeColors.textSecondary()
         SetupRowStatus.Denied -> DfThemeColors.error()
         SetupRowStatus.Error -> DfThemeColors.error()
@@ -406,7 +407,7 @@ private fun SetupPermissionRowView(
                         Icon(
                             DfIcons.CircleCheck,
                             contentDescription = "فعال",
-                            tint = Color(0xFF2E7D32),
+                            tint = DfThemeColors.success(),
                             modifier = Modifier.size(22.dp),
                         )
                     }
@@ -414,7 +415,7 @@ private fun SetupPermissionRowView(
                         Icon(
                             DfIcons.CircleCheck,
                             contentDescription = "تأییدشده توسط شما",
-                            tint = Color(0xFFE65100),
+                            tint = DfThemeColors.warning(),
                             modifier = Modifier.size(22.dp),
                         )
                     }
@@ -471,7 +472,7 @@ private fun SetupPermissionRowView(
                     onClick = confirm,
                     modifier = Modifier.align(Alignment.End),
                 ) {
-                    Text("انجام دادم", color = DfColors.Purple)
+                    Text("انجام دادم", color = DfThemeColors.primary())
                 }
             }
         }
