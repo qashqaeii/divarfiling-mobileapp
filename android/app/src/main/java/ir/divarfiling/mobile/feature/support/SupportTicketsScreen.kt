@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.support
 
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -98,10 +100,10 @@ fun SupportTicketsScreen(
                 iconContainerColor = DfThemeColors.primaryContainer(),
                 iconTint = DfThemeColors.primary(),
                 bodyHeightFraction = 0.80f,
-                onClose = { if (!state.isSubmitting) viewModel.toggleCreateDialog(false) },
+                onClose = if (state.isSubmitting) null else { { viewModel.toggleCreateDialog(false) } },
                 footer = {
                     DfSheetActions(
-                        primaryText = if (state.isSubmitting) "در حال ثبت…" else "ثبت تیکت",
+                        primaryText = "ثبت تیکت",
                         onPrimary = viewModel::createTicket,
                         primaryEnabled = !state.isSubmitting &&
                             state.subject.isNotBlank() &&
@@ -182,8 +184,8 @@ fun SupportTicketsScreen(
             onRefresh = viewModel::refresh,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .statusBarsPadding(),
+                .padding(padding).consumeWindowInsets(padding)
+                .statusBarsPadding().imePadding(),
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -268,7 +270,7 @@ fun SupportTicketsScreen(
                         }
                     }
                 }
-                if (state.isLoading) {
+                if (state.isLoading && state.tickets.isEmpty()) {
                     item {
                         DfCardListSkeleton(
                             count = 4,
@@ -295,6 +297,8 @@ fun SupportTicketsScreen(
                             title = "نتیجه‌ای یافت نشد",
                             subtitle = "عبارت جستجو یا فیلتر را تغییر دهید.",
                             variant = DfEmptyVariant.NoResults,
+                            actionLabel = "پاک کردن فیلترها",
+                            onAction = { viewModel.onSearchChange(""); viewModel.onStatusFilterChange(SupportTicketFilter.All) },
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                         )
                     }
