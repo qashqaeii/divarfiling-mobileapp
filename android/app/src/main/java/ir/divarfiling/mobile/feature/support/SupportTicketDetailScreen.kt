@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.support
 
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -29,7 +31,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -76,16 +77,16 @@ fun SupportTicketDetailScreen(
     var showCloseConfirm by remember { mutableStateOf(false) }
     var showReopenConfirm by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
-    var headerItemCount by remember { mutableIntStateOf(2) }
     val attachmentPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let(viewModel::selectAttachment)
     }
 
-    LaunchedEffect(state.scrollToLatest, ticket?.messages?.size) {
+    LaunchedEffect(ticket?.id, ticket?.messages?.lastOrNull()?.id) {
         val messages = ticket?.messages.orEmpty()
         if (messages.isNotEmpty()) {
-            val targetIndex = headerItemCount + messages.lastIndex
-            listState.animateScrollToItem(targetIndex)
+            // Header + optional error + timeline + dossier + conversation heading.
+            val targetIndex = 4 + (if (state.error != null) 1 else 0) + messages.lastIndex
+            listState.scrollToItem(targetIndex)
         }
     }
 
@@ -150,13 +151,13 @@ fun SupportTicketDetailScreen(
             onRefresh = viewModel::refresh,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .statusBarsPadding(),
+                .padding(padding).consumeWindowInsets(padding)
+                .statusBarsPadding().imePadding(),
         ) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = AppSpacing.xxxl),
+                contentPadding = PaddingValues(bottom = AppSpacing.lg),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
             ) {
                 item {
@@ -295,7 +296,8 @@ fun SupportTicketDetailScreen(
                                     DfTextField(
                                         value = state.replyText,
                                         onValueChange = viewModel::onReplyChange,
-                                        placeholder = "متن پاسخ…",
+                                        label = "متن پاسخ",
+                                        placeholder = "پاسخ خود را بنویسید…",
                                         singleLine = false,
                                         minLines = 3,
                                         enabled = !state.isSubmitting,
@@ -339,6 +341,7 @@ fun SupportTicketDetailScreen(
                                                 DfTextButton(
                                                     text = "حذف پیوست",
                                                     onClick = viewModel::clearAttachment,
+                                                    enabled = !state.isSubmitting,
                                                     compact = true,
                                                 )
                                             }
@@ -383,8 +386,4 @@ fun SupportTicketDetailScreen(
         }
     }
 
-    LaunchedEffect(state.error, ticket) {
-        headerItemCount = 1 + (if (state.error != null) 1 else 0) +
-            (if (state.isLoading && ticket == null) 1 else 0) + (if (ticket != null) 3 else 0)
-    }
 }
