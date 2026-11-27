@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.DfAnimation
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 /** Restrained motion presets: content never starts fully transparent. */
@@ -211,4 +212,27 @@ fun rememberDfProgressPlay(
         }
     }
     return if (allowed) anim.value else 1f
+}
+
+/** First visible KPI introduction only; returning to a saved item starts at the actual value. */
+@Composable
+fun rememberDfCount(target: Int, play: Boolean): Int {
+    val allowed = LocalDfMotionAllowed.current
+    var hasPlayed by rememberSaveable { mutableStateOf(false) }
+    val anim = remember { Animatable(if (hasPlayed || !allowed) target.toFloat() else 0f) }
+    LaunchedEffect(target, play, allowed) {
+        when {
+            !allowed -> {
+                hasPlayed = true
+                anim.snapTo(target.toFloat())
+            }
+            !play -> anim.snapTo(if (hasPlayed) target.toFloat() else 0f)
+            !hasPlayed -> {
+                hasPlayed = true
+                anim.animateTo(target.toFloat(), tween(420, easing = FastOutSlowInEasing))
+            }
+            else -> anim.animateTo(target.toFloat(), DfAnimation.tweenFast)
+        }
+    }
+    return if (allowed) anim.value.roundToInt() else target
 }
