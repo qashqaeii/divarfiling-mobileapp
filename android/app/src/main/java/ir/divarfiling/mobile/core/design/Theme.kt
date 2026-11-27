@@ -9,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import ir.divarfiling.mobile.core.design.components.LocalDfMotionAllowed
+import ir.divarfiling.mobile.core.design.components.rememberDfMotionAllowed
 
 private val LightColors = lightColorScheme(
     primary = AppColors.Purple,
@@ -86,6 +88,7 @@ fun DivarFilingTheme(
     androidx.compose.runtime.CompositionLocalProvider(
         LocalLayoutDirection provides LayoutDirection.Rtl,
         LocalDfDarkTheme provides darkTheme,
+        LocalDfMotionAllowed provides rememberDfMotionAllowed(),
     ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkColors else LightColors,
