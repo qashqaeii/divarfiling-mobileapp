@@ -1,5 +1,8 @@
 package ir.divarfiling.mobile.feature.tools
 
+import ir.divarfiling.mobile.core.design.components.DfRevealPattern
+import ir.divarfiling.mobile.core.design.components.dfMotionReveal
+
 import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
@@ -535,7 +538,7 @@ private fun ToolResultCard(result: ToolResult) {
         }
     }
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal).dfMotionReveal(DfRevealPattern.Progressive),
         shape = AppShapes.Hero,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.success().copy(alpha = 0.25f)),
