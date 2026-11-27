@@ -35,7 +35,6 @@ import ir.divarfiling.mobile.core.design.components.DfButtonKind
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfErrorBanner
-import kotlinx.serialization.json.JsonPrimitive
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,7 +48,9 @@ fun DivarImportSheet(
     LaunchedEffect(state.savedId) {
         state.savedId?.let { id -> viewModel.reset(); onOpenProperty(id) }
     }
-    var remaining by remember(state.expiresAt) { mutableStateOf(0L) }
+    var remaining by remember(state.expiresAt) {
+        mutableStateOf(((state.expiresAt - SystemClock.elapsedRealtime() + 999L) / 1000L).coerceAtLeast(0L))
+    }
     LaunchedEffect(state.expiresAt) {
         while (state.expiresAt > 0) {
             remaining = ((state.expiresAt - SystemClock.elapsedRealtime() + 999L) / 1000L).coerceAtLeast(0L)
@@ -105,23 +106,23 @@ fun DivarImportSheet(
                 }
             }
             if (state.preview == null) {
-            DfTextField(
-                value = state.url,
-                onValueChange = viewModel::editUrl,
-                label = "لینک آگهی",
-                placeholder = "https://divar.ir/v/…",
-                singleLine = true,
-                textStyle = AppTypography.body.copy(textDirection = TextDirection.Ltr),
-                enabled = !state.loading,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            DfSecondaryButton(text = "جای‌گذاری لینک", enabled = !state.loading,
-                onClick = {
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                    val clip = clipboard?.primaryClip
-                    if (clip != null && clip.itemCount > 0) viewModel.editUrl(clip.getItemAt(0).coerceToText(context).toString())
-                }, modifier = Modifier.fillMaxWidth())
+                DfTextField(
+                    value = state.url,
+                    onValueChange = viewModel::editUrl,
+                    label = "لینک آگهی",
+                    placeholder = "https://divar.ir/v/…",
+                    singleLine = true,
+                    textStyle = AppTypography.body.copy(textDirection = TextDirection.Ltr),
+                    enabled = !state.loading,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                DfSecondaryButton(text = "جای‌گذاری لینک", enabled = !state.loading,
+                    onClick = {
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        val clip = clipboard?.primaryClip
+                        if (clip != null && clip.itemCount > 0) viewModel.editUrl(clip.getItemAt(0).coerceToText(context).toString())
+                    }, modifier = Modifier.fillMaxWidth())
             }
             AnimatedVisibility(visible = state.loading, enter = fadeIn(), exit = fadeOut()) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
@@ -134,7 +135,7 @@ fun DivarImportSheet(
             state.error?.let { failure ->
                 DfErrorBanner(failure.message)
                 failure.existingPropertyId?.let { id ->
-                    DfSecondaryButton(text = "مشاهده فایل موجود", onClick = {
+                    DfSecondaryButton(text = "مشاهده فایل موجود", enabled = !state.loading, onClick = {
                         viewModel.reset()
                         onOpenProperty(id)
                     }, modifier = Modifier.fillMaxWidth())
