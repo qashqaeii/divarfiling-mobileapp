@@ -1,5 +1,9 @@
 package ir.divarfiling.mobile.feature.auth
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveKpiRow
+import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -153,10 +157,7 @@ fun LoginScreen(
                                 }
                             }
                         } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                        ) {
+                        DfAdaptiveKpiRow(preferredColumns = 3) {
                             AuthModeChip(
                                 label = "رمز عبور",
                                 selected = state.mode == AuthMode.Password,
@@ -351,7 +352,7 @@ private fun AuthModeChip(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.heightIn(min = 46.dp).semantics {
+        modifier = modifier.heightIn(min = 48.dp).semantics {
             role = Role.Tab
             this.selected = selected
         },
@@ -371,8 +372,8 @@ private fun AuthModeChip(
                 text = label,
                 style = AppTypography.labelSmall,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) DfThemeColors.primary() else DfThemeColors.textSecondary(),
-                maxLines = 1,
+                color = if (selected) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary(),
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -449,12 +450,13 @@ private fun LoginHeroSection() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LoginFeatureChips() {
-    Row(
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         LoginFeatureChip(icon = DfIcons.Folder, label = "فایلینگ")
         LoginFeatureChip(icon = DfIcons.Users, label = "مشتریان")
@@ -488,20 +490,5 @@ private fun LoginSolidPrimaryButton(
     enabled: Boolean = true,
     loading: Boolean = false,
 ) {
-    Button(
-        onClick = onClick,
-        enabled = enabled && !loading,
-        modifier = modifier.heightIn(min = 54.dp),
-        shape = AppShapes.Button,
-        ) {
-        if (loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(21.dp),
-                strokeWidth = 2.dp,
-                color = DfThemeColors.primary(),
-            )
-        } else {
-            Text(text, style = AppTypography.button, fontWeight = FontWeight.Bold, maxLines = 1)
-        }
-    }
+    DfPrimaryButton(text = text, onClick = onClick, modifier = modifier, enabled = enabled, loading = loading)
 }
