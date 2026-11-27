@@ -83,8 +83,33 @@ jobs:
           echo "::error::Failed to obtain Gradle 8.7. Seed android/gradle/distributions/gradle-8.7-bin.zip (Git LFS) or set GRADLE_DIST_URL secret."
           exit 1
 
-      - name: Run unit tests
+      - name: Verify debug build, lint and unit tests
+        id: verify_debug
         run: ./gradlew lintDirectDebug testDirectDebugUnitTest assembleDirectDebug --no-daemon --build-cache -Dkotlin.daemon.jvmargs=-Xmx4096m
+
+      - name: Preserve QA reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-qa-reports-${{ github.sha }}
+          path: |
+            android/app/build/reports/lint-results-directDebug.*
+            android/app/build/reports/tests/testDirectDebugUnitTest/
+            android/app/build/test-results/testDirectDebugUnitTest/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Record verification outcome
+        if: always()
+        env:
+          VERIFY_OUTCOME: ${{ steps.verify_debug.outcome }}
+        run: |
+          {
+            echo "## Android QA"
+            echo "- Source: \`$GITHUB_SHA\`"
+            echo "- Lint / unit tests / debug assemble: $VERIFY_OUTCOME"
+            echo "- Real-device visual acceptance: requires separate device QA"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   release:
     if: github.event_name == 'workflow_dispatch'
