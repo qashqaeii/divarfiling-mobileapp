@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.feature.team
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -550,7 +551,7 @@ fun AgencySpaceHubScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding).consumeWindowInsets(padding),
         ) {
             TeamAmbientBackground()
             DfPullRefresh(
@@ -987,7 +988,7 @@ fun AgencySpaceListScreen(
             }
         },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Box(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             TeamAmbientBackground()
             Column(modifier = Modifier.fillMaxSize()) {
                 // Keep back navigation and the status-bar inset stable during long scrolls.
@@ -1127,8 +1128,8 @@ fun AgencySpaceListScreen(
                     }
                 }
                 state.error?.let { err ->
-                    if (!state.isLoading && state.items.isEmpty()) {
-                        item {
+                    if (!state.isLoading) {
+                        item(key = "space-load-error") {
                             DfErrorBanner(message = err, modifier = Modifier.padding(horizontal = pad))
                         }
                     }
@@ -1178,7 +1179,7 @@ fun AgencySpaceListScreen(
                                 DfSecondaryButton(
                                     text = if (state.isLoadingMore) "در حال بارگذاری…" else "نمایش بیشتر",
                                     onClick = viewModel::loadMore,
-                                    enabled = !state.isLoadingMore,
+                                    enabled = !state.isLoadingMore && !state.isRefreshing && !state.isLoading,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = pad),
@@ -1289,7 +1290,7 @@ fun AgencySpaceDetailScreen(
             }
         },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Box(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             TeamAmbientBackground()
             Column(modifier = Modifier.fillMaxSize()) {
                 TeamAgencyScreenHeader(
