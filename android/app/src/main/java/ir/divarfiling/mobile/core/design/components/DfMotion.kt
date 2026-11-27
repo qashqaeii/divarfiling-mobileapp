@@ -90,7 +90,7 @@ internal fun DfRevealContent(content: @Composable () -> Unit) {
 class DfRevealState internal constructor(
     private val progress: State<Float>,
     private val hasStarted: State<Boolean>,
-    private val active: Boolean,
+    internal val active: Boolean,
     private val offsetPx: Float,
     private val initialScale: Float,
     private val initialAlpha: Float,
@@ -116,7 +116,8 @@ fun rememberDfReveal(
     initialScale: Float = 0.985f,
     pattern: DfRevealPattern = DfRevealPattern.Staggered,
 ): DfRevealState {
-    val allowed = LocalDfMotionAllowed.current && !LocalDfRevealNested.current
+    val allowed = LocalDfMotionAllowed.current && (!LocalDfRevealNested.current ||
+        pattern == DfRevealPattern.Split || pattern == DfRevealPattern.FinalCta)
     var played by rememberSaveable { mutableStateOf(false) }
     val started = remember { mutableStateOf(played) }
     var visible by remember { mutableStateOf(false) }
@@ -150,7 +151,7 @@ fun rememberDfReveal(
     )
 }
 
-fun Modifier.dfReveal(state: DfRevealState): Modifier = this
+fun Modifier.dfReveal(state: DfRevealState): Modifier = if (!state.active) this else this
     .onGloballyPositioned { coordinates ->
         if (coordinates.isAttached && !state.started) {
             // boundsInWindow clips against parent scroll containers and the window.
