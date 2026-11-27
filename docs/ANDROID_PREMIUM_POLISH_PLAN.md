@@ -16,8 +16,21 @@ Implemented:
 
 Verification: source review and GitHub diff inspection performed; Gradle, emulator screenshots and physical-device QA not run in the connector session. CI results must be checked before sign-off. Phase 1 visual acceptance remains pending; do not claim all screens have been audited.
 
+## Phase 2 — navigation, headers and viewport
+Baseline: 938260964d9964e20ce5a50ed971d0a183dd536d.
+
+Implemented:
+- Shared header responds to actual available width and font scale, preserving the title and all interactive actions before decorative icons/avatar.
+- Shared header action touch size is 48dp; title/subtitle gap reduced from 4dp to 2dp.
+- Feature headers reuse the compact back action and section title scale.
+- Bottom navigation uses the existing 64dp minimum height token instead of 72dp, retaining five destinations and selected indicator; larger text may expand it.
+- Navigation strip hides while IME is visible; parent Scaffold padding is consumed to avoid duplicated system insets in children.
+- More hub consumes its own Scaffold padding before status-bar padding.
+- Added JVM tests for header width/font-scale boundaries. Existing adaptive previews cover compact, dark, large-text and wide layouts.
+
+Verification: source review and commit diff inspection only; Gradle/CI completion and actual keyboard, scroll, gesture navigation and screen rendering still need verification. Phase 1 visual acceptance also remains pending. No navigation routes, API contracts, palette, font or version changed.
+
 ## Remaining phases
-2. Navigation/header/insets and usable viewport.
 3. Buttons, sheets, forms, filters and keyboard.
 4. Cards, lists and information hierarchy.
 5. Main and high-frequency screens.
