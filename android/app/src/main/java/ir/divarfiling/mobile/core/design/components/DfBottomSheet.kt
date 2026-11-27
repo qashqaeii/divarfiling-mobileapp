@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,17 +61,22 @@ import ir.divarfiling.mobile.core.design.DfThemeColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+private fun rememberDfModalSheetState(dismissible: Boolean): SheetState {
+    val currentDismissible = rememberUpdatedState(dismissible)
+    return rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { target -> currentDismissible.value || target != SheetValue.Hidden },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 fun DfModalBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     /** false = فقط با دکمه انصراف، ضربدر یا ثبت بسته می‌شود (بدون swipe یا لمس بیرون) */
     dismissOnScrimOrSwipe: Boolean = true,
-    sheetState: SheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = true,
-        confirmValueChange = { target ->
-            dismissOnScrimOrSwipe || target != SheetValue.Hidden
-        },
-    ),
+    sheetState: SheetState = rememberDfModalSheetState(dismissOnScrimOrSwipe),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalBottomSheet(
@@ -118,7 +124,7 @@ fun DfSheetDragHandle(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = AppSpacing.sm, bottom = AppSpacing.xs),
+            .padding(top = AppSpacing.xs, bottom = AppSpacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
     ) {
@@ -484,7 +490,7 @@ fun DfSheetFooter(
     content: @Composable () -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        HorizontalDivider(color = DfThemeColors.outline().copy(alpha = 0.25f))
+        HorizontalDivider(color = DfThemeColors.outlineSubtle())
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -492,7 +498,7 @@ fun DfSheetFooter(
                 .imePadding()
                 .background(DfThemeColors.surface())
                 .padding(horizontal = if (LocalConfiguration.current.screenWidthDp < 360) AppSpacing.sm else AppSpacing.md)
-                .padding(top = AppSpacing.sm, bottom = AppSpacing.md),
+                .padding(top = AppSpacing.xs, bottom = AppSpacing.sm),
         ) {
             content()
         }
