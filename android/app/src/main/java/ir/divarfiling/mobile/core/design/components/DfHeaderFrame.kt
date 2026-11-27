@@ -18,13 +18,17 @@ import ir.divarfiling.mobile.core.design.DfThemeColors
 internal object DfHeaderMetrics {
     val horizontalPadding = AppSpacing.screenHorizontal
     val verticalPadding = AppSpacing.xs
-    val titleSubtitleGap = AppSpacing.xxs
+    val titleSubtitleGap = 2.dp
     val iconContainerSize = 36.dp
     val iconSize = 18.dp
     val avatarSize = 36.dp
-    val actionTouchSize = 36.dp
+    val actionTouchSize = 48.dp
     val actionIconSize = 20.dp
 }
+
+/** Width after screen insets/padding, adjusted for accessibility text scaling. */
+internal fun isHeaderContentConstrained(availableWidthDp: Float, fontScale: Float): Boolean =
+    availableWidthDp / fontScale.coerceAtLeast(1f) < 340f
 
 enum class DfHeaderVariant {
     Hub,
