@@ -786,8 +786,8 @@ fun PlansCheckoutBottomBar(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
         color = DfThemeColors.surface(),
-        shadowElevation = AppElevations.raised,
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        shadowElevation = if (DfThemeColors.isDark()) 0.dp else AppElevations.subtle,
+        border = BorderStroke(1.dp, DfThemeColors.cardOutline()),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth()
@@ -796,11 +796,7 @@ fun PlansCheckoutBottomBar(
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             if (selectedPlan != null && total != null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
+                DfAdaptiveFieldRow {
                     Column(modifier = Modifier.weight(1f)) {
                         Text("خلاصه سفارش", style = AppTypography.labelSmall,
                             color = DfThemeColors.textSecondary())
@@ -815,6 +811,7 @@ fun PlansCheckoutBottomBar(
                         )
                     }
                     Text(FormatUtils.formatPriceToman(total),
+                        modifier = Modifier.weight(1f),
                         style = AppTypography.bodyDescription, fontWeight = FontWeight.Bold,
                         color = DfThemeColors.primary())
                 }
@@ -836,7 +833,7 @@ fun PlansCheckoutBottomBar(
                     )
                 }
                 DfSecondaryButton(
-                    text = if (isVerifying) "در حال بررسی…" else "بررسی پرداخت",
+                    text = "بررسی پرداخت",
                     onClick = onVerify,
                     loading = isVerifying,
                     enabled = !isVerifying && !isCheckingOut,
