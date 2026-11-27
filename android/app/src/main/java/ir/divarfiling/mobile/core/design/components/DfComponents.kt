@@ -387,6 +387,7 @@ fun DfEmptyState(
         Box(
             modifier = Modifier
                 .size(64.dp)
+                .dfMotionReveal(DfRevealPattern.SoftScale)
                 .clip(CircleShape)
                 .background(container),
             contentAlignment = Alignment.Center,
@@ -400,6 +401,7 @@ fun DfEmptyState(
         }
         Text(
             title,
+            modifier = Modifier.dfMotionReveal(DfRevealPattern.Split, 0),
             style = AppTypography.cardTitle,
             fontWeight = FontWeight.SemiBold,
             color = DfThemeColors.textPrimary(),
@@ -408,6 +410,7 @@ fun DfEmptyState(
         if (subtitle.isNotBlank()) {
             Text(
                 subtitle,
+                modifier = Modifier.dfMotionReveal(DfRevealPattern.Split, 1),
                 style = AppTypography.bodyDescription,
                 color = DfThemeColors.textSecondary(),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -419,7 +422,8 @@ fun DfEmptyState(
                 onClick = onAction,
                 modifier = Modifier
                     .padding(top = AppSpacing.xs)
-                    .fillMaxWidth(0.72f),
+                    .fillMaxWidth(0.72f)
+                    .dfMotionReveal(DfRevealPattern.FinalCta, 2),
             )
         }
     }
