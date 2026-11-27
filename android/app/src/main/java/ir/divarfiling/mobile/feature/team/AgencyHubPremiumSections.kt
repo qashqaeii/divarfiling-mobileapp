@@ -1,5 +1,9 @@
 package ir.divarfiling.mobile.feature.team
 
+import ir.divarfiling.mobile.core.design.components.dfMotionReveal
+
+import ir.divarfiling.mobile.core.design.components.DfRevealPattern
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -73,7 +77,7 @@ fun AgencyHubSeatsSummaryCard(
     Surface(
         onClick = { onClick?.invoke() },
         enabled = onClick != null,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.SoftScale),
         shape = AppShapes.Hero,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
@@ -304,7 +308,7 @@ fun AgencyHubQuickActionsRow(
     modifier: Modifier = Modifier,
 ) {
     if (actions.isEmpty()) return
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+    Column(modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Staggered), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
         AgencySectionHeader(
             title = "اقدام سریع",
             subtitle = "کارهای پرتکرار مدیر",
