@@ -428,8 +428,8 @@ fun DfEmptyState(
 @Composable
 fun DfBadge(
     text: String,
-    color: Color = DfColors.PurpleContainer,
-    textColor: Color = DfColors.PurpleDark,
+    color: Color = DfThemeColors.primaryContainer(),
+    textColor: Color = DfThemeColors.onPrimaryContainer(),
 ) {
     Surface(
         shape = DfShapes.Chip,
@@ -438,10 +438,10 @@ fun DfBadge(
         Text(
             text,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelSmall,
+            style = AppTypography.labelSmall,
             fontWeight = FontWeight.Medium,
             color = textColor,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
