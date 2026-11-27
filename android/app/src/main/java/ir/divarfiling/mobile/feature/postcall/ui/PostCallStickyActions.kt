@@ -12,6 +12,7 @@ import ir.divarfiling.mobile.core.design.DfThemeColors
 import androidx.compose.ui.Modifier
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.feature.postcall.PostCallLogic
 import ir.divarfiling.mobile.feature.postcall.PostCallSessionPolicy
@@ -57,10 +58,7 @@ fun PostCallStickyActions(
                 val needsFollowUp = state.leadSaved && !PostCallSessionPolicy.isSessionComplete(state)
                 val isSaving = state.isSubmittingLead || state.isSubmittingSession || state.isSubmittingNote ||
                     state.isSubmittingOutcome || state.isSubmittingReminder
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                ) {
+                DfAdaptiveFieldRow {
                     DfPrimaryButton(
                         text = when {
                             state.isSubmittingLead -> "در حال ثبت…"
@@ -119,7 +117,7 @@ private fun PostCallExistingFooter(
         else -> false
     }
     val primaryLabel = when {
-        state.isSubmittingSession -> "در حال ثبت…"
+        isSaving -> "در حال ثبت…"
         isMissed && state.reminderSaved && hasNote && !state.noteSaved -> "ثبت یادداشت"
         isMissed && state.reminderSaved -> "یادآور ثبت شد"
         state.outcomeSaved && hasNote && !state.noteSaved -> "ثبت یادداشت"
@@ -129,12 +127,9 @@ private fun PostCallExistingFooter(
         else -> "بستن"
     }
 
-    val showPrimary = canSubmit || (isMissed && !state.reminderSaved)
+    val showPrimary = isSaving || canSubmit || (isMissed && !state.reminderSaved)
     if (showPrimary) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        ) {
+        DfAdaptiveFieldRow {
             DfPrimaryButton(
                 text = primaryLabel,
                 onClick = {
@@ -154,10 +149,7 @@ private fun PostCallExistingFooter(
             )
         }
     } else if (!isMissed && contact?.id != null) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        ) {
+        DfAdaptiveFieldRow {
             DfSecondaryButton(
                 text = "مشاهده پرونده",
                 onClick = { contact.id.let(onOpenContact) },
