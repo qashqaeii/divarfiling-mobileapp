@@ -88,9 +88,26 @@ Implemented:
 
 Verification: static source review, commit comparison and targeted source reread. No Gradle/CI success or device rendering confirmed. Actual matching pagination, selection, submit/share, reminder actions, calendar month/week/day, form accessibility and refresh behavior require runtime QA. No API or model changes, no dependencies or version bump, no new image assets. Existing artwork retained. Phase 6 is a focused implementation slice, not exhaustive screen-by-screen acceptance; remaining CRM hub and advanced form/workflow visual checks stay open for final QA.
 
+## Phase 7 — Agency, Analytics & Professional Tools (MASTER EXECUTION scope)
+Baseline: a20130044bdad0818b3c7ff256dc178e97105cc1.
+
+Implemented:
+- Agency hub: existing attention panel precedes quick actions and seat summary; role/capability checks and action handlers preserved.
+- Agency performance: scrollable period selector, remove empty summary item while loading, display refresh errors even when member data exists.
+- Agency operations/Advisor 360/seats: consume Scaffold padding in existing screens, without changing access decisions.
+- Agency space: show load errors even with existing results; disable load-more during refresh/loading.
+- Team contracts: condition loading and stats rendering on available data; guard pagination during refresh. Existing ViewModel clears results on refresh/filter change; no change to that behavior.
+- Dataset insights: retain existing insights if available during loading; adaptive overview KPI row with clearer labels.
+- Professional tools: adaptive sale/rent comparison modes, shared calculate/reset buttons, more readable validation, IME handling and clearer reset label (resets to defaults, not empty values). Tools hub category description can wrap.
+- AI assistant: Persian title, distinguish actual submission from initial loading, handle IME and remove excess bottom space.
+- Marketplace publisher: adaptive KPI/actions, distinguish filtered empty state from no listings, shared error/retry banner.
+- Handover wizard: adaptive previous/continue controls, IME handling, lighter footer elevation and stable action labels during submission.
+- Content studio: Persian crop/reset/template labels, consume Scaffold insets.
+
+Verification: source review and targeted reread; commit comparison to be recorded at handoff. No confirmed CI/build/lint, rendered screenshot or device execution in this session. No new assets, dependencies, API changes or version bump. Full agency role/seat flows, Advisor 360 content polish, financial/analytics visual validation, calculator result scrolling, AI result workflow, contract wizard and content editor canvas interaction remain for runtime/visual QA. This is a targeted phase implementation, not exhaustive final acceptance.
+
 ## Revised remaining scope (MASTER EXECUTION PROMPT)
 The original first four phases above remain intact; do not repeat already committed work. Home/onboarding/login page-specific review (MASTER phase 4) remains open and must be tracked separately.
-7. Agency, Analytics & Professional Tools; remaining specialized contracts/handover/content studio/marketplace.
 8. System Experiences: post-call, notifications, subscriptions/licenses, support, settings, in-app updates.
 9. Visual Assets, Motion & Responsive Refinement; light/dark and accessibility validation across all screens.
 10. Final Product Quality Assurance: remaining pages, complete CI, device visual regression, performance and release preparation.
