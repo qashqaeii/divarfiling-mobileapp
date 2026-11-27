@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -117,6 +118,7 @@ fun DfPanelSearchField(
     onSearch: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    var focused by remember { mutableStateOf(false) }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Field,
@@ -127,7 +129,7 @@ fun DfPanelSearchField(
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 52.dp)
-                .border(1.dp, DfThemeColors.outline(), AppShapes.Field)
+                .border(1.dp, if (focused) DfThemeColors.primary() else DfThemeColors.outline(), AppShapes.Field)
                 .padding(horizontal = AppSpacing.sm, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -141,7 +143,7 @@ fun DfPanelSearchField(
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).onFocusChanged { focused = it.isFocused },
                 textStyle = AppTypography.bodyDescription.copy(color = DfThemeColors.textPrimary()),
                 singleLine = true,
                 cursorBrush = SolidColor(DfThemeColors.primary()),
