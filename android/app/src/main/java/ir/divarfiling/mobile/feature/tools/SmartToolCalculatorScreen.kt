@@ -1,5 +1,10 @@
 package ir.divarfiling.mobile.feature.tools
 
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
+import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
+import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -100,7 +105,7 @@ fun SmartToolCalculatorScreen(
     ) { padding ->
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().padding(padding).statusBarsPadding(),
+            modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).statusBarsPadding().imePadding(),
             contentPadding = PaddingValues(bottom = AppSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
         ) {
@@ -230,10 +235,7 @@ fun SmartToolCalculatorScreen(
                                 color = DfThemeColors.textMuted(),
                             )
                             if (toolId == SmartToolId.Compare) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                                ) {
+                                DfAdaptiveFieldRow {
                                     ToolModeChip(
                                         text = "مقایسه فروش",
                                         selected = !isRentCompare,
@@ -312,7 +314,7 @@ fun SmartToolCalculatorScreen(
                                         Text(
                                             error.message,
                                             style = AppTypography.labelSmall,
-                                            color = DfThemeColors.error(),
+                                            color = DfThemeColors.onError(),
                                             modifier = Modifier.weight(1f),
                                         )
                                     }
@@ -332,21 +334,14 @@ fun SmartToolCalculatorScreen(
                                     )
                                 },
                             )
-                            OutlinedButton(
+                            DfSecondaryButton(
+                                text = "بازنشانی مقادیر اولیه",
                                 onClick = {
                                     values = fields.associate { it.key to it.default }
                                     computation = null
                                 },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                shape = AppShapes.Button,
-                                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-                            ) {
-                                Text(
-                                    "پاک‌کردن و شروع دوباره",
-                                    color = DfThemeColors.textSecondary(),
-                                    style = AppTypography.labelSmall,
-                                )
-                            }
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     }
                 }
@@ -478,18 +473,7 @@ private fun ToolPrimaryButton(
     label: String,
     onClick: () -> Unit,
 ) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-        shape = AppShapes.Button,
-        ) {
-        Text(
-            label,
-            style = AppTypography.button,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-        )
-    }
+    DfPrimaryButton(text = label, onClick = onClick, modifier = Modifier.fillMaxWidth())
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -519,9 +503,9 @@ private fun ToolModeChip(
                 text,
                 style = AppTypography.labelSmall,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) DfThemeColors.primary()
+                color = if (selected) DfThemeColors.onPrimaryContainer()
                     else DfThemeColors.textSecondary(),
-                maxLines = 1,
+                maxLines = 2,
             )
         }
     }
