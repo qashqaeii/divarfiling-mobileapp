@@ -36,6 +36,7 @@ import ir.divarfiling.mobile.core.design.components.DfDecorImage
 import ir.divarfiling.mobile.core.design.components.dfReveal
 import ir.divarfiling.mobile.core.design.components.rememberDfPressScale
 import ir.divarfiling.mobile.core.design.components.rememberDfReveal
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
 
 data class QuickAction(
     val label: String,
@@ -51,29 +52,15 @@ fun QuickActionsRow(
     actions: List<QuickAction>,
     modifier: Modifier = Modifier,
 ) {
-    val rows = actions.chunked(2)
     val iconTint = DfThemeColors.primary()
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
-    ) {
-        rows.forEachIndexed { rowIndex, rowActions ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
-            ) {
-                rowActions.forEachIndexed { colIndex, action ->
-                    QuickActionItem(
-                        action = action,
-                        iconTint = iconTint,
-                        entranceIndex = rowIndex * 2 + colIndex,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                if (rowActions.size == 1) {
-                    Box(modifier = Modifier.weight(1f))
-                }
-            }
+    DfAdaptiveFieldRow(modifier = modifier) {
+        actions.forEachIndexed { index, action ->
+            QuickActionItem(
+                action = action,
+                iconTint = iconTint,
+                entranceIndex = index,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
@@ -123,14 +110,14 @@ private fun QuickActionItem(
                 when {
                     action.icon != null -> Icon(
                         imageVector = action.icon,
-                        contentDescription = action.label,
+                        contentDescription = null,
                         tint = iconTint,
                         modifier = Modifier.size(17.dp),
                     )
                     action.iconRes != null -> DfDecorImage(
                         resId = action.iconRes,
                         size = 17.dp,
-                        contentDescription = action.label,
+                        contentDescription = null,
                     )
                 }
             }
