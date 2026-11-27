@@ -52,7 +52,7 @@ fun DfSectionHeader(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Box(
                 modifier = Modifier
@@ -86,7 +86,7 @@ fun DfSectionHeader(
                     Surface(shape = AppShapes.Chip, color = chipBackground) {
                         Text(
                             text = DateUtils.toPersianDigits(count.toString()),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            modifier = Modifier.padding(horizontal = AppSpacing.xs, vertical = AppSpacing.xxs),
                             style = AppTypography.labelSmall,
                             color = DfThemeColors.textPrimary(),
                             fontWeight = FontWeight.Bold,
@@ -97,7 +97,7 @@ fun DfSectionHeader(
                     Surface(shape = AppShapes.Chip, color = DfThemeColors.surfaceVariant()) {
                         Text(
                             text = "۰",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            modifier = Modifier.padding(horizontal = AppSpacing.xs, vertical = AppSpacing.xxs),
                             style = AppTypography.labelSmall,
                             color = DfThemeColors.textSecondary(),
                         )
@@ -125,7 +125,7 @@ fun DfSectionHeader(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
+                    .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
             ) {
                 content()
             }
