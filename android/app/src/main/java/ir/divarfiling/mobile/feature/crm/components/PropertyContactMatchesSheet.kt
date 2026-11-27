@@ -339,10 +339,10 @@ private fun PropertyMatchSuggestFooter(
                 fontWeight = FontWeight.SemiBold,
                 color = if (selectedCount > 0) DfThemeColors.info() else DfThemeColors.textSecondary(),
                 modifier = Modifier.weight(1f),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xxs)) {
                 DfGlassTextButton(text = "۳ برتر", onClick = onSelectTop, compact = true,
                     enabled = !isSubmitting)
                 DfGlassTextButton(
