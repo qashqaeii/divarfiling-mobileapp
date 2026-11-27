@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.core.design.components
 
+import androidx.compose.runtime.key
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -34,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImagePainter
 import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
-import ir.divarfiling.mobile.core.design.DfColors
+import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DfIcons
 
 @Composable
@@ -53,8 +54,9 @@ fun DfAsyncImage(
 
     var retryKey by remember(normalized) { mutableIntStateOf(0) }
 
+    key(normalized, retryKey) {
     SubcomposeAsyncImage(
-        model = "$normalized?retry=$retryKey",
+        model = normalized,
         contentDescription = contentDescription,
         modifier = modifier.clip(shape),
         contentScale = contentScale,
@@ -69,6 +71,7 @@ fun DfAsyncImage(
             )
             else -> SubcomposeAsyncImageContent()
         }
+    }
     }
 }
 
@@ -86,9 +89,9 @@ fun DfImageShimmer(
     )
     val brush = Brush.linearGradient(
         colors = listOf(
-            DfColors.SurfaceVariant,
-            DfColors.Surface,
-            DfColors.SurfaceVariant,
+            DfThemeColors.surfaceVariant(),
+            DfThemeColors.surface(),
+            DfThemeColors.surfaceVariant(),
         ),
         start = Offset(offset - 400f, 0f),
         end = Offset(offset, 400f),
@@ -108,13 +111,13 @@ fun DfImagePlaceholder(
     Box(
         modifier = modifier
             .clip(shape)
-            .background(DfColors.SurfaceVariant),
+            .background(DfThemeColors.surfaceVariant()),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             DfIcons.Building,
             contentDescription = null,
-            tint = DfColors.TextMuted,
+            tint = DfThemeColors.textMuted(),
             modifier = Modifier.size(32.dp),
         )
     }
@@ -129,11 +132,11 @@ private fun DfImageError(
     Box(
         modifier = modifier
             .clip(shape)
-            .background(DfColors.SurfaceVariant),
+            .background(DfThemeColors.surfaceVariant()),
         contentAlignment = Alignment.Center,
     ) {
         IconButton(onClick = onRetry) {
-            Icon(Icons.Default.Refresh, contentDescription = "تلاش مجدد", tint = DfColors.Purple)
+            Icon(Icons.Default.Refresh, contentDescription = "تلاش مجدد", tint = DfThemeColors.primary())
         }
     }
 }
