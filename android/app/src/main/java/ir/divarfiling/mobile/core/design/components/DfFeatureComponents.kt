@@ -22,7 +22,7 @@ import ir.divarfiling.mobile.core.design.*
 @Composable
 fun DfFeatureCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Surface(modifier = modifier.fillMaxWidth(), shape = AppShapes.Card,
-        color = DfThemeColors.surface(), border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        color = DfThemeColors.surface(), border = BorderStroke(1.dp, DfThemeColors.cardOutline()),
         tonalElevation = 0.dp) { content() }
 }
 
