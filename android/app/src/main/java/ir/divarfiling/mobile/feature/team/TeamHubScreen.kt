@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.feature.team
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
@@ -152,7 +153,7 @@ fun TeamHubScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding).consumeWindowInsets(padding),
         ) {
             TeamAmbientBackground()
             DfPullRefresh(
@@ -258,6 +259,24 @@ fun TeamHubScreen(
                                     modifier = Modifier.padding(horizontal = pad),
                                 )
                             }
+                            if (home.attention.isNotEmpty()) {
+                                item {
+                                    AgencyHubAttentionPanel(
+                                        items = home.attention.take(4),
+                                        onItemClick = { item ->
+                                            agencyAttentionAction(
+                                                item,
+                                                perms,
+                                                onOpenMembers,
+                                                onOpenSeats,
+                                                onOpenInbox,
+                                                onOpenPerformance,
+                                            ).invoke()
+                                        },
+                                        modifier = Modifier.padding(horizontal = pad),
+                                    )
+                                }
+                            }
                             if (perms.canInvite || perms.canOperateInbox || perms.canManageSeats || perms.canManage) {
                                 item {
                                     AgencyHubQuickActionsRow(
@@ -284,24 +303,6 @@ fun TeamHubScreen(
                                     TeamSeatsOverviewBar(
                                         seats = seats,
                                         onClick = onOpenSeats,
-                                        modifier = Modifier.padding(horizontal = pad),
-                                    )
-                                }
-                            }
-                            if (home.attention.isNotEmpty()) {
-                                item {
-                                    AgencyHubAttentionPanel(
-                                        items = home.attention.take(4),
-                                        onItemClick = { item ->
-                                            agencyAttentionAction(
-                                                item,
-                                                perms,
-                                                onOpenMembers,
-                                                onOpenSeats,
-                                                onOpenInbox,
-                                                onOpenPerformance,
-                                            ).invoke()
-                                        },
                                         modifier = Modifier.padding(horizontal = pad),
                                     )
                                 }
