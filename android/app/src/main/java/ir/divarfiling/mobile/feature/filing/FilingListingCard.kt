@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.sp
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
@@ -123,7 +124,7 @@ fun FilingListingCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(168.dp)
+                    .height(168.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f))
                     .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
             ) {
                 DfListingImage(
@@ -140,7 +141,7 @@ fun FilingListingCard(
                                 colorStops = arrayOf(
                                     0.0f to Color.Black.copy(alpha = 0.12f),
                                     0.45f to Color.Transparent,
-                                    1.0f to Color.Black.copy(alpha = 0.62f),
+                                    1.0f to Color.Black.copy(alpha = 0.76f),
                                 ),
                             ),
                         ),
@@ -170,7 +171,8 @@ fun FilingListingCard(
                     Column(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                            .fillMaxWidth()
+                            .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         Text(
@@ -184,7 +186,7 @@ fun FilingListingCard(
                             style = AppTypography.cardTitle.copy(fontSize = 18.sp, lineHeight = 22.sp),
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -194,8 +196,8 @@ fun FilingListingCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 13.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(
@@ -245,9 +247,9 @@ fun FilingListingCard(
                 if (secondaryPrices.isNotEmpty()) {
                     Text(
                         text = secondaryPrices.take(2).joinToString("  ·  ") { "${it.label} ${it.value}" },
-                        style = AppTypography.meta,
-                        color = DfThemeColors.textMuted(),
-                        maxLines = 1,
+                        style = AppTypography.bodyDescription,
+                        color = DfThemeColors.textSecondary(),
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -391,15 +393,14 @@ private fun ListingIconAction(
         color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
         border = FilingChrome.border(),
         modifier = Modifier
-            .size(36.dp)
-            .defaultMinSize(minWidth = 36.dp, minHeight = 36.dp),
+            .size(48.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = DfThemeColors.textSecondary(),
-                modifier = Modifier.size(15.dp),
+                modifier = Modifier.size(18.dp),
             )
         }
     }
@@ -420,7 +421,7 @@ private fun ListingGlassTag(
 ) {
     Surface(
         shape = AppShapes.Chip,
-        color = Color.Black.copy(alpha = 0.42f),
+        color = Color.Black.copy(alpha = 0.68f),
         border = BorderStroke(1.dp, accent.copy(alpha = 0.42f)),
         shadowElevation = 0.dp,
     ) {
