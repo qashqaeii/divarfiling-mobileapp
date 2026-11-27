@@ -106,9 +106,21 @@ Implemented:
 
 Verification: source review and targeted reread; commit comparison to be recorded at handoff. No confirmed CI/build/lint, rendered screenshot or device execution in this session. No new assets, dependencies, API changes or version bump. Full agency role/seat flows, Advisor 360 content polish, financial/analytics visual validation, calculator result scrolling, AI result workflow, contract wizard and content editor canvas interaction remain for runtime/visual QA. This is a targeted phase implementation, not exhaustive final acceptance.
 
+## Phase 8 — System Experiences (MASTER EXECUTION scope)
+Baseline: 4d3478eeab2c485aeec205548310d6863fc2adeb.
+
+Implemented:
+- Notifications: update banner visible independently of notification list contents, retain loaded notifications during loading, prevent overlapping refresh/pagination and deduplicate notification IDs.
+- Support: preserve loaded tickets, filter reset action, guarded create-sheet close, keyboard insets; reply composer has label and disables attachment removal during submission; scroll to latest only when ticket or last message changes instead of every refresh, with synchronous header count.
+- Settings: remove unused bottom FAB clearance and consume Scaffold padding.
+- License checkout: adaptive order summary, stable verification label, theme-aware footer border/elevation, keyboard insets and checkout disabled during verification.
+- Post-call: theme-aware permission states, adaptive footer action pairs, retain primary busy action instead of replacing it with navigation/close controls, theme-aware duplicate-contact selection.
+- In-app update: guard dismiss callback for mandatory update/install, retain scroll when progressing through download/install, phase-specific dashboard labels.
+
+Verification: targeted source inspection and GitHub comparison only; no confirmed CI/build/lint or device execution. Existing APK verification, distribution, notification delivery, post-call service, license pricing, checkout, and API contracts remain unchanged. Real-device checks for system overlays, push notifications, forced update, APK installation permissions, payment return, support keyboard and dark/light visual regression are pending. No version bump, dependency changes or new assets.
+
 ## Revised remaining scope (MASTER EXECUTION PROMPT)
 The original first four phases above remain intact; do not repeat already committed work. Home/onboarding/login page-specific review (MASTER phase 4) remains open and must be tracked separately.
-8. System Experiences: post-call, notifications, subscriptions/licenses, support, settings, in-app updates.
 9. Visual Assets, Motion & Responsive Refinement; light/dark and accessibility validation across all screens.
 10. Final Product Quality Assurance: remaining pages, complete CI, device visual regression, performance and release preparation.
 
