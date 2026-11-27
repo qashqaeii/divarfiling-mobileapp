@@ -132,8 +132,21 @@ Implemented:
 
 Verification: calculated color contrast and source/commit inspection; tests, Android Gradle CI, preview rendering and actual device UI remain unverified. Contrast figures apply to solid token pairs, not every rendered composited surface. Existing artwork references retained; no new assets generated because a specific replacement need was not established from source inspection. Actual visual asset quality, full screen motion, onboarding/login behavior and accessibility acceptance remain for phase 10. No API, brand identity, dependency or version changes.
 
+## Phase 10 — Final Product Quality Assurance
+Baseline: d2275a11b93a6cfcaf9ca1a7acf13f36f0fba0ba. Prior nine phases: 96 commits relative to 4aee9dddb8dea12e2c194d2607ad1fdfaa50fa88.
+
+Implemented:
+- Targeted cross-phase source audit of shared Compose APIs and affected screen imports, adaptive layouts and callback contracts.
+- Remove duplicate clickable import in reverse matching sheet.
+- Wait for lazy list measurement before scrolling to calculator results and latest support message; avoid relying solely on pre-layout item offsets.
+- Give grouped filing location titles bounded width so count remains readable.
+- Existing push/PR debug CI still requires lint, unit tests and assemble; retain available reports and record the verification step outcome even on failure.
+- Record final device acceptance matrix and release gates in [ANDROID_FINAL_QA.md](ANDROID_FINAL_QA.md).
+
+Status: phase 10 source hardening is committed; release acceptance is OPEN. No confirmed main-push workflow result through the connector (commit workflow lookup filters to PR runs), no Android build or unit tests executed locally, no actual APK or emulator/device screenshots, no runtime performance measurements. The audit is targeted and does not prove absence of compile or UI errors across the complete app. Version and signed-release workflow remain unchanged. Do not mark device acceptance or release readiness passed until evidence exists.
+
 ## Revised remaining scope (MASTER EXECUTION PROMPT)
 The original first four phases above remain intact; do not repeat already committed work. Home/onboarding/login page-specific review (MASTER phase 4) remains open and must be tracked separately.
-10. Final Product Quality Assurance: remaining pages, complete CI, device visual regression, performance and release preparation.
+10. Final acceptance remains open: confirm CI for exact main SHA, run the device matrix, resolve any failures, review actual visuals and authorize version/release separately.
 
 For each phase: inspect current main, reuse existing components, record changed files and actual checks, avoid repeated work, and preserve behavior.
