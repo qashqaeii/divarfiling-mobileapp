@@ -14,7 +14,7 @@ import ir.divarfiling.mobile.core.design.FormatUtils
  * Keep the actual value plain (ASCII digits) for APIs and calculations; visually
  * group it as Persian digits while editing without changing the cursor offsets.
  */
-private object PersianMoneyTransformation : VisualTransformation {
+internal object PersianMoneyTransformation : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val original = text.text
         val shown = FormatUtils.formatGroupedInput(original)
@@ -39,6 +39,12 @@ private object PersianMoneyTransformation : VisualTransformation {
     }
 }
 
+/** Reject overflowing or nonnumeric edits without erasing the previously entered amount. */
+internal fun resolveMoneyInput(previous: String, incoming: String): String {
+    if (incoming.isBlank()) return ""
+    return FormatUtils.parseLocalizedLong(incoming)?.toString() ?: previous
+}
+
 @Composable
 fun DfMoneyField(
     value: String,
@@ -55,7 +61,7 @@ fun DfMoneyField(
     DfTextField(
         value = plainDigits,
         onValueChange = { incoming ->
-            onValueChange(FormatUtils.parseLocalizedLong(incoming)?.toString().orEmpty())
+            onValueChange(resolveMoneyInput(plainDigits, incoming))
         },
         modifier = modifier,
         label = label,
