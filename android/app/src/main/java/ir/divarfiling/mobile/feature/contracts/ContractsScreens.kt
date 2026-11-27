@@ -1,5 +1,8 @@
 package ir.divarfiling.mobile.feature.contracts
 
+import ir.divarfiling.mobile.core.design.components.DfRevealPattern
+import ir.divarfiling.mobile.core.design.components.dfMotionReveal
+
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
@@ -330,7 +333,7 @@ private fun ContractListCard(
     val displayTitle = contractListTitle(item.contractTypeLabel, item.title, item.propertyTitle)
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.SoftScale),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.cardOutline()),
