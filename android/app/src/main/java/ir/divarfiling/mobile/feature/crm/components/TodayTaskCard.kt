@@ -7,6 +7,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -47,6 +49,7 @@ import ir.divarfiling.mobile.core.design.components.AppContactAvatar
 import ir.divarfiling.mobile.core.network.TodayItemDto
 import kotlin.math.absoluteValue
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TodayTaskCard(
     item: TodayItemDto,
@@ -58,6 +61,7 @@ fun TodayTaskCard(
     onComplete: () -> Unit,
     onPostpone: (days: Int) -> Unit,
     modifier: Modifier = Modifier,
+    isCompleted: Boolean = false,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val contactName = TodayTaskLabels.contactName(item)
@@ -66,7 +70,7 @@ fun TodayTaskCard(
     val dueLabel = TodayTaskLabels.dueLabel(item)
     val phone = item.contact?.phone
     val accent = taskAccentColor(contactName)
-    val statusColor = if (isOverdue) DfThemeColors.error() else DfThemeColors.primary()
+    val statusColor = if (isOverdue) DfThemeColors.onError() else DfThemeColors.onPrimaryContainer()
     val statusBg = if (isOverdue) DfThemeColors.errorContainer() else DfThemeColors.primaryContainer()
 
     Surface(
@@ -75,9 +79,9 @@ fun TodayTaskCard(
         color = DfThemeColors.surface(),
         border = BorderStroke(
             1.dp,
-            if (isOverdue) DfThemeColors.error().copy(alpha = 0.28f) else DfThemeColors.outlineSubtle(),
+            if (isOverdue) DfThemeColors.error().copy(alpha = 0.45f) else DfThemeColors.cardOutline(),
         ),
-        shadowElevation = if (isOverdue) AppElevations.card else AppElevations.subtle,
+        shadowElevation = if (DfThemeColors.isDark()) AppElevations.none else AppElevations.subtle,
     ) {
         Column(
             modifier = Modifier
@@ -108,7 +112,7 @@ fun TodayTaskCard(
                         style = AppTypography.cardTitle,
                         fontWeight = FontWeight.Bold,
                         color = DfThemeColors.textPrimary(),
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (taskTitle != contactName) {
@@ -116,7 +120,7 @@ fun TodayTaskCard(
                             text = taskTitle,
                             style = AppTypography.labelSmall,
                             color = DfThemeColors.textSecondary(),
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -129,11 +133,13 @@ fun TodayTaskCard(
                         )
                     }
                 }
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    TaskTypeBadge(label = typeLabel, isOverdue = isOverdue)
+            }
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
+            ) {
+                    TaskTypeBadge(label = if (isCompleted) "انجام‌شده" else typeLabel, isOverdue = isOverdue && !isCompleted)
                     dueLabel?.let {
                         Surface(shape = AppShapes.Chip, color = statusBg) {
                             Text(
@@ -147,7 +153,6 @@ fun TodayTaskCard(
                             )
                         }
                     }
-                }
             }
 
             HorizontalDivider(color = DfThemeColors.outlineSubtle())
@@ -158,21 +163,21 @@ fun TodayTaskCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TodayQuickAction(
+                    if (!phone.isNullOrBlank()) TodayQuickAction(
                         icon = DfIcons.Phone,
                         tint = DfThemeColors.primary(),
                         contentDescription = "تماس",
                         enabled = !isActionRunning,
                         onClick = onCall,
                     )
-                    TodayQuickAction(
+                    if (!phone.isNullOrBlank()) TodayQuickAction(
                         icon = DfIcons.MessageCircle,
                         tint = DfThemeColors.success(),
                         contentDescription = "واتساپ",
                         enabled = !isActionRunning,
                         onClick = onWhatsApp,
                     )
-                    TodayQuickAction(
+                    if (!isCompleted) TodayQuickAction(
                         icon = DfIcons.CircleCheck,
                         tint = DfThemeColors.info(),
                         contentDescription = "انجام",
@@ -183,8 +188,8 @@ fun TodayTaskCard(
                 Box {
                     IconButton(
                         onClick = { showMenu = true },
-                        enabled = !isActionRunning,
-                        modifier = Modifier.size(36.dp),
+                        enabled = !isActionRunning && (!isCompleted || item.contact?.id != null),
+                        modifier = Modifier.size(48.dp),
                     ) {
                         Icon(
                             imageVector = DfIcons.MoreVertical,
@@ -193,20 +198,20 @@ fun TodayTaskCard(
                             modifier = Modifier.size(18.dp),
                         )
                     }
-                    DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                        DropdownMenuItem(
+                    DropdownMenu(expanded = showMenu && !isActionRunning, onDismissRequest = { showMenu = false }) {
+                        if (!isCompleted) DropdownMenuItem(
                             text = { Text("تعویق ۱ روز") },
                             onClick = { showMenu = false; onPostpone(1) },
                         )
-                        DropdownMenuItem(
+                        if (!isCompleted) DropdownMenuItem(
                             text = { Text("تعویق ۳ روز") },
                             onClick = { showMenu = false; onPostpone(3) },
                         )
-                        DropdownMenuItem(
+                        if (!isCompleted) DropdownMenuItem(
                             text = { Text("تعویق ۱ هفته") },
                             onClick = { showMenu = false; onPostpone(7) },
                         )
-                        DropdownMenuItem(
+                        if (item.contact?.id != null) DropdownMenuItem(
                             text = { Text("مشاهده مخاطب") },
                             onClick = { showMenu = false; onViewContact() },
                         )
@@ -221,15 +226,17 @@ fun TodayTaskCard(
 private fun TaskTypeBadge(label: String, isOverdue: Boolean) {
     val bg = when {
         isOverdue -> DfThemeColors.errorContainer()
+        label == "انجام‌شده" -> DfThemeColors.successContainer()
         label == "یادآور" -> DfThemeColors.infoContainer()
         label == "پیگیری" -> DfThemeColors.warningContainer()
         else -> DfThemeColors.primaryContainer()
     }
     val fg = when {
-        isOverdue -> DfThemeColors.error()
-        label == "یادآور" -> DfThemeColors.info()
-        label == "پیگیری" -> DfThemeColors.warning()
-        else -> DfThemeColors.primary()
+        isOverdue -> DfThemeColors.onError()
+        label == "انجام‌شده" -> DfThemeColors.onSuccess()
+        label == "یادآور" -> DfThemeColors.onInfo()
+        label == "پیگیری" -> DfThemeColors.onWarning()
+        else -> DfThemeColors.onPrimaryContainer()
     }
     Surface(shape = AppShapes.Chip, color = bg) {
         Row(
@@ -264,7 +271,7 @@ private fun TodayQuickAction(
 ) {
     Box(
         modifier = Modifier
-            .size(38.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .background(tint.copy(alpha = if (enabled) 0.1f else 0.05f))
             .clickable(
