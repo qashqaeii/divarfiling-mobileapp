@@ -1,5 +1,8 @@
 package ir.divarfiling.mobile.feature.crm.components
 
+import ir.divarfiling.mobile.core.design.components.DfRevealPattern
+import ir.divarfiling.mobile.core.design.components.dfMotionReveal
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -76,7 +79,7 @@ fun TodayTaskCard(
     val statusBg = if (isCompleted) DfThemeColors.successContainer() else if (isOverdue) DfThemeColors.errorContainer() else DfThemeColors.primaryContainer()
 
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Progressive),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(
