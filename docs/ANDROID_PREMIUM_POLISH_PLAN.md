@@ -119,9 +119,21 @@ Implemented:
 
 Verification: targeted source inspection and GitHub comparison only; no confirmed CI/build/lint or device execution. Existing APK verification, distribution, notification delivery, post-call service, license pricing, checkout, and API contracts remain unchanged. Real-device checks for system overlays, push notifications, forced update, APK installation permissions, payment return, support keyboard and dark/light visual regression are pending. No version bump, dependency changes or new assets.
 
+## Phase 9 — Visual Assets, Motion & Responsive Refinement
+Baseline: 481e668199469769d6270d7504d950b53c11ebf1.
+
+Implemented:
+- Text palette: retain brand purple, background, surfaces and Vazirmatn; refine muted light/dark and secondary dark text tokens for readability. Calculated sRGB WCAG contrast of muted text against solid standard surfaces: light white 6.22:1 (was 2.56:1), dark surface 6.66:1 (was 3.43:1). Light surface variant 5.68:1; dark surface variant 5.90:1.
+- Shared image states: use theme-aware placeholder/shimmer/retry colors. Retry recreates the image composition without appending a query parameter to the original URL.
+- Shared reveal motion: reduce maximum stagger, start with visible content, use density-correct offsets for consistent physical layout. No claim of reduced-motion system setting coverage or frame performance without device validation.
+- Login: existing hero/logo/art preserved; wrap feature labels, adaptive authentication mode buttons, 48dp targets, two-line labels, shared loading button.
+- Home: reduce extra bottom clearance, adaptive quick-action rows and wrapping labels, remove redundant spoken icon labels; add dark and compact large-text preview configurations.
+- Add TextContrastTest (two JVM tests, 18 foreground/background pairs) for opaque standard surfaces.
+
+Verification: calculated color contrast and source/commit inspection; tests, Android Gradle CI, preview rendering and actual device UI remain unverified. Contrast figures apply to solid token pairs, not every rendered composited surface. Existing artwork references retained; no new assets generated because a specific replacement need was not established from source inspection. Actual visual asset quality, full screen motion, onboarding/login behavior and accessibility acceptance remain for phase 10. No API, brand identity, dependency or version changes.
+
 ## Revised remaining scope (MASTER EXECUTION PROMPT)
 The original first four phases above remain intact; do not repeat already committed work. Home/onboarding/login page-specific review (MASTER phase 4) remains open and must be tracked separately.
-9. Visual Assets, Motion & Responsive Refinement; light/dark and accessibility validation across all screens.
 10. Final Product Quality Assurance: remaining pages, complete CI, device visual regression, performance and release preparation.
 
 For each phase: inspect current main, reuse existing components, record changed files and actual checks, avoid repeated work, and preserve behavior.
