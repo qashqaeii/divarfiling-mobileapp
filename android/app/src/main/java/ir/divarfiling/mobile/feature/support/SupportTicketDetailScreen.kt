@@ -338,7 +338,7 @@ fun SupportTicketDetailScreen(
                                                     style = AppTypography.bodyDescription,
                                                     color = DfThemeColors.textPrimary(),
                                                 )
-                                                DfTextButton(
+                                                DfSecondaryButton(
                                                     text = "حذف پیوست",
                                                     onClick = viewModel::clearAttachment,
                                                     enabled = !state.isSubmitting,
