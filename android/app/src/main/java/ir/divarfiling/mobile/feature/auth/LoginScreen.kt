@@ -1,5 +1,8 @@
 package ir.divarfiling.mobile.feature.auth
 
+import ir.divarfiling.mobile.core.design.components.DfRevealPattern
+import ir.divarfiling.mobile.core.design.components.dfMotionReveal
+
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import ir.divarfiling.mobile.core.design.components.DfAdaptiveKpiRow
@@ -424,7 +427,7 @@ private fun LoginHeroSection() {
         // Brand artwork is the focal point: no heavy card, border, or shadow.
         // Keep the original asset uncropped and let the wallpaper breathe around it.
         Box(
-            modifier = Modifier.size(104.dp),
+            modifier = Modifier.size(104.dp).dfMotionReveal(DfRevealPattern.SoftScale),
             contentAlignment = Alignment.Center,
         ) {
             Image(
@@ -436,6 +439,7 @@ private fun LoginHeroSection() {
         }
         Text(
             "فایلینگ دیوار",
+            modifier = Modifier.dfMotionReveal(DfRevealPattern.Split, 1),
             style = AppTypography.pageTitle,
             fontWeight = FontWeight.Bold,
             color = DfThemeColors.primary(),
@@ -443,6 +447,7 @@ private fun LoginHeroSection() {
         )
         Text(
             "همراه هوشمند مشاور املاک",
+            modifier = Modifier.dfMotionReveal(DfRevealPattern.Split, 2),
             style = AppTypography.bodyDescription,
             color = DfThemeColors.textSecondary(),
             textAlign = TextAlign.Center,
@@ -490,5 +495,5 @@ private fun LoginSolidPrimaryButton(
     enabled: Boolean = true,
     loading: Boolean = false,
 ) {
-    DfPrimaryButton(text = text, onClick = onClick, modifier = modifier, enabled = enabled, loading = loading)
+    DfPrimaryButton(text = text, onClick = onClick, modifier = modifier.dfMotionReveal(DfRevealPattern.FinalCta, 2), enabled = enabled, loading = loading)
 }
