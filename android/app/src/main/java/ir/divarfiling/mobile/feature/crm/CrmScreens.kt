@@ -1270,8 +1270,8 @@ fun TodayScreen(
     }
 
     if (state.showNewTaskSheet) {
-        DfModalBottomSheet(onDismissRequest = { if (!state.isActionRunning) viewModel.toggleNewTaskSheet(false) },
-            dismissOnScrimOrSwipe = !state.isActionRunning) {
+        DfModalBottomSheet(onDismissRequest = { if (!state.isSubmittingTask) viewModel.toggleNewTaskSheet(false) },
+            dismissOnScrimOrSwipe = !state.isSubmittingTask) {
             TodayNewTaskSheet(
                 contacts = state.contactPicker,
                 selectedContactId = state.newTaskContactId,
