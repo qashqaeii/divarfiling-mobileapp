@@ -139,7 +139,7 @@ private fun QuickActionItem(
                 style = AppTypography.labelLarge,
                 color = DfThemeColors.textPrimary(),
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
