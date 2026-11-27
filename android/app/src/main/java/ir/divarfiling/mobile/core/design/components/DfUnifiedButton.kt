@@ -9,6 +9,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.*
 
@@ -70,12 +73,15 @@ fun DfUnifiedButton(
     icon: ImageVector? = null,
     leading: (@Composable () -> Unit)? = null,
 ) {
-    val palette = dfButtonPalette(kind, DfThemeColors.isDark(), enabled && !loading)
-    val disabled = dfButtonPalette(kind, DfThemeColors.isDark(), false)
+    val dark = DfThemeColors.isDark()
+    val palette = dfButtonPalette(kind, dark, enabled || loading)
+    val disabled = if (loading) palette else dfButtonPalette(kind, dark, false)
     Button(
         onClick = onClick,
         enabled = enabled && !loading,
-        modifier = modifier.heightIn(min = (if (compact) DfComponentSpec.CompactButtonMinHeightDp else DfComponentSpec.PrimaryButtonMinHeightDp).dp),
+        modifier = modifier
+            .heightIn(min = (if (compact) DfComponentSpec.CompactButtonMinHeightDp else DfComponentSpec.PrimaryButtonMinHeightDp).dp)
+            .then(if (loading) Modifier.semantics { stateDescription = "در حال انجام" } else Modifier),
         shape = AppShapes.Button,
         colors = ButtonDefaults.buttonColors(
             containerColor = palette.container,
@@ -94,9 +100,16 @@ fun DfUnifiedButton(
             if (leading != null) leading() else icon?.let { Icon(it, null, Modifier.size(18.dp)) }
             Spacer(Modifier.width(8.dp))
         }
-        Text(if (loading) "در حال انجام…" else text, style = if (compact) AppTypography.labelLarge else AppTypography.button,
+        Text(text, style = if (compact) AppTypography.labelLarge else AppTypography.button,
             fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
     }
+}
+
+/** Account for actual sheet width and text scaling before squeezing two actions. */
+internal fun shouldStackSheetActions(widthDp: Float, fontScale: Float, primaryLength: Int, secondaryLength: Int): Boolean {
+    val effectiveWidth = widthDp / fontScale.coerceAtLeast(1f)
+    return effectiveWidth < 280f ||
+        (effectiveWidth < 360f && (primaryLength > 19 || secondaryLength > 11))
 }
 
 @Composable
@@ -111,14 +124,14 @@ fun DfUnifiedSheetActions(
     destructive: Boolean = false,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        if (maxWidth < 280.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f) {
+        if (shouldStackSheetActions(maxWidth.value, LocalDensity.current.fontScale, primaryText.length, secondaryText.length)) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 DfUnifiedButton(primaryText, onPrimary, Modifier.fillMaxWidth(), if (destructive) DfButtonKind.DestructiveFilled else DfButtonKind.Primary,
                     enabled = primaryEnabled, loading = isSubmitting)
                 DfUnifiedButton(secondaryText, onSecondary, Modifier.fillMaxWidth(), DfButtonKind.Secondary, enabled = !isSubmitting)
             }
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                 DfUnifiedButton(primaryText, onPrimary, Modifier.weight(1.8f), if (destructive) DfButtonKind.DestructiveFilled else DfButtonKind.Primary,
                     enabled = primaryEnabled, loading = isSubmitting)
                 DfUnifiedButton(secondaryText, onSecondary, Modifier.weight(1f), DfButtonKind.Secondary, enabled = !isSubmitting)
