@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -174,6 +175,7 @@ fun CrmCalendarScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .consumeWindowInsets(padding)
                 .statusBarsPadding(),
         ) {
             LazyColumn(
@@ -253,7 +255,7 @@ fun CrmCalendarScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = "برنامه روز انتخاب‌شده",
                                 style = AppTypography.sectionTitle,
@@ -273,7 +275,7 @@ fun CrmCalendarScreen(
                         )
                     }
                 }
-                if (state.isLoading) {
+                if (state.isLoading && state.selectedDayReminders.isEmpty()) {
                     item {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(AppSpacing.xl),
@@ -293,7 +295,7 @@ fun CrmCalendarScreen(
                             )
                         }
                     }
-                } else if (state.error != null) {
+                } else if (state.error != null && state.selectedDayReminders.isEmpty()) {
                     // Error and retry are already shown above; do not claim the day is empty.
                 } else if (state.selectedDayReminders.isEmpty()) {
                     item {
@@ -407,10 +409,10 @@ private fun CalendarOverview(
     ) {
         Row(
             modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text("روز انتخاب‌شده", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                 Text(
                     if (isLoading) "در حال بررسی…" else "${DateUtils.toPersianDigits(dayCount.toString())} پیگیری",
@@ -420,7 +422,7 @@ private fun CalendarOverview(
                 )
             }
             Box(modifier = Modifier.height(32.dp).width(1.dp).background(DfThemeColors.outlineSubtle()))
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text("در بازه فعلی", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                 Text(
                     if (isLoading) "در حال دریافت…" else "${DateUtils.toPersianDigits(rangeCount.toString())} یادآور فعال",
