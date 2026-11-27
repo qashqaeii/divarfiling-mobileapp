@@ -1,5 +1,8 @@
 package ir.divarfiling.mobile.feature.contracts
 
+import androidx.compose.foundation.layout.imePadding
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
+import androidx.compose.foundation.layout.consumeWindowInsets
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -176,6 +179,7 @@ fun ContractHandoverWizardScreen(
     }
 
     Scaffold(
+        modifier = Modifier.imePadding(),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
@@ -192,7 +196,7 @@ fun ContractHandoverWizardScreen(
             if (!state.isLoading && wizard != null) {
                 Surface(
                     color = DfThemeColors.surface(),
-                    shadowElevation = 6.dp,
+                    shadowElevation = if (DfThemeColors.isDark()) 0.dp else 2.dp,
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth()
@@ -207,10 +211,7 @@ fun ContractHandoverWizardScreen(
                                 color = DfThemeColors.warning(),
                             )
                         }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                        ) {
+                        DfAdaptiveFieldRow {
                             val prev = (wizard["prev_step"] as? JsonPrimitive)?.contentOrNull.orEmpty()
                             if (prev.isNotBlank() && step != "review") {
                                 DfSecondaryButton(
@@ -222,7 +223,7 @@ fun ContractHandoverWizardScreen(
                             }
                             if (step == "review" && editable) {
                                 ContractPremiumButton(
-                                    text = if (state.isSaving) "در حال ارسال…" else "ارسال برای تأیید طرفین",
+                                    text = "ارسال برای تأیید طرفین",
                                     onClick = { showPublishConfirm = true },
                                     enabled = !state.isSaving && !state.isDirty &&
                                         state.creatorAck && !state.sendDisabled,
@@ -231,7 +232,7 @@ fun ContractHandoverWizardScreen(
                                 )
                             } else if (editable) {
                                 ContractPremiumButton(
-                                    text = if (state.isSaving) "در حال ذخیره…" else "ذخیره و ادامه",
+                                    text = "ذخیره و ادامه",
                                     onClick = { viewModel.saveStep(advance = true) },
                                     enabled = !state.isSaving,
                                     loading = state.isSaving,
@@ -260,7 +261,7 @@ fun ContractHandoverWizardScreen(
     ) { padding ->
         when {
             state.isLoading -> Column(
-                modifier = Modifier.fillMaxSize().padding(padding)
+                modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
                     .padding(horizontal = AppSpacing.screenHorizontal),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
             ) {
@@ -275,7 +276,7 @@ fun ContractHandoverWizardScreen(
                 )
             }
             wizard == null -> Column(
-                modifier = Modifier.fillMaxSize().padding(padding)
+                modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
                     .padding(horizontal = AppSpacing.screenHorizontal),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
             ) {
@@ -294,7 +295,7 @@ fun ContractHandoverWizardScreen(
             }
             else -> LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize().padding(padding),
+                modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
                 contentPadding = PaddingValues(
                     horizontal = AppSpacing.screenHorizontal,
                     vertical = AppSpacing.md,
