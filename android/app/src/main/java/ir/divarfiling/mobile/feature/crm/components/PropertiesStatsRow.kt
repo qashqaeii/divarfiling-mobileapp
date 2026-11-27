@@ -58,7 +58,7 @@ fun PropertiesStatsRow(
             .padding(horizontal = AppSpacing.screenHorizontal),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.6f)),
+        border = BorderStroke(1.dp, DfThemeColors.cardOutline()),
         shadowElevation = 0.dp,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -116,30 +116,31 @@ private fun PropertiesStatCell(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             when {
                 iconRes != null -> Image(
                     painter = painterResource(iconRes),
                     contentDescription = null,
-                    modifier = Modifier.size(11.dp),
+                    modifier = Modifier.size(16.dp),
                     contentScale = ContentScale.Fit,
                 )
                 icon != null -> Icon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = tint,
-                    modifier = Modifier.size(11.dp),
+                    modifier = Modifier.size(16.dp),
                 )
             }
             Text(
                 text = value,
-                style = AppTypography.labelLarge,
+                style = AppTypography.sectionTitle,
                 fontWeight = FontWeight.Bold,
                 color = DfThemeColors.textPrimary(),
-                maxLines = 1,
+                maxLines = 2,
+                textAlign = TextAlign.Center,
             )
         }
         Text(
