@@ -77,18 +77,20 @@ class NotificationsViewModel @Inject constructor(
     }
 
     fun refresh() {
+        val state = _uiState.value
+        if (state.isLoading || state.isRefreshing || state.isLoadingMore) return
         load(refreshing = true)
     }
 
     fun loadMore() {
         val state = _uiState.value
-        if (state.isLoadingMore || !state.hasMore) return
+        if (state.isLoading || state.isRefreshing || state.isLoadingMore || !state.hasMore) return
         viewModelScope.launch {
             _uiState.update { it.copy(isLoadingMore = true) }
             when (val result = repository.getNotifications(page = state.page + 1)) {
                 is ApiResult.Success -> _uiState.update {
                     it.copy(
-                        items = it.items + result.data.items.map { dto -> dto.toListItem() },
+                        items = (it.items + result.data.items.map { dto -> dto.toListItem() }).distinctBy { row -> row.id },
                         page = result.data.page,
                         hasMore = result.data.hasMore,
                         isLoadingMore = false,
@@ -163,7 +165,7 @@ class NotificationsViewModel @Inject constructor(
             when (val result = repository.getNotifications(page = 1)) {
                 is ApiResult.Success -> _uiState.update {
                     it.copy(
-                        items = result.data.items.map { dto -> dto.toListItem() },
+                        items = result.data.items.map { dto -> dto.toListItem() }.distinctBy { row -> row.id },
                         page = 1,
                         hasMore = result.data.hasMore,
                         isLoading = false,
