@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.filing.components
 
+import ir.divarfiling.mobile.core.design.components.rememberDfCount
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -70,7 +72,7 @@ fun DatasetSummaryCard(
             ?: DatasetDisplayUtils.humanizeSegment(dataset.category),
     ).joinToString(" · ")
     val reveal = rememberDfReveal(index = 1)
-    val displayCount = rememberListingsCount(
+    val displayCount = rememberDfCount(
         target = if (isFiltered) shownCount else totalCount,
         play = reveal.started,
     )
@@ -252,25 +254,7 @@ private fun SummaryFootStat(
     }
 }
 
-@Composable
-private fun rememberListingsCount(target: Int, play: Boolean): Int {
-    val anim = remember { Animatable(0f) }
-    var hasEntered by remember { mutableStateOf(false) }
-    LaunchedEffect(play, target) {
-        if (!play) {
-            anim.snapTo(0f)
-            return@LaunchedEffect
-        }
-        if (!hasEntered) {
-            anim.snapTo(0f)
-            anim.animateTo(target.toFloat(), DfAnimation.tweenCount)
-            hasEntered = true
-        } else {
-            anim.animateTo(target.toFloat(), DfAnimation.tweenMedium)
-        }
-    }
-    return anim.value.roundToInt()
-}
+
 
 @Composable
 fun DatasetQuickActionsRow(
