@@ -45,8 +45,21 @@ Implemented:
 
 Verification: static source/diff review only; new tests have not been run. Verify Gradle CI, real IME, long forms, modal dismissal, font scaling and accessibility on device. Previous phases also await visual sign-off. No backend, brand, version or dependency changes.
 
+## Phase 4 — cards, lists and information hierarchy
+Baseline: 1a0e879ec653739fb03e02b111f7507b7dbfddb9.
+
+Implemented:
+- Filing listing cards: more room for primary/secondary prices, better contrast over photos, adaptive image height for larger text, 48dp quick-action targets and shared spacing.
+- Personal property cards: stronger opaque selection treatment, consistent card outlines, readable prices and Persian photo count.
+- Contact cards: status badges wrap below identity, clearer selection treatment and 48dp selection control; semantic warning text.
+- Deal cards: adaptive financial metric layout using existing KPI row, balanced weights and readable amounts; standardized outer card.
+- Contract cards: wrap status/version/signature in their own row, preserve title width, align card outline/radius.
+- Property KPIs: prominent numbers, separate icon placement and expanded narrow/large-text/dark preview fixtures.
+- Shared badges: theme-aware defaults and two-line labels.
+
+Verification: source review, compare diff, existing adaptive layout implementation reused. No Gradle execution, rendered preview or device test in connector session. CI and visual acceptance pending for phases 1–4. No API, version, brand palette or dependency changes. Other specialized list surfaces remain for phases 5–7.
+
 ## Remaining phases
-4. Cards, lists and information hierarchy.
 5. Main and high-frequency screens.
 6. Specialized workflows (contracts, handover, content studio, agency, extraction, marketplace, AI, etc.).
 7. Light/dark contrast and readability.
