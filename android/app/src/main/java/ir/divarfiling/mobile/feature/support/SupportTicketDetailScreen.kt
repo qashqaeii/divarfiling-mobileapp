@@ -30,6 +30,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,9 +86,12 @@ fun SupportTicketDetailScreen(
     LaunchedEffect(ticket?.id, ticket?.messages?.lastOrNull()?.id) {
         val messages = ticket?.messages.orEmpty()
         if (messages.isNotEmpty()) {
-            // Header + optional error + timeline + dossier + conversation heading.
-            val targetIndex = 4 + (if (state.error != null) 1 else 0) + messages.lastIndex
-            listState.scrollToItem(targetIndex)
+            // The last item is the reply composer or the closed-ticket action.
+            // Await the measured list instead of using a stale header offset.
+            val minimumCount = messages.size + 5
+            val count = snapshotFlow { listState.layoutInfo.totalItemsCount }
+                .first { it >= minimumCount }
+            listState.scrollToItem(count - 2)
         }
     }
 
