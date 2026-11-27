@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,12 +18,13 @@ import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
 
 @Preview(name = "Visual system 320", widthDp = 320, heightDp = 850, showBackground = true)
+@Preview(name = "Visual system light", widthDp = 390, heightDp = 850, showBackground = true)
 @Preview(name = "Visual system dark", widthDp = 390, heightDp = 850, uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
 @Preview(name = "Visual system large text", widthDp = 360, heightDp = 1000, fontScale = 1.5f, showBackground = true)
 @Composable
 private fun DfVisualDesignPreview() {
     DivarFilingTheme {
-        Surface(color = DfThemeColors.background()) {
+        DfScreenBackground {
             Column(
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
