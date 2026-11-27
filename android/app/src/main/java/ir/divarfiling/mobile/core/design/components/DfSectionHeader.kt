@@ -66,6 +66,7 @@ fun DfSectionHeader(
             ) {
                 Text(
                     text = title,
+                    modifier = Modifier.dfMotionReveal(DfRevealPattern.Split, 0),
                     style = AppTypography.sectionTitle,
                     fontWeight = FontWeight.Bold,
                     color = DfThemeColors.textPrimary(),
@@ -75,6 +76,7 @@ fun DfSectionHeader(
                 subtitle?.takeIf { it.isNotBlank() }?.let {
                     Text(
                         text = it,
+                        modifier = Modifier.dfMotionReveal(DfRevealPattern.Split, 1),
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textSecondary(),
                         maxLines = 2,
