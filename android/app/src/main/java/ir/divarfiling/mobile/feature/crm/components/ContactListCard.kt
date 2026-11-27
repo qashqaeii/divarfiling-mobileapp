@@ -102,15 +102,14 @@ fun ContactListCard(
         modifier = modifier.fillMaxWidth().semantics { if (selectionMode) this.selected = selected },
         shape = FilingChrome.shape,
         color = if (selected) {
-            DfThemeColors.primary().copy(alpha = if (DfThemeColors.isDark()) 0.12f else 0.06f)
+            androidx.compose.ui.graphics.lerp(DfThemeColors.surface(), DfThemeColors.primary(), 0.08f)
         } else {
             FilingChrome.surface()
         },
         shadowElevation = 0.dp,
         border = androidx.compose.foundation.BorderStroke(
-            0.7.dp,
-            if (selected) DfThemeColors.primary().copy(alpha = 0.20f)
-            else DfThemeColors.outlineSubtle().copy(alpha = 0.30f),
+            if (selected) 1.5.dp else 1.dp,
+            if (selected) DfThemeColors.primary() else DfThemeColors.cardOutline(),
         ),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -131,12 +130,12 @@ fun ContactListCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp),
+                    .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (selectionMode) {
@@ -194,16 +193,18 @@ fun ContactListCard(
                             priorityLabel?.let { priority ->
                                 ContactMetaChip(
                                     text = priority,
-                                    color = DfThemeColors.warning(),
-                                    background = DfThemeColors.warningContainer().copy(alpha = 0.65f),
+                                    color = DfThemeColors.onWarning(),
+                                    background = DfThemeColors.warningContainer(),
                                 )
                             }
                         }
                     }
-                    Column(
-                        modifier = Modifier.widthIn(max = 96.dp),
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                }
+                if (archived || statusText.isNotBlank()) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
                     ) {
                         if (archived && !statusText.contains("بایگانی")) {
                             ContactSoftBadge(
@@ -357,7 +358,7 @@ private fun ContactSelectMark(
             Color.Transparent
         },
         border = androidx.compose.foundation.BorderStroke(0.7.dp, if (selected) DfThemeColors.primary().copy(alpha = 0.35f) else DfThemeColors.outlineSubtle()),
-        modifier = Modifier.size(32.dp),
+        modifier = Modifier.size(48.dp).semantics { this.selected = selected },
         shadowElevation = 0.dp,
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -365,8 +366,8 @@ private fun ContactSelectMark(
                 Icon(
                     imageVector = DfIcons.Check,
                     contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(14.dp),
+                    tint = DfThemeColors.surface(),
+                    modifier = Modifier.size(18.dp),
                 )
             }
         }
