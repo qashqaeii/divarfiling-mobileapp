@@ -1,5 +1,8 @@
 package ir.divarfiling.mobile.feature.extract
 
+import ir.divarfiling.mobile.core.design.components.DfRevealPattern
+import ir.divarfiling.mobile.core.design.components.dfMotionReveal
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -315,7 +318,7 @@ fun ExtractScreen(
                         state.isBatchMode -> "${DateUtils.toPersianDigits(state.selectedBatchJobs.size.toString())} زیردسته · تا ${DateUtils.toPersianDigits(state.maxItems.toString())} آگهی در هر دسته"
                         else -> "تا ${DateUtils.toPersianDigits(state.maxItems.toString())} آگهی · تنظیمات انتخاب‌شده"
                     },
-                    modifier = Modifier.padding(
+                    modifier = Modifier.dfMotionReveal(DfRevealPattern.FinalCta, 2).padding(
                         horizontal = AppSpacing.screenHorizontal,
                         vertical = AppSpacing.sm,
                     ),
