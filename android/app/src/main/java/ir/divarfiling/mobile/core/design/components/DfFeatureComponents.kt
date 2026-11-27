@@ -46,14 +46,14 @@ fun DfFeatureHeader(title: String, subtitle: String, onBack: () -> Unit, onRefre
     refreshing: Boolean = false) {
     Surface(color = DfThemeColors.surface()) {
         Column(Modifier.fillMaxWidth().statusBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+            Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xxs),
                 verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(DfIcons.ArrowRight, "بازگشت", tint = DfThemeColors.textPrimary()) }
+                DfHubBackButton(onClick = onBack, compact = true)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(title, style = AppTypography.pageTitle, color = DfThemeColors.textPrimary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(title, style = AppTypography.sectionTitle, color = DfThemeColors.textPrimary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textSecondary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                if (onRefresh != null) IconButton(onClick = onRefresh, enabled = !refreshing) {
+                if (onRefresh != null) IconButton(onClick = onRefresh, enabled = !refreshing, modifier = Modifier.size(DfHeaderMetrics.actionTouchSize)) {
                     if (refreshing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     else Icon(DfIcons.RefreshCw, "تازه‌سازی", tint = DfThemeColors.primary())
                 }
