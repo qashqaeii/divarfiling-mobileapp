@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 
 /**
  * Brand + semantic color tokens for Divar Filing.
@@ -155,6 +156,16 @@ object DfThemeColors {
     @ReadOnlyComposable
     fun outlineSubtle(): Color = if (isDark()) AppColors.Dark.OutlineSubtle else AppColors.OutlineSubtle
 
+    /** Surface boundaries use existing tokens, not translucent strokes over workspace art. */
+    @Composable
+    @ReadOnlyComposable
+    fun cardOutline(emphasized: Boolean = false): Color = dfCardOutline(isDark(), emphasized)
+
+    /** Near-opaque workspace cards keep the original artwork visible without muddy text. */
+    @Composable
+    @ReadOnlyComposable
+    fun workspaceCardSurface(): Color = surface().copy(alpha = if (isDark()) 0.97f else 0.98f)
+
     @Composable
     @ReadOnlyComposable
     fun textPrimary(): Color = if (isDark()) AppColors.Dark.TextPrimary else AppColors.TextPrimary
@@ -245,3 +256,12 @@ object DfThemeColors {
 }
 
 typealias DfColors = AppColors
+
+/** Pure resolver shared by cards and JVM visual-token tests. */
+internal fun dfCardOutline(dark: Boolean, emphasized: Boolean = false): Color {
+    val surface = if (dark) AppColors.Dark.Surface else AppColors.Surface
+    val primary = if (dark) AppColors.Dark.Purple else AppColors.Purple
+    val subtle = if (dark) AppColors.Dark.OutlineSubtle else AppColors.OutlineSubtle
+    val outline = if (dark) AppColors.Dark.Outline else AppColors.Outline
+    return if (emphasized) lerp(surface, primary, 0.22f) else lerp(subtle, outline, 0.45f)
+}
