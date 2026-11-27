@@ -77,9 +77,9 @@ private fun liquidGlassBorderColor(
     accent: Color,
 ): Color = when (variant) {
     DfGlassButtonVariant.Secondary -> {
-        DfThemeColors.outlineSubtle()
+        DfThemeColors.cardOutline()
     }
-    DfGlassButtonVariant.Primary -> Color.White.copy(alpha = if (DfThemeColors.isDark()) 0.28f else 0.52f)
+    DfGlassButtonVariant.Primary -> Color.White.copy(alpha = if (DfThemeColors.isDark()) 0.18f else 0.22f)
     DfGlassButtonVariant.Accent -> accent.copy(alpha = if (DfThemeColors.isDark()) 0.35f else 0.42f)
 }
 
@@ -99,7 +99,7 @@ fun Modifier.liquidGlassSurface(
     val disabledBrush = androidx.compose.ui.graphics.SolidColor(DfThemeColors.surfaceVariant())
     return this
         .shadow(
-            elevation = if (enabled) elevation else AppElevations.none,
+            elevation = if (enabled && !DfThemeColors.isDark()) elevation else AppElevations.none,
             shape = shape,
             ambientColor = shadowColor,
             spotColor = shadowColor,
