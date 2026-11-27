@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.home.components
 
+import ir.divarfiling.mobile.core.design.components.rememberDfCount
+
 import ir.divarfiling.mobile.core.design.components.LocalDfMotionAllowed
 
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -184,27 +186,7 @@ private fun KpiLoadingPlaceholders() {
     }
 }
 
-@Composable
-private fun rememberKpiCount(target: Int, play: Boolean): Int {
-    val allowed = LocalDfMotionAllowed.current
-    var hasEntered by rememberSaveable { mutableStateOf(false) }
-    val anim = remember { Animatable(if (hasEntered || !allowed) target.toFloat() else 0f) }
-    LaunchedEffect(play, target, allowed) {
-        when {
-            !allowed -> {
-                hasEntered = true
-                anim.snapTo(target.toFloat())
-            }
-            !play -> anim.snapTo(if (hasEntered) target.toFloat() else 0f)
-            !hasEntered -> {
-                hasEntered = true
-                anim.animateTo(target.toFloat(), tween(420, easing = FastOutSlowInEasing))
-            }
-            else -> anim.animateTo(target.toFloat(), DfAnimation.tweenFast)
-        }
-    }
-    return if (allowed) anim.value.toInt() else target
-}
+
 
 @Composable
 private fun rememberKpiProgress(targetPercent: Int, play: Boolean): Float {
@@ -241,7 +223,7 @@ private fun HomeKpiHeroCard(
     modifier: Modifier = Modifier,
 ) {
     val entrance = rememberDfReveal(index = entranceIndex)
-    val displayRemaining = rememberKpiCount(remaining, entrance.started)
+    val displayRemaining = rememberDfCount(remaining, entrance.started)
     val animatedProgress = rememberKpiProgress(progress, entrance.started && showProgress)
     val displayProgress = kotlin.math.round(animatedProgress * 100f).toInt().coerceIn(0, 100)
     val compactArtwork = LocalConfiguration.current.screenWidthDp < 380 || LocalDensity.current.fontScale >= 1.2f
@@ -426,7 +408,7 @@ private fun HomeKpiMiniCard(
     captionEmphasized: Boolean = false,
 ) {
     val entrance = rememberDfReveal(index = entranceIndex)
-    val displayValue = rememberKpiCount(value, entrance.started)
+    val displayValue = rememberDfCount(value, entrance.started)
     Surface(
         modifier = modifier
             .defaultMinSize(minHeight = 84.dp)
