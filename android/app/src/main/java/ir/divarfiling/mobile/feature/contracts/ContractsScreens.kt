@@ -318,7 +318,7 @@ fun ContractsHomeScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun ContractListCard(
     item: ContractListItemDto,
