@@ -4,6 +4,8 @@ import ir.divarfiling.mobile.core.network.MapCellV3
 import ir.divarfiling.mobile.core.network.MapPointV3
 import ir.divarfiling.mobile.core.network.MapSellerCountsV3
 import kotlin.math.roundToLong
+import kotlin.math.abs
+import kotlin.math.max
 
 internal data class ViewportRequestKey(val camera: List<Long>, val filters: Map<String,String>, val page: Int?)
 internal fun viewportRequestKey(v: MapViewportState, filters: Map<String,String>, page: Int?): ViewportRequestKey? {
@@ -30,4 +32,14 @@ internal fun mapSellerLabel(signal:String?)=when(signal){
     "consultant"->"مشاور"
     "disguised_consultant"->"مشاور پنهان احتمالی"
     else->"نامشخص"
+}
+
+/** Ignore pixel-scale native layout/scroll noise, not deliberate panning or zooming. */
+internal fun sameStableViewport(previous:MapViewportState?,next:MapViewportState,fixedSelection:Boolean):Boolean{
+    if(previous==null||previous.zoom.toInt()!=next.zoom.toInt())return false
+    if(fixedSelection)return true
+    val latTolerance=max((previous.north-previous.south)*.018,1e-7)
+    val lonTolerance=max((previous.east-previous.west)*.018,1e-7)
+    return abs(previous.north-next.north)<=latTolerance&&abs(previous.south-next.south)<=latTolerance&&
+        abs(previous.east-next.east)<=lonTolerance&&abs(previous.west-next.west)<=lonTolerance
 }

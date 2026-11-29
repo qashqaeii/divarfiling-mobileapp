@@ -15,6 +15,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
@@ -98,7 +101,6 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
     },onLegacy={settings=false;legacy=true})
     if(layersOpen && !drawing) MapAtlasPicker(layer,onDismiss={layersOpen=false},onChoose={layer=it;layersOpen=false})
     if(legendOpen && !drawing) MapAtlasLegendSheet(layer,meta.takeUnless{state.viewportLoading},onDismiss={legendOpen=false})
-    LaunchedEffect(currentData){point=null;cell=null}
     if(!drawing && resultsOpen && point==null && cell==null) MapResultsSheet(currentData,state.viewportLoading,state.viewportError,
         query=resultsQuery,order=resultsOrder,onQuery={resultsQuery=it;resultsIndex=0;resultsOffset=0},
         onOrder={resultsOrder=it;resultsIndex=0;resultsOffset=0},initialIndex=resultsIndex,initialOffset=resultsOffset,
@@ -147,25 +149,31 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
                     DfEmptyState(title="مختصات موجود نیست",subtitle="این دیتاست آگهی دارای مختصات معتبر ندارد.",variant=DfEmptyVariant.Empty)
                 }
                 else->{
-                    if(!drawing&&compact) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=8.dp),horizontalArrangement=Arrangement.spacedBy(4.dp)){
-                        TextButton(onClick={focusManager.clearFocus(force=true);keyboard?.hide();layersOpen=true}){Text(atlasLayer(layer).label,maxLines=1)}
-                        TextButton(onClick={focusManager.clearFocus(force=true);keyboard?.hide();geoPicker=true}){Text(if(selectedGeo==null)"محدوده" else "محدوده فعال")}
-                        TextButton(onClick={legendOpen=true}){Text("راهنما")}
-                        if(onListings!=null)TextButton(onClick=onListings){Text("آگهی‌ها")}
-                        if(onInsights!=null)TextButton(onClick=onInsights){Text("تحلیل")}
+                    if(!drawing) Surface(Modifier.fillMaxWidth().padding(horizontal=8.dp),shape=FilingChrome.shape,color=FilingChrome.surface(),border=FilingChrome.border()){
+                        Row(Modifier.fillMaxWidth().padding(horizontal=4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){
+                            Surface(onClick={focusManager.clearFocus(force=true);keyboard?.hide();settings=false;legendOpen=false;layersOpen=true},
+                                modifier=Modifier.weight(1f),shape=FilingChrome.shapeSmall,color=DfThemeColors.primary().copy(alpha=.08f)){
+                                Row(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                                    Icon(DfIcons.Layers,null,tint=DfThemeColors.primary(),modifier=Modifier.size(20.dp))
+                                    Text(atlasLayer(layer).label,style=AppTypography.labelLarge,color=DfThemeColors.primary(),maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))
+                                }
+                            }
+                            TextButton(onClick={focusManager.clearFocus(force=true);keyboard?.hide();geoPicker=true},modifier=Modifier.heightIn(min=48.dp)){
+                                Icon(DfIcons.MapPin,null,modifier=Modifier.size(18.dp));Spacer(Modifier.width(3.dp));Text(if(selectedGeo==null)"محدوده" else "محدوده فعال",maxLines=1)
+                            }
+                            TextButton(onClick={focusManager.clearFocus(force=true);keyboard?.hide();legendOpen=true},modifier=Modifier.heightIn(min=48.dp)){Text("راهنما")}
+                        }
                     }
-                    if(!drawing&&!compact) MapAtlasToolbar(layer=layer, loading=state.viewportLoading,
-                        onChoose={focusManager.clearFocus(force=true);keyboard?.hide();settings=false;legendOpen=false;layersOpen=true},
-                        onLegend={focusManager.clearFocus(force=true);keyboard?.hide();layersOpen=false;legendOpen=true},
-                        modifier=Modifier.padding(horizontal=8.dp))
-                    if(!drawing&&!compact) GeoSearchToolbar(selectedGeo,onOpen={focusManager.clearFocus(force=true);keyboard?.hide();geoPicker=true},
-                        onClear={appliedGeo=null},modifier=Modifier.padding(horizontal=8.dp))
-                    else if(drawing&&showDrawingTitle) Text("رسم محدوده جست‌وجو",style=AppTypography.cardTitle,fontWeight=FontWeight.Bold,modifier=Modifier.padding(horizontal=12.dp,vertical=4.dp))
-                    Box(Modifier.weight(1f).fillMaxWidth()){
+                    if(!drawing&&compact&&(onListings!=null||onInsights!=null)) Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                        if(onListings!=null)TextButton(onClick=onListings,modifier=Modifier.weight(1f)){Text("آگهی‌ها")}
+                        if(onInsights!=null)TextButton(onClick=onInsights,modifier=Modifier.weight(1f)){Text("تحلیل بازار")}
+                    }
+                    if(drawing&&showDrawingTitle) Text("رسم محدوده جست‌وجو",style=AppTypography.cardTitle,fontWeight=FontWeight.Bold,modifier=Modifier.padding(horizontal=12.dp,vertical=4.dp))
+                    Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal=8.dp).clip(FilingChrome.shape).clipToBounds()) {
                         DatasetV3NativeMap(bootstrap,viewModel.restoredCamera(),if(drawing)null else currentData,source,control,
-                            onViewport={if(drawing)viewModel.recordCamera(it)else if(!resultsOpen&&point==null&&cell==null)viewModel.loadViewport(it,filters)},
-                            onPoint={if(!drawing&&!state.viewportLoading){fromResults=false;highlightedId=it.id;point=it}},
-                            onCell={if(!drawing&&!state.viewportLoading)cell=it},
+                            onViewport={if(drawing||resultsOpen||point!=null||cell!=null||settings||layersOpen||legendOpen||geoPicker)viewModel.recordCamera(it)else viewModel.loadViewport(it,filters)},
+                            onPoint={if(!drawing){fromResults=false;highlightedId=it.id;point=it}},
+                            onCell={if(!drawing)cell=it},
                             geometry=draft?:selectedGeo,drawing=drawing,onGeoTap=::addVertex,highlightedId=highlightedId,modifier=Modifier.fillMaxSize())
                         if(drawing) GeoCenterCrosshair(Modifier.align(Alignment.Center))
                         Column(Modifier.align(Alignment.TopEnd).padding(8.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
@@ -175,7 +183,7 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
                                 Box(Modifier.size(48.dp),contentAlignment=Alignment.Center){Icon(DfIcons.Map,contentDescription="نمای کامل فایل")}
                             }
                         }
-                        if(!drawing&&state.viewportLoading) LinearProgressIndicator(Modifier.align(Alignment.TopCenter).fillMaxWidth())
+                        if(!drawing&&state.viewportLoading) LinearProgressIndicator(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(2.dp))
                     }
                     val activeDraft=draft
                     if(activeDraft!=null) GeoDrawingControls(activeDraft,geoNotice,
@@ -185,38 +193,34 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
                             val encoded=activeDraft.toQuery()
                             if(encoded!=null){appliedGeo=encoded;draft=null;geoNotice=null}
                         },modifier=Modifier.padding(horizontal=8.dp).heightIn(max=drawingPanelMax))
-                    else Surface(shape=FilingChrome.shape,color=FilingChrome.surface(),border=FilingChrome.border(),modifier=Modifier.fillMaxWidth().padding(horizontal=8.dp)){
-                        Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
+                    else Surface(shape=FilingChrome.shape,color=FilingChrome.surface(),border=FilingChrome.border(),
+                        modifier=Modifier.fillMaxWidth().padding(horizontal=8.dp).zIndex(1f)){
+                        Column(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=6.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
                             val data=currentData
-                            Text(when{
-                                state.viewportLoading->"در حال دریافت محدوده…"
-                                state.viewportError!=null->state.viewportError.orEmpty()
-                                data==null->"در انتظار محدوده نقشه"
-                                data.count==0->"آگهی مطابق فیلتر در این محدوده نیست"
-                                data.mode=="clusters"->"${fa(data.count)} آگهی · ${fa(data.cells.size)} ${if(layer=="markers") "خوشه" else "سلول تحلیلی"}"
-                                else->"${fa(data.count)} آگهی · ${fa(data.markers.size)} نقطه در صفحه"
-                            },style=AppTypography.labelLarge,fontWeight=FontWeight.Bold,maxLines=if(compact)2 else 4,overflow=TextOverflow.Ellipsis,color=if(state.viewportError!=null)DfThemeColors.error()else DfThemeColors.textPrimary())
-                            if(data!=null&&!state.viewportLoading){
-                                if(selectedGeo!=null&&!compact)Text("نتایج کل محدوده انتخابی، مستقل از موقعیت دوربین",style=AppTypography.meta,color=DfThemeColors.primary())
-                                if(!compact&&layer!="markers"&&meta!=null) MapAtlasCompactLegend(meta)
-                                else if(!compact&&layer=="markers") Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(12.dp)){
-                                    listOf(Triple("مالک احتمالی",data.counts.genuineCount,0xFF10B981),Triple("مشاور",data.counts.consultantCount,0xFF2563EB),
-                                        Triple("پنهان احتمالی",data.counts.disguisedCount,0xFFF59E0B),Triple("نامشخص",data.counts.unknownCount,0xFF64748B)).forEach{(label,count,color)->
-                                        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
-                                            Box(Modifier.size(9.dp).background(Color(color),CircleShape))
-                                            Text("$label ${fa(count)}",style=AppTypography.meta,color=DfThemeColors.textSecondary())
-                                        }
+                            Row(Modifier.fillMaxWidth().height(30.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                                if(state.viewportLoading) CircularProgressIndicator(Modifier.size(16.dp),strokeWidth=2.dp)
+                                Text(when{
+                                    state.viewportError!=null->state.viewportError.orEmpty()
+                                    data!=null->"${fa(data.count)} آگهی · "+if(state.viewportLoading)"در حال به‌روزرسانی" else if(selectedGeo!=null)"محدوده انتخابی" else if(data.mode=="clusters")"${fa(data.cells.size)} محدوده" else "نمای فعلی"
+                                    state.viewportLoading->"در حال دریافت محدوده…"
+                                    else->"در انتظار دریافت محدوده"
+                                },modifier=Modifier.weight(1f),style=AppTypography.labelLarge,fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis,
+                                    color=if(state.viewportError!=null)DfThemeColors.error()else DfThemeColors.textPrimary())
+                                IconButton(onClick={if(state.viewportError!=null)viewModel.retryViewport()else viewModel.refreshViewport(filters)},
+                                    modifier=Modifier.size(30.dp),enabled=!state.viewportLoading){Text("↻",style=AppTypography.sectionTitle,modifier=Modifier.semantics{contentDescription="به‌روزرسانی محدوده"})}
+                            }
+                            Row(Modifier.fillMaxWidth().height(48.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
+                                Button(onClick={resultsOpen=true;if(data?.mode=="clusters")viewModel.requestPointPage(0)},enabled=data!=null&&data.count>0,
+                                    modifier=Modifier.weight(1f).fillMaxHeight()){Text("فهرست آگهی‌ها",maxLines=1)}
+                                if(selectedGeo!=null&&onAnalysisHandoff!=null){
+                                    OutlinedButton(onClick={onAnalysisHandoff(mapAnalysisHandoff(appliedGeo))},modifier=Modifier.weight(1f).fillMaxHeight()){Text("تحلیل محدوده",maxLines=1)}
+                                }else{
+                                    OutlinedButton(onClick={if(data?.mode=="points"&&(data.pageCount>1||layer!="markers"))viewModel.returnToClusters()else legendOpen=true},
+                                        modifier=Modifier.weight(.75f).fillMaxHeight()){
+                                        Text(if(data?.mode=="points"&&(data.pageCount>1||layer!="markers"))"نمای سلول‌ها" else "راهنما",maxLines=1)
                                     }
                                 }
-                                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
-                                    Button(onClick={resultsOpen=true;if(data.mode=="clusters")viewModel.requestPointPage(0)},modifier=Modifier.weight(1f).heightIn(min=48.dp)){Text("فهرست آگهی‌ها")}
-                                    if(data.mode=="points"&&(data.pageCount>1||layer!="markers"))
-                                        OutlinedButton(onClick=viewModel::returnToClusters,modifier=Modifier.heightIn(min=48.dp)){Text(if(layer=="markers")"خوشه‌ها" else "سلول‌ها")}
-                                }
                             }
-                            if(state.viewportError!=null)TextButton(onClick=viewModel::retryViewport){Text("تلاش مجدد")}
-                            else if(data!=null&&!state.viewportLoading&&data.mode=="points"&&data.pageCount==1&&layer=="markers"&&selectedGeo==null&&!compact)
-                                TextButton(onClick={viewModel.refreshViewport(filters)},modifier=Modifier.heightIn(min=48.dp)){Text("به‌روزرسانی محدوده")}
                         }
                     }
                 }
@@ -235,36 +239,60 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
     onApply:(String,String,String,String)->Unit,onLegacy:()->Unit){
     var s by remember{mutableStateOf(seller)};var t by remember{mutableStateOf(tier)}
     var n by remember{mutableStateOf(neighborhood)};var m by remember{mutableStateOf(base)}
+    val focus=LocalFocusManager.current
     DfModalBottomSheet(onDismissRequest=onDismiss){
-        DfSheetScaffold(title="تنظیمات نقشه",subtitle="فیلترها روی کل محدوده در سرور اعمال می‌شوند.",onClose=onDismiss,bodyHeightFraction=.82f){
-            Text("نقشه پایه",style=AppTypography.labelLarge)
-            FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){BaseMap.entries.forEach{FilterChip(selected=m==it.name,onClick={m=it.name},label={Text(it.label)})}}
-            Text("آگهی‌دهنده",style=AppTypography.labelLarge)
-            FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                listOf("all" to "همه","genuine" to "مالک احتمالی","consultant" to "مشاور","disguised" to "پنهان احتمالی","personal" to "نامشخص / شخصی").forEach{(v,l)->
-                    FilterChip(selected=s==v,onClick={s=v},label={Text(l)},modifier=Modifier.heightIn(min=48.dp))}
+        DfSheetScaffold(title="تنظیمات نقشه",subtitle="نوع نقشه و فیلتر آگهی‌ها",icon=DfIcons.SlidersHorizontal,onClose=onDismiss,
+            bodyHeightFraction=.88f,compactContent=true,footer={
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    OutlinedButton(onClick={s="all";t="all";n=""},modifier=Modifier.weight(1f).heightIn(min=48.dp)){Text("بازنشانی")}
+                    Button(onClick={focus.clearFocus();onApply(s,t,n.trim(),m)},modifier=Modifier.weight(1.5f).heightIn(min=48.dp)){Text("اعمال تنظیمات")}
+                }
+            }){
+            MapSettingsChoices("نقشه پایه","نوع نمایش خیابان‌ها و عوارض",BaseMap.entries.map{it.name to it.label},m,{m=it},3)
+            MapSettingsChoices("آگهی‌دهنده","تشخیص نوع آگهی‌دهنده قطعی نیست.",
+                listOf("all" to "همه","genuine" to "مالک احتمالی","consultant" to "مشاور","disguised" to "پنهان احتمالی","personal" to "شخصی (شامل نامشخص)"),s,{s=it})
+            MapSettingsChoices("قیمت نسبت به مشابه‌ها","بر اساس قیمت پیشنهادی آگهی‌ها",
+                listOf("all" to "همه","under" to "پایین‌تر","fair" to "نزدیک","over" to "بالاتر","unknown" to "نامشخص"),t,{t=it})
+            DfTextField(n,{n=it.take(200)},label="نام دقیق محله (اختیاری)")
+            TextButton(onClick=onLegacy,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("نمایش نقشه کلاسیک")}
+        }
+    }
+}
+
+@Composable private fun MapSettingsChoices(title:String,subtitle:String,options:List<Pair<String,String>>,selected:String,onSelect:(String)->Unit,columns:Int=2){
+    Surface(shape=FilingChrome.shape,color=FilingChrome.surface(),border=FilingChrome.border()){
+        Column(Modifier.fillMaxWidth().padding(10.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+            Text(title,style=AppTypography.labelLarge,fontWeight=FontWeight.Bold)
+            Text(subtitle,style=AppTypography.meta,color=DfThemeColors.textSecondary())
+            options.chunked(columns).forEach{row->
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                    row.forEach{(key,label)->
+                        val active=selected==key
+                        Surface(onClick={onSelect(key)},modifier=Modifier.weight(1f),shape=FilingChrome.shapeSmall,
+                            color=if(active)DfThemeColors.primary().copy(alpha=.12f)else DfThemeColors.surfaceVariant().copy(alpha=.35f),
+                            border=if(active)androidx.compose.foundation.BorderStroke(1.dp,DfThemeColors.primary())else FilingChrome.border()){
+                            Box(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(6.dp),contentAlignment=Alignment.Center){
+                                Text(label,style=AppTypography.labelLarge,color=if(active)DfThemeColors.primary()else DfThemeColors.textPrimary(),
+                                    fontWeight=if(active)FontWeight.Bold else FontWeight.Normal,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                            }
+                        }
+                    }
+                    repeat(columns-row.size){Spacer(Modifier.weight(1f))}
+                }
             }
-            Text("موقعیت قیمت نسبت به مشابه‌ها",style=AppTypography.labelLarge)
-            FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                listOf("all" to "همه","under" to "پایین‌تر","fair" to "نزدیک","over" to "بالاتر","unknown" to "نامشخص").forEach{(v,l)->
-                    FilterChip(selected=t==v,onClick={t=v},label={Text(l)},modifier=Modifier.heightIn(min=48.dp))}
-            }
-            DfTextField(n,{n=it.take(200)},label="نام دقیق محله")
-            Button(onClick={onApply(s,t,n.trim(),m)},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("اعمال تنظیمات")}
-            TextButton(onClick={s="all";t="all";n=""},modifier=Modifier.heightIn(min=48.dp)){Text("پاک کردن فیلترها")}
-            TextButton(onClick=onLegacy,modifier=Modifier.heightIn(min=48.dp)){Text("نمایش نقشه قبلی")}
         }
     }
 }
 @Composable private fun MapV3ClusterSheet(c:MapCellV3,meta:MapLayerMetaV3?,onDismiss:()->Unit,onZoom:()->Unit,onPoints:()->Unit){
     DfModalBottomSheet(onDismissRequest=onDismiss){
-        DfSheetScaffold(title=if(meta==null)"خوشه آگهی‌ها" else "تحلیل محدوده",subtitle="${fa(c.count)} آگهی در این سلول",onClose=onDismiss,bodyHeightFraction=.76f){
+        DfSheetScaffold(title=if(meta==null)"خوشه آگهی‌ها" else "تحلیل محدوده",subtitle="${fa(c.count)} آگهی در این سلول",onClose=onDismiss,bodyHeightFraction=.76f,compactContent=true,footer={
+            Button(onClick=onZoom,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("بزرگ‌نمایی روی محدوده")}
+            OutlinedButton(onClick=onPoints,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("آگهی‌های کل محدوده فعلی")}
+        }){
             if(meta!=null) MapAtlasCellMetric(c,meta)
             listOf("مالک احتمالی" to c.counts.genuineCount,"مشاور" to c.counts.consultantCount,"مشاور پنهان احتمالی" to c.counts.disguisedCount,"نامشخص" to c.counts.unknownCount).forEach{(label,count)->
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(label,style=AppTypography.bodyDescription);Text(fa(count),style=AppTypography.labelLarge)}
             }
-            Button(onClick=onZoom,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("بزرگ‌نمایی روی محدوده")}
-            OutlinedButton(onClick=onPoints,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("صفحه نقاط کل نمای فعلی")}
         }
     }
 }

@@ -9,6 +9,9 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import android.view.ViewOutlineProvider
+import org.osmdroid.views.CustomZoomButtonsController
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.doOnLayout
 import ir.divarfiling.mobile.core.design.DateUtils
@@ -32,6 +35,8 @@ internal class V3CameraControl {
     var view: ComposeOwnedMapView? = null
     var rendered: DatasetMapV3? = null
     var initialized = false
+    var pendingViewport:Runnable?=null
+    var appliedTileSource:ITileSource?=null
     var renderedGeometry: GeoDraft? = null
     var renderedDrawing = false
     var renderedHighlight:Long?=null
@@ -82,7 +87,7 @@ private fun pointBadge(ctx:Context, color:Int, label:String?):Drawable{
     val x=width/2f;val y=height/2f
     p.color=android.graphics.Color.WHITE
     if(label==null){
-        canvas.drawCircle(x,y,13*d,p);p.color=color;canvas.drawCircle(x,y,10*d,p)
+        canvas.drawCircle(x,y,9*d,p);p.color=color;canvas.drawCircle(x,y,6.5f*d,p)
     }else{
         canvas.drawRoundRect(RectF(2*d,8*d,width-2*d,height-8*d),15*d,15*d,p)
         p.color=color
@@ -121,11 +126,13 @@ internal fun DatasetV3NativeMap(bootstrap:MapBootstrapV3,restore:MapViewportStat
     val initialCamera=remember{restore}
     val drawingNow by rememberUpdatedState(drawing)
     val geoTap by rememberUpdatedState(onGeoTap)
-    AndroidView(modifier=modifier,factory={ctx->
+    AndroidView(modifier=modifier.clipToBounds(),factory={ctx->
         ComposeOwnedMapView(ctx).apply{
             control.view=this;control.initialized=false;control.rendered=null;control.renderedGeometry=null
             control.dataOverlays.clear();control.geometryOverlays.clear()
-            setTileSource(tileSource)
+            setTileSource(tileSource);control.appliedTileSource=tileSource
+            clipChildren=true;clipToPadding=true;outlineProvider=ViewOutlineProvider.BOUNDS;clipToOutline=true
+            zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             setMultiTouchControls(true)
             overlays.add(MapEventsOverlay(object:MapEventsReceiver{
                 override fun singleTapConfirmedHelper(p:GeoPoint):Boolean {
@@ -137,8 +144,13 @@ internal fun DatasetV3NativeMap(bootstrap:MapBootstrapV3,restore:MapViewportStat
             minZoomLevel=4.0;maxZoomLevel=21.0
             setHorizontalMapRepetitionEnabled(false);setVerticalMapRepetitionEnabled(false)
             controller.setCenter(GeoPoint(32.0,53.0));controller.setZoom(5.5)
-            fun publish(){
+            val publishTask=Runnable{
                 if(!isReleased&&control.initialized&&width>0&&height>0) viewportCallback(readMapViewport(this))
+            }
+            control.pendingViewport=publishTask
+            fun publish(){
+                removeCallbacks(publishTask)
+                if(!isReleased&&control.initialized)postDelayed(publishTask,350L)
             }
             addMapListener(object:MapListener{
                 override fun onScroll(event:ScrollEvent?):Boolean{publish();return false}
@@ -154,10 +166,10 @@ internal fun DatasetV3NativeMap(bootstrap:MapBootstrapV3,restore:MapViewportStat
             }
             addOnLayoutChangeListener{_,l,t,r,b,ol,ot,or,ob->if(r-l!=or-ol||b-t!=ob-ot)post{publish()}}
         }
-    },onReset=null,onRelease={view->if(control.view===view){control.view=null;control.rendered=null;control.renderedGeometry=null;control.dataOverlays.clear();control.geometryOverlays.clear();control.selectionOverlay=null;control.renderedHighlight=null;control.initialized=false};view.release()},
+    },onReset=null,onRelease={view->if(control.view===view){control.pendingViewport?.let{view.removeCallbacks(it)};control.pendingViewport=null;control.appliedTileSource=null;control.view=null;control.rendered=null;control.renderedGeometry=null;control.dataOverlays.clear();control.geometryOverlays.clear();control.selectionOverlay=null;control.renderedHighlight=null;control.initialized=false};view.release()},
     update={view->
         if(view.isReleased)return@AndroidView
-        if(view.tileProvider.tileSource!=tileSource)view.setTileSource(tileSource)
+        if(control.appliedTileSource!=tileSource){control.appliedTileSource=tileSource;view.setTileSource(tileSource)}
         // Do not regenerate overlays on every Compose state update or camera event.
         if(control.rendered!==data){
             control.renderedHighlight=null

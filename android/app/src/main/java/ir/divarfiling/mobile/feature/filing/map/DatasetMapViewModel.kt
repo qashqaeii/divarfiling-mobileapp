@@ -8,6 +8,7 @@ import ir.divarfiling.mobile.core.network.DatasetMapData
 import ir.divarfiling.mobile.core.network.DatasetMapV3
 import ir.divarfiling.mobile.core.network.MapBootstrapV3
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.Job
 import ir.divarfiling.mobile.data.repository.ApiResult
 import ir.divarfiling.mobile.data.repository.FilingRepository
@@ -45,6 +46,7 @@ class DatasetMapViewModel @Inject constructor(
     private var viewportJob: Job? = null
     private var viewportGeneration = 0
     private var lastKey: ViewportRequestKey? = null
+    private var requestedViewport:MapViewportState?=null
     private var latestViewport: MapViewportState? = restoreMapCamera(savedStateHandle.get<DoubleArray>("mapV3Camera"))
     private var latestFilters: Map<String,String> = emptyMap()
     private var latestPage: Int? = null
@@ -86,7 +88,7 @@ class DatasetMapViewModel @Inject constructor(
 
     fun requestPointPage(page: Int) {
         val data = _uiState.value.viewportData ?: return
-        if (_uiState.value.viewportLoading || page !in 0 until data.pageCount) return
+        if (page !in 0 until data.pageCount) return
         latestViewport?.let { requestViewport(it, latestFilters, page, true) }
     }
 
@@ -102,6 +104,7 @@ class DatasetMapViewModel @Inject constructor(
         viewportGeneration++
         viewportJob?.cancel()
         lastKey = null
+        requestedViewport=null
         _uiState.update { it.copy(viewportLoading = false) }
     }
 
@@ -113,20 +116,23 @@ class DatasetMapViewModel @Inject constructor(
         // A fixed geographic selection is independent of pan; only grid zoom changes it.
         recordCamera(viewport)
         // Camera changes reset explicit point paging; duplicate layout/zoom callbacks do not.
-        if (!force && previous != null && previous.camera == key.camera && previous.filters == key.filters) return
+        if (!force && previous != null && previous.filters == key.filters &&
+            (previous.camera == key.camera || sameStableViewport(requestedViewport,viewport,geoFromQuery(cleanFilters["geo_shape"])!=null))) return
         val filterChanged = latestFilters != cleanFilters || latestPage != page
         latestFilters = cleanFilters
         latestPage = page
         lastKey = key
+        requestedViewport=viewport
         val generation = ++viewportGeneration
         viewportJob?.cancel()
         _uiState.update { it.copy(viewportData = if (filterChanged) null else it.viewportData,
             viewportLoading = true, viewportError = null, viewportFilters = cleanFilters) }
         viewportJob = viewModelScope.launch {
-            delay(280)
+            delay(120)
             val params = cleanFilters + viewport.toV3QueryParams() +
                 (page?.let { mapOf("page_points" to it.toString()) } ?: emptyMap())
-            val result = repository.getDatasetMapV3(datasetId, params)
+            val result = withTimeoutOrNull(25000L){repository.getDatasetMapV3(datasetId, params)}
+                ?: ApiResult.Error("زمان دریافت محدوده به پایان رسید؛ دوباره تلاش کنید.")
             if (generation != viewportGeneration) return@launch
             _uiState.update {
                 when (result) {
@@ -134,7 +140,7 @@ class DatasetMapViewModel @Inject constructor(
                         geoFromQuery(cleanFilters["geo_shape"])?.kind?.wire ?: "viewport"))
                         it.copy(viewportData = result.data, viewportLoading = false)
                     else it.copy(viewportData = null, viewportLoading = false, viewportError = "پاسخ لایه نقشه با درخواست هماهنگ نیست.")
-                    is ApiResult.Error -> it.copy(viewportData = null, viewportLoading = false, viewportError = result.message)
+                    is ApiResult.Error -> it.copy(viewportLoading = false, viewportError = result.message)
                 }
             }
         }

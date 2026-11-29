@@ -53,12 +53,12 @@ private fun financial(p:MapPointV3)=if(p.transactionMode=="rent") listOfNotNull(
                     }
                 }
             }
-            Text("جست‌وجو و مرتب‌سازی فقط در صفحه دریافت‌شده انجام می‌شود.",style=AppTypography.meta,color=DfThemeColors.textSecondary())
+            Text("جست‌وجو و مرتب‌سازی در همین صفحه",style=AppTypography.meta,color=DfThemeColors.textSecondary())
             if(loading)LinearProgressIndicator(Modifier.fillMaxWidth())
             if(error!=null){Text(error,style=AppTypography.bodyDescription,color=DfThemeColors.error());TextButton(onClick=onRetry){Text("تلاش مجدد")}}
             else if(!loading&&data?.mode=="clusters")Button(onClick={onPage(0)},modifier=Modifier.fillMaxWidth()){Text("دریافت نقاط")}
             else if(!loading&&rows.isEmpty())Text("در این صفحه نتیجه‌ای مطابق جست‌وجو نیست.",style=AppTypography.bodyDescription)
-            if(!loading&&error==null&&rows.isNotEmpty())key(data?.page,query,chosen){
+            if(rows.isNotEmpty())key(data?.page,query,chosen){
                 val listState=rememberLazyListState(initialFirstVisibleItemIndex=initialIndex.coerceIn(0,rows.lastIndex),initialFirstVisibleItemScrollOffset=initialOffset.coerceAtLeast(0))
                 val latestScroll by rememberUpdatedState(onScroll)
                 LaunchedEffect(listState){snapshotFlow{listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset}.distinctUntilChanged().collect{(index,offset)->latestScroll(index,offset)}}
