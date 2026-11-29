@@ -41,7 +41,12 @@ internal class V3CameraControl {
     var renderedDrawing = false
     var renderedHighlight:Long?=null
     var selectionOverlay:Marker?=null
-    fun focusPoint(point:MapPointV3){view?.takeUnless{it.isReleased}?.let{map->map.post{if(!map.isReleased)map.controller.animateTo(GeoPoint(point.lat,point.lng))}}}
+    fun focusPoint(point:MapPointV3){view?.takeUnless{it.isReleased}?.let{map->map.post{
+        if(!map.isReleased){
+            if(map.zoomLevelDouble<15.0)map.controller.setZoom(15.0)
+            map.controller.animateTo(GeoPoint(point.lat,point.lng))
+        }
+    }}}
     val dataOverlays=mutableListOf<Overlay>()
     val geometryOverlays=mutableListOf<Overlay>()
     fun zoomBy(delta: Double) {

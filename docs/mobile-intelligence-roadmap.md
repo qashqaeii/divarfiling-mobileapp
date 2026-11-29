@@ -89,3 +89,5 @@ Compact map chrome for short/narrow windows; controls and legend remain reachabl
 
 ## Device feedback — map stabilization
 Reproduced the persistent spinner and overlap from the supplied screenshots and four-second video. Stable two-row footer (including loading/error), compact single strip, clipping in Compose and native View, hidden duplicate osmdroid zoom buttons, native idle debounce and relative viewport tolerance, explicit 25-second timeout, no clearing a tapped preview on response arrival, and taps allowed on visible current-filter overlays while refreshing. Settings grouped into compact cards with fixed footer; cell actions pinned. Device re-test required; no claim of visual verification after patch.
+
+Mobile clustering preference enabled; explicit point mode can always return to overview even for single-page results. Locate zooms to at least 15 so a selected property can be distinguished. Backend f456bd6 is required for adaptive overview; earlier servers ignore the preference.

@@ -28,6 +28,7 @@ data class DatasetMapUiState(
     val viewportData: DatasetMapV3? = null,
     val viewportFilters: Map<String,String> = emptyMap(),
     val viewportLoading: Boolean = false,
+    val viewportExplicitPage: Boolean = false,
     val viewportError: String? = null,
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
@@ -126,7 +127,7 @@ class DatasetMapViewModel @Inject constructor(
         val generation = ++viewportGeneration
         viewportJob?.cancel()
         _uiState.update { it.copy(viewportData = if (filterChanged) null else it.viewportData,
-            viewportLoading = true, viewportError = null, viewportFilters = cleanFilters) }
+            viewportLoading = true, viewportError = null, viewportFilters = cleanFilters, viewportExplicitPage = page != null) }
         viewportJob = viewModelScope.launch {
             delay(120)
             val params = cleanFilters + viewport.toV3QueryParams() +

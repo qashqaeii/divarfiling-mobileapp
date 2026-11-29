@@ -81,7 +81,7 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
     var resultsOffset by rememberSaveable{mutableIntStateOf(0)}
     var fromResults by remember{mutableStateOf(false)}
     var highlightedId by remember{mutableStateOf<Long?>(null)}
-    val filters=remember(seller,tier,neighborhood,layer,appliedGeo){mapOf("m_seller" to seller,"m_valueTier" to tier,"m_neighborhood" to neighborhood,"atlas_layer" to layer)+(appliedGeo?.let{mapOf("geo_shape" to it)}?:emptyMap())}
+    val filters=remember(seller,tier,neighborhood,layer,appliedGeo){mapOf("m_seller" to seller,"m_valueTier" to tier,"m_neighborhood" to neighborhood,"atlas_layer" to layer,"mobile_clusters" to "1")+(appliedGeo?.let{mapOf("geo_shape" to it)}?:emptyMap())}
     val currentData=state.viewportData?.takeIf{it.layer==layer && state.viewportFilters==filters && it.geoScope==(selectedGeo?.kind?.wire?:"viewport")}
     val meta=currentData?.layerMeta
     val source=when(base){BaseMap.Topo.name->TileSourceFactory.OpenTopo;BaseMap.Satellite.name->TileSourceFactory.USGS_SAT;else->TileSourceFactory.MAPNIK}
@@ -215,9 +215,9 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
                                 if(selectedGeo!=null&&onAnalysisHandoff!=null){
                                     OutlinedButton(onClick={onAnalysisHandoff(mapAnalysisHandoff(appliedGeo))},modifier=Modifier.weight(1f).fillMaxHeight()){Text("تحلیل محدوده",maxLines=1)}
                                 }else{
-                                    OutlinedButton(onClick={if(data?.mode=="points"&&(data.pageCount>1||layer!="markers"))viewModel.returnToClusters()else legendOpen=true},
+                                    OutlinedButton(onClick={if(data?.mode=="points"&&(data.pageCount>1||layer!="markers"||state.viewportExplicitPage))viewModel.returnToClusters()else legendOpen=true},
                                         modifier=Modifier.weight(.75f).fillMaxHeight()){
-                                        Text(if(data?.mode=="points"&&(data.pageCount>1||layer!="markers"))"نمای سلول‌ها" else "راهنما",maxLines=1)
+                                        Text(if(data?.mode=="points"&&(data.pageCount>1||layer!="markers"||state.viewportExplicitPage))"نمای سلول‌ها" else "راهنما",maxLines=1)
                                     }
                                 }
                             }
