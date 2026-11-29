@@ -9,6 +9,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.delay
+import java.time.Instant
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -36,9 +40,19 @@ internal fun ListingSourceHealthBadge(health: ListingSourceHealthDto?, modifier:
                 Text(label, style = if (detailed) AppTypography.cardTitle else AppTypography.labelSmall, color = color)
             }
             if (detailed) {
-                health?.lastCheckedAt?.takeIf { it.isNotBlank() }?.let {
-                    Text("آخرین بررسی: " + DateUtils.toPersianDigits(it.take(16).replace("T", " ")), style = AppTypography.meta, color = DfThemeColors.textSecondary())
+                val checkedAt = health?.lastCheckedAt
+                val relativeTime by produceState(DateUtils.formatElapsedTimeAgo(checkedAt), checkedAt) {
+                    while (true) {
+                        value = DateUtils.formatElapsedTimeAgo(checkedAt, Instant.now())
+                        if (value == null) break
+                        delay(30_000L)
+                    }
                 }
+                Text(
+                    "آخرین بررسی: " + (relativeTime ?: if (checkedAt.isNullOrBlank()) "ثبت نشده" else "زمان نامشخص"),
+                    style = AppTypography.meta,
+                    color = DfThemeColors.textSecondary(),
+                )
                 Text("وضعیت منبع آگهی مستقل از فایل ذخیره‌شده شماست.", style = AppTypography.meta, color = DfThemeColors.textSecondary())
             }
         }

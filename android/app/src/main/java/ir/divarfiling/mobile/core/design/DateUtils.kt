@@ -135,6 +135,24 @@ object DateUtils {
         }
     }
 
+    /** Elapsed time for source checks; never mistake missing or malformed data for a recent check. */
+    fun formatElapsedTimeAgo(value: String?, now: Instant = Instant.now()): String? {
+        val raw = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val normalized = fromPersianDigits(raw).replace(' ', 'T')
+        val then = runCatching { Instant.parse(normalized) }.getOrNull()
+            ?: runCatching { java.time.OffsetDateTime.parse(normalized).toInstant() }.getOrNull()
+            ?: return null
+        val elapsed = Duration.between(then, now)
+        // A small device/server clock discrepancy is harmless; a future check is not confirmed.
+        if (elapsed.isNegative && elapsed.abs() > Duration.ofMinutes(1)) return null
+        return when {
+            elapsed.toMinutes() < 1 -> "چند لحظه پیش"
+            elapsed.toHours() < 1 -> "${toPersianDigits(elapsed.toMinutes().toString())} دقیقه قبل"
+            elapsed.toDays() < 1 -> "${toPersianDigits(elapsed.toHours().toString())} ساعت قبل"
+            else -> "${toPersianDigits(elapsed.toDays().toString())} روز قبل"
+        }
+    }
+
     fun isOverdue(value: String?): Boolean {
         if (value.isNullOrBlank()) return false
         val then = parseToInstant(value, ZoneId.systemDefault()) ?: return false
