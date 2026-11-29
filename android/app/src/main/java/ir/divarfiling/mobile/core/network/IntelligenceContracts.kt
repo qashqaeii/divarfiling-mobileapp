@@ -52,7 +52,7 @@ data class IntelligenceCohort(
     val confidence: JsonObject,
     @SerialName("price_intelligence") val priceIntelligence: PriceIntelligence? = null,
     @SerialName("geo_intelligence") val geoIntelligence: GeoIntelligenceV2? = null,
-    @SerialName("opportunity_radar") val opportunityRadar: JsonObject? = null,
+    @SerialName("opportunity_radar") val opportunityRadar: OpportunityRadarV2? = null,
     @SerialName("market_timeline") val marketTimeline: MarketTimelineV2? = null,
 )
 

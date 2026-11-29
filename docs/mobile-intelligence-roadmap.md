@@ -48,3 +48,8 @@ Legacy API remains selected by existing UI in this commit; no user-facing redesi
 - Typed geo aggregate cells/groups/coverage, 10 selectable layers (density plus nine metrics), proportional north-up schematic atlas without basemap, cell selection and scoped neighborhood drilldown using server filters. Separate street rankings; no administrative boundary claim.
 - Publication versus observed price history, Jalali week selection, partial weeks and missing-value gaps, event counts. Dataset completeness, freshness, check recency and recorded status.
 - Added projection/gap unit tests. Prior release workflow lint job failed and logs could not be retrieved (run 46262641555); no build or release claim. Device QA remains pending.
+
+## Stage 9 — opportunity and competition radar
+- Typed server views, independent candidate categories, bounded pagination in the UI, explainable follow-up scores and native evidence sheet. No inference that an unknown listing is active or that score predicts a deal. Native listing navigation is pending a token/ID contract; CRM and valuation actions belong to subsequent phases.
+- Neighborhood competition uses the selected cohort's actionable groups, preserves unknown population, and supports server-scoped drilldown. Added contract tests (not executed).
+- CI investigation: previous job completed in three seconds with no runner name or recorded steps; logs return BlobNotFound. Cannot establish a Kotlin error or certify build; do not change CI settings or bypass checks.

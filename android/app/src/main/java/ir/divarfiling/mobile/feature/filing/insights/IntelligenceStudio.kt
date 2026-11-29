@@ -22,7 +22,7 @@ import java.text.NumberFormat
 import java.util.Locale
 
 private enum class Section(val label: String) {
-    Overview("نمای کلی"), Price("قیمت"), Geography("جغرافیا"), Competition("رقابت"), History("تاریخچه"), Quality("کیفیت داده")
+    Overview("نمای کلی"), Price("قیمت"), Geography("جغرافیا"), Opportunities("فرصت‌ها"), Competition("رقابت"), History("تاریخچه"), Quality("کیفیت داده")
 }
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
@@ -68,6 +68,7 @@ internal fun IntelligenceStudio(state: DatasetInsightsUiState, onApply: (Map<Str
                             }
                         }
                     }
+                    repeat(3 - entries.size) { Spacer(Modifier.weight(1f)) }
                 }
                 }
                 if ((snapshot?.cohorts?.size ?: 0) > 1) {
@@ -87,7 +88,15 @@ internal fun IntelligenceStudio(state: DatasetInsightsUiState, onApply: (Map<Str
         if (snapshot != null && section != Section.Overview.name) {
             when (section) {
                 Section.Price.name -> PriceIntelligencePanel(cohort, snapshot.revision)
-                Section.Competition.name -> CompetitionSummary(snapshot)
+                Section.Opportunities.name -> androidx.compose.runtime.key(snapshot.revision, mode) {
+                    OpportunityRadarPanel(cohort?.opportunityRadar)
+                }
+                Section.Competition.name -> {
+                    CompetitionSummary(snapshot)
+                    androidx.compose.runtime.key(snapshot.revision, mode) {
+                        NeighborhoodCompetitionPanel(cohort?.opportunityRadar?.competition, state.intelligenceFilters, onApply)
+                    }
+                }
                 Section.Geography.name -> androidx.compose.runtime.key(snapshot.revision, mode) {
                     GeoIntelligencePanel(cohort?.geoIntelligence, state.intelligenceFilters, onApply)
                 }
