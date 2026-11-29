@@ -16,7 +16,7 @@ data class DatasetIntelligenceV2(
     val cohorts: Map<String, IntelligenceCohort>,
     val advertisers: Map<String, Int> = emptyMap(),
     val health: Map<String, Int> = emptyMap(),
-    @SerialName("dataset_health") val datasetHealth: JsonObject? = null,
+    @SerialName("dataset_health") val datasetHealth: DatasetHealthV2? = null,
     @SerialName("price_history") val priceHistory: JsonObject? = null,
     val methodology: IntelligenceMethodology,
 )
@@ -51,9 +51,9 @@ data class IntelligenceCohort(
     val statistics: Map<String, IntelligenceDistribution>,
     val confidence: JsonObject,
     @SerialName("price_intelligence") val priceIntelligence: PriceIntelligence? = null,
-    @SerialName("geo_intelligence") val geoIntelligence: JsonObject? = null,
+    @SerialName("geo_intelligence") val geoIntelligence: GeoIntelligenceV2? = null,
     @SerialName("opportunity_radar") val opportunityRadar: JsonObject? = null,
-    @SerialName("market_timeline") val marketTimeline: JsonObject? = null,
+    @SerialName("market_timeline") val marketTimeline: MarketTimelineV2? = null,
 )
 
 @Serializable

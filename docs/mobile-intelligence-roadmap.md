@@ -43,3 +43,8 @@ Legacy API remains selected by existing UI in this commit; no user-facing redesi
 ## Stage 7 — Price Intelligence Studio
 - Typed server histogram, Tukey box, aggregated density, segment and amenity contracts. Native metric picker, selectable bins/cells, Persian monetary labels and bounded horizontal chart scroll. No generated sample observations or recomputed statistics.
 - Server summary and full chart details retain true zero rent/deposit and suppress missing data; comparisons explicitly descriptive. Added tests for null/zero and malformed geometry. Build/device QA pending.
+
+## Stage 8 — geographic intelligence, timeline and dataset health
+- Typed geo aggregate cells/groups/coverage, 10 selectable layers (density plus nine metrics), proportional north-up schematic atlas without basemap, cell selection and scoped neighborhood drilldown using server filters. Separate street rankings; no administrative boundary claim.
+- Publication versus observed price history, Jalali week selection, partial weeks and missing-value gaps, event counts. Dataset completeness, freshness, check recency and recorded status.
+- Added projection/gap unit tests. Prior release workflow lint job failed and logs could not be retrieved (run 46262641555); no build or release claim. Device QA remains pending.

@@ -22,7 +22,7 @@ import java.text.NumberFormat
 import java.util.Locale
 
 private enum class Section(val label: String) {
-    Overview("نمای کلی"), Price("قیمت"), Competition("رقابت"), Quality("کیفیت داده")
+    Overview("نمای کلی"), Price("قیمت"), Geography("جغرافیا"), Competition("رقابت"), History("تاریخچه"), Quality("کیفیت داده")
 }
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
@@ -53,8 +53,9 @@ internal fun IntelligenceStudio(state: DatasetInsightsUiState, onApply: (Map<Str
         }
         Surface(shape = FilingChrome.shape, color = FilingChrome.surface(), border = FilingChrome.border()) {
             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Section.entries.forEach { entry ->
+                Section.entries.chunked(3).forEach { entries ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    entries.forEach { entry ->
                         val active = section == entry.name
                         Surface(onClick = { section = entry.name },
                             modifier = Modifier.weight(1f).semantics { selected = active },
@@ -67,6 +68,7 @@ internal fun IntelligenceStudio(state: DatasetInsightsUiState, onApply: (Map<Str
                             }
                         }
                     }
+                }
                 }
                 if ((snapshot?.cohorts?.size ?: 0) > 1) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -86,7 +88,16 @@ internal fun IntelligenceStudio(state: DatasetInsightsUiState, onApply: (Map<Str
             when (section) {
                 Section.Price.name -> PriceIntelligencePanel(cohort, snapshot.revision)
                 Section.Competition.name -> CompetitionSummary(snapshot)
-                Section.Quality.name -> QualitySummary(snapshot, cohort)
+                Section.Geography.name -> androidx.compose.runtime.key(snapshot.revision, mode) {
+                    GeoIntelligencePanel(cohort?.geoIntelligence, state.intelligenceFilters, onApply)
+                }
+                Section.History.name -> androidx.compose.runtime.key(snapshot.revision, mode) {
+                    MarketTimelinePanel(cohort?.marketTimeline)
+                }
+                Section.Quality.name -> {
+                    DatasetHealthPanel(snapshot.datasetHealth)
+                    QualitySummary(snapshot, cohort)
+                }
             }
         }
     }
