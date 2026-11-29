@@ -56,3 +56,6 @@ Legacy API remains selected by existing UI in this commit; no user-facing redesi
 
 ## Stage 10 — valuation
 - Django mobile valuation v1 catalog and form endpoint (70782e3), strict owned dataset and active license checks. Native typed catalog/result, explicit form, three-state amenities, price inputs, radar prefill with subject exclusion, cancellation-safe state, no global-filter mixing. Result distinguishes unavailable estimates and broader neighborhood reference; shows heuristic evidence, scenarios, peers and street comparisons. Type must be selected rather than inferred from title. No native peer detail route yet (server returns listing id only). Tests added, CI/device QA pending.
+
+## Stage 11 — CRM and evidence assistant
+- Shared Django adapters, typed mobile contracts, batch selection up to eight radar listings, matching reasons, explicit reminder scheduling with server deduplication, evidence-only answers and manager/customer reports via Android share sheet. Assistant responses gated by revision/mode and invalidated on refresh. Customer report uses the restricted server response. No native contact-detail or peer-detail deep links yet. Tests added, not run; CI and device QA remain release blockers.

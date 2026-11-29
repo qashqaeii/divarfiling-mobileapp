@@ -22,7 +22,7 @@ import java.text.NumberFormat
 import java.util.Locale
 
 private enum class Section(val label: String) {
-    Overview("نمای کلی"), Price("قیمت"), Geography("جغرافیا"), Opportunities("فرصت‌ها"), Competition("رقابت"), History("تاریخچه"), Valuation("ارزش‌گذاری"), Quality("کیفیت داده")
+    Overview("نمای کلی"), Price("قیمت"), Geography("جغرافیا"), Opportunities("فرصت‌ها"), Competition("رقابت"), History("تاریخچه"), Valuation("ارزش‌گذاری"), Crm("تطبیق مشتری"), Assistant("دستیار بازار"), Quality("کیفیت داده")
 }
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
@@ -31,6 +31,8 @@ internal fun IntelligenceStudio(
     state: DatasetInsightsUiState, onApply: (Map<String, String>) -> Unit,
     onOpenValuation: (String, ir.divarfiling.mobile.core.network.OpportunityV2?) -> Unit,
     onCatalog: () -> Unit, onDraft: (Map<String,String>) -> Unit, onEstimate: () -> Unit,
+    onCrmSelect: (List<Long>) -> Unit, onCrmLoad: () -> Unit, onReminder: (Long,Long?,Int) -> Unit,
+    onEvidence: (String,String,String,Boolean,String?) -> Unit,
 ) {
     var filterOpen by rememberSaveable { mutableStateOf(false) }
     var section by rememberSaveable { mutableStateOf(Section.Overview.name) }
@@ -96,10 +98,13 @@ internal fun IntelligenceStudio(
             when (section) {
                 Section.Price.name -> PriceIntelligencePanel(cohort, snapshot.revision)
                 Section.Opportunities.name -> androidx.compose.runtime.key(snapshot.revision, mode) {
-                    OpportunityRadarPanel(cohort?.opportunityRadar) { opportunity ->
+                    OpportunityRadarPanel(cohort?.opportunityRadar, onValuation = { opportunity ->
                         onOpenValuation(mode ?: "sale", opportunity)
                         section = Section.Valuation.name
-                    }
+                    }, onCrm = { opportunity ->
+                        onCrmSelect(listOf(opportunity.listingId))
+                        section = Section.Crm.name
+                    })
                 }
                 Section.Competition.name -> {
                     CompetitionSummary(snapshot)
@@ -114,6 +119,22 @@ internal fun IntelligenceStudio(
                     MarketTimelinePanel(cohort?.marketTimeline)
                 }
                 Section.Valuation.name -> ValuationStudio(state.valuation, snapshot.dataset.mode, onCatalog, onDraft, onEstimate)
+                Section.Crm.name -> CrmIntelligencePanel(state.crmIntelligence,
+                    cohort?.opportunityRadar, onCrmSelect, onCrmLoad, onReminder)
+                Section.Assistant.name -> EvidenceAssistantPanel(state.evidence, mode,
+                    !state.intelligenceLoading && state.intelligenceError == null, onEvidence,
+                    onSection = { target ->
+                        section = when(target) {
+                            "overview" -> Section.Overview.name
+                            "price" -> Section.Price.name
+                            "geography" -> Section.Geography.name
+                            "competition" -> Section.Competition.name
+                            "opportunities" -> Section.Opportunities.name
+                            "history" -> Section.History.name
+                            "quality" -> Section.Quality.name
+                            else -> section
+                        }
+                    })
                 Section.Quality.name -> {
                     DatasetHealthPanel(snapshot.datasetHealth)
                     QualitySummary(snapshot, cohort)

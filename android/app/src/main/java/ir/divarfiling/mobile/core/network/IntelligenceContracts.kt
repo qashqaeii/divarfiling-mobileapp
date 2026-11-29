@@ -169,5 +169,8 @@ fun validateContract(data: Any?): Boolean = when (data) {
     is ValuationCatalog -> true
     is ValuationResult -> data.subject.mode in setOf("sale", "rent") &&
         (!data.available || (data.estimate?.let { it.low > 0 && it.low <= it.central && it.central <= it.high } == true))
+    is DatasetCrmMatches -> !data.limited && data.items.all { it.listingId > 0 }
+    is DatasetReminderResult -> data.ok && data.reminderId > 0 && data.dueAt.isNotBlank()
+    is EvidenceResponse -> data.revision.isNotBlank() && data.mode in setOf("sale","rent")
     else -> false
 }

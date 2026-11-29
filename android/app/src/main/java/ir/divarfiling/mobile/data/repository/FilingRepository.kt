@@ -8,6 +8,9 @@ import ir.divarfiling.mobile.core.network.DatasetRenameRequest
 import ir.divarfiling.mobile.core.network.DatasetIntelligenceV2
 import ir.divarfiling.mobile.core.network.ValuationCatalog
 import ir.divarfiling.mobile.core.network.ValuationResult
+import ir.divarfiling.mobile.core.network.DatasetCrmMatches
+import ir.divarfiling.mobile.core.network.DatasetReminderResult
+import ir.divarfiling.mobile.core.network.EvidenceResponse
 import ir.divarfiling.mobile.core.network.DatasetMapV3
 import ir.divarfiling.mobile.core.network.validateContract
 import ir.divarfiling.mobile.core.network.DatasetInsightsData
@@ -249,6 +252,15 @@ class FilingRepository @Inject constructor(
 
     // New endpoints are additive. Existing screens remain on the old contract
     // until their native V2/V3 state and UI have been implemented and tested.
+    suspend fun getDatasetCrmMatches(datasetId: String, ids: List<Long>): ApiResult<DatasetCrmMatches> =
+        intelligenceRequest("خطا در تطبیق مشتریان") { api.datasetCrmMatches(datasetId, ids) }
+
+    suspend fun createDatasetReminder(datasetId: String, listingId: Long, minutes: Int, customerId: Long?): ApiResult<DatasetReminderResult> =
+        intelligenceRequest("خطا در ثبت پیگیری") { api.datasetCrmReminder(datasetId, listingId, minutes, customerId) }
+
+    suspend fun getEvidenceResponse(datasetId: String, fields: Map<String,String>): ApiResult<EvidenceResponse> =
+        intelligenceRequest("خطا در دریافت شواهد بازار") { api.datasetEvidenceAssistant(datasetId, fields) }
+
     suspend fun getValuationCatalog(datasetId: String): ApiResult<ValuationCatalog> =
         intelligenceRequest("خطا در دریافت موقعیت‌ها") { api.datasetValuationCatalog(datasetId) }
 

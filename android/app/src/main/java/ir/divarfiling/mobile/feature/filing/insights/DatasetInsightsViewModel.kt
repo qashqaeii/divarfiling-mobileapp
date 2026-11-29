@@ -28,6 +28,8 @@ data class DatasetInsightsUiState(
     val intelligenceError: String? = null,
     val intelligenceFilters: Map<String, String> = emptyMap(),
     val valuation: ValuationUiState = ValuationUiState(),
+    val crmIntelligence: CrmIntelligenceState = CrmIntelligenceState(),
+    val evidence: EvidenceState = EvidenceState(),
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val error: String? = null,
@@ -59,6 +61,80 @@ class DatasetInsightsViewModel @Inject constructor(
     private var intelligenceGeneration = 0
     private var valuationJob: Job? = null
     private var valuationGeneration = 0
+    private var crmJob: Job? = null
+    private var crmGeneration = 0
+    private var evidenceJob: Job? = null
+    private var evidenceGeneration = 0
+
+    fun selectCrmListings(ids: List<Long>) {
+        val unique = ids.filter { it > 0 }.distinct().take(8)
+        if (_uiState.value.crmIntelligence.reminderLoading) return
+        crmGeneration++
+        crmJob?.cancel()
+        _uiState.update { it.copy(crmIntelligence = CrmIntelligenceState(selectedIds = unique)) }
+    }
+
+    fun loadCrmMatches() {
+        val ids = _uiState.value.crmIntelligence.selectedIds
+        if (datasetId.isBlank() || ids.isEmpty() || _uiState.value.crmIntelligence.loading ||
+            _uiState.value.crmIntelligence.reminderLoading) return
+        val generation = ++crmGeneration
+        crmJob?.cancel()
+        _uiState.update { it.copy(crmIntelligence = it.crmIntelligence.copy(loading = true, error = null, matches = null)) }
+        crmJob = viewModelScope.launch {
+            val result = repository.getDatasetCrmMatches(datasetId, ids)
+            if (generation != crmGeneration) return@launch
+            _uiState.update { s ->
+                s.copy(crmIntelligence = when(result) {
+                    is ApiResult.Success -> if (result.data.items.map { it.listingId }.toSet() == ids.toSet())
+                        s.crmIntelligence.copy(loading = false, matches = result.data)
+                    else s.crmIntelligence.copy(loading = false, error = "نتیجه با فایل‌های انتخابی هماهنگ نیست.")
+                    is ApiResult.Error -> s.crmIntelligence.copy(loading = false, error = result.message)
+                })
+            }
+        }
+    }
+
+    fun registerCrmReminder(listingId: Long, customerId: Long?, minutes: Int) {
+        val s = _uiState.value.crmIntelligence
+        val item = s.matches?.items?.firstOrNull { it.listingId == listingId } ?: return
+        if (s.reminderLoading || minutes !in listOf(60,240,1440,4320,10080) ||
+            item.reason == "unavailable" || (customerId != null && item.matches.none { it.customerId == customerId })) return
+        _uiState.update { it.copy(crmIntelligence = it.crmIntelligence.copy(reminderLoading = true, reminder = null, reminderError = null)) }
+        viewModelScope.launch {
+            val result = repository.createDatasetReminder(datasetId, listingId, minutes, customerId)
+            _uiState.update { current ->
+                current.copy(crmIntelligence = when(result) {
+                    is ApiResult.Success -> current.crmIntelligence.copy(reminderLoading = false, reminder = result.data)
+                    is ApiResult.Error -> current.crmIntelligence.copy(reminderLoading = false, reminderError = result.message)
+                })
+            }
+        }
+    }
+
+    fun requestEvidence(mode: String, question: String, topic: String, useAi: Boolean, audience: String?) {
+        val s = _uiState.value
+        val snapshot = s.intelligence ?: return
+        if (s.intelligenceLoading || s.intelligenceError != null || mode !in snapshot.cohorts) return
+        val fields = evidenceFields(snapshot.revision, mode, s.intelligenceFilters, question, topic, useAi, audience)
+        val generation = ++evidenceGeneration
+        evidenceJob?.cancel()
+        _uiState.update { it.copy(evidence = EvidenceState(loading = true, mode = mode)) }
+        evidenceJob = viewModelScope.launch {
+            val result = repository.getEvidenceResponse(datasetId, fields)
+            if (generation != evidenceGeneration) return@launch
+            _uiState.update { current ->
+                val next = when(result) {
+                    is ApiResult.Success -> if (result.data.revision == current.intelligence?.revision &&
+                        result.data.mode == mode && result.data.audience == audience)
+                        EvidenceState(mode = mode, response = result.data)
+                    else EvidenceState(mode = mode, error = "نتیجه با نسخه فعلی تحلیل هماهنگ نیست.")
+                    is ApiResult.Error -> EvidenceState(mode = mode, error = result.message)
+                }
+                current.copy(evidence = next)
+            }
+        }
+    }
 
     fun loadValuationCatalog() {
         if (datasetId.isBlank() || _uiState.value.valuation.catalogLoading || _uiState.value.valuation.catalog != null) return
@@ -126,9 +202,11 @@ class DatasetInsightsViewModel @Inject constructor(
         savedStateHandle["intelligenceFilters"] = ArrayList(requestFilters.flatMap { listOf(it.key, it.value) })
         val generation = ++intelligenceGeneration
         intelligenceJob?.cancel()
+        evidenceGeneration++
+        evidenceJob?.cancel()
         _uiState.update {
             it.copy(intelligence = it.intelligence.takeIf { _ -> it.intelligenceFilters == requestFilters },
-                intelligenceLoading = true, intelligenceError = null, intelligenceFilters = requestFilters)
+                intelligenceLoading = true, intelligenceError = null, intelligenceFilters = requestFilters, evidence = EvidenceState())
         }
         intelligenceJob = viewModelScope.launch {
             val result = repository.getDatasetIntelligenceV2(datasetId, requestFilters)

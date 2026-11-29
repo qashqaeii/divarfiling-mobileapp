@@ -111,7 +111,8 @@ fun DatasetInsightsScreen(
                 item(key = "dataset-workspace-navigation") { workspaceNavigation() }
                 item(key = "intelligence-studio") {
                     IntelligenceStudio(state, viewModel::loadIntelligence, viewModel::openValuation,
-                        viewModel::loadValuationCatalog, viewModel::updateValuationDraft, viewModel::estimateValuation)
+                        viewModel::loadValuationCatalog, viewModel::updateValuationDraft, viewModel::estimateValuation,
+                        viewModel::selectCrmListings, viewModel::loadCrmMatches, viewModel::registerCrmReminder, viewModel::requestEvidence)
                 }
                 item(key = "legacy-toggle") {
                     Surface(onClick = { showLegacy = !showLegacy }, shape = FilingChrome.shape,

@@ -76,7 +76,7 @@ private fun RadarLine(label: String, value: String) {
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-internal fun OpportunityRadarPanel(radar: OpportunityRadarV2?, onValuation: (OpportunityV2) -> Unit) {
+internal fun OpportunityRadarPanel(radar: OpportunityRadarV2?, onValuation: (OpportunityV2) -> Unit, onCrm: (OpportunityV2) -> Unit) {
     if (radar == null) {
         RadarCard("رادار فرصت‌ها", "داده رادار در دسترس نیست.") {}
         return
@@ -85,7 +85,8 @@ internal fun OpportunityRadarPanel(radar: OpportunityRadarV2?, onValuation: (Opp
     var limit by remember(view) { mutableIntStateOf(6) }
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
     val selected = radar.views.values.asSequence().flatten().firstOrNull { it.listingId == selectedId }
-    if (selected != null) OpportunityDetailsSheet(selected, radar, { selectedId = null }) { selectedId = null; onValuation(selected) }
+    if (selected != null) OpportunityDetailsSheet(selected, radar, { selectedId = null },
+        { selectedId = null; onValuation(selected) }, { selectedId = null; onCrm(selected) })
     val views = linkedMapOf("all" to "همه", "below" to "زیر مرجع", "owner" to "مالک احتمالی",
         "reduced" to "کاهش قیمت", "extreme" to "نیازمند بررسی")
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -155,7 +156,7 @@ private fun OpportunityCard(row: OpportunityV2, metric: String, onDetails: () ->
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun OpportunityDetailsSheet(row: OpportunityV2, radar: OpportunityRadarV2, onDismiss: () -> Unit, onValuation: () -> Unit) {
+private fun OpportunityDetailsSheet(row: OpportunityV2, radar: OpportunityRadarV2, onDismiss: () -> Unit, onValuation: () -> Unit, onCrm: () -> Unit) {
     DfModalBottomSheet(onDismissRequest = onDismiss) {
         DfSheetScaffold(title = "جزئیات فرصت", subtitle = "شواهد و محدودیت‌های ارزیابی", icon = DfIcons.Sparkles,
             onClose = onDismiss, bodyHeightFraction = .84f) {
@@ -179,7 +180,8 @@ private fun OpportunityDetailsSheet(row: OpportunityV2, radar: OpportunityRadarV
             row.reasons.forEach { Text("• " + radarReason(it), style = AppTypography.bodyDescription) }
             Text("حداقل ${fa(radar.methodology.minPeers.toString())} نمونه مشابه در همان شهر، محله، نوع ملک و گروه متراژ؛ خود ملک در مرجع لحاظ نشده است. امتیاز پیش‌بینی معامله نیست.",
                 style = AppTypography.meta, color = DfThemeColors.textSecondary())
-            Button(onClick = onValuation, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("ارزش‌گذاری این ملک") }
+            Button(onClick = onCrm, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("تطبیق با مشتریان من") }
+            OutlinedButton(onClick = onValuation, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("ارزش‌گذاری این ملک") }
             OutlinedButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("بستن") }
         }
     }

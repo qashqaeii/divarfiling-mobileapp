@@ -925,6 +925,19 @@ interface MobileApi {
         @Body body: ExtractionRunFailRequest,
     ): ApiEnvelope
 
+    @GET("filing/datasets/{id}/crm/matches/v1")
+    suspend fun datasetCrmMatches(@Path("id") datasetId: String, @Query("listing") listingIds: List<Long>): ApiEnvelope
+
+    @retrofit2.http.FormUrlEncoded
+    @POST("filing/datasets/{id}/crm/{listingId}/reminder/v1")
+    suspend fun datasetCrmReminder(@Path("id") datasetId: String, @Path("listingId") listingId: Long,
+        @retrofit2.http.Field("minutes") minutes: Int, @retrofit2.http.Field("customer_id") customerId: Long?): ApiEnvelope
+
+    @retrofit2.http.FormUrlEncoded
+    @POST("filing/datasets/{id}/assistant/v1")
+    suspend fun datasetEvidenceAssistant(@Path("id") datasetId: String,
+        @retrofit2.http.FieldMap fields: Map<String,String>): ApiEnvelope
+
     @GET("filing/datasets/{id}/valuation/v1")
     suspend fun datasetValuationCatalog(@Path("id") datasetId: String): ApiEnvelope
 
