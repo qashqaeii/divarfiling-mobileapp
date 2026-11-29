@@ -10,6 +10,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import ir.divarfiling.mobile.core.design.components.dfMotionReveal
+import ir.divarfiling.mobile.core.design.components.DfRevealPattern
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
@@ -43,7 +45,7 @@ internal fun IntelligenceStudio(
     val cohort = mode?.let { snapshot?.cohorts?.get(it) }
     val count = analysisActiveCount(state.intelligenceFilters)
     LaunchedEffect(section, mode) {
-        if (section == Section.Valuation.name && mode != null) onOpenValuation(mode, null)
+        if (section == Section.Valuation.name) onOpenValuation(mode ?: state.valuation.draft["mode"] ?: "sale", null)
     }
     if (filterOpen) IntelligenceFilterSheet(state.intelligenceFilters, onApply, { filterOpen = false })
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -69,7 +71,7 @@ internal fun IntelligenceStudio(
                 Text("ویرایش", style = AppTypography.labelLarge, color = DfThemeColors.primary())
             }
         }
-        Surface(shape = FilingChrome.shape, color = FilingChrome.surface(), border = FilingChrome.border()) {
+        Surface(modifier=Modifier.dfMotionReveal(DfRevealPattern.Progressive),shape = FilingChrome.shape, color = FilingChrome.surface(), border = FilingChrome.border()) {
             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Section.entries.chunked(3).forEach { entries ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -103,7 +105,12 @@ internal fun IntelligenceStudio(
             IntelligenceSnapshotCard(snapshot = snapshot, loading = state.intelligenceLoading,
                 error = state.intelligenceError, onRetry = { onApply(state.intelligenceFilters) }, cohortMode = mode)
         }
-        if (snapshot != null && section != Section.Overview.name) {
+        if (section == Section.Crm.name) {
+            CrmIntelligencePanel(state.crmIntelligence,cohort?.opportunityRadar,onCrmSelect,onCrmLoad,onReminder)
+        } else if(section==Section.Valuation.name && (snapshot==null||state.intelligenceLoading||state.intelligenceError!=null)) {
+            val modeHint=state.valuation.draft["mode"]?:"mixed"
+            ValuationStudio(state.valuation,modeHint,onCatalog,onDraft,onEstimate)
+        } else if (snapshot != null && !state.intelligenceLoading && state.intelligenceError == null && section != Section.Overview.name) {
             when (section) {
                 Section.Price.name -> PriceIntelligencePanel(cohort, snapshot.revision)
                 Section.Opportunities.name -> androidx.compose.runtime.key(snapshot.revision, mode) {

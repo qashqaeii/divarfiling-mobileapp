@@ -72,6 +72,10 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
     var point by remember{mutableStateOf<MapPointV3?>(null)}
     var cell by remember{mutableStateOf<MapCellV3?>(null)}
     var resultsOpen by rememberSaveable{mutableStateOf(false)}
+    var resultsQuery by rememberSaveable{mutableStateOf("")}
+    var resultsOrder by rememberSaveable{mutableStateOf(MapResultOrder.Server.name)}
+    var resultsIndex by rememberSaveable{mutableIntStateOf(0)}
+    var resultsOffset by rememberSaveable{mutableIntStateOf(0)}
     var fromResults by remember{mutableStateOf(false)}
     var highlightedId by remember{mutableStateOf<Long?>(null)}
     val filters=remember(seller,tier,neighborhood,layer,appliedGeo){mapOf("m_seller" to seller,"m_valueTier" to tier,"m_neighborhood" to neighborhood,"atlas_layer" to layer)+(appliedGeo?.let{mapOf("geo_shape" to it)}?:emptyMap())}
@@ -80,6 +84,7 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
     val source=when(base){BaseMap.Topo.name->TileSourceFactory.OpenTopo;BaseMap.Satellite.name->TileSourceFactory.USGS_SAT;else->TileSourceFactory.MAPNIK}
     LaunchedEffect(filters,drawing){
         point=null;cell=null;resultsOpen=false;fromResults=false;highlightedId=null
+        resultsQuery="";resultsOrder=MapResultOrder.Server.name;resultsIndex=0;resultsOffset=0
         if(drawing)viewModel.suspendViewport()
         else if(control.initialized)control.view?.let{viewModel.loadViewport(readMapViewport(it),filters)}
     }
@@ -95,7 +100,10 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
     if(legendOpen && !drawing) MapAtlasLegendSheet(layer,meta.takeUnless{state.viewportLoading},onDismiss={legendOpen=false})
     LaunchedEffect(currentData){point=null;cell=null}
     if(!drawing && resultsOpen && point==null && cell==null) MapResultsSheet(currentData,state.viewportLoading,state.viewportError,
-        onDismiss={resultsOpen=false},onPage=viewModel::requestPointPage,onRetry=viewModel::retryViewport,
+        query=resultsQuery,order=resultsOrder,onQuery={resultsQuery=it;resultsIndex=0;resultsOffset=0},
+        onOrder={resultsOrder=it;resultsIndex=0;resultsOffset=0},initialIndex=resultsIndex,initialOffset=resultsOffset,
+        onScroll={index,offset->resultsIndex=index;resultsOffset=offset},
+        onDismiss={resultsOpen=false},onPage={resultsIndex=0;resultsOffset=0;viewModel.requestPointPage(it)},onRetry=viewModel::retryViewport,
         onPreview={p->resultsOpen=false;fromResults=true;highlightedId=p.id;point=p},
         onLocate={p->resultsOpen=false;highlightedId=p.id;control.focusPoint(p)},
         onAnalysis=if(selectedGeo!=null&&onAnalysisHandoff!=null) ({resultsOpen=false;onAnalysisHandoff(mapAnalysisHandoff(appliedGeo))}) else null)
@@ -108,6 +116,7 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
     Scaffold(containerColor=DfScreenContainerColor){padding->
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)){
         val drawingPanelMax=maxHeight*.55f
+        val compact=maxHeight<560.dp || maxWidth<340.dp
         Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(4.dp)){
             if(!drawing) Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically,
                 horizontalArrangement=Arrangement.spacedBy(4.dp)){
@@ -119,7 +128,7 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
                 }
                 IconButton(onClick={settings=true}){Icon(DfIcons.SlidersHorizontal,contentDescription="تنظیمات و فیلتر نقشه",tint=DfThemeColors.primary())}
             }
-            if(!drawing&&onListings!=null&&onInsights!=null) DatasetWorkspaceNavigation(DatasetWorkspaceTab.Map,onListings,onInsights,{},compact=true,
+            if(!drawing&&!compact&&onListings!=null&&onInsights!=null) DatasetWorkspaceNavigation(DatasetWorkspaceTab.Map,onListings,onInsights,{},compact=true,
                 modifier=Modifier.padding(horizontal=AppSpacing.screenHorizontal))
             when{
                 bootstrap==null->Column(Modifier.weight(1f).fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
@@ -134,13 +143,20 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
                     DfEmptyState(title="مختصات موجود نیست",subtitle="این دیتاست آگهی دارای مختصات معتبر ندارد.",variant=DfEmptyVariant.Empty)
                 }
                 else->{
-                    if(!drawing) MapAtlasToolbar(layer=layer, loading=state.viewportLoading,
+                    if(!drawing&&compact) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=8.dp),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                        TextButton(onClick={focusManager.clearFocus(force=true);keyboard?.hide();layersOpen=true}){Text(atlasLayer(layer).label,maxLines=1)}
+                        TextButton(onClick={focusManager.clearFocus(force=true);keyboard?.hide();geoPicker=true}){Text(if(selectedGeo==null)"محدوده" else "محدوده فعال")}
+                        TextButton(onClick={legendOpen=true}){Text("راهنما")}
+                        if(onListings!=null)TextButton(onClick=onListings){Text("آگهی‌ها")}
+                        if(onInsights!=null)TextButton(onClick=onInsights){Text("تحلیل")}
+                    }
+                    if(!drawing&&!compact) MapAtlasToolbar(layer=layer, loading=state.viewportLoading,
                         onChoose={focusManager.clearFocus(force=true);keyboard?.hide();settings=false;legendOpen=false;layersOpen=true},
                         onLegend={focusManager.clearFocus(force=true);keyboard?.hide();layersOpen=false;legendOpen=true},
                         modifier=Modifier.padding(horizontal=8.dp))
-                    if(!drawing) GeoSearchToolbar(selectedGeo,onOpen={focusManager.clearFocus(force=true);keyboard?.hide();geoPicker=true},
+                    if(!drawing&&!compact) GeoSearchToolbar(selectedGeo,onOpen={focusManager.clearFocus(force=true);keyboard?.hide();geoPicker=true},
                         onClear={appliedGeo=null},modifier=Modifier.padding(horizontal=8.dp))
-                    else if(maxHeight>=400.dp) Text("رسم محدوده جست‌وجو",style=AppTypography.cardTitle,fontWeight=FontWeight.Bold,modifier=Modifier.padding(horizontal=12.dp,vertical=4.dp))
+                    else if(drawing&&maxHeight>=400.dp) Text("رسم محدوده جست‌وجو",style=AppTypography.cardTitle,fontWeight=FontWeight.Bold,modifier=Modifier.padding(horizontal=12.dp,vertical=4.dp))
                     Box(Modifier.weight(1f).fillMaxWidth()){
                         DatasetV3NativeMap(bootstrap,viewModel.restoredCamera(),if(drawing)null else currentData,source,control,
                             onViewport={if(drawing)viewModel.recordCamera(it)else if(!resultsOpen&&point==null&&cell==null)viewModel.loadViewport(it,filters)},
@@ -177,9 +193,9 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
                                 else->"${fa(data.count)} آگهی · ${fa(data.markers.size)} نقطه در صفحه"
                             },style=AppTypography.labelLarge,fontWeight=FontWeight.Bold,color=if(state.viewportError!=null)DfThemeColors.error()else DfThemeColors.textPrimary())
                             if(data!=null&&!state.viewportLoading){
-                                if(selectedGeo!=null)Text("نتایج کل محدوده انتخابی، مستقل از موقعیت دوربین",style=AppTypography.meta,color=DfThemeColors.primary())
-                                if(layer!="markers"&&meta!=null) MapAtlasCompactLegend(meta)
-                                else if(layer=="markers") Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(12.dp)){
+                                if(selectedGeo!=null&&!compact)Text("نتایج کل محدوده انتخابی، مستقل از موقعیت دوربین",style=AppTypography.meta,color=DfThemeColors.primary())
+                                if(!compact&&layer!="markers"&&meta!=null) MapAtlasCompactLegend(meta)
+                                else if(!compact&&layer=="markers") Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(12.dp)){
                                     listOf(Triple("مالک احتمالی",data.counts.genuineCount,0xFF10B981),Triple("مشاور",data.counts.consultantCount,0xFF2563EB),
                                         Triple("پنهان احتمالی",data.counts.disguisedCount,0xFFF59E0B),Triple("نامشخص",data.counts.unknownCount,0xFF64748B)).forEach{(label,count,color)->
                                         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
@@ -195,7 +211,7 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
                                 }
                             }
                             if(state.viewportError!=null)TextButton(onClick=viewModel::retryViewport){Text("تلاش مجدد")}
-                            else if(data!=null&&!state.viewportLoading&&data.mode=="points"&&data.pageCount==1&&layer=="markers"&&selectedGeo==null)
+                            else if(data!=null&&!state.viewportLoading&&data.mode=="points"&&data.pageCount==1&&layer=="markers"&&selectedGeo==null&&!compact)
                                 TextButton(onClick={viewModel.refreshViewport(filters)},modifier=Modifier.heightIn(min=48.dp)){Text("به‌روزرسانی محدوده")}
                         }
                     }

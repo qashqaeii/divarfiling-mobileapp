@@ -72,6 +72,7 @@ class DatasetMapViewModel @Inject constructor(
 
     fun recordCamera(viewport: MapViewportState) {
         if(viewportRequestKey(viewport, emptyMap(), null)==null)return
+        if(latestViewport==viewport)return
         latestViewport=viewport
         savedStateHandle["mapV3Camera"]=encodeMapCamera(viewport)
     }

@@ -35,6 +35,7 @@ internal class V3CameraControl {
     var renderedGeometry: GeoDraft? = null
     var renderedDrawing = false
     var renderedHighlight:Long?=null
+    var selectionOverlay:Marker?=null
     fun focusPoint(point:MapPointV3){view?.takeUnless{it.isReleased}?.controller?.setCenter(GeoPoint(point.lat,point.lng))}
     val dataOverlays=mutableListOf<Overlay>()
     val geometryOverlays=mutableListOf<Overlay>()
@@ -153,13 +154,14 @@ internal fun DatasetV3NativeMap(bootstrap:MapBootstrapV3,restore:MapViewportStat
             }
             addOnLayoutChangeListener{_,l,t,r,b,ol,ot,or,ob->if(r-l!=or-ol||b-t!=ob-ot)post{publish()}}
         }
-    },onReset=null,onRelease={view->if(control.view===view){control.view=null;control.rendered=null;control.renderedGeometry=null;control.dataOverlays.clear();control.geometryOverlays.clear();control.initialized=false};view.release()},
+    },onReset=null,onRelease={view->if(control.view===view){control.view=null;control.rendered=null;control.renderedGeometry=null;control.dataOverlays.clear();control.geometryOverlays.clear();control.selectionOverlay=null;control.renderedHighlight=null;control.initialized=false};view.release()},
     update={view->
         if(view.isReleased)return@AndroidView
         if(view.tileProvider.tileSource!=tileSource)view.setTileSource(tileSource)
         // Do not regenerate overlays on every Compose state update or camera event.
-        if(control.rendered!==data||control.renderedHighlight!=highlightedId){
-            control.renderedHighlight=highlightedId
+        if(control.rendered!==data){
+            control.renderedHighlight=null
+            control.selectionOverlay?.let{view.overlays.remove(it)};control.selectionOverlay=null
             control.rendered=data
             view.overlays.removeAll(control.dataOverlays.toSet());control.dataOverlays.clear()
             // Keep geometry above property overlays, and keep the tap receiver intact.
@@ -168,7 +170,7 @@ internal fun DatasetV3NativeMap(bootstrap:MapBootstrapV3,restore:MapViewportStat
             data?.markers?.filter(::validMapPoint)?.forEach{p->
                 val meta=data.layerMeta
                 val color=if(meta==null)pointColor(p.advertiserSignal) else atlasColor(atlasBand(p.layerValue,meta))
-                val label=if(p.id==highlightedId)"انتخاب‌شده" else if(data.markers.size<=80 && meta==null && p.transactionMode=="sale")p.price?.takeIf{it.isFinite()&&it>0}?.let(::compactPrice)else null
+                val label=if(data.markers.size<=80 && meta==null && p.transactionMode=="sale")p.price?.takeIf{it.isFinite()&&it>0}?.let(::compactPrice)else null
                 val drawable=cache.getOrPut(color to label){pointBadge(view.context,color,label)}
                 control.dataOverlays.add(Marker(view).apply{
                     position=GeoPoint(p.lat,p.lng)
@@ -202,6 +204,17 @@ internal fun DatasetV3NativeMap(bootstrap:MapBootstrapV3,restore:MapViewportStat
             view.overlays.addAll(control.dataOverlays)
             view.overlays.addAll(control.geometryOverlays)
             view.invalidate()
+        }
+        if(control.renderedHighlight!=highlightedId){
+            control.selectionOverlay?.let{view.overlays.remove(it)};control.selectionOverlay=null
+            control.renderedHighlight=highlightedId
+            data?.markers?.firstOrNull{it.id==highlightedId&&validMapPoint(it)}?.let{p->
+                val color=data.layerMeta?.let{atlasColor(atlasBand(p.layerValue,it))}?:pointColor(p.advertiserSignal)
+                control.selectionOverlay=Marker(view).apply{
+                    position=GeoPoint(p.lat,p.lng);setAnchor(Marker.ANCHOR_CENTER,Marker.ANCHOR_CENTER)
+                    icon=pointBadge(view.context,color,"انتخاب‌شده");setOnMarkerClickListener{_,_->pointCallback(p);true}
+                }.also{view.overlays.add(it)}
+            };view.invalidate()
         }
         if(control.renderedGeometry!=geometry||control.renderedDrawing!=drawing){
             control.renderedGeometry=geometry;control.renderedDrawing=drawing

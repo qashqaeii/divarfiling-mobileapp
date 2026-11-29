@@ -27,6 +27,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -75,6 +76,7 @@ fun DatasetInsightsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val insights = state.insights
     var showLegacy by rememberSaveable(state.datasetId) { mutableStateOf(false) }
+    LaunchedEffect(showLegacy) { if(showLegacy && state.insights==null && !state.isLoading) viewModel.load() }
     val workspaceNavigation: @Composable () -> Unit = {
         if (onListings != null && onMap != null) {
             DatasetWorkspaceNavigation(

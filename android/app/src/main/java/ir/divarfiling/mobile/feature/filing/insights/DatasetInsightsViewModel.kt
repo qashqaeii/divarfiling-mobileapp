@@ -196,7 +196,6 @@ class DatasetInsightsViewModel @Inject constructor(
 
     init {
         if (datasetId.isNotBlank()) {
-            load()
             loadIntelligence()
             if(handoff?.action=="valuation")loadValuationCatalog()
             if(handoff?.action=="crm")loadCrmMatches()
