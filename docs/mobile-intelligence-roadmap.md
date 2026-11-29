@@ -80,3 +80,9 @@ Legacy API remains selected by existing UI in this commit; no user-facing redesi
 
 ## Stage 16 — final polish / release gate
 Compact map chrome for short/narrow windows; controls and legend remain reachable; results preserve search, ordering and scroll on preview back; native marker selection uses a separate overlay rather than rebuilding the grid; shared reduced-motion-aware reveal on result cards and analysis navigation; stale analysis sections hidden while refreshing/error, independent CRM and valuation still available; legacy report lazy-loaded. CI runner jobs have no steps and logs return BlobNotFound; APK and device acceptance are not verified. Version stays unchanged until successful CI and device checks.
+
+### Release acceptance checklist (manual, not yet executed)
+- Android portrait 320/360/411dp, landscape, system font scale 1.0/1.3/1.5, Persian RTL, light/dark, animator scale off.
+- Empty, sale, rent, mixed, 800+ points, missing images and network failure; all 19 layers plus base markers; unknown/zero metrics; 3 drawing modes and page results; rotate, Back, reopen preview, return from analysis, retry.
+- Verify current revision on assistant, restricted customer report, CRM deduped reminders, exact geometry scope, and original legacy paths. Verify installation/update preserves user data. Do not mark passed without evidence.
+- Android pull refresh requests legacy report only when shown; independent V2 refresh clears spinner. Analysis navigation adapts to narrow/high-font screens. Signed release and version bump blocked pending green builds and acceptance.

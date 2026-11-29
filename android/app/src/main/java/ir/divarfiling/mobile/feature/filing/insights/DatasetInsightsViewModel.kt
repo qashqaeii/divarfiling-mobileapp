@@ -220,11 +220,11 @@ class DatasetInsightsViewModel @Inject constructor(
             _uiState.update {
                 when (result) {
                     is ApiResult.Success -> if (result.data.dataset.id == datasetId) {
-                        it.copy(intelligence = result.data, intelligenceLoading = false, intelligenceError = null)
+                        it.copy(intelligence = result.data, intelligenceLoading = false, intelligenceError = null, isRefreshing = false)
                     } else {
-                        it.copy(intelligence = null, intelligenceLoading = false, intelligenceError = "اطلاعات فایل با درخواست هماهنگ نیست.")
+                        it.copy(intelligence = null, intelligenceLoading = false, intelligenceError = "اطلاعات فایل با درخواست هماهنگ نیست.", isRefreshing = false)
                     }
-                    is ApiResult.Error -> it.copy(intelligenceLoading = false, intelligenceError = result.message)
+                    is ApiResult.Error -> it.copy(intelligenceLoading = false, intelligenceError = result.message, isRefreshing = false)
                 }
             }
         }
@@ -287,9 +287,11 @@ class DatasetInsightsViewModel @Inject constructor(
         }
     }
 
-    fun refresh() {
+    fun refresh() = refreshStudio(includeLegacy = _uiState.value.insights != null)
+
+    fun refreshStudio(includeLegacy: Boolean) {
         _uiState.update { it.copy(isRefreshing = true) }
-        load()
+        if(includeLegacy) load()
         loadIntelligence()
     }
 }

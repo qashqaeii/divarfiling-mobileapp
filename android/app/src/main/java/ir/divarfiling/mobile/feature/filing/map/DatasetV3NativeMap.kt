@@ -36,7 +36,7 @@ internal class V3CameraControl {
     var renderedDrawing = false
     var renderedHighlight:Long?=null
     var selectionOverlay:Marker?=null
-    fun focusPoint(point:MapPointV3){view?.takeUnless{it.isReleased}?.controller?.setCenter(GeoPoint(point.lat,point.lng))}
+    fun focusPoint(point:MapPointV3){view?.takeUnless{it.isReleased}?.let{map->map.post{if(!map.isReleased)map.controller.animateTo(GeoPoint(point.lat,point.lng))}}}
     val dataOverlays=mutableListOf<Overlay>()
     val geometryOverlays=mutableListOf<Overlay>()
     fun zoomBy(delta: Double) {
@@ -209,7 +209,7 @@ internal fun DatasetV3NativeMap(bootstrap:MapBootstrapV3,restore:MapViewportStat
             control.selectionOverlay?.let{view.overlays.remove(it)};control.selectionOverlay=null
             control.renderedHighlight=highlightedId
             data?.markers?.firstOrNull{it.id==highlightedId&&validMapPoint(it)}?.let{p->
-                val color=data.layerMeta?.let{atlasColor(atlasBand(p.layerValue,it))}?:pointColor(p.advertiserSignal)
+                val color=data?.layerMeta?.let{atlasColor(atlasBand(p.layerValue,it))}?:pointColor(p.advertiserSignal)
                 control.selectionOverlay=Marker(view).apply{
                     position=GeoPoint(p.lat,p.lng);setAnchor(Marker.ANCHOR_CENTER,Marker.ANCHOR_CENTER)
                     icon=pointBadge(view.context,color,"انتخاب‌شده");setOnMarkerClickListener{_,_->pointCallback(p);true}

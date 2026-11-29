@@ -5,6 +5,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -44,6 +46,7 @@ internal fun IntelligenceStudio(
         ?: snapshot?.cohorts?.keys?.firstOrNull()
     val cohort = mode?.let { snapshot?.cohorts?.get(it) }
     val count = analysisActiveCount(state.intelligenceFilters)
+    val columns=if(LocalConfiguration.current.screenWidthDp<360 || LocalDensity.current.fontScale>=1.3f) 2 else 3
     LaunchedEffect(section, mode) {
         if (section == Section.Valuation.name) onOpenValuation(mode ?: state.valuation.draft["mode"] ?: "sale", null)
     }
@@ -73,7 +76,7 @@ internal fun IntelligenceStudio(
         }
         Surface(modifier=Modifier.dfMotionReveal(DfRevealPattern.Progressive),shape = FilingChrome.shape, color = FilingChrome.surface(), border = FilingChrome.border()) {
             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Section.entries.chunked(3).forEach { entries ->
+                Section.entries.chunked(columns).forEach { entries ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     entries.forEach { entry ->
                         val active = section == entry.name
@@ -88,7 +91,7 @@ internal fun IntelligenceStudio(
                             }
                         }
                     }
-                    repeat(3 - entries.size) { Spacer(Modifier.weight(1f)) }
+                    repeat(columns - entries.size) { Spacer(Modifier.weight(1f)) }
                 }
                 }
                 if ((snapshot?.cohorts?.size ?: 0) > 1) {

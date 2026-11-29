@@ -91,7 +91,7 @@ fun DatasetInsightsScreen(
     Scaffold(containerColor = DfScreenContainerColor) { padding ->
         DfPullRefresh(
             isRefreshing = state.isRefreshing,
-            onRefresh = viewModel::refresh,
+            onRefresh = { viewModel.refreshStudio(showLegacy) },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding).consumeWindowInsets(padding)

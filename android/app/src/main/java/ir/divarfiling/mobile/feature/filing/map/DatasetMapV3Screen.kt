@@ -191,7 +191,7 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
                                 data.count==0->"آگهی مطابق فیلتر در این محدوده نیست"
                                 data.mode=="clusters"->"${fa(data.count)} آگهی · ${fa(data.cells.size)} ${if(layer=="markers") "خوشه" else "سلول تحلیلی"}"
                                 else->"${fa(data.count)} آگهی · ${fa(data.markers.size)} نقطه در صفحه"
-                            },style=AppTypography.labelLarge,fontWeight=FontWeight.Bold,color=if(state.viewportError!=null)DfThemeColors.error()else DfThemeColors.textPrimary())
+                            },style=AppTypography.labelLarge,fontWeight=FontWeight.Bold,maxLines=if(compact)2 else 4,overflow=TextOverflow.Ellipsis,color=if(state.viewportError!=null)DfThemeColors.error()else DfThemeColors.textPrimary())
                             if(data!=null&&!state.viewportLoading){
                                 if(selectedGeo!=null&&!compact)Text("نتایج کل محدوده انتخابی، مستقل از موقعیت دوربین",style=AppTypography.meta,color=DfThemeColors.primary())
                                 if(!compact&&layer!="markers"&&meta!=null) MapAtlasCompactLegend(meta)
