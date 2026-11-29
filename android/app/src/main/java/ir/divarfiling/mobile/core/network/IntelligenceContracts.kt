@@ -166,5 +166,8 @@ data class MapLayerMetaV3(
 fun validateContract(data: Any?): Boolean = when (data) {
     is DatasetIntelligenceV2 -> data.schemaVersion == 2 && data.revision.isNotBlank()
     is DatasetMapV3 -> data.schemaVersion == 3 && data.mode in setOf("points", "clusters")
+    is ValuationCatalog -> true
+    is ValuationResult -> data.subject.mode in setOf("sale", "rent") &&
+        (!data.available || (data.estimate?.let { it.low > 0 && it.low <= it.central && it.central <= it.high } == true))
     else -> false
 }

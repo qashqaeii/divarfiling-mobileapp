@@ -22,12 +22,16 @@ import java.text.NumberFormat
 import java.util.Locale
 
 private enum class Section(val label: String) {
-    Overview("نمای کلی"), Price("قیمت"), Geography("جغرافیا"), Opportunities("فرصت‌ها"), Competition("رقابت"), History("تاریخچه"), Quality("کیفیت داده")
+    Overview("نمای کلی"), Price("قیمت"), Geography("جغرافیا"), Opportunities("فرصت‌ها"), Competition("رقابت"), History("تاریخچه"), Valuation("ارزش‌گذاری"), Quality("کیفیت داده")
 }
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-internal fun IntelligenceStudio(state: DatasetInsightsUiState, onApply: (Map<String, String>) -> Unit) {
+internal fun IntelligenceStudio(
+    state: DatasetInsightsUiState, onApply: (Map<String, String>) -> Unit,
+    onOpenValuation: (String, ir.divarfiling.mobile.core.network.OpportunityV2?) -> Unit,
+    onCatalog: () -> Unit, onDraft: (Map<String,String>) -> Unit, onEstimate: () -> Unit,
+) {
     var filterOpen by rememberSaveable { mutableStateOf(false) }
     var section by rememberSaveable { mutableStateOf(Section.Overview.name) }
     var requestedMode by rememberSaveable { mutableStateOf("sale") }
@@ -36,6 +40,9 @@ internal fun IntelligenceStudio(state: DatasetInsightsUiState, onApply: (Map<Str
         ?: snapshot?.cohorts?.keys?.firstOrNull()
     val cohort = mode?.let { snapshot?.cohorts?.get(it) }
     val count = analysisActiveCount(state.intelligenceFilters)
+    LaunchedEffect(section, mode) {
+        if (section == Section.Valuation.name && mode != null) onOpenValuation(mode, null)
+    }
     if (filterOpen) IntelligenceFilterSheet(state.intelligenceFilters, onApply, { filterOpen = false })
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Surface(onClick = { filterOpen = true }, shape = FilingChrome.shape, color = FilingChrome.surface(),
@@ -89,7 +96,10 @@ internal fun IntelligenceStudio(state: DatasetInsightsUiState, onApply: (Map<Str
             when (section) {
                 Section.Price.name -> PriceIntelligencePanel(cohort, snapshot.revision)
                 Section.Opportunities.name -> androidx.compose.runtime.key(snapshot.revision, mode) {
-                    OpportunityRadarPanel(cohort?.opportunityRadar)
+                    OpportunityRadarPanel(cohort?.opportunityRadar) { opportunity ->
+                        onOpenValuation(mode ?: "sale", opportunity)
+                        section = Section.Valuation.name
+                    }
                 }
                 Section.Competition.name -> {
                     CompetitionSummary(snapshot)
@@ -103,6 +113,7 @@ internal fun IntelligenceStudio(state: DatasetInsightsUiState, onApply: (Map<Str
                 Section.History.name -> androidx.compose.runtime.key(snapshot.revision, mode) {
                     MarketTimelinePanel(cohort?.marketTimeline)
                 }
+                Section.Valuation.name -> ValuationStudio(state.valuation, snapshot.dataset.mode, onCatalog, onDraft, onEstimate)
                 Section.Quality.name -> {
                     DatasetHealthPanel(snapshot.datasetHealth)
                     QualitySummary(snapshot, cohort)

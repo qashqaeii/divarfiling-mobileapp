@@ -6,6 +6,9 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.divarfiling.mobile.core.network.DatasetInsightsData
 import ir.divarfiling.mobile.core.network.DatasetIntelligenceV2
+import ir.divarfiling.mobile.core.network.ValuationCatalog
+import ir.divarfiling.mobile.core.network.ValuationResult
+import ir.divarfiling.mobile.core.network.OpportunityV2
 import kotlinx.coroutines.Job
 import ir.divarfiling.mobile.core.network.DatasetDto
 import ir.divarfiling.mobile.data.repository.ApiResult
@@ -24,6 +27,7 @@ data class DatasetInsightsUiState(
     val intelligenceLoading: Boolean = false,
     val intelligenceError: String? = null,
     val intelligenceFilters: Map<String, String> = emptyMap(),
+    val valuation: ValuationUiState = ValuationUiState(),
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val error: String? = null,
@@ -53,6 +57,61 @@ class DatasetInsightsViewModel @Inject constructor(
 
     private var intelligenceJob: Job? = null
     private var intelligenceGeneration = 0
+    private var valuationJob: Job? = null
+    private var valuationGeneration = 0
+
+    fun loadValuationCatalog() {
+        if (datasetId.isBlank() || _uiState.value.valuation.catalogLoading || _uiState.value.valuation.catalog != null) return
+        _uiState.update { it.copy(valuation = it.valuation.copy(catalogLoading = true, catalogError = null)) }
+        viewModelScope.launch {
+            val result = repository.getValuationCatalog(datasetId)
+            _uiState.update {
+                it.copy(valuation = when (result) {
+                    is ApiResult.Success -> it.valuation.copy(catalog = result.data, catalogLoading = false)
+                    is ApiResult.Error -> it.valuation.copy(catalogLoading = false, catalogError = result.message)
+                })
+            }
+        }
+    }
+
+    fun updateValuationDraft(fields: Map<String, String>) {
+        valuationGeneration++
+        valuationJob?.cancel()
+        _uiState.update { it.copy(valuation = it.valuation.copy(draft = fields.toMap(), loading = false, result = null, error = null)) }
+    }
+
+    fun openValuation(mode: String, opportunity: OpportunityV2? = null) {
+        if (opportunity != null) {
+            updateValuationDraft(valuationSeed(mode, opportunity))
+        } else if (_uiState.value.valuation.draft.isEmpty()) {
+            updateValuationDraft(mapOf("mode" to mode))
+        }
+        loadValuationCatalog()
+    }
+
+    fun estimateValuation() {
+        val state = _uiState.value.valuation
+        if (datasetId.isBlank() || state.loading) return
+        val error = valuationError(state.draft)
+        if (error != null) {
+            _uiState.update { it.copy(valuation = it.valuation.copy(error = error, result = null)) }
+            return
+        }
+        val fields = valuationRequest(state.draft)
+        val generation = ++valuationGeneration
+        valuationJob?.cancel()
+        _uiState.update { it.copy(valuation = it.valuation.copy(loading = true, result = null, error = null)) }
+        valuationJob = viewModelScope.launch {
+            val result = repository.estimateDataset(datasetId, fields)
+            if (generation != valuationGeneration) return@launch
+            _uiState.update {
+                it.copy(valuation = when(result) {
+                    is ApiResult.Success -> it.valuation.copy(loading = false, result = result.data)
+                    is ApiResult.Error -> it.valuation.copy(loading = false, error = result.message)
+                })
+            }
+        }
+    }
 
     init {
         if (datasetId.isNotBlank()) {

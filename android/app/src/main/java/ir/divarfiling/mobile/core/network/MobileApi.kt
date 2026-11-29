@@ -925,6 +925,16 @@ interface MobileApi {
         @Body body: ExtractionRunFailRequest,
     ): ApiEnvelope
 
+    @GET("filing/datasets/{id}/valuation/v1")
+    suspend fun datasetValuationCatalog(@Path("id") datasetId: String): ApiEnvelope
+
+    @retrofit2.http.FormUrlEncoded
+    @POST("filing/datasets/{id}/valuation/v1")
+    suspend fun datasetValuation(
+        @Path("id") datasetId: String,
+        @retrofit2.http.FieldMap subject: Map<String, String>,
+    ): ApiEnvelope
+
     @GET("filing/datasets/{id}/intelligence/v2")
     suspend fun getDatasetIntelligenceV2(
         @Path("id") datasetId: String,

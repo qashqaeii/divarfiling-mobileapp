@@ -6,6 +6,8 @@ import ir.divarfiling.mobile.core.network.DatasetDto
 import ir.divarfiling.mobile.core.network.DatasetMutationResponse
 import ir.divarfiling.mobile.core.network.DatasetRenameRequest
 import ir.divarfiling.mobile.core.network.DatasetIntelligenceV2
+import ir.divarfiling.mobile.core.network.ValuationCatalog
+import ir.divarfiling.mobile.core.network.ValuationResult
 import ir.divarfiling.mobile.core.network.DatasetMapV3
 import ir.divarfiling.mobile.core.network.validateContract
 import ir.divarfiling.mobile.core.network.DatasetInsightsData
@@ -247,6 +249,12 @@ class FilingRepository @Inject constructor(
 
     // New endpoints are additive. Existing screens remain on the old contract
     // until their native V2/V3 state and UI have been implemented and tested.
+    suspend fun getValuationCatalog(datasetId: String): ApiResult<ValuationCatalog> =
+        intelligenceRequest("خطا در دریافت موقعیت‌ها") { api.datasetValuationCatalog(datasetId) }
+
+    suspend fun estimateDataset(datasetId: String, subject: Map<String, String>): ApiResult<ValuationResult> =
+        intelligenceRequest("خطا در ارزش‌گذاری ملک") { api.datasetValuation(datasetId, subject) }
+
     suspend fun getDatasetIntelligenceV2(
         datasetId: String,
         filters: Map<String, String> = emptyMap(),
