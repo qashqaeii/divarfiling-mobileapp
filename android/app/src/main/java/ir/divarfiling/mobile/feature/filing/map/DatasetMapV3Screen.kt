@@ -16,6 +16,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,17 +51,27 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
     var neighborhood by rememberSaveable{mutableStateOf("")}
     var base by rememberSaveable{mutableStateOf(BaseMap.Standard.name)}
     var settings by rememberSaveable{mutableStateOf(false)}
+    var layer by rememberSaveable{mutableStateOf("markers")}
+    var layersOpen by rememberSaveable{mutableStateOf(false)}
+    var legendOpen by rememberSaveable{mutableStateOf(false)}
+    val focusManager=LocalFocusManager.current
+    val keyboard=LocalSoftwareKeyboardController.current
     var point by remember{mutableStateOf<MapPointV3?>(null)}
     var cell by remember{mutableStateOf<MapCellV3?>(null)}
-    val filters=remember(seller,tier,neighborhood){mapOf("m_seller" to seller,"m_valueTier" to tier,"m_neighborhood" to neighborhood)}
+    val filters=remember(seller,tier,neighborhood,layer){mapOf("m_seller" to seller,"m_valueTier" to tier,"m_neighborhood" to neighborhood,"atlas_layer" to layer)}
+    val currentData=state.viewportData?.takeIf{it.layer==layer}
+    val meta=currentData?.layerMeta
     val source=when(base){BaseMap.Topo.name->TileSourceFactory.OpenTopo;BaseMap.Satellite.name->TileSourceFactory.USGS_SAT;else->TileSourceFactory.MAPNIK}
     LaunchedEffect(filters){point=null;cell=null;if(control.initialized)viewModel.refreshViewport(filters)}
     DisposableEffect(Unit){onDispose{viewModel.suspendViewport()}}
     if(settings) MapV3Settings(seller,tier,neighborhood,base,onDismiss={settings=false},onApply={s,t,n,m->
         seller=s;tier=t;neighborhood=n;base=m;settings=false
     },onLegacy={settings=false;legacy=true})
-    point?.let{p->MapV3PointSheet(p,{point=null},onListingClick)}
-    cell?.let{c->MapV3ClusterSheet(c,{cell=null},{cell=null;control.focus(c)},{cell=null;viewModel.requestPointPage(0)})}
+    if(layersOpen) MapAtlasPicker(layer,onDismiss={layersOpen=false},onChoose={layer=it;layersOpen=false})
+    if(legendOpen) MapAtlasLegendSheet(layer,meta.takeUnless{state.viewportLoading},onDismiss={legendOpen=false})
+    LaunchedEffect(currentData){point=null;cell=null}
+    point?.let{p->MapV3PointSheet(p,meta,{point=null},onListingClick)}
+    cell?.let{c->MapV3ClusterSheet(c,meta,{cell=null},{cell=null;control.focus(c)},{cell=null;viewModel.requestPointPage(0)})}
     Scaffold(containerColor=DfScreenContainerColor){padding->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
             verticalArrangement=Arrangement.spacedBy(4.dp)){
@@ -88,8 +100,12 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
                     DfEmptyState(title="مختصات موجود نیست",subtitle="این دیتاست آگهی دارای مختصات معتبر ندارد.",variant=DfEmptyVariant.Empty)
                 }
                 else->{
+                    MapAtlasToolbar(layer=layer, loading=state.viewportLoading,
+                        onChoose={focusManager.clearFocus(force=true);keyboard?.hide();settings=false;legendOpen=false;layersOpen=true},
+                        onLegend={focusManager.clearFocus(force=true);keyboard?.hide();layersOpen=false;legendOpen=true},
+                        modifier=Modifier.padding(horizontal=8.dp))
                     Box(Modifier.weight(1f).fillMaxWidth()){
-                        DatasetV3NativeMap(bootstrap,viewModel.restoredCamera(),state.viewportData,source,control,
+                        DatasetV3NativeMap(bootstrap,viewModel.restoredCamera(),currentData,source,control,
                             onViewport={viewModel.loadViewport(it,filters)},onPoint={if(!state.viewportLoading)point=it},
                             onCell={if(!state.viewportLoading)cell=it},modifier=Modifier.fillMaxSize())
                         Column(Modifier.align(Alignment.TopEnd).padding(8.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
@@ -103,17 +119,18 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
                     }
                     Surface(shape=FilingChrome.shape,color=FilingChrome.surface(),border=FilingChrome.border(),modifier=Modifier.fillMaxWidth().padding(horizontal=8.dp)){
                         Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
-                            val data=state.viewportData
+                            val data=currentData
                             Text(when{
                                 state.viewportLoading->"در حال دریافت محدوده…"
                                 state.viewportError!=null->state.viewportError.orEmpty()
                                 data==null->"در انتظار محدوده نقشه"
                                 data.count==0->"آگهی مطابق فیلتر در این نما نیست"
-                                data.mode=="clusters"->"${fa(data.count)} آگهی · ${fa(data.cells.size)} خوشه"
+                                data.mode=="clusters"->"${fa(data.count)} آگهی · ${fa(data.cells.size)} ${if(layer=="markers") "خوشه" else "سلول تحلیلی"}"
                                 else->"${fa(data.count)} آگهی · ${fa(data.markers.size)} نقطه در صفحه"
                             },style=AppTypography.labelLarge,fontWeight=FontWeight.Bold,color=if(state.viewportError!=null)DfThemeColors.error()else DfThemeColors.textPrimary())
                             if(data!=null&&!state.viewportLoading){
-                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(12.dp)){
+                                if(layer!="markers"&&meta!=null) MapAtlasCompactLegend(meta)
+                                else if(layer=="markers") Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(12.dp)){
                                     listOf(Triple("مالک احتمالی",data.counts.genuineCount,0xFF10B981),Triple("مشاور",data.counts.consultantCount,0xFF2563EB),
                                         Triple("پنهان احتمالی",data.counts.disguisedCount,0xFFF59E0B),Triple("نامشخص",data.counts.unknownCount,0xFF64748B)).forEach{(label,count,color)->
                                         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
@@ -124,18 +141,18 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
                                 }
                                 if(data.mode=="clusters"){
                                     TextButton(onClick={viewModel.requestPointPage(0)},modifier=Modifier.heightIn(min=48.dp)){Text("نمایش صفحه نقاط")}
-                                }else if(data.pageCount>1){
+                                }else if(data.pageCount>1||layer!="markers"){
                                     val page=data.page?:0
                                     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
                                         TextButton(onClick={viewModel.requestPointPage(page-1)},enabled=page>0){Text("قبلی")}
                                         Text("${fa(page+1)} از ${fa(data.pageCount)}",style=AppTypography.meta)
                                         TextButton(onClick={viewModel.requestPointPage(page+1)},enabled=page+1<data.pageCount){Text("بعدی")}
-                                        TextButton(onClick=viewModel::returnToClusters){Text("خوشه‌ها")}
+                                        TextButton(onClick=viewModel::returnToClusters){Text(if(layer=="markers")"خوشه‌ها" else "سلول‌ها")}
                                     }
                                 }
                             }
                             if(state.viewportError!=null)TextButton(onClick=viewModel::retryViewport){Text("تلاش مجدد")}
-                            else if(data!=null&&!state.viewportLoading&&data.mode=="points"&&data.pageCount==1)
+                            else if(data!=null&&!state.viewportLoading&&data.mode=="points"&&data.pageCount==1&&layer=="markers")
                                 TextButton(onClick={viewModel.refreshViewport(filters)},modifier=Modifier.heightIn(min=48.dp)){Text("به‌روزرسانی محدوده")}
                         }
                     }
@@ -175,7 +192,7 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
         }
     }
 }
-@Composable private fun MapV3PointSheet(p:MapPointV3,onDismiss:()->Unit,onOpen:(String)->Unit){
+@Composable private fun MapV3PointSheet(p:MapPointV3,meta:MapLayerMetaV3?,onDismiss:()->Unit,onOpen:(String)->Unit){
     DfModalBottomSheet(onDismissRequest=onDismiss){
         DfSheetScaffold(title="پیش‌نمایش ملک",subtitle=mapSellerLabel(p.advertiserSignal),onClose=onDismiss,bodyHeightFraction=.8f){
             DfListingImage(thumbnailUrl=p.thumb,modifier=Modifier.fillMaxWidth().height(146.dp),contentScale=ContentScale.Crop,contentDescription=p.title)
@@ -184,6 +201,7 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
             listOf("قیمت" to p.priceLabel,"ودیعه" to p.depositLabel,"اجاره" to p.rentLabel).forEach{(label,value)->textValue(value)?.let{
                 Text("$label: $it",style=AppTypography.labelLarge,color=DfThemeColors.textPrimary())}}
             p.area?.let{Text(DateUtils.toPersianDigits(it.toString())+" متر مربع",style=AppTypography.bodyDescription)}
+            if(meta!=null) MapAtlasPointMetric(p,meta)
             textValue(p.locationLabel)?.let{Text(it,style=AppTypography.meta)}
             if((p.locationRadiusM?:0)>0)Text("موقعیت تقریبی · شعاع ${fa(p.locationRadiusM?:0)} متر",style=AppTypography.meta)
             Text("قیمت نسبی و دقت موقعیت بر اساس داده ثبت‌شده است.",style=AppTypography.meta)
@@ -191,13 +209,14 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
         }
     }
 }
-@Composable private fun MapV3ClusterSheet(c:MapCellV3,onDismiss:()->Unit,onZoom:()->Unit,onPoints:()->Unit){
+@Composable private fun MapV3ClusterSheet(c:MapCellV3,meta:MapLayerMetaV3?,onDismiss:()->Unit,onZoom:()->Unit,onPoints:()->Unit){
     DfModalBottomSheet(onDismissRequest=onDismiss){
-        DfSheetScaffold(title="خوشه آگهی‌ها",subtitle="${fa(c.count)} آگهی در این سلول",onClose=onDismiss,bodyHeightFraction=.65f){
+        DfSheetScaffold(title=if(meta==null)"خوشه آگهی‌ها" else "تحلیل محدوده",subtitle="${fa(c.count)} آگهی در این سلول",onClose=onDismiss,bodyHeightFraction=.76f){
+            if(meta!=null) MapAtlasCellMetric(c,meta)
             listOf("مالک احتمالی" to c.counts.genuineCount,"مشاور" to c.counts.consultantCount,"مشاور پنهان احتمالی" to c.counts.disguisedCount,"نامشخص" to c.counts.unknownCount).forEach{(label,count)->
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(label,style=AppTypography.bodyDescription);Text(fa(count),style=AppTypography.labelLarge)}
             }
-            Button(onClick=onZoom,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("بزرگ‌نمایی روی خوشه")}
+            Button(onClick=onZoom,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("بزرگ‌نمایی روی محدوده")}
             OutlinedButton(onClick=onPoints,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("صفحه نقاط کل نمای فعلی")}
         }
     }

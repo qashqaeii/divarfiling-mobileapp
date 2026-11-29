@@ -170,6 +170,8 @@ data class MapLayerMetaV3(
     val total: Int,
     val scope: String,
     @SerialName("health_unavailable") val healthUnavailable: Boolean = false,
+    @SerialName("displayed_cells") val displayedCells: Int? = null,
+    @SerialName("total_cells") val totalCells: Int? = null,
 )
 
 fun validateContract(data: Any?): Boolean = when (data) {

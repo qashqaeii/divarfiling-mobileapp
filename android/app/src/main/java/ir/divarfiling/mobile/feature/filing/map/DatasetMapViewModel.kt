@@ -122,7 +122,9 @@ class DatasetMapViewModel @Inject constructor(
             if (generation != viewportGeneration) return@launch
             _uiState.update {
                 when (result) {
-                    is ApiResult.Success -> it.copy(viewportData = result.data, viewportLoading = false)
+                    is ApiResult.Success -> if (matchesAtlasResponse(result.data, cleanFilters["atlas_layer"] ?: "markers", page))
+                        it.copy(viewportData = result.data, viewportLoading = false)
+                    else it.copy(viewportData = null, viewportLoading = false, viewportError = "پاسخ لایه نقشه با درخواست هماهنگ نیست.")
                     is ApiResult.Error -> it.copy(viewportData = null, viewportLoading = false, viewportError = result.message)
                 }
             }

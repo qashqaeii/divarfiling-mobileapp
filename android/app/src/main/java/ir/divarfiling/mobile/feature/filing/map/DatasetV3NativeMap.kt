@@ -20,6 +20,7 @@ import org.osmdroid.tileprovider.tilesource.ITileSource
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Polygon
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -138,11 +139,12 @@ internal fun DatasetV3NativeMap(bootstrap:MapBootstrapV3,restore:MapViewportStat
         // Do not regenerate overlays on every Compose state update or camera event.
         if(control.rendered!==data){
             control.rendered=data
-            view.overlays.removeAll{it is Marker}
+            view.overlays.removeAll{it is Marker || it is Polygon}
             val cache=mutableMapOf<Pair<Int,String?>,Drawable>()
             data?.markers?.filter(::validMapPoint)?.forEach{p->
-                val color=pointColor(p.advertiserSignal)
-                val label=if(data.markers.size<=80 && p.transactionMode=="sale")p.price?.takeIf{it.isFinite()&&it>0}?.let(::compactPrice)else null
+                val meta=data.layerMeta
+                val color=if(meta==null)pointColor(p.advertiserSignal) else atlasColor(atlasBand(p.layerValue,meta))
+                val label=if(data.markers.size<=80 && meta==null && p.transactionMode=="sale")p.price?.takeIf{it.isFinite()&&it>0}?.let(::compactPrice)else null
                 val drawable=cache.getOrPut(color to label){pointBadge(view.context,color,label)}
                 view.overlays.add(Marker(view).apply{
                     position=GeoPoint(p.lat,p.lng)
@@ -152,9 +154,24 @@ internal fun DatasetV3NativeMap(bootstrap:MapBootstrapV3,restore:MapViewportStat
                 })
             }
             data?.cells?.filter(::validMapCell)?.forEach{cell->
+                val meta=data.layerMeta
+                val bounds=atlasBounds(cell)
+                if(meta!=null && bounds!=null){
+                    val (south,west,north,east)=bounds
+                    val color=atlasColor(atlasBand(cell.metric?.value,meta))
+                    view.overlays.add(Polygon(view).apply{
+                        setPoints(listOf(GeoPoint(north,west),GeoPoint(north,east),GeoPoint(south,east),GeoPoint(south,west),GeoPoint(north,west)))
+                        fillPaint.color=(color and 0x00FFFFFF) or 0x79000000
+                        outlinePaint.color=color
+                        outlinePaint.strokeWidth=1.25f*view.resources.displayMetrics.density
+                        setOnClickListener{_,_,_->cellCallback(cell);true}
+                    })
+                }
+                // Dense analytic grids remain unobstructed and each polygon is tappable.
+                if(meta!=null && bounds!=null && data.cells.size>24)return@forEach
                 view.overlays.add(Marker(view).apply{
                     position=GeoPoint(cell.lat,cell.lng);setAnchor(Marker.ANCHOR_CENTER,Marker.ANCHOR_CENTER)
-                    icon=clusterBadge(view.context,cell)
+                    icon=if(meta==null)clusterBadge(view.context,cell) else pointBadge(view.context,atlasColor(atlasBand(cell.metric?.value,meta)),atlasShortValue(cell.metric?.value,meta))
                     setOnMarkerClickListener{_,_->cellCallback(cell);true}
                 })
             }

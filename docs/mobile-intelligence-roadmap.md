@@ -65,3 +65,7 @@ Legacy API remains selected by existing UI in this commit; no user-facing redesi
 - Native osmdroid renderer: server clusters with seller rings, page-limited points, sale price labels for small pages, marker/cell sheets, zoom and fit controls, three existing base maps. Reuse lifecycle-safe ComposeOwnedMapView. No overlay rebuild for loading-only state.
 - Debounced 280ms viewport, request generations, duplicate geometry key, server filters, explicit point paging and saved camera on destination recreation. No cross-sibling navigation persistence guarantee. Dedicated analytic layers, drawing and richer results/preview remain stages 13–15.
 - Contract/geometry tests added; CI/device QA and live deployment still required.
+
+## Stage 13 — native analytic map layers
+- All 19 server layers plus markers; grouped native layer picker, no editable controls or autofocus, explicit apply; live server metadata, same web thresholds and colors (inclusive middle, gray unknown); separate legend with scope, coverage and minimum sample.
+- Render valid server cell bounds as clickable translucent osmdroid polygons with metric badges; degenerate edge cells retain clickable badges. Point pages use layer colors and details. Return from even one point page to cells. Reject mismatched layer/page/scope metadata. Tests added, not executed. No Django change needed. CI and device QA pending.
