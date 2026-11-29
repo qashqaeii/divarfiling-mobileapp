@@ -129,7 +129,7 @@ private fun fa(n:Int)=DateUtils.toPersianDigits(n.toString())
                 AtlasMetricLine("پوشش داده","${fa(meta.known)} از ${fa(meta.total)} آگهی")
                 AtlasMetricLine("حداقل نمونه برای هر سلول",fa(meta.minimum))
                 if(meta.displayedCells!=null&&meta.totalCells!=null)AtlasMetricLine("سلول‌های دارای مقدار","${fa(meta.displayedCells)} از ${fa(meta.totalCells)}")
-                Text("آستانه‌ها مربوط به همین نمای فیلترشده‌اند؛ رنگ یکسان در دو نمای متفاوت لزوماً مقدار یکسان نیست. مرز سلول، مرز رسمی محله نیست.",style=AppTypography.meta,color=DfThemeColors.textSecondary())
+                Text("آستانه‌ها مربوط به نمای فیلترشده یا محدوده انتخابی‌اند؛ رنگ یکسان در دو محدوده لزوماً مقدار یکسان نیست. مرز سلول، مرز رسمی محله نیست.",style=AppTypography.meta,color=DfThemeColors.textSecondary())
                 if(layer=="relative")Text("مقدار منفی پایین‌تر و مقدار مثبت بالاتر از مشابه‌هاست؛ ارزش قطعی ملک نیست.",style=AppTypography.meta)
                 if(layer=="health")Text("سلامت فقط آخرین وضعیت ثبت‌شده است؛ وضعیت نامشخص فعال محسوب نمی‌شود.",style=AppTypography.meta)
             }

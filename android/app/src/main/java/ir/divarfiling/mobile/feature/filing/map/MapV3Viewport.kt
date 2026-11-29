@@ -8,7 +8,9 @@ import kotlin.math.roundToLong
 internal data class ViewportRequestKey(val camera: List<Long>, val filters: Map<String,String>, val page: Int?)
 internal fun viewportRequestKey(v: MapViewportState, filters: Map<String,String>, page: Int?): ViewportRequestKey? {
     if (runCatching { v.toV3QueryParams() }.isFailure || !v.centerLat.isFinite() || !v.centerLon.isFinite()) return null
-    return ViewportRequestKey(listOf(v.south,v.west,v.north,v.east).map { (it*1e6).roundToLong() } + v.zoom.toInt().toLong(),
+    val camera=if(geoFromQuery(filters["geo_shape"])!=null) listOf(v.zoom.toInt().toLong())
+        else listOf(v.south,v.west,v.north,v.east).map { (it*1e6).roundToLong() } + v.zoom.toInt().toLong()
+    return ViewportRequestKey(camera,
         filters.filterKeys { it !in setOf("bbox","zoom","page_points") }.toSortedMap(),page)
 }
 internal fun encodeMapCamera(v: MapViewportState) = doubleArrayOf(v.north,v.south,v.east,v.west,v.zoom,v.centerLat,v.centerLon)

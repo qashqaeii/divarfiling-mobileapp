@@ -25,6 +25,7 @@ data class DatasetMapUiState(
     val bootstrapLoading: Boolean = false,
     val bootstrapError: String? = null,
     val viewportData: DatasetMapV3? = null,
+    val viewportFilters: Map<String,String> = emptyMap(),
     val viewportLoading: Boolean = false,
     val viewportError: String? = null,
     val isLoading: Boolean = false,
@@ -69,6 +70,12 @@ class DatasetMapViewModel @Inject constructor(
 
     fun restoredCamera(): MapViewportState? = latestViewport
 
+    fun recordCamera(viewport: MapViewportState) {
+        if(viewportRequestKey(viewport, emptyMap(), null)==null)return
+        latestViewport=viewport
+        savedStateHandle["mapV3Camera"]=encodeMapCamera(viewport)
+    }
+
     fun loadViewport(viewport: MapViewportState, filters: Map<String, String> = emptyMap()) =
         requestViewport(viewport, filters, null, false)
 
@@ -102,9 +109,10 @@ class DatasetMapViewModel @Inject constructor(
         val key = viewportRequestKey(viewport, filters, page) ?: return
         val cleanFilters = filters.filterKeys { it != "bbox" && it != "zoom" && it != "page_points" }.toMap()
         val previous = lastKey
+        // A fixed geographic selection is independent of pan; only grid zoom changes it.
+        recordCamera(viewport)
         // Camera changes reset explicit point paging; duplicate layout/zoom callbacks do not.
         if (!force && previous != null && previous.camera == key.camera && previous.filters == key.filters) return
-        latestViewport = viewport
         val filterChanged = latestFilters != cleanFilters || latestPage != page
         latestFilters = cleanFilters
         latestPage = page
@@ -112,17 +120,17 @@ class DatasetMapViewModel @Inject constructor(
         val generation = ++viewportGeneration
         viewportJob?.cancel()
         _uiState.update { it.copy(viewportData = if (filterChanged) null else it.viewportData,
-            viewportLoading = true, viewportError = null) }
+            viewportLoading = true, viewportError = null, viewportFilters = cleanFilters) }
         viewportJob = viewModelScope.launch {
             delay(280)
-            savedStateHandle["mapV3Camera"] = encodeMapCamera(viewport)
             val params = cleanFilters + viewport.toV3QueryParams() +
                 (page?.let { mapOf("page_points" to it.toString()) } ?: emptyMap())
             val result = repository.getDatasetMapV3(datasetId, params)
             if (generation != viewportGeneration) return@launch
             _uiState.update {
                 when (result) {
-                    is ApiResult.Success -> if (matchesAtlasResponse(result.data, cleanFilters["atlas_layer"] ?: "markers", page))
+                    is ApiResult.Success -> if (matchesAtlasResponse(result.data, cleanFilters["atlas_layer"] ?: "markers", page,
+                        geoFromQuery(cleanFilters["geo_shape"])?.kind?.wire ?: "viewport"))
                         it.copy(viewportData = result.data, viewportLoading = false)
                     else it.copy(viewportData = null, viewportLoading = false, viewportError = "پاسخ لایه نقشه با درخواست هماهنگ نیست.")
                     is ApiResult.Error -> it.copy(viewportData = null, viewportLoading = false, viewportError = result.message)

@@ -17,7 +17,7 @@ internal val atlasLayers=listOf(
     AtlasLayer("deposit","ودیعه",AtlasGroup.Finance,"میانه مبلغ ودیعه"),
     AtlasLayer("rent","اجاره ماهانه",AtlasGroup.Finance,"میانه مبلغ اجاره"),
     AtlasLayer("equivalent","رهن کامل معادل",AtlasGroup.Finance,"میانه رهن معادل طبق نسبت تبدیل سرور"),
-    AtlasLayer("relative","اختلاف با مشابه‌ها",AtlasGroup.Finance,"اختلاف نسبی قیمت با املاک مشابه همین نما"),
+    AtlasLayer("relative","اختلاف با مشابه‌ها",AtlasGroup.Finance,"اختلاف نسبی قیمت با املاک مشابه در نمای فعلی یا محدوده انتخابی"),
     AtlasLayer("owner_share","مالک احتمالی",AtlasGroup.Supply,"سهم مالک احتمالی از آگهی‌دهندگان شناخته‌شده"),
     AtlasLayer("consultant_share","رقابت مشاوران",AtlasGroup.Supply,"سهم مشاور و مشاور پنهان احتمالی"),
     AtlasLayer("hidden_share","مشاور پنهان احتمالی",AtlasGroup.Supply,"سهم مشاور پنهان از موارد شناخته‌شده"),
@@ -48,8 +48,9 @@ internal fun atlasBounds(c:MapCellV3):List<Double>?{
     val (s,w)=c.bounds[0];val(n,e)=c.bounds[1]
     return if(s in -85.0..85.0 && n in -85.0..85.0 && w in -180.0..180.0 && e in -180.0..180.0 && s<n&&w<e) listOf(s,w,n,e) else null
 }
-internal fun matchesAtlasResponse(data:DatasetMapV3,layer:String,page:Int?):Boolean{
-    if(data.layer!=layer||data.geoScope!="viewport")return false
+internal fun matchesAtlasResponse(data:DatasetMapV3,layer:String,page:Int?,geoScope:String="viewport"):Boolean{
+    if(data.layer!=layer||data.geoScope!=geoScope||geoScope !in setOf("viewport","polygon","rectangle","circle"))return false
+    if(data.comparisonScope != if(geoScope=="viewport") "viewport_before_map_filters" else "selection_before_map_filters")return false
     if(page!=null&&(data.mode!="points"||data.page!=page))return false
     if(layer=="markers")return data.layerMeta==null
     val m=data.layerMeta?:return false

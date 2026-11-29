@@ -21,6 +21,10 @@ import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polygon
+import org.osmdroid.views.overlay.Polyline
+import org.osmdroid.views.overlay.Overlay
+import org.osmdroid.views.overlay.MapEventsOverlay
+import org.osmdroid.events.MapEventsReceiver
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -28,6 +32,10 @@ internal class V3CameraControl {
     var view: ComposeOwnedMapView? = null
     var rendered: DatasetMapV3? = null
     var initialized = false
+    var renderedGeometry: GeoDraft? = null
+    var renderedDrawing = false
+    val dataOverlays=mutableListOf<Overlay>()
+    val geometryOverlays=mutableListOf<Overlay>()
     fun zoomBy(delta: Double) {
         view?.takeUnless{it.isReleased}?.let{it.controller.setZoom((it.zoomLevelDouble+delta).coerceIn(4.0,21.0))}
     }
@@ -102,16 +110,27 @@ private fun clusterBadge(ctx:Context, cell:MapCellV3):Drawable{
 @Composable
 internal fun DatasetV3NativeMap(bootstrap:MapBootstrapV3,restore:MapViewportState?,data:DatasetMapV3?,
     tileSource:ITileSource,control:V3CameraControl,onViewport:(MapViewportState)->Unit,
-    onPoint:(MapPointV3)->Unit,onCell:(MapCellV3)->Unit,modifier:Modifier=Modifier){
+    onPoint:(MapPointV3)->Unit,onCell:(MapCellV3)->Unit,geometry:GeoDraft?=null,drawing:Boolean=false,
+    onGeoTap:(GeoVertex)->Unit={},modifier:Modifier=Modifier){
     val viewportCallback by rememberUpdatedState(onViewport)
     val pointCallback by rememberUpdatedState(onPoint)
     val cellCallback by rememberUpdatedState(onCell)
     val initialCamera=remember{restore}
+    val drawingNow by rememberUpdatedState(drawing)
+    val geoTap by rememberUpdatedState(onGeoTap)
     AndroidView(modifier=modifier,factory={ctx->
         ComposeOwnedMapView(ctx).apply{
-            control.view=this;control.initialized=false;control.rendered=null
+            control.view=this;control.initialized=false;control.rendered=null;control.renderedGeometry=null
+            control.dataOverlays.clear();control.geometryOverlays.clear()
             setTileSource(tileSource)
             setMultiTouchControls(true)
+            overlays.add(MapEventsOverlay(object:MapEventsReceiver{
+                override fun singleTapConfirmedHelper(p:GeoPoint):Boolean {
+                    if(!drawingNow)return false
+                    geoTap(GeoVertex(p.latitude,p.longitude));return true
+                }
+                override fun longPressHelper(p:GeoPoint):Boolean=false
+            }))
             minZoomLevel=4.0;maxZoomLevel=21.0
             setHorizontalMapRepetitionEnabled(false);setVerticalMapRepetitionEnabled(false)
             controller.setCenter(GeoPoint(32.0,53.0));controller.setZoom(5.5)
@@ -132,21 +151,23 @@ internal fun DatasetV3NativeMap(bootstrap:MapBootstrapV3,restore:MapViewportStat
             }
             addOnLayoutChangeListener{_,l,t,r,b,ol,ot,or,ob->if(r-l!=or-ol||b-t!=ob-ot)post{publish()}}
         }
-    },onReset=null,onRelease={view->if(control.view===view){control.view=null;control.rendered=null;control.initialized=false};view.release()},
+    },onReset=null,onRelease={view->if(control.view===view){control.view=null;control.rendered=null;control.renderedGeometry=null;control.dataOverlays.clear();control.geometryOverlays.clear();control.initialized=false};view.release()},
     update={view->
         if(view.isReleased)return@AndroidView
         if(view.tileProvider.tileSource!=tileSource)view.setTileSource(tileSource)
         // Do not regenerate overlays on every Compose state update or camera event.
         if(control.rendered!==data){
             control.rendered=data
-            view.overlays.removeAll{it is Marker || it is Polygon}
+            view.overlays.removeAll(control.dataOverlays.toSet());control.dataOverlays.clear()
+            // Keep geometry above property overlays, and keep the tap receiver intact.
+            view.overlays.removeAll(control.geometryOverlays.toSet())
             val cache=mutableMapOf<Pair<Int,String?>,Drawable>()
             data?.markers?.filter(::validMapPoint)?.forEach{p->
                 val meta=data.layerMeta
                 val color=if(meta==null)pointColor(p.advertiserSignal) else atlasColor(atlasBand(p.layerValue,meta))
                 val label=if(data.markers.size<=80 && meta==null && p.transactionMode=="sale")p.price?.takeIf{it.isFinite()&&it>0}?.let(::compactPrice)else null
                 val drawable=cache.getOrPut(color to label){pointBadge(view.context,color,label)}
-                view.overlays.add(Marker(view).apply{
+                control.dataOverlays.add(Marker(view).apply{
                     position=GeoPoint(p.lat,p.lng)
                     setAnchor(Marker.ANCHOR_CENTER,Marker.ANCHOR_CENTER)
                     icon=drawable.constantState?.newDrawable()?.mutate()?:drawable
@@ -159,7 +180,7 @@ internal fun DatasetV3NativeMap(bootstrap:MapBootstrapV3,restore:MapViewportStat
                 if(meta!=null && bounds!=null){
                     val (south,west,north,east)=bounds
                     val color=atlasColor(atlasBand(cell.metric?.value,meta))
-                    view.overlays.add(Polygon(view).apply{
+                    control.dataOverlays.add(Polygon(view).apply{
                         setPoints(listOf(GeoPoint(north,west),GeoPoint(north,east),GeoPoint(south,east),GeoPoint(south,west),GeoPoint(north,west)))
                         fillPaint.color=(color and 0x00FFFFFF) or 0x79000000
                         outlinePaint.color=color
@@ -169,13 +190,21 @@ internal fun DatasetV3NativeMap(bootstrap:MapBootstrapV3,restore:MapViewportStat
                 }
                 // Dense analytic grids remain unobstructed and each polygon is tappable.
                 if(meta!=null && bounds!=null && data.cells.size>24)return@forEach
-                view.overlays.add(Marker(view).apply{
+                control.dataOverlays.add(Marker(view).apply{
                     position=GeoPoint(cell.lat,cell.lng);setAnchor(Marker.ANCHOR_CENTER,Marker.ANCHOR_CENTER)
                     icon=if(meta==null)clusterBadge(view.context,cell) else pointBadge(view.context,atlasColor(atlasBand(cell.metric?.value,meta)),atlasShortValue(cell.metric?.value,meta))
                     setOnMarkerClickListener{_,_->cellCallback(cell);true}
                 })
             }
+            view.overlays.addAll(control.dataOverlays)
+            view.overlays.addAll(control.geometryOverlays)
             view.invalidate()
+        }
+        if(control.renderedGeometry!=geometry||control.renderedDrawing!=drawing){
+            control.renderedGeometry=geometry;control.renderedDrawing=drawing
+            view.overlays.removeAll(control.geometryOverlays.toSet());control.geometryOverlays.clear()
+            geometry?.let{control.geometryOverlays.addAll(buildGeoOverlays(view,it,drawing))}
+            view.overlays.addAll(control.geometryOverlays);view.invalidate()
         }
     })
 }
