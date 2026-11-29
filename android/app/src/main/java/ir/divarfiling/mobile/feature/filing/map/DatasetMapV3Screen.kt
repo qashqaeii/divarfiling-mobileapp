@@ -115,8 +115,12 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
     if(!drawing)cell?.let{c->MapV3ClusterSheet(c,meta,{cell=null},{cell=null;control.focus(c)},{cell=null;resultsOpen=true;viewModel.requestPointPage(0)})}
     Scaffold(containerColor=DfScreenContainerColor){padding->
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)){
-        val drawingPanelMax=maxHeight*.55f
-        val compact=maxHeight<560.dp || maxWidth<340.dp
+        // Capture constraints before entering a nested Compose layout scope.
+        val availableHeight = maxHeight
+        val availableWidth = maxWidth
+        val drawingPanelMax = availableHeight * .55f
+        val compact = availableHeight < 560.dp || availableWidth < 340.dp
+        val showDrawingTitle = availableHeight >= 400.dp
         Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(4.dp)){
             if(!drawing) Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically,
                 horizontalArrangement=Arrangement.spacedBy(4.dp)){
@@ -156,7 +160,7 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
                         modifier=Modifier.padding(horizontal=8.dp))
                     if(!drawing&&!compact) GeoSearchToolbar(selectedGeo,onOpen={focusManager.clearFocus(force=true);keyboard?.hide();geoPicker=true},
                         onClear={appliedGeo=null},modifier=Modifier.padding(horizontal=8.dp))
-                    else if(drawing&&maxHeight>=400.dp) Text("رسم محدوده جست‌وجو",style=AppTypography.cardTitle,fontWeight=FontWeight.Bold,modifier=Modifier.padding(horizontal=12.dp,vertical=4.dp))
+                    else if(drawing&&showDrawingTitle) Text("رسم محدوده جست‌وجو",style=AppTypography.cardTitle,fontWeight=FontWeight.Bold,modifier=Modifier.padding(horizontal=12.dp,vertical=4.dp))
                     Box(Modifier.weight(1f).fillMaxWidth()){
                         DatasetV3NativeMap(bootstrap,viewModel.restoredCamera(),if(drawing)null else currentData,source,control,
                             onViewport={if(drawing)viewModel.recordCamera(it)else if(!resultsOpen&&point==null&&cell==null)viewModel.loadViewport(it,filters)},
