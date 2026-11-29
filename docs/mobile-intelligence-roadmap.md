@@ -33,3 +33,9 @@ Legacy API remains selected by existing UI in this commit; no user-facing redesi
 - Shared native three-destination navigation in listings, insights and map. Export remains secondary; listings entry is retained on sibling switching. Map and analysis state persistence across sibling replacement is still pending.
 - Show V2 real summary above legacy analysis when its endpoint is deployed; explicitly show independent errors, retry and stale status. Legacy analytics, compare and AI retained. Full scoped filters and native sections are next.
 - Gradle and device QA are still required; no release version bump.
+
+## Stage 6 — scoped native overview
+- Independent V2 workspace loads even if legacy endpoint is unavailable; legacy compare/report remains separately expandable and explicitly unfiltered.
+- Native filter sheet: search/location, financial and physical ranges, publication dates, advertiser and recorded health, amenities, geo/favorites, outlier policy. Draft applies atomically; numeric validation; server validates all input. SavedStateHandle preserves submitted filters within restored destination.
+- Overview, price distribution summaries, advertiser composition and quality tabs; sale/rent cohort selector. Correct p25/p75 serialization. Remaining six advanced sections and full chart UI are not implemented yet.
+- Added filter/contract tests; execution and device QA pending.

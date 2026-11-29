@@ -29,6 +29,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -71,6 +74,7 @@ fun DatasetInsightsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val insights = state.insights
+    var showLegacy by rememberSaveable(state.datasetId) { mutableStateOf(false) }
     val workspaceNavigation: @Composable () -> Unit = {
         if (onListings != null && onMap != null) {
             DatasetWorkspaceNavigation(
@@ -91,106 +95,65 @@ fun DatasetInsightsScreen(
                 .padding(padding).consumeWindowInsets(padding)
                 .statusBarsPadding(),
         ) {
-            when {
-                state.isLoading && insights == null -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                    ) {
-                        InsightsPageHeader(
-                            title = "تحلیل فایل",
-                            subtitle = "در حال دریافت بینش‌های بازار",
-                            onBack = onBack,
-                        )
-                        workspaceNavigation()
-                        DfDetailSkeleton()
-                    }
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = AppSpacing.screenHorizontal,
+                    end = AppSpacing.screenHorizontal, bottom = AppSpacing.xxxl),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+            ) {
+                item {
+                    InsightsPageHeader(
+                        title = state.intelligence?.dataset?.name ?: insights?.dataset?.name ?: "تحلیل فایل",
+                        subtitle = "مرکز تحلیل بازار و فرصت‌های فایل",
+                        onBack = onBack,
+                    )
                 }
-                state.error != null && insights == null -> {
-                    Column(
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                    ) {
-                        InsightsPageHeader(
-                            title = "تحلیل فایل",
-                            subtitle = "بینش هوشمند پوشه استخراج",
-                            onBack = onBack,
-                        )
-                        workspaceNavigation()
-                        DfErrorBanner(state.error!!)
-                        DfEmptyState(
-                            title = "بارگذاری ناموفق",
-                            subtitle = "اتصال را بررسی کنید و دوباره تلاش کنید",
-                            variant = DfEmptyVariant.Error,
-                            actionLabel = "تلاش مجدد",
-                            onAction = viewModel::refresh,
-                        )
-                    }
+                item(key = "dataset-workspace-navigation") { workspaceNavigation() }
+                item(key = "intelligence-studio") {
+                    IntelligenceStudio(state, viewModel::loadIntelligence)
                 }
-                insights == null -> {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        InsightsPageHeader(
-                            title = "تحلیل فایل",
-                            subtitle = "بینش هوشمند پوشه استخراج",
-                            onBack = onBack,
-                        )
-                        workspaceNavigation()
-                        DfEmptyState(
-                            title = "داده‌ای یافت نشد",
-                            subtitle = "تحلیل برای این فایل در دسترس نیست.",
-                            variant = DfEmptyVariant.Empty,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = AppSpacing.screenHorizontal),
-                        )
-                    }
-                }
-                else -> {
-                    val snapshot = remember(insights.quickSnapshot) {
-                        if (insights.quickSnapshot.isEmpty()) {
-                            emptyList<InsightBlock>() to emptyList()
-                        } else {
-                            presentSnapshot(insights.quickSnapshot)
+                item(key = "legacy-toggle") {
+                    Surface(onClick = { showLegacy = !showLegacy }, shape = FilingChrome.shape,
+                        color = FilingChrome.surface(), border = FilingChrome.border()) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(if (showLegacy) "بستن گزارش‌ها و ابزارهای قبلی" else "گزارش‌ها و ابزارهای قبلی",
+                                style = AppTypography.labelLarge, color = DfThemeColors.primary())
+                            Text("مقایسه فایل‌ها، گزارش هوشمند و تحلیل کلاسیک؛ مستقل از فیلترهای تحلیل جدید.",
+                                style = AppTypography.meta, color = DfThemeColors.textSecondary())
                         }
                     }
-                    val opportunities = remember(insights.opportunities) {
-                        presentElementList(insights.opportunities)
-                    }
-                    val insightBlocks = remember(insights.insights) {
-                        presentElementList(insights.insights)
-                    }
-                    val negotiation = remember(insights.negotiation) {
-                        presentElementList(insights.negotiation)
-                    }
-                    val hasDetailSections = opportunities.isNotEmpty() ||
-                        insightBlocks.isNotEmpty() ||
-                        negotiation.isNotEmpty()
-
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            start = AppSpacing.screenHorizontal,
-                            end = AppSpacing.screenHorizontal,
-                            bottom = AppSpacing.xxxl,
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
-                    ) {
+                }
+                if (showLegacy) {
+                    if (insights == null) {
                         item {
-                            InsightsPageHeader(
-                                title = insights.dataset?.name ?: "تحلیل پوشه استخراج",
-                                subtitle = "تحلیل بازار و فرصت‌های همین پوشه",
-                                onBack = onBack,
-                            )
+                            if (state.isLoading) DfDetailSkeleton()
+                            else DfEmptyState(title = "گزارش قبلی در دسترس نیست",
+                                subtitle = state.error ?: "داده کافی وجود ندارد.",
+                                variant = DfEmptyVariant.Error, actionLabel = "تلاش مجدد",
+                                onAction = viewModel::refresh)
                         }
-                        item(key = "dataset-workspace-navigation") { workspaceNavigation() }
-                        item(key = "intelligence-v2-summary") {
-                            IntelligenceSnapshotCard(
-                                snapshot = state.intelligence,
-                                loading = state.intelligenceLoading,
-                                error = state.intelligenceError,
-                                onRetry = { viewModel.loadIntelligence() },
-                            )
+                    } else {
+                        val snapshot = run {
+                            if (insights.quickSnapshot.isEmpty()) {
+                                emptyList<InsightBlock>() to emptyList()
+                            } else {
+                                presentSnapshot(insights.quickSnapshot)
+                            }
                         }
+                        val opportunities = run {
+                            presentElementList(insights.opportunities)
+                        }
+                        val insightBlocks = run {
+                            presentElementList(insights.insights)
+                        }
+                        val negotiation = run {
+                            presentElementList(insights.negotiation)
+                        }
+                        val hasDetailSections = opportunities.isNotEmpty() ||
+                            insightBlocks.isNotEmpty() ||
+                            negotiation.isNotEmpty()
+
+
                         state.error?.let { error ->
                             item { DfErrorBanner(error) }
                         }

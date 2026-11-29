@@ -63,8 +63,10 @@ data class IntelligenceDistribution(
     val mean: Double? = null,
     val min: Double? = null,
     val max: Double? = null,
-    val q1: Double? = null,
-    val q3: Double? = null,
+    @SerialName("p25") val q1: Double? = null,
+    @SerialName("p75") val q3: Double? = null,
+    val p10: Double? = null,
+    val p90: Double? = null,
     val cv: Double? = null,
 )
 

@@ -1,0 +1,179 @@
+package ir.divarfiling.mobile.feature.filing.insights
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DateUtils
+import ir.divarfiling.mobile.core.design.DfIcons
+import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.network.DatasetIntelligenceV2
+import ir.divarfiling.mobile.core.network.IntelligenceCohort
+import ir.divarfiling.mobile.feature.filing.components.FilingChrome
+import kotlinx.serialization.json.*
+import java.text.NumberFormat
+import java.util.Locale
+
+private enum class Section(val label: String) {
+    Overview("نمای کلی"), Price("قیمت"), Competition("رقابت"), Quality("کیفیت داده")
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+internal fun IntelligenceStudio(state: DatasetInsightsUiState, onApply: (Map<String, String>) -> Unit) {
+    var filterOpen by rememberSaveable { mutableStateOf(false) }
+    var section by rememberSaveable { mutableStateOf(Section.Overview.name) }
+    var requestedMode by rememberSaveable { mutableStateOf("sale") }
+    val snapshot = state.intelligence
+    val mode = requestedMode.takeIf { snapshot?.cohorts?.containsKey(it) == true }
+        ?: snapshot?.cohorts?.keys?.firstOrNull()
+    val cohort = mode?.let { snapshot?.cohorts?.get(it) }
+    val count = analysisActiveCount(state.intelligenceFilters)
+    if (filterOpen) IntelligenceFilterSheet(state.intelligenceFilters, onApply, { filterOpen = false })
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Surface(onClick = { filterOpen = true }, shape = FilingChrome.shape, color = FilingChrome.surface(),
+            border = FilingChrome.border(emphasized = count > 0)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(DfIcons.SlidersHorizontal, null, tint = DfThemeColors.primary())
+                Column(Modifier.weight(1f)) {
+                    Text("فیلترهای جامعه آماری", style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+                    Text(if (count == 0) "همه آگهی‌ها · حذف داده پرت پیش‌فرض" else "${fa(count.toString())} فیلتر فعال",
+                        style = AppTypography.meta, color = DfThemeColors.textSecondary())
+                }
+                Text("ویرایش", style = AppTypography.labelLarge, color = DfThemeColors.primary())
+            }
+        }
+        Surface(shape = FilingChrome.shape, color = FilingChrome.surface(), border = FilingChrome.border()) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Section.entries.forEach { entry ->
+                        val active = section == entry.name
+                        Surface(onClick = { section = entry.name },
+                            modifier = Modifier.weight(1f).semantics { selected = active },
+                            shape = FilingChrome.shapeSmall,
+                            color = DfThemeColors.primary().copy(alpha = if (active) .14f else .04f)) {
+                            Box(Modifier.heightIn(min = 48.dp).padding(5.dp), contentAlignment = Alignment.Center) {
+                                Text(entry.label, style = AppTypography.labelSmall,
+                                    color = if (active) DfThemeColors.primary() else DfThemeColors.textPrimary(),
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
+                            }
+                        }
+                    }
+                }
+                if ((snapshot?.cohorts?.size ?: 0) > 1) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        snapshot?.cohorts?.keys?.forEach { value ->
+                            FilterChip(selected = mode == value, onClick = { requestedMode = value },
+                                label = { Text(if (value == "sale") "فروش" else if (value == "rent") "اجاره" else value) })
+                        }
+                    }
+                }
+            }
+        }
+        if (snapshot == null || section == Section.Overview.name || state.intelligenceError != null || state.intelligenceLoading) {
+            IntelligenceSnapshotCard(snapshot = snapshot, loading = state.intelligenceLoading,
+                error = state.intelligenceError, onRetry = { onApply(state.intelligenceFilters) }, cohortMode = mode)
+        }
+        if (snapshot != null && section != Section.Overview.name) {
+            when (section) {
+                Section.Price.name -> PriceSummary(cohort)
+                Section.Competition.name -> CompetitionSummary(snapshot)
+                Section.Quality.name -> QualitySummary(snapshot, cohort)
+            }
+        }
+    }
+}
+
+private fun fa(value: String) = DateUtils.toPersianDigits(value)
+private fun number(value: Double?): String = value?.takeIf { it.isFinite() }?.let {
+    fa(NumberFormat.getIntegerInstance(Locale.US).format(it))
+} ?: "داده کافی نیست"
+
+@Composable
+private fun StudioCard(title: String, subtitle: String, content: @Composable ColumnScope.() -> Unit) {
+    Surface(Modifier.fillMaxWidth(), shape = FilingChrome.shape, color = FilingChrome.surface(), border = FilingChrome.border()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(title, style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+            Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textSecondary())
+            content()
+        }
+    }
+}
+
+@Composable
+private fun MetricLine(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+        Text(value, Modifier.weight(1f), style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold,
+            color = DfThemeColors.textPrimary())
+    }
+}
+
+@Composable
+private fun PriceSummary(cohort: IntelligenceCohort?) {
+    StudioCard("شاخص‌های قیمت", "قیمت پیشنهادی آگهی‌ها، نه مبلغ قطعی معامله") {
+        if (cohort == null) Text("نمونه معتبر موجود نیست.")
+        else {
+            val labels = mapOf("price" to "قیمت کل", "price_per_sqm" to "قیمت هر متر مربع",
+                "deposit" to "ودیعه", "rent" to "اجاره ماهانه", "full_deposit" to "رهن معادل", "area" to "متراژ")
+            cohort.statistics.forEach { (key, dist) ->
+                Text(labels[key] ?: key, style = AppTypography.labelLarge, color = DfThemeColors.primary())
+                MetricLine("تعداد نمونه", fa(dist.count.toString()))
+                MetricLine("میانه", number(dist.median))
+                MetricLine("میانگین", number(dist.mean))
+                MetricLine("چارک اول", number(dist.q1))
+                MetricLine("چارک سوم", number(dist.q3))
+                Text(if (key == "area") "واحد: متر مربع" else "واحد: تومان", style = AppTypography.meta, color = DfThemeColors.textSecondary())
+                HorizontalDivider()
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompetitionSummary(snapshot: DatasetIntelligenceV2) {
+    StudioCard("ترکیب آگهی‌دهندگان", "تشخیص نوع آگهی‌دهنده احتمالی است و هویت قطعی مالک را اثبات نمی‌کند.") {
+        val labels = mapOf("consultant" to "مشاور", "disguised_consultant" to "مشاور پنهان احتمالی",
+            "genuine_personal" to "مالک احتمالی")
+        val total = snapshot.advertisers.values.sum()
+        if (total == 0) Text("اطلاعات کافی موجود نیست.")
+        else {
+            val known = labels.keys.sumOf { snapshot.advertisers[it] ?: 0 }
+            (labels.map { (key, label) -> label to (snapshot.advertisers[key] ?: 0) } +
+                ("نامشخص / سایر" to (total - known).coerceAtLeast(0))).forEach { (label, count) ->
+                MetricLine(label, fa(count.toString()))
+                LinearProgressIndicator(progress = { (count.toFloat() / total).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(), color = DfThemeColors.primary())
+            }
+        }
+    }
+}
+
+@Composable
+private fun QualitySummary(snapshot: DatasetIntelligenceV2, cohort: IntelligenceCohort?) {
+    StudioCard("کیفیت و اعتبار داده", "سلامت آگهی بر اساس آخرین وضعیت ثبت‌شده است، نه بررسی زنده.") {
+        MetricLine("آگهی انتخاب‌شده", fa(snapshot.counts.selected.toString()))
+        MetricLine("آگهی یکتا", fa(snapshot.counts.unique.toString()))
+        MetricLine("تکراری حذف‌شده", fa(snapshot.counts.duplicatesRemoved.toString()))
+        MetricLine("تاریخ نامعتبر", fa(snapshot.counts.futureRemoved.toString()))
+        MetricLine("معامله مبهم", fa(snapshot.counts.ambiguousTransaction.toString()))
+        MetricLine("معامله نامشخص", fa(snapshot.counts.unclassifiedTransaction.toString()))
+        cohort?.let {
+            HorizontalDivider()
+            MetricLine("نمونه نامعتبر مالی", fa(it.invalidMetricCount.toString()))
+            MetricLine("داده پرت حذف‌شده", fa(it.outlierRemovedCount.toString()))
+            MetricLine("نمونه تحلیل‌شده", fa(it.analyzedCount.toString()))
+            val score = (it.confidence["score"] as? JsonPrimitive)?.intOrNull
+            MetricLine("اطمینان تحلیل", score?.let { n -> fa("$n از 100") } ?: "نامشخص")
+        }
+    }
+}

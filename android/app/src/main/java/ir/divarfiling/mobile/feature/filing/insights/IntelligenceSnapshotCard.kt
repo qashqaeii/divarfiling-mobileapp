@@ -28,6 +28,7 @@ internal fun IntelligenceSnapshotCard(
     loading: Boolean,
     error: String?,
     onRetry: () -> Unit,
+    cohortMode: String? = null,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -63,7 +64,7 @@ internal fun IntelligenceSnapshotCard(
                     SnapshotMetric("تکراری حذف‌شده", snapshot.counts.duplicatesRemoved.toString(), Modifier.weight(1f))
                     SnapshotMetric("معامله نامشخص", snapshot.counts.unclassifiedTransaction.toString(), Modifier.weight(1f))
                 }
-                snapshot.cohorts.values.forEach { cohort ->
+                snapshot.cohorts.values.filter { cohortMode == null || it.mode == cohortMode }.forEach { cohort ->
                     val label = when (cohort.mode) { "sale" -> "فروش"; "rent" -> "اجاره"; else -> cohort.mode }
                     Text(label, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
                     val median = cohort.statistics[cohort.metric]?.median

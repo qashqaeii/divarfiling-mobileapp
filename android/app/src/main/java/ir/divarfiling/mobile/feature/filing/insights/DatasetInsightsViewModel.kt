@@ -42,10 +42,13 @@ data class DatasetInsightsUiState(
 @HiltViewModel
 class DatasetInsightsViewModel @Inject constructor(
     private val repository: FilingRepository,
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val datasetId: String = savedStateHandle.get<String>("datasetId").orEmpty()
-    private val _uiState = MutableStateFlow(DatasetInsightsUiState(datasetId = datasetId))
+    private val restoredFilters = savedStateHandle.get<ArrayList<String>>("intelligenceFilters")
+        .orEmpty().chunked(2).filter { it.size == 2 }.associate { it[0] to it[1] }
+    private val _uiState = MutableStateFlow(DatasetInsightsUiState(datasetId = datasetId,
+        intelligenceFilters = restoredFilters))
     val uiState: StateFlow<DatasetInsightsUiState> = _uiState.asStateFlow()
 
     private var intelligenceJob: Job? = null
@@ -61,6 +64,7 @@ class DatasetInsightsViewModel @Inject constructor(
     fun loadIntelligence(filters: Map<String, String> = _uiState.value.intelligenceFilters) {
         if (datasetId.isBlank()) return
         val requestFilters = filters.toMap()
+        savedStateHandle["intelligenceFilters"] = ArrayList(requestFilters.flatMap { listOf(it.key, it.value) })
         val generation = ++intelligenceGeneration
         intelligenceJob?.cancel()
         _uiState.update {
