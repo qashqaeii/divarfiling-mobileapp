@@ -1,0 +1,164 @@
+package ir.divarfiling.mobile.feature.filing.map
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.doOnLayout
+import ir.divarfiling.mobile.core.design.DateUtils
+import ir.divarfiling.mobile.core.network.*
+import org.osmdroid.events.MapListener
+import org.osmdroid.events.ScrollEvent
+import org.osmdroid.events.ZoomEvent
+import org.osmdroid.tileprovider.tilesource.ITileSource
+import org.osmdroid.util.BoundingBox
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.overlay.Marker
+import java.text.NumberFormat
+import java.util.Locale
+
+internal class V3CameraControl {
+    var view: ComposeOwnedMapView? = null
+    var rendered: DatasetMapV3? = null
+    var initialized = false
+    fun zoomBy(delta: Double) {
+        view?.takeUnless{it.isReleased}?.let{it.controller.setZoom((it.zoomLevelDouble+delta).coerceIn(4.0,21.0))}
+    }
+    fun focus(cell: MapCellV3) {
+        view?.takeUnless{it.isReleased}?.let{
+            it.controller.setCenter(GeoPoint(cell.lat,cell.lng))
+            it.controller.setZoom((it.zoomLevelDouble+2).coerceAtMost(21.0))
+        }
+    }
+    fun fit(bootstrap: MapBootstrapV3) {
+        val v=view?.takeUnless{it.isReleased} ?: return
+        val b=bootstrap.bounds
+        if(b.size!=2)return
+        val south=b[0][0];val west=b[0][1];val north=b[1][0];val east=b[1][1]
+        if(north-south<.0005 && east-west<.0005){
+            v.controller.setCenter(GeoPoint((north+south)/2,(east+west)/2))
+            v.controller.setZoom(16.0)
+        }else{
+            val latPad=((north-south)*.04).coerceAtLeast(.001)
+            val lonPad=((east-west)*.04).coerceAtLeast(.001)
+            v.zoomToBoundingBox(BoundingBox((north+latPad).coerceAtMost(85.0),(east+lonPad).coerceAtMost(180.0),
+                (south-latPad).coerceAtLeast(-85.0),(west-lonPad).coerceAtLeast(-180.0)),false,32)
+        }
+    }
+}
+
+private val sellerColors=intArrayOf(0xFF10B981.toInt(),0xFF2563EB.toInt(),0xFFF59E0B.toInt(),0xFF64748B.toInt())
+private fun pointColor(signal:String?)=when(signal){
+    "genuine_personal"->sellerColors[0];"consultant"->sellerColors[1];"disguised_consultant"->sellerColors[2];else->sellerColors[3]
+}
+private fun compactPrice(n:Double):String{
+    val (scale,suffix)=when{n>=1e9->1e9 to "میلیارد";n>=1e6->1e6 to "میلیون";else->1.0 to ""}
+    return DateUtils.toPersianDigits(NumberFormat.getNumberInstance(Locale.US).apply{maximumFractionDigits=1}.format(n/scale))+" "+suffix
+}
+private fun pointBadge(ctx:Context, color:Int, label:String?):Drawable{
+    val d=ctx.resources.displayMetrics.density
+    val width=((if(label==null)48 else 94)*d).toInt().coerceAtLeast(1)
+    val height=(48*d).toInt().coerceAtLeast(1)
+    val bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888)
+    val canvas=Canvas(bitmap);val p=Paint(Paint.ANTI_ALIAS_FLAG)
+    val x=width/2f;val y=height/2f
+    p.color=android.graphics.Color.WHITE
+    if(label==null){
+        canvas.drawCircle(x,y,13*d,p);p.color=color;canvas.drawCircle(x,y,10*d,p)
+    }else{
+        canvas.drawRoundRect(RectF(2*d,8*d,width-2*d,height-8*d),15*d,15*d,p)
+        p.color=color
+        canvas.drawRoundRect(RectF(4*d,10*d,width-4*d,height-10*d),13*d,13*d,p)
+        p.color=android.graphics.Color.WHITE;p.textAlign=Paint.Align.CENTER;p.textSize=12*d;p.isFakeBoldText=true
+        canvas.drawText(label,x,y-(p.ascent()+p.descent())/2,p)
+    }
+    return BitmapDrawable(ctx.resources,bitmap)
+}
+private fun clusterBadge(ctx:Context, cell:MapCellV3):Drawable{
+    val d=ctx.resources.displayMetrics.density
+    val s=(58*d).toInt().coerceAtLeast(1);val b=Bitmap.createBitmap(s,s,Bitmap.Config.ARGB_8888)
+    val canvas=Canvas(b);val p=Paint(Paint.ANTI_ALIAS_FLAG);val center=s/2f
+    p.color=android.graphics.Color.WHITE;canvas.drawCircle(center,center,24*d,p)
+    val parts=sellerParts(cell.counts);val total=parts.sumOf{it.toLong()}.coerceAtLeast(1)
+    p.style=Paint.Style.STROKE;p.strokeWidth=5*d
+    p.color=sellerColors[3];canvas.drawCircle(center,center,20*d,p)
+    var angle=-90f
+    parts.forEachIndexed{i,n->
+        if(n>0){val sweep=(360.0*n/total).toFloat();p.color=sellerColors[i]
+            canvas.drawArc(RectF(center-20*d,center-20*d,center+20*d,center+20*d),angle,sweep,false,p);angle+=sweep}
+    }
+    p.style=Paint.Style.FILL;p.color=0xFF172033.toInt();p.textAlign=Paint.Align.CENTER;p.textSize=(if(cell.count>=10000)11 else 14)*d;p.isFakeBoldText=true
+    canvas.drawText(DateUtils.toPersianDigits(cell.count.toString()),center,center-(p.ascent()+p.descent())/2,p)
+    return BitmapDrawable(ctx.resources,b)
+}
+
+@Composable
+internal fun DatasetV3NativeMap(bootstrap:MapBootstrapV3,restore:MapViewportState?,data:DatasetMapV3?,
+    tileSource:ITileSource,control:V3CameraControl,onViewport:(MapViewportState)->Unit,
+    onPoint:(MapPointV3)->Unit,onCell:(MapCellV3)->Unit,modifier:Modifier=Modifier){
+    val viewportCallback by rememberUpdatedState(onViewport)
+    val pointCallback by rememberUpdatedState(onPoint)
+    val cellCallback by rememberUpdatedState(onCell)
+    val initialCamera=remember{restore}
+    AndroidView(modifier=modifier,factory={ctx->
+        ComposeOwnedMapView(ctx).apply{
+            control.view=this;control.initialized=false;control.rendered=null
+            setTileSource(tileSource)
+            setMultiTouchControls(true)
+            minZoomLevel=4.0;maxZoomLevel=21.0
+            setHorizontalMapRepetitionEnabled(false);setVerticalMapRepetitionEnabled(false)
+            controller.setCenter(GeoPoint(32.0,53.0));controller.setZoom(5.5)
+            fun publish(){
+                if(!isReleased&&control.initialized&&width>0&&height>0) viewportCallback(readMapViewport(this))
+            }
+            addMapListener(object:MapListener{
+                override fun onScroll(event:ScrollEvent?):Boolean{publish();return false}
+                override fun onZoom(event:ZoomEvent?):Boolean{publish();return false}
+            })
+            doOnLayout{
+                if(!isReleased){
+                    if(initialCamera!=null){controller.setCenter(GeoPoint(initialCamera.centerLat,initialCamera.centerLon));controller.setZoom(initialCamera.zoom.coerceIn(4.0,21.0))}
+                    else control.fit(bootstrap)
+                    control.initialized=true
+                    post{publish()}
+                }
+            }
+            addOnLayoutChangeListener{_,l,t,r,b,ol,ot,or,ob->if(r-l!=or-ol||b-t!=ob-ot)post{publish()}}
+        }
+    },onReset=null,onRelease={view->if(control.view===view){control.view=null;control.rendered=null;control.initialized=false};view.release()},
+    update={view->
+        if(view.isReleased)return@AndroidView
+        if(view.tileProvider.tileSource!=tileSource)view.setTileSource(tileSource)
+        // Do not regenerate overlays on every Compose state update or camera event.
+        if(control.rendered!==data){
+            control.rendered=data
+            view.overlays.removeAll{it is Marker}
+            val cache=mutableMapOf<Pair<Int,String?>,Drawable>()
+            data?.markers?.filter(::validMapPoint)?.forEach{p->
+                val color=pointColor(p.advertiserSignal)
+                val label=if(data.markers.size<=80 && p.transactionMode=="sale")p.price?.takeIf{it.isFinite()&&it>0}?.let(::compactPrice)else null
+                val drawable=cache.getOrPut(color to label){pointBadge(view.context,color,label)}
+                view.overlays.add(Marker(view).apply{
+                    position=GeoPoint(p.lat,p.lng)
+                    setAnchor(Marker.ANCHOR_CENTER,Marker.ANCHOR_CENTER)
+                    icon=drawable.constantState?.newDrawable()?.mutate()?:drawable
+                    setOnMarkerClickListener{_,_->pointCallback(p);true}
+                })
+            }
+            data?.cells?.filter(::validMapCell)?.forEach{cell->
+                view.overlays.add(Marker(view).apply{
+                    position=GeoPoint(cell.lat,cell.lng);setAnchor(Marker.ANCHOR_CENTER,Marker.ANCHOR_CENTER)
+                    icon=clusterBadge(view.context,cell)
+                    setOnMarkerClickListener{_,_->cellCallback(cell);true}
+                })
+            }
+            view.invalidate()
+        }
+    })
+}

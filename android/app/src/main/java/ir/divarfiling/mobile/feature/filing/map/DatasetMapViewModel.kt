@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.divarfiling.mobile.core.network.DatasetMapData
 import ir.divarfiling.mobile.core.network.DatasetMapV3
+import ir.divarfiling.mobile.core.network.MapBootstrapV3
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import ir.divarfiling.mobile.data.repository.ApiResult
 import ir.divarfiling.mobile.data.repository.FilingRepository
@@ -19,6 +21,9 @@ import javax.inject.Inject
 data class DatasetMapUiState(
     val datasetId: String = "",
     val mapData: DatasetMapData? = null,
+    val bootstrap: MapBootstrapV3? = null,
+    val bootstrapLoading: Boolean = false,
+    val bootstrapError: String? = null,
     val viewportData: DatasetMapV3? = null,
     val viewportLoading: Boolean = false,
     val viewportError: String? = null,
@@ -30,7 +35,7 @@ data class DatasetMapUiState(
 @HiltViewModel
 class DatasetMapViewModel @Inject constructor(
     private val repository: FilingRepository,
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val datasetId: String = savedStateHandle.get<String>("datasetId").orEmpty()
     private val _uiState = MutableStateFlow(DatasetMapUiState(datasetId = datasetId))
@@ -38,33 +43,87 @@ class DatasetMapViewModel @Inject constructor(
 
     private var viewportJob: Job? = null
     private var viewportGeneration = 0
+    private var lastKey: ViewportRequestKey? = null
+    private var latestViewport: MapViewportState? = restoreMapCamera(savedStateHandle.get<DoubleArray>("mapV3Camera"))
+    private var latestFilters: Map<String,String> = emptyMap()
+    private var latestPage: Int? = null
 
     init {
-        if (datasetId.isNotBlank()) load()
+        if (datasetId.isNotBlank()) loadBootstrap()
     }
 
-    // V3 state is ready for the native renderer. The legacy map is not fed
-    // partial pages of points or cells until the renderer supports both modes.
-    fun loadViewport(viewport: MapViewportState, filters: Map<String, String> = emptyMap()) {
-        if (datasetId.isBlank()) return
-        val params = try {
-            filters + viewport.toV3QueryParams()
-        } catch (_: IllegalArgumentException) {
-            viewportGeneration++
-            viewportJob?.cancel()
-            _uiState.update { it.copy(viewportLoading = false, viewportError = "محدوده نقشه نامعتبر است.") }
-            return
+    fun loadBootstrap() {
+        if (datasetId.isBlank() || _uiState.value.bootstrapLoading) return
+        _uiState.update { it.copy(bootstrapLoading = true, bootstrapError = null) }
+        viewModelScope.launch {
+            when (val result = repository.getDatasetMapBootstrapV3(datasetId)) {
+                is ApiResult.Success -> _uiState.update {
+                    if (result.data.datasetId == datasetId)
+                        it.copy(bootstrapLoading = false, bootstrap = result.data)
+                    else it.copy(bootstrapLoading = false, bootstrapError = "محدوده متعلق به این فایل نیست.")
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(bootstrapLoading = false, bootstrapError = result.message) }
+            }
         }
+    }
+
+    fun restoredCamera(): MapViewportState? = latestViewport
+
+    fun loadViewport(viewport: MapViewportState, filters: Map<String, String> = emptyMap()) =
+        requestViewport(viewport, filters, null, false)
+
+    fun refreshViewport(filters: Map<String,String>) {
+        latestViewport?.let { requestViewport(it, filters, null, true) }
+    }
+
+    fun requestPointPage(page: Int) {
+        val data = _uiState.value.viewportData ?: return
+        if (_uiState.value.viewportLoading || page !in 0 until data.pageCount) return
+        latestViewport?.let { requestViewport(it, latestFilters, page, true) }
+    }
+
+    fun returnToClusters() {
+        latestViewport?.let { requestViewport(it, latestFilters, null, true) }
+    }
+
+    fun retryViewport() {
+        latestViewport?.let { requestViewport(it, latestFilters, latestPage, true) }
+    }
+
+    fun suspendViewport() {
+        viewportGeneration++
+        viewportJob?.cancel()
+        lastKey = null
+        _uiState.update { it.copy(viewportLoading = false) }
+    }
+
+    private fun requestViewport(viewport: MapViewportState, filters: Map<String,String>, page: Int?, force: Boolean) {
+        if (datasetId.isBlank()) return
+        val key = viewportRequestKey(viewport, filters, page) ?: return
+        val cleanFilters = filters.filterKeys { it != "bbox" && it != "zoom" && it != "page_points" }.toMap()
+        val previous = lastKey
+        // Camera changes reset explicit point paging; duplicate layout/zoom callbacks do not.
+        if (!force && previous != null && previous.camera == key.camera && previous.filters == key.filters) return
+        latestViewport = viewport
+        val filterChanged = latestFilters != cleanFilters || latestPage != page
+        latestFilters = cleanFilters
+        latestPage = page
+        lastKey = key
         val generation = ++viewportGeneration
         viewportJob?.cancel()
-        _uiState.update { it.copy(viewportLoading = true, viewportError = null) }
+        _uiState.update { it.copy(viewportData = if (filterChanged) null else it.viewportData,
+            viewportLoading = true, viewportError = null) }
         viewportJob = viewModelScope.launch {
+            delay(280)
+            savedStateHandle["mapV3Camera"] = encodeMapCamera(viewport)
+            val params = cleanFilters + viewport.toV3QueryParams() +
+                (page?.let { mapOf("page_points" to it.toString()) } ?: emptyMap())
             val result = repository.getDatasetMapV3(datasetId, params)
             if (generation != viewportGeneration) return@launch
             _uiState.update {
                 when (result) {
                     is ApiResult.Success -> it.copy(viewportData = result.data, viewportLoading = false)
-                    is ApiResult.Error -> it.copy(viewportLoading = false, viewportError = result.message)
+                    is ApiResult.Error -> it.copy(viewportData = null, viewportLoading = false, viewportError = result.message)
                 }
             }
         }

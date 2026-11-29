@@ -12,6 +12,7 @@ import ir.divarfiling.mobile.core.network.DatasetCrmMatches
 import ir.divarfiling.mobile.core.network.DatasetReminderResult
 import ir.divarfiling.mobile.core.network.EvidenceResponse
 import ir.divarfiling.mobile.core.network.DatasetMapV3
+import ir.divarfiling.mobile.core.network.MapBootstrapV3
 import ir.divarfiling.mobile.core.network.validateContract
 import ir.divarfiling.mobile.core.network.DatasetInsightsData
 import ir.divarfiling.mobile.core.network.DatasetMapData
@@ -273,6 +274,9 @@ class FilingRepository @Inject constructor(
     ): ApiResult<DatasetIntelligenceV2> = intelligenceRequest("خطا در دریافت تحلیل بازار") {
         api.getDatasetIntelligenceV2(datasetId, filters)
     }
+
+    suspend fun getDatasetMapBootstrapV3(datasetId: String): ApiResult<MapBootstrapV3> =
+        intelligenceRequest("خطا در دریافت محدوده فایل") { api.getDatasetMapBootstrapV3(datasetId) }
 
     suspend fun getDatasetMapV3(
         datasetId: String,

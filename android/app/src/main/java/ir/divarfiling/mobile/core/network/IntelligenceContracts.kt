@@ -80,6 +80,15 @@ data class IntelligenceMethodology(
 )
 
 @Serializable
+data class MapBootstrapV3(
+    @SerialName("schema_version") val schemaVersion: Int,
+    @SerialName("dataset_id") val datasetId: String,
+    val name: String, val city: String,
+    @SerialName("geo_count") val geoCount: Int,
+    val bounds: List<List<Double>>,
+)
+
+@Serializable
 data class DatasetMapV3(
     @SerialName("schema_version") val schemaVersion: Int,
     val count: Int,
@@ -165,7 +174,14 @@ data class MapLayerMetaV3(
 
 fun validateContract(data: Any?): Boolean = when (data) {
     is DatasetIntelligenceV2 -> data.schemaVersion == 2 && data.revision.isNotBlank()
-    is DatasetMapV3 -> data.schemaVersion == 3 && data.mode in setOf("points", "clusters")
+    is MapBootstrapV3 -> data.schemaVersion == 3 && data.geoCount >= 0 &&
+        (if (data.geoCount == 0) data.bounds.isEmpty() else data.bounds.size == 2 && data.bounds.all { it.size == 2 && it.all(Double::isFinite) } &&
+            data.bounds[0][0] in -90.0..90.0 && data.bounds[1][0] in data.bounds[0][0]..90.0 &&
+            data.bounds[0][1] in -180.0..180.0 && data.bounds[1][1] in data.bounds[0][1]..180.0)
+    is DatasetMapV3 -> data.schemaVersion == 3 && data.mode in setOf("points", "clusters") &&
+        data.count >= 0 && data.pageCount >= 1 && data.pointLimit in 1..800 &&
+        (if (data.mode == "points") data.page != null && data.page in 0 until data.pageCount && data.markers.size <= data.pointLimit && data.cells.isEmpty()
+         else data.page == null && data.markers.isEmpty())
     is ValuationCatalog -> true
     is ValuationResult -> data.subject.mode in setOf("sale", "rent") &&
         (!data.available || (data.estimate?.let { it.low > 0 && it.low <= it.central && it.central <= it.high } == true))

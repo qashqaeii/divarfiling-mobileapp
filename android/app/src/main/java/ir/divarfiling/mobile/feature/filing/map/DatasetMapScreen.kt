@@ -115,7 +115,7 @@ private data class MapAdvancedFilters(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DatasetMapScreen(
+internal fun LegacyDatasetMapScreen(
     onBack: () -> Unit,
     onListingClick: (String) -> Unit,
     onListings: (() -> Unit)? = null,
@@ -123,6 +123,7 @@ fun DatasetMapScreen(
     viewModel: DatasetMapViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(Unit) { if (state.mapData == null) viewModel.load() }
     val mapData = state.mapData
     val allMarkers = remember(mapData) {
         mapData?.markers.orEmpty().filter { it.lat != null && it.lng != null && !it.token.isNullOrBlank() }

@@ -954,6 +954,9 @@ interface MobileApi {
         @QueryMap filters: Map<String, String> = emptyMap(),
     ): ApiEnvelope
 
+    @GET("filing/datasets/{id}/map/v3/bootstrap")
+    suspend fun getDatasetMapBootstrapV3(@Path("id") datasetId: String): ApiEnvelope
+
     @GET("filing/datasets/{id}/map/v3")
     suspend fun getDatasetMapV3(
         @Path("id") datasetId: String,

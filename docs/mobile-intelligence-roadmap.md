@@ -59,3 +59,9 @@ Legacy API remains selected by existing UI in this commit; no user-facing redesi
 
 ## Stage 11 — CRM and evidence assistant
 - Shared Django adapters, typed mobile contracts, batch selection up to eight radar listings, matching reasons, explicit reminder scheduling with server deduplication, evidence-only answers and manager/customer reports via Android share sheet. Assistant responses gated by revision/mode and invalidated on refresh. Customer report uses the restricted server response. No native contact-detail or peer-detail deep links yet. Tests added, not run; CI and device QA remain release blockers.
+
+## Stage 12 — native V3 viewport map
+- New private bootstrap API (Django 0e00de1) provides aggregate bounds and count, no initial full marker list. V3 is default on the single-dataset route; explicit previous map remains available for older servers and features. Multi-dataset/CRM maps unchanged.
+- Native osmdroid renderer: server clusters with seller rings, page-limited points, sale price labels for small pages, marker/cell sheets, zoom and fit controls, three existing base maps. Reuse lifecycle-safe ComposeOwnedMapView. No overlay rebuild for loading-only state.
+- Debounced 280ms viewport, request generations, duplicate geometry key, server filters, explicit point paging and saved camera on destination recreation. No cross-sibling navigation persistence guarantee. Dedicated analytic layers, drawing and richer results/preview remain stages 13–15.
+- Contract/geometry tests added; CI/device QA and live deployment still required.
