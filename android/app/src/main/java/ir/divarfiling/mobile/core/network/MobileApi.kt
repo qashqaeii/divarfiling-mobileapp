@@ -925,6 +925,18 @@ interface MobileApi {
         @Body body: ExtractionRunFailRequest,
     ): ApiEnvelope
 
+    @GET("filing/datasets/{id}/intelligence/v2")
+    suspend fun getDatasetIntelligenceV2(
+        @Path("id") datasetId: String,
+        @QueryMap filters: Map<String, String> = emptyMap(),
+    ): ApiEnvelope
+
+    @GET("filing/datasets/{id}/map/v3")
+    suspend fun getDatasetMapV3(
+        @Path("id") datasetId: String,
+        @QueryMap params: Map<String, String>,
+    ): ApiEnvelope
+
     @GET("filing/datasets/{id}/insights")
     suspend fun getDatasetInsights(@Path("id") datasetId: String): ApiEnvelope
 

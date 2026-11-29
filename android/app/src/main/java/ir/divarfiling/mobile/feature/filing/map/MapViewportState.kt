@@ -9,6 +9,16 @@ data class MapViewportState(
     val centerLat: Double,
     val centerLon: Double,
 ) {
+    /** V3 bbox order is south, west, north, east. Legacy CRM maps keep their old query. */
+    fun toV3QueryParams(): Map<String, String> {
+        require(listOf(south, west, north, east, zoom).all { it.isFinite() })
+        require(south >= -90 && north <= 90 && south < north)
+        require(west >= -180 && east <= 180 && west < east)
+        require(zoom in 0.0..22.0)
+        return mapOf("bbox" to listOf(south, west, north, east).joinToString(","),
+            "zoom" to zoom.toInt().toString())
+    }
+
     fun toQueryParams(): Map<String, String> = mapOf(
         "north" to north.toString(),
         "south" to south.toString(),

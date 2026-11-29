@@ -5,6 +5,9 @@ import ir.divarfiling.mobile.core.database.DatasetCacheDao
 import ir.divarfiling.mobile.core.network.DatasetDto
 import ir.divarfiling.mobile.core.network.DatasetMutationResponse
 import ir.divarfiling.mobile.core.network.DatasetRenameRequest
+import ir.divarfiling.mobile.core.network.DatasetIntelligenceV2
+import ir.divarfiling.mobile.core.network.DatasetMapV3
+import ir.divarfiling.mobile.core.network.validateContract
 import ir.divarfiling.mobile.core.network.DatasetInsightsData
 import ir.divarfiling.mobile.core.network.DatasetMapData
 import ir.divarfiling.mobile.core.network.AdvertiserFeedbackRequest
@@ -239,6 +242,42 @@ class FilingRepository @Inject constructor(
             ApiResult.Success(response.requireData(json))
         } catch (e: Exception) {
             ApiResult.Error(e.message ?: "خطای شبکه")
+        }
+    }
+
+    // New endpoints are additive. Existing screens remain on the old contract
+    // until their native V2/V3 state and UI have been implemented and tested.
+    suspend fun getDatasetIntelligenceV2(
+        datasetId: String,
+        filters: Map<String, String> = emptyMap(),
+    ): ApiResult<DatasetIntelligenceV2> = intelligenceRequest("خطا در دریافت تحلیل بازار") {
+        api.getDatasetIntelligenceV2(datasetId, filters)
+    }
+
+    suspend fun getDatasetMapV3(
+        datasetId: String,
+        params: Map<String, String>,
+    ): ApiResult<DatasetMapV3> = intelligenceRequest("خطا در دریافت نقشه هوشمند") {
+        api.getDatasetMapV3(datasetId, params)
+    }
+
+    private suspend inline fun <reified T> intelligenceRequest(
+        defaultMessage: String,
+        request: suspend () -> ir.divarfiling.mobile.core.network.ApiEnvelope,
+    ): ApiResult<T> {
+        return try {
+            val response = request()
+            if (!response.ok) return ApiResult.Error(response.error ?: defaultMessage, response.code)
+            val data: T = response.requireData(json)
+            if (!validateContract(data)) {
+                return ApiResult.Error("نسخه داده با برنامه سازگار نیست.", "SCHEMA_MISMATCH")
+            }
+            ApiResult.Success(data)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val failure = e.toApiFailure(defaultMessage)
+            ApiResult.Error(failure.message, failure.code)
         }
     }
 

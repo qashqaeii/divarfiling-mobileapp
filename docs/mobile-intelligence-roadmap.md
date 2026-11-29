@@ -1,0 +1,29 @@
+# Mobile Intelligence V2 — implementation ledger
+
+Baseline: Django ecb328c, Android b636336. Server contract commit 12182af.
+
+## Stages 1–4 (foundation, partial)
+- [x] Confirm current native insights and osmdroid map paths; retain current routes and legacy APIs.
+- [x] Add Django JWT snapshot V2 and single-dataset viewport V3 endpoints using the Workspace engines.
+- [x] Add Kotlin serialization contracts for snapshot, cohorts, counts, map points, cells and layer metadata.
+- [x] Add Retrofit and repository methods, schema gates, cancellation-safe error mapping and viewport query encoding.
+- [x] Add contract fixtures/tests. Execution pending CI/device.
+- [ ] Add V2/V3 feature state holders and integrate them with native screens.
+- [ ] Confirm server deployment and parity tests before selecting new endpoints by default.
+
+## Stages 5–16
+5. Shared dataset navigation and preserved state.
+6. Native overview and scoped filter UI.
+7. Specialized price charts.
+8. Geographic atlas, history, and quality.
+9. Opportunity and competition radar.
+10. Valuation Studio API and native form/results.
+11. CRM matching/reminders and evidence-based assistant APIs/UI.
+12. Native viewport renderer, clusters, request generations.
+13. Layer picker, legends, metric cells.
+14. Geo search drawing.
+15. Results and property preview.
+16. Audit remaining features, device QA and release.
+
+Design: reuse DfThemeColors, DfModalBottomSheet, DfScreenScaffold, DfAdaptiveKpiRow, DfMotion. Never open IME on sheet entry, reserve insets once, minimum 48dp touch target, RTL, Jalali, Persian numerals, light/dark, no WebView. Do not label missing data as zero or unknown advertisers as owners. No version bump before acceptance.
+Legacy API remains selected by existing UI in this commit; no user-facing redesign is claimed. Detailed section DTOs will be completed with each consumer.
