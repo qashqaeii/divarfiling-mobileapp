@@ -84,7 +84,7 @@ internal fun IntelligenceStudio(state: DatasetInsightsUiState, onApply: (Map<Str
         }
         if (snapshot != null && section != Section.Overview.name) {
             when (section) {
-                Section.Price.name -> PriceSummary(cohort)
+                Section.Price.name -> PriceIntelligencePanel(cohort, snapshot.revision)
                 Section.Competition.name -> CompetitionSummary(snapshot)
                 Section.Quality.name -> QualitySummary(snapshot, cohort)
             }
@@ -115,27 +115,6 @@ private fun MetricLine(label: String, value: String) {
         Text(label, Modifier.weight(1f), style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
         Text(value, Modifier.weight(1f), style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold,
             color = DfThemeColors.textPrimary())
-    }
-}
-
-@Composable
-private fun PriceSummary(cohort: IntelligenceCohort?) {
-    StudioCard("شاخص‌های قیمت", "قیمت پیشنهادی آگهی‌ها، نه مبلغ قطعی معامله") {
-        if (cohort == null) Text("نمونه معتبر موجود نیست.")
-        else {
-            val labels = mapOf("price" to "قیمت کل", "price_per_sqm" to "قیمت هر متر مربع",
-                "deposit" to "ودیعه", "rent" to "اجاره ماهانه", "full_deposit" to "رهن معادل", "area" to "متراژ")
-            cohort.statistics.forEach { (key, dist) ->
-                Text(labels[key] ?: key, style = AppTypography.labelLarge, color = DfThemeColors.primary())
-                MetricLine("تعداد نمونه", fa(dist.count.toString()))
-                MetricLine("میانه", number(dist.median))
-                MetricLine("میانگین", number(dist.mean))
-                MetricLine("چارک اول", number(dist.q1))
-                MetricLine("چارک سوم", number(dist.q3))
-                Text(if (key == "area") "واحد: متر مربع" else "واحد: تومان", style = AppTypography.meta, color = DfThemeColors.textSecondary())
-                HorizontalDivider()
-            }
-        }
     }
 }
 

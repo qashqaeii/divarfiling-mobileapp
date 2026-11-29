@@ -50,7 +50,7 @@ data class IntelligenceCohort(
     @SerialName("analyzed_count") val analyzedCount: Int,
     val statistics: Map<String, IntelligenceDistribution>,
     val confidence: JsonObject,
-    @SerialName("price_intelligence") val priceIntelligence: JsonObject? = null,
+    @SerialName("price_intelligence") val priceIntelligence: PriceIntelligence? = null,
     @SerialName("geo_intelligence") val geoIntelligence: JsonObject? = null,
     @SerialName("opportunity_radar") val opportunityRadar: JsonObject? = null,
     @SerialName("market_timeline") val marketTimeline: JsonObject? = null,

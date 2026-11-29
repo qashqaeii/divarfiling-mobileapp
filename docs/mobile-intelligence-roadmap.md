@@ -39,3 +39,7 @@ Legacy API remains selected by existing UI in this commit; no user-facing redesi
 - Native filter sheet: search/location, financial and physical ranges, publication dates, advertiser and recorded health, amenities, geo/favorites, outlier policy. Draft applies atomically; numeric validation; server validates all input. SavedStateHandle preserves submitted filters within restored destination.
 - Overview, price distribution summaries, advertiser composition and quality tabs; sale/rent cohort selector. Correct p25/p75 serialization. Remaining six advanced sections and full chart UI are not implemented yet.
 - Added filter/contract tests; execution and device QA pending.
+
+## Stage 7 — Price Intelligence Studio
+- Typed server histogram, Tukey box, aggregated density, segment and amenity contracts. Native metric picker, selectable bins/cells, Persian monetary labels and bounded horizontal chart scroll. No generated sample observations or recomputed statistics.
+- Server summary and full chart details retain true zero rent/deposit and suppress missing data; comparisons explicitly descriptive. Added tests for null/zero and malformed geometry. Build/device QA pending.
