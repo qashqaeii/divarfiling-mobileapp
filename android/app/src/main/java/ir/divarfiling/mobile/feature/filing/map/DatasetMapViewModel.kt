@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.divarfiling.mobile.core.network.DatasetMapData
+import ir.divarfiling.mobile.core.network.DatasetMapV3
+import kotlinx.coroutines.Job
 import ir.divarfiling.mobile.data.repository.ApiResult
 import ir.divarfiling.mobile.data.repository.FilingRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,6 +19,9 @@ import javax.inject.Inject
 data class DatasetMapUiState(
     val datasetId: String = "",
     val mapData: DatasetMapData? = null,
+    val viewportData: DatasetMapV3? = null,
+    val viewportLoading: Boolean = false,
+    val viewportError: String? = null,
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val error: String? = null,
@@ -31,8 +36,38 @@ class DatasetMapViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(DatasetMapUiState(datasetId = datasetId))
     val uiState: StateFlow<DatasetMapUiState> = _uiState.asStateFlow()
 
+    private var viewportJob: Job? = null
+    private var viewportGeneration = 0
+
     init {
         if (datasetId.isNotBlank()) load()
+    }
+
+    // V3 state is ready for the native renderer. The legacy map is not fed
+    // partial pages of points or cells until the renderer supports both modes.
+    fun loadViewport(viewport: MapViewportState, filters: Map<String, String> = emptyMap()) {
+        if (datasetId.isBlank()) return
+        val params = try {
+            filters + viewport.toV3QueryParams()
+        } catch (_: IllegalArgumentException) {
+            viewportGeneration++
+            viewportJob?.cancel()
+            _uiState.update { it.copy(viewportLoading = false, viewportError = "محدوده نقشه نامعتبر است.") }
+            return
+        }
+        val generation = ++viewportGeneration
+        viewportJob?.cancel()
+        _uiState.update { it.copy(viewportLoading = true, viewportError = null) }
+        viewportJob = viewModelScope.launch {
+            val result = repository.getDatasetMapV3(datasetId, params)
+            if (generation != viewportGeneration) return@launch
+            _uiState.update {
+                when (result) {
+                    is ApiResult.Success -> it.copy(viewportData = result.data, viewportLoading = false)
+                    is ApiResult.Error -> it.copy(viewportLoading = false, viewportError = result.message)
+                }
+            }
+        }
     }
 
     fun load() {

@@ -54,6 +54,8 @@ import ir.divarfiling.mobile.core.design.components.DfHeaderSections
 import ir.divarfiling.mobile.core.design.components.DfHubPageHeader
 import ir.divarfiling.mobile.core.design.components.DfPullRefresh
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
+import ir.divarfiling.mobile.feature.filing.components.DatasetWorkspaceNavigation
+import ir.divarfiling.mobile.feature.filing.components.DatasetWorkspaceTab
 import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 import ir.divarfiling.mobile.feature.filing.components.FilingSectionCard
 import ir.divarfiling.mobile.feature.filing.components.FilingSectionTitle
@@ -63,10 +65,22 @@ import ir.divarfiling.mobile.feature.filing.components.FilingSectionTitle
 fun DatasetInsightsScreen(
     onBack: () -> Unit,
     onListingClick: (String) -> Unit = {},
+    onListings: (() -> Unit)? = null,
+    onMap: (() -> Unit)? = null,
     viewModel: DatasetInsightsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val insights = state.insights
+    val workspaceNavigation: @Composable () -> Unit = {
+        if (onListings != null && onMap != null) {
+            DatasetWorkspaceNavigation(
+                selected = DatasetWorkspaceTab.Insights,
+                onListings = onListings,
+                onInsights = {},
+                onMap = onMap,
+            )
+        }
+    }
 
     Scaffold(containerColor = DfScreenContainerColor) { padding ->
         DfPullRefresh(
@@ -88,6 +102,7 @@ fun DatasetInsightsScreen(
                             subtitle = "در حال دریافت بینش‌های بازار",
                             onBack = onBack,
                         )
+                        workspaceNavigation()
                         DfDetailSkeleton()
                     }
                 }
@@ -101,6 +116,7 @@ fun DatasetInsightsScreen(
                             subtitle = "بینش هوشمند پوشه استخراج",
                             onBack = onBack,
                         )
+                        workspaceNavigation()
                         DfErrorBanner(state.error!!)
                         DfEmptyState(
                             title = "بارگذاری ناموفق",
@@ -118,6 +134,7 @@ fun DatasetInsightsScreen(
                             subtitle = "بینش هوشمند پوشه استخراج",
                             onBack = onBack,
                         )
+                        workspaceNavigation()
                         DfEmptyState(
                             title = "داده‌ای یافت نشد",
                             subtitle = "تحلیل برای این فایل در دسترس نیست.",
@@ -163,6 +180,15 @@ fun DatasetInsightsScreen(
                                 title = insights.dataset?.name ?: "تحلیل پوشه استخراج",
                                 subtitle = "تحلیل بازار و فرصت‌های همین پوشه",
                                 onBack = onBack,
+                            )
+                        }
+                        item(key = "dataset-workspace-navigation") { workspaceNavigation() }
+                        item(key = "intelligence-v2-summary") {
+                            IntelligenceSnapshotCard(
+                                snapshot = state.intelligence,
+                                loading = state.intelligenceLoading,
+                                error = state.intelligenceError,
+                                onRetry = { viewModel.loadIntelligence() },
                             )
                         }
                         state.error?.let { error ->

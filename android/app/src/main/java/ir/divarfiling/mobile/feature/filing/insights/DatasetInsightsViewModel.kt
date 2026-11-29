@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.divarfiling.mobile.core.network.DatasetInsightsData
+import ir.divarfiling.mobile.core.network.DatasetIntelligenceV2
+import kotlinx.coroutines.Job
 import ir.divarfiling.mobile.core.network.DatasetDto
 import ir.divarfiling.mobile.data.repository.ApiResult
 import ir.divarfiling.mobile.data.repository.FilingRepository
@@ -18,6 +20,10 @@ import javax.inject.Inject
 data class DatasetInsightsUiState(
     val datasetId: String = "",
     val insights: DatasetInsightsData? = null,
+    val intelligence: DatasetIntelligenceV2? = null,
+    val intelligenceLoading: Boolean = false,
+    val intelligenceError: String? = null,
+    val intelligenceFilters: Map<String, String> = emptyMap(),
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val error: String? = null,
@@ -42,8 +48,39 @@ class DatasetInsightsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(DatasetInsightsUiState(datasetId = datasetId))
     val uiState: StateFlow<DatasetInsightsUiState> = _uiState.asStateFlow()
 
+    private var intelligenceJob: Job? = null
+    private var intelligenceGeneration = 0
+
     init {
-        if (datasetId.isNotBlank()) load()
+        if (datasetId.isNotBlank()) {
+            load()
+            loadIntelligence()
+        }
+    }
+
+    fun loadIntelligence(filters: Map<String, String> = _uiState.value.intelligenceFilters) {
+        if (datasetId.isBlank()) return
+        val requestFilters = filters.toMap()
+        val generation = ++intelligenceGeneration
+        intelligenceJob?.cancel()
+        _uiState.update {
+            it.copy(intelligence = it.intelligence.takeIf { _ -> it.intelligenceFilters == requestFilters },
+                intelligenceLoading = true, intelligenceError = null, intelligenceFilters = requestFilters)
+        }
+        intelligenceJob = viewModelScope.launch {
+            val result = repository.getDatasetIntelligenceV2(datasetId, requestFilters)
+            if (generation != intelligenceGeneration) return@launch
+            _uiState.update {
+                when (result) {
+                    is ApiResult.Success -> if (result.data.dataset.id == datasetId) {
+                        it.copy(intelligence = result.data, intelligenceLoading = false, intelligenceError = null)
+                    } else {
+                        it.copy(intelligence = null, intelligenceLoading = false, intelligenceError = "اطلاعات فایل با درخواست هماهنگ نیست.")
+                    }
+                    is ApiResult.Error -> it.copy(intelligenceLoading = false, intelligenceError = result.message)
+                }
+            }
+        }
     }
 
     fun load() {
@@ -106,5 +143,6 @@ class DatasetInsightsViewModel @Inject constructor(
     fun refresh() {
         _uiState.update { it.copy(isRefreshing = true) }
         load()
+        loadIntelligence()
     }
 }

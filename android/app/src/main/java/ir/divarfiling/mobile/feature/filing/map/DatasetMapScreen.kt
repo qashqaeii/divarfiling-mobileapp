@@ -14,6 +14,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.consumeWindowInsets
+import ir.divarfiling.mobile.feature.filing.components.DatasetWorkspaceNavigation
+import ir.divarfiling.mobile.feature.filing.components.DatasetWorkspaceTab
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -115,6 +118,8 @@ private data class MapAdvancedFilters(
 fun DatasetMapScreen(
     onBack: () -> Unit,
     onListingClick: (String) -> Unit,
+    onListings: (() -> Unit)? = null,
+    onInsights: (() -> Unit)? = null,
     viewModel: DatasetMapViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -181,14 +186,25 @@ fun DatasetMapScreen(
     }
 
     Scaffold(containerColor = DfScreenContainerColor) { padding ->
-        DfPullRefresh(
-            isRefreshing = state.isRefreshing,
-            onRefresh = viewModel::refresh,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .statusBarsPadding(),
+        Column(
+            modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).statusBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            if (onListings != null && onInsights != null) {
+                DatasetWorkspaceNavigation(
+                    selected = DatasetWorkspaceTab.Map,
+                    onListings = onListings,
+                    onInsights = onInsights,
+                    onMap = {},
+                    compact = true,
+                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                )
+            }
+            DfPullRefresh(
+                isRefreshing = state.isRefreshing,
+                onRefresh = viewModel::refresh,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) {
             when {
                 state.isLoading -> {
                     Column(modifier = Modifier.fillMaxSize()) {
@@ -318,6 +334,7 @@ fun DatasetMapScreen(
                     }
                 }
             }
+        }
         }
     }
 }

@@ -27,3 +27,9 @@ Baseline: Django ecb328c, Android b636336. Server contract commit 12182af.
 
 Design: reuse DfThemeColors, DfModalBottomSheet, DfScreenScaffold, DfAdaptiveKpiRow, DfMotion. Never open IME on sheet entry, reserve insets once, minimum 48dp touch target, RTL, Jalali, Persian numerals, light/dark, no WebView. Do not label missing data as zero or unknown advertisers as owners. No version bump before acceptance.
 Legacy API remains selected by existing UI in this commit; no user-facing redesign is claimed. Detailed section DTOs will be completed with each consumer.
+
+## Stage 4–5 implementation
+- Add cancellation-safe V2 snapshot state and V3 viewport state; the V3 renderer is intentionally still legacy until cluster/cell support lands.
+- Shared native three-destination navigation in listings, insights and map. Export remains secondary; listings entry is retained on sibling switching. Map and analysis state persistence across sibling replacement is still pending.
+- Show V2 real summary above legacy analysis when its endpoint is deployed; explicitly show independent errors, retry and stale status. Legacy analytics, compare and AI retained. Full scoped filters and native sections are next.
+- Gradle and device QA are still required; no release version bump.

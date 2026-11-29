@@ -31,6 +31,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -861,8 +862,8 @@ fun DivarFilingNavHost(
                             datasetId = id,
                             onBack = { navController.popBackStack() },
                             onListingClick = { token -> navController.navigate(Routes.listingDetail(token)) },
-                            onInsights = { navController.navigate(Routes.datasetInsights(id)) },
-                            onMap = { navController.navigate(Routes.datasetMap(id)) },
+                            onInsights = { navController.navigate(Routes.datasetInsights(id)) { launchSingleTop = true } },
+                            onMap = { navController.navigate(Routes.datasetMap(id)) { launchSingleTop = true } },
                         )
                     }
                     composable(
@@ -885,17 +886,25 @@ fun DivarFilingNavHost(
                     composable(
                         route = Routes.FILING_INSIGHTS,
                         arguments = listOf(navArgument("datasetId") { type = NavType.StringType }),
-                    ) {
-                        DatasetInsightsScreen(onBack = { navController.popBackStack() },
-                            onListingClick = { token -> navController.navigate(Routes.listingDetail(token)) })
+                    ) { entry ->
+                        val id = entry.arguments?.getString("datasetId") ?: return@composable
+                        DatasetInsightsScreen(
+                            onBack = { navController.popBackStack() },
+                            onListingClick = { token -> navController.navigate(Routes.listingDetail(token)) },
+                            onListings = { navController.openDatasetWorkspace(id, Routes.listings(id)) },
+                            onMap = { navController.openDatasetWorkspace(id, Routes.datasetMap(id)) },
+                        )
                     }
                     composable(
                         route = Routes.FILING_MAP,
                         arguments = listOf(navArgument("datasetId") { type = NavType.StringType }),
-                    ) {
+                    ) { entry ->
+                        val id = entry.arguments?.getString("datasetId") ?: return@composable
                         DatasetMapScreen(
                             onBack = { navController.popBackStack() },
                             onListingClick = { token -> navController.navigate(Routes.listingDetail(token)) },
+                            onListings = { navController.openDatasetWorkspace(id, Routes.listings(id)) },
+                            onInsights = { navController.openDatasetWorkspace(id, Routes.datasetInsights(id)) },
                         )
                     }
                     composable(Routes.EXTRACT) {
@@ -1241,4 +1250,25 @@ fun DivarFilingNavHost(
             }
         }
     }
+}
+
+/** Keep the existing listings entry (and its ViewModel) when switching siblings.
+ * Direct links without a listings entry replace their current sibling instead. */
+private fun NavHostController.openDatasetWorkspace(datasetId: String, target: String) {
+    val listings = Routes.listings(datasetId)
+    val hasListings = runCatching { getBackStackEntry(listings) }.isSuccess
+    if (hasListings) {
+        popBackStack(listings, inclusive = false)
+        if (target == listings) return
+    } else {
+        val current = currentBackStackEntry?.destination?.route
+        if (current == Routes.FILING_INSIGHTS || current == Routes.FILING_MAP) {
+            navigate(target) {
+                popUpTo(current) { inclusive = true }
+                launchSingleTop = true
+            }
+            return
+        }
+    }
+    navigate(target) { launchSingleTop = true }
 }

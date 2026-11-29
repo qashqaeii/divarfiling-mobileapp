@@ -78,7 +78,8 @@ import ir.divarfiling.mobile.core.design.components.DfPullRefresh
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import ir.divarfiling.mobile.feature.filing.components.DatasetQuickActionsRow
+import ir.divarfiling.mobile.feature.filing.components.DatasetWorkspaceNavigation
+import ir.divarfiling.mobile.feature.filing.components.DatasetWorkspaceTab
 import ir.divarfiling.mobile.feature.filing.components.DatasetSummaryCard
 import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 import ir.divarfiling.mobile.feature.filing.components.FilingDatasetCard
@@ -505,8 +506,10 @@ fun ListingsScreen(
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                     )
                 }
-                item {
-                    DatasetQuickActionsRow(
+                item(key = "dataset-workspace-navigation") {
+                    DatasetWorkspaceNavigation(
+                        selected = DatasetWorkspaceTab.Listings,
+                        onListings = {},
                         onInsights = onInsights,
                         onMap = onMap,
                         onExport = viewModel::openExportSheet,
