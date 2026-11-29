@@ -136,7 +136,7 @@ object Routes {
     const val SETTINGS_INSTALL_HELP = "settings/install-help"
     const val MORE = "more"
     const val FORUM = "forum"
-    const val FILING_INSIGHTS = "filing/{datasetId}/insights"
+    const val FILING_INSIGHTS = "filing/{datasetId}/insights?mapHandoff={mapHandoff}"
     const val FILING_MAP = "filing/{datasetId}/map"
     const val TEMPLATES = "templates"
     const val CALENDAR = "calendar"
@@ -225,7 +225,8 @@ object Routes {
         "crm/properties/$propertyId?openEdit=$openEdit"
     fun propertyContentStudio(propertyId: Long) = "crm/properties/$propertyId/content-studio"
     fun listingDetail(token: String) = "filing/listing/$token"
-    fun datasetInsights(datasetId: String) = "filing/$datasetId/insights"
+    fun datasetInsights(datasetId: String, handoff: String? = null) = "filing/$datasetId/insights" +
+        (handoff?.let { "?mapHandoff=" + android.net.Uri.encode(it) } ?: "")
     fun datasetMap(datasetId: String) = "filing/$datasetId/map"
     fun supportDetail(ticketId: Long) = "support/$ticketId"
     fun ai(
@@ -885,7 +886,8 @@ fun DivarFilingNavHost(
                     }
                     composable(
                         route = Routes.FILING_INSIGHTS,
-                        arguments = listOf(navArgument("datasetId") { type = NavType.StringType }),
+                        arguments = listOf(navArgument("datasetId") { type = NavType.StringType },
+                            navArgument("mapHandoff") { type = NavType.StringType; nullable = true; defaultValue = null }),
                     ) { entry ->
                         val id = entry.arguments?.getString("datasetId") ?: return@composable
                         DatasetInsightsScreen(
@@ -905,6 +907,7 @@ fun DivarFilingNavHost(
                             onListingClick = { token -> navController.navigate(Routes.listingDetail(token)) },
                             onListings = { navController.openDatasetWorkspace(id, Routes.listings(id)) },
                             onInsights = { navController.openDatasetWorkspace(id, Routes.datasetInsights(id)) },
+                            onAnalysisHandoff = { payload -> navController.navigate(Routes.datasetInsights(id,payload)) },
                         )
                     }
                     composable(Routes.EXTRACT) {

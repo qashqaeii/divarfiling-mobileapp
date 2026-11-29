@@ -73,6 +73,10 @@ internal fun IntelligenceFilterSheet(
                     secondaryText = "پاک کردن", onSecondary = { draft = emptyMap() })
             },
         ) {
+            if(draft.containsKey("geo_shape")) {
+                Text("محدوده رسم‌شده روی نقشه فعال است.",style=AppTypography.labelLarge,color=DfThemeColors.primary())
+                FilterChip(selected=true,onClick={draft=draft-"geo_shape"},label={Text("حذف محدوده مکانی")})
+            }
             DfTextField(draft["q"].orEmpty(), { change("q", it.take(200)) }, label = "جست‌وجوی آگهی")
             DfTextField(draft["neighborhood"].orEmpty(), { change("neighborhood", it.take(200)) }, label = "محله")
             DfTextField(draft["street"].orEmpty(), { change("street", it.take(200)) }, label = "خیابان")

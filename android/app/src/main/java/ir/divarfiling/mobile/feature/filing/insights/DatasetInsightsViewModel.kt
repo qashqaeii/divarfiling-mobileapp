@@ -28,6 +28,7 @@ data class DatasetInsightsUiState(
     val intelligenceError: String? = null,
     val intelligenceFilters: Map<String, String> = emptyMap(),
     val valuation: ValuationUiState = ValuationUiState(),
+    val initialSection: String = "Overview",
     val crmIntelligence: CrmIntelligenceState = CrmIntelligenceState(),
     val evidence: EvidenceState = EvidenceState(),
     val isLoading: Boolean = false,
@@ -53,8 +54,12 @@ class DatasetInsightsViewModel @Inject constructor(
     private val datasetId: String = savedStateHandle.get<String>("datasetId").orEmpty()
     private val restoredFilters = savedStateHandle.get<ArrayList<String>>("intelligenceFilters")
         .orEmpty().chunked(2).filter { it.size == 2 }.associate { it[0] to it[1] }
+    private val handoff = ir.divarfiling.mobile.feature.filing.map.parseMapHandoff(savedStateHandle.get<String>("mapHandoff"))
+    private val initialFilters = if(savedStateHandle.contains("intelligenceFilters")) restoredFilters else handoff?.geo?.let{mapOf("geo_shape" to it)}?:emptyMap()
     private val _uiState = MutableStateFlow(DatasetInsightsUiState(datasetId = datasetId,
-        intelligenceFilters = restoredFilters))
+        intelligenceFilters = initialFilters, initialSection = when(handoff?.action){"valuation"->"Valuation";"crm"->"Crm";else->"Overview"},
+        valuation = ValuationUiState(draft = handoff?.valuation.orEmpty()),
+        crmIntelligence = CrmIntelligenceState(selectedIds = handoff?.crmId?.let{listOf(it)}?:emptyList())))
     val uiState: StateFlow<DatasetInsightsUiState> = _uiState.asStateFlow()
 
     private var intelligenceJob: Job? = null
@@ -193,6 +198,8 @@ class DatasetInsightsViewModel @Inject constructor(
         if (datasetId.isNotBlank()) {
             load()
             loadIntelligence()
+            if(handoff?.action=="valuation")loadValuationCatalog()
+            if(handoff?.action=="crm")loadCrmMatches()
         }
     }
 

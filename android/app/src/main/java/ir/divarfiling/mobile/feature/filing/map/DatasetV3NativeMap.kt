@@ -34,6 +34,8 @@ internal class V3CameraControl {
     var initialized = false
     var renderedGeometry: GeoDraft? = null
     var renderedDrawing = false
+    var renderedHighlight:Long?=null
+    fun focusPoint(point:MapPointV3){view?.takeUnless{it.isReleased}?.controller?.setCenter(GeoPoint(point.lat,point.lng))}
     val dataOverlays=mutableListOf<Overlay>()
     val geometryOverlays=mutableListOf<Overlay>()
     fun zoomBy(delta: Double) {
@@ -111,7 +113,7 @@ private fun clusterBadge(ctx:Context, cell:MapCellV3):Drawable{
 internal fun DatasetV3NativeMap(bootstrap:MapBootstrapV3,restore:MapViewportState?,data:DatasetMapV3?,
     tileSource:ITileSource,control:V3CameraControl,onViewport:(MapViewportState)->Unit,
     onPoint:(MapPointV3)->Unit,onCell:(MapCellV3)->Unit,geometry:GeoDraft?=null,drawing:Boolean=false,
-    onGeoTap:(GeoVertex)->Unit={},modifier:Modifier=Modifier){
+    onGeoTap:(GeoVertex)->Unit={},highlightedId:Long?=null,modifier:Modifier=Modifier){
     val viewportCallback by rememberUpdatedState(onViewport)
     val pointCallback by rememberUpdatedState(onPoint)
     val cellCallback by rememberUpdatedState(onCell)
@@ -156,7 +158,8 @@ internal fun DatasetV3NativeMap(bootstrap:MapBootstrapV3,restore:MapViewportStat
         if(view.isReleased)return@AndroidView
         if(view.tileProvider.tileSource!=tileSource)view.setTileSource(tileSource)
         // Do not regenerate overlays on every Compose state update or camera event.
-        if(control.rendered!==data){
+        if(control.rendered!==data||control.renderedHighlight!=highlightedId){
+            control.renderedHighlight=highlightedId
             control.rendered=data
             view.overlays.removeAll(control.dataOverlays.toSet());control.dataOverlays.clear()
             // Keep geometry above property overlays, and keep the tap receiver intact.
@@ -165,7 +168,7 @@ internal fun DatasetV3NativeMap(bootstrap:MapBootstrapV3,restore:MapViewportStat
             data?.markers?.filter(::validMapPoint)?.forEach{p->
                 val meta=data.layerMeta
                 val color=if(meta==null)pointColor(p.advertiserSignal) else atlasColor(atlasBand(p.layerValue,meta))
-                val label=if(data.markers.size<=80 && meta==null && p.transactionMode=="sale")p.price?.takeIf{it.isFinite()&&it>0}?.let(::compactPrice)else null
+                val label=if(p.id==highlightedId)"انتخاب‌شده" else if(data.markers.size<=80 && meta==null && p.transactionMode=="sale")p.price?.takeIf{it.isFinite()&&it>0}?.let(::compactPrice)else null
                 val drawable=cache.getOrPut(color to label){pointBadge(view.context,color,label)}
                 control.dataOverlays.add(Marker(view).apply{
                     position=GeoPoint(p.lat,p.lng)

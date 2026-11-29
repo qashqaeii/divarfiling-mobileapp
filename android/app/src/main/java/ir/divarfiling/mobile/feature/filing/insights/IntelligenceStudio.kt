@@ -35,7 +35,7 @@ internal fun IntelligenceStudio(
     onEvidence: (String,String,String,Boolean,String?) -> Unit,
 ) {
     var filterOpen by rememberSaveable { mutableStateOf(false) }
-    var section by rememberSaveable { mutableStateOf(Section.Overview.name) }
+    var section by rememberSaveable { mutableStateOf(state.initialSection) }
     var requestedMode by rememberSaveable { mutableStateOf("sale") }
     val snapshot = state.intelligence
     val mode = requestedMode.takeIf { snapshot?.cohorts?.containsKey(it) == true }
@@ -47,6 +47,15 @@ internal fun IntelligenceStudio(
     }
     if (filterOpen) IntelligenceFilterSheet(state.intelligenceFilters, onApply, { filterOpen = false })
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if(state.intelligenceFilters.containsKey("geo_shape")) {
+            Surface(shape=FilingChrome.shape,color=DfThemeColors.primary().copy(alpha=.08f),border=FilingChrome.border()) {
+                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    Text("تحلیل محدوده رسم‌شده روی نقشه",style=AppTypography.labelLarge,fontWeight=FontWeight.Bold,color=DfThemeColors.primary())
+                    Text("فقط هندسه منتقل شده است؛ فیلترهای تحلیل، حذف تکرار و پاک‌سازی مالی مستقل‌اند.",style=AppTypography.meta)
+                    TextButton(onClick={onApply(state.intelligenceFilters-"geo_shape")}){Text("حذف محدوده مکانی")}
+                }
+            }
+        }
         Surface(onClick = { filterOpen = true }, shape = FilingChrome.shape, color = FilingChrome.surface(),
             border = FilingChrome.border(emphasized = count > 0)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(12.dp),
