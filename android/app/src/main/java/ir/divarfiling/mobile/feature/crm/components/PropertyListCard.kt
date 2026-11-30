@@ -91,22 +91,9 @@ fun PropertyListCard(
             if (selected) 1.5.dp else 1.dp,
             if (selected) DfThemeColors.primary() else DfThemeColors.cardOutline(),
         ),
-        shadowElevation = if (DfThemeColors.isDark()) AppElevations.none else AppElevations.subtle,
+        shadowElevation = AppElevations.none,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                if (archived) archiveDueColor else dealAccent,
-                                if (archived) archiveDueColor.copy(alpha = 0.35f) else statusColor.copy(alpha = 0.55f),
-                            ),
-                        ),
-                    ),
-            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -122,7 +109,7 @@ fun PropertyListCard(
                 }
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
@@ -140,19 +127,7 @@ fun PropertyListCard(
                                 bg = DfThemeColors.surfaceVariant(),
                             )
                         }
-                        if (onDuplicate != null) {
-                            IconButton(
-                                onClick = onDuplicate,
-                                modifier = Modifier.size(48.dp),
-                            ) {
-                                Icon(
-                                    imageVector = DfIcons.ClipboardList,
-                                    contentDescription = "کپی فایل",
-                                    tint = DfThemeColors.textSecondary(),
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
+
                     }
 
                     Text(
@@ -343,6 +318,7 @@ fun PropertyListCard(
                     }
                 }
 
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     modifier = Modifier
                         .size(width = if (compact) 72.dp else 104.dp, height = if (compact) 96.dp else 120.dp)
@@ -355,8 +331,8 @@ fun PropertyListCard(
                         contentScale = ContentScale.Crop,
                         shape = AppShapes.CardSmall,
                     )
-                    // گرادیان پایین برای خوانایی badge
-                    Box(
+                    // Show contrast treatment only when the photo count is displayed.
+                    if (property.images.size > 1 && cover != null) Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
@@ -388,6 +364,20 @@ fun PropertyListCard(
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
+                }
+                        if (onDuplicate != null) {
+                            IconButton(
+                                onClick = onDuplicate,
+                                modifier = Modifier.size(48.dp),
+                            ) {
+                                Icon(
+                                    imageVector = DfIcons.ClipboardList,
+                                    contentDescription = "کپی فایل",
+                                    tint = DfThemeColors.textSecondary(),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
                 }
             }
         }

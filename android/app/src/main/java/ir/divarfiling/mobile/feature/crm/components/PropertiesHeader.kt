@@ -32,12 +32,12 @@ fun PropertiesHeader(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth()
-                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.xxs),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onBack != null) {
-                IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                     Icon(DfIcons.ChevronLeft, contentDescription = "بازگشت",
                         tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
                 }
@@ -49,11 +49,9 @@ fun PropertiesHeader(
                 Text("فایل‌های شخصی", style = AppTypography.sectionTitle,
                     fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary(),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("مدیریت فایل‌های ملکی", style = AppTypography.meta,
-                    color = DfThemeColors.textSecondary(), maxLines = 1)
             }
             Box {
-                IconButton(onClick = onNotificationsClick, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onNotificationsClick, modifier = Modifier.size(48.dp)) {
                     Icon(DfIcons.Bell, contentDescription = "اعلان‌ها",
                         tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
                 }
@@ -72,7 +70,7 @@ fun PropertiesHeader(
                     }
                 }
             }
-            IconButton(onClick = onMenuClick, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onMenuClick, modifier = Modifier.size(48.dp)) {
                 Icon(DfIcons.MoreVertical, contentDescription = "گزینه‌ها",
                     tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
             }

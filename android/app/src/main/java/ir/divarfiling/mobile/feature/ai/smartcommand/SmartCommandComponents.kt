@@ -71,6 +71,7 @@ fun SmartCommandHost(
     onNavigatePropertiesContext: () -> Unit = {},
     onNavigateTodayContext: () -> Unit = {},
     viewModel: SmartCommandViewModel = hiltViewModel(key = "smart_command_${profile.name}"),
+    compactEntry: Boolean = false,
 ) {
     LaunchedEffect(profile) { viewModel.bindProfile(profile) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -78,7 +79,11 @@ fun SmartCommandHost(
     val blockMessage = blockReasonMessage(state)
     val showDisabled = state.blockReason != null
 
-    SmartCommandEntryHero(
+    if (compactEntry) {
+        androidx.compose.material3.IconButton(onClick = viewModel::openSheet, modifier = modifier.size(48.dp)) {
+            androidx.compose.material3.Icon(DfIcons.Sparkles, contentDescription = "دستیار هوشمند", tint = DfThemeColors.primary(), modifier = Modifier.size(22.dp))
+        }
+    } else SmartCommandEntryHero(
         title = state.profile?.title?.ifBlank { "دستیار هوشمند" } ?: "دستیار هوشمند",
         subtitle = SmartCommandMapping.entrySubtitle(state.profile, profile),
         placeholder = SmartCommandMapping.entryPlaceholder(state.profile, profile),

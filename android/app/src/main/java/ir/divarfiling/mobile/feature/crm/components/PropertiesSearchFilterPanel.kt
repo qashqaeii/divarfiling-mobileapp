@@ -44,8 +44,10 @@ fun PropertiesSearchFilterPanel(
     onResetFilters: () -> Unit,
     savedFiltersContent: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
+    showSearch: Boolean = true,
+    initiallyExpanded: Boolean = false,
 ) {
-    var expandedFilters by remember { mutableStateOf(false) }
+    var expandedFilters by remember { mutableStateOf(initiallyExpanded) }
     val txLabel = transactionStatus ?: ALL_TX
     val dealLabel = dealMode ?: ALL_DEAL
     val typeLabel = propertyType ?: ALL_TYPE
@@ -57,8 +59,8 @@ fun PropertiesSearchFilterPanel(
 
     DfSearchFilterPanel(
         modifier = modifier,
-        query = query,
-        onQueryChange = onQueryChange,
+        query = query.takeIf { showSearch },
+        onQueryChange = onQueryChange.takeIf { showSearch },
         onSearch = onSearch,
         searchPlaceholder = "عنوان، شهر، محله یا نوع ملک…",
         filters = {
@@ -66,7 +68,7 @@ fun PropertiesSearchFilterPanel(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
-                TextButton(onClick = { expandedFilters = !expandedFilters }) {
+                if(showSearch) TextButton(onClick = { expandedFilters = !expandedFilters }) {
                     Text(
                         text = if (expandedFilters) "بستن فیلترهای پیشرفته" else "فیلترهای پیشرفته",
                         style = AppTypography.labelSmall,
