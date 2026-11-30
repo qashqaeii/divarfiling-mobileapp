@@ -18,6 +18,11 @@ class MapAtlasTest {
         assertEquals(AtlasBand.Unknown,atlasBand(0.0,meta.copy(breaks=emptyList())))
         assertEquals(AtlasBand.Middle,atlasBand(0.0,meta.copy(breaks=listOf(0.0,0.0))))
     }
+    @Test fun missingMetricDoesNotUseQuestionMark(){
+        assertEquals("نامشخص",atlasShortValue(null,meta))
+        assertEquals("نامشخص",atlasShortValue(Double.NaN,meta))
+        assertEquals("۰٪",atlasShortValue(0.0,meta))
+    }
     @Test fun supportsAllServerLayersAndValidBounds(){
         assertEquals(20,atlasLayers.size)
         assertEquals(20,atlasLayers.map{it.key}.distinct().size)

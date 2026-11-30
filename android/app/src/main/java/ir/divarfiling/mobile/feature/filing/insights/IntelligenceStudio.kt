@@ -178,7 +178,7 @@ internal fun IntelligenceStudioControls(state: DatasetInsightsUiState, section: 
                 verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("محدوده رسم‌شده فعال است", style = AppTypography.labelSmall, color = DfThemeColors.primary())
-                    Text("فیلترها و پاک‌سازی تحلیل مستقل‌اند.", style = AppTypography.meta, color = DfThemeColors.textSecondary())
+                    Text("گزارش بر اساس محدوده انتخابی است.", style = AppTypography.meta, color = DfThemeColors.textSecondary())
                 }
                 TextButton(onClick = { onApply(state.intelligenceFilters - "geo_shape") }) { Text("حذف محدوده") }
             }

@@ -621,14 +621,14 @@ private fun PropertyPriceCell(label: String, value: String, color: Color, modifi
     Surface(
         modifier = modifier,
         shape = AppShapes.CardSmall,
-        color = color.copy(alpha = 0.08f),
+        color = Color.Transparent,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-            Text(value, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, color = color, maxLines = 2)
+            Text(ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(value), style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = color, maxLines = 2)
         }
     }
 }
@@ -805,13 +805,13 @@ fun PropertyDetailQuickActions(
 ) {
     var showMore by remember { mutableStateOf(false) }
     val moreActions = buildList {
-        add(DfMoreAction("ویرایش", onEdit, DfIcons.Pencil))
-        onCreateDeal?.let { add(DfMoreAction("معامله جدید", it, DfIcons.Handshake)) }
-        onTeamShare?.let { add(DfMoreAction("اشتراک با تیم", it, DfIcons.Users)) }
-        onAgencySpace?.let { add(DfMoreAction("فضای آژانس", it, DfIcons.Layers)) }
-        onDuplicate?.let { add(DfMoreAction("کپی فایل", it, DfIcons.ClipboardList)) }
-        add(DfMoreAction("کپی لینک", onCopyLink, DfIcons.Copy))
-        if (onOpenLink != null) add(DfMoreAction("مشاهده در دیوار", onOpenLink, DfIcons.ExternalLink))
+        add(DfMoreAction("ویرایش", onEdit, DfIcons.Pencil, group = "مدیریت فایل"))
+        onCreateDeal?.let { add(DfMoreAction("معامله جدید", it, DfIcons.Handshake, group = "مدیریت فایل")) }
+        onTeamShare?.let { add(DfMoreAction("اشتراک با تیم", it, DfIcons.Users, group = "همکاری و اشتراک")) }
+        onAgencySpace?.let { add(DfMoreAction("فضای آژانس", it, DfIcons.Layers, group = "همکاری و اشتراک")) }
+        onDuplicate?.let { add(DfMoreAction("کپی فایل", it, DfIcons.ClipboardList, group = "کپی و لینک")) }
+        add(DfMoreAction("کپی لینک", onCopyLink, DfIcons.Copy, group = "کپی و لینک"))
+        if (onOpenLink != null) add(DfMoreAction("مشاهده در دیوار", onOpenLink, DfIcons.ExternalLink, group = "کپی و لینک"))
         onDelete?.let { add(DfMoreAction("حذف ملک", it, DfIcons.Trash, destructive = true)) }
     }
     Row(
@@ -840,9 +840,9 @@ fun PropertyDetailQuickActions(
         PropertyQuickAction(
             label = "واتساپ",
             iconRes = R.drawable.ic_whatsapp,
-            tintIconRes = true,
-            bg = DfThemeColors.success(),
-            tint = Color.White,
+            tintIconRes = false,
+            bg = DfThemeColors.successContainer(),
+            tint = DfThemeColors.success(),
             onClick = onWhatsApp,
             modifier = Modifier.weight(1f),
         )
@@ -877,9 +877,9 @@ private fun PropertyQuickAction(
     Surface(
         onClick = onClick,
         modifier = modifier.defaultMinSize(minHeight = 56.dp),
-        shape = AppShapes.Card,
-        color = DfThemeColors.surface().copy(alpha = 0.94f),
-        border = BorderStroke(1.dp, tint.copy(alpha = 0.20f)),
+        shape = AppShapes.CardSmall,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
     ) {
         Column(

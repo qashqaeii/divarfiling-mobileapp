@@ -665,6 +665,7 @@ data class DfMoreAction(
     val onClick: () -> Unit,
     val icon: ImageVector? = null,
     val destructive: Boolean = false,
+    val group: String? = null,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -689,21 +690,30 @@ fun DfMoreActionsSheet(
             iconTint = if (icon != null) DfThemeColors.primary() else null,
             onClose = onDismiss,
             scrollable = true,
-            bodyHeightFraction = 0.72f,
+            bodyHeightFraction = 0.88f,
+            compactContent = true,
         ) {
-            actions.forEach { action ->
-                DfSheetOptionRow(
-                    label = action.label,
-                    selected = false,
-                    onClick = {
-                        onDismiss()
-                        action.onClick()
-                    },
-                    icon = action.icon,
-                    destructive = action.destructive,
-                )
+            val groups = actions.groupBy { if (it.destructive) "عملیات حساس" else it.group }
+            groups.forEach { (group, entries) ->
+                if (group != null) Text(group, style = AppTypography.labelSmall, fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textSecondary(), modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+                Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surface(),
+                    border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
+                    Column {
+                        entries.forEachIndexed { index, action ->
+                            if (index > 0) HorizontalDivider(color = DfThemeColors.outlineSubtle(), modifier = Modifier.padding(horizontal = 12.dp))
+                            val tint = if (action.destructive) DfThemeColors.error() else DfThemeColors.textPrimary()
+                            Surface(onClick = { onDismiss(); action.onClick() }, color = Color.Transparent) {
+                                Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    action.icon?.let { Icon(it, null, tint = if(action.destructive) tint else DfThemeColors.primary(), modifier = Modifier.size(20.dp)) }
+                                    Text(action.label, Modifier.weight(1f), style = AppTypography.labelLarge, fontWeight = FontWeight.Medium, color = tint)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
 }
-

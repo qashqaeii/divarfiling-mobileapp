@@ -85,8 +85,8 @@ private fun compactPrice(n:Double):String{
 }
 private fun pointBadge(ctx:Context, color:Int, label:String?):Drawable{
     val d=ctx.resources.displayMetrics.density
-    val width=((if(label==null)48 else 94)*d).toInt().coerceAtLeast(1)
-    val height=(48*d).toInt().coerceAtLeast(1)
+    val width=((if(label==null)28 else 84)*d).toInt().coerceAtLeast(1)
+    val height=((if(label==null)28 else 36)*d).toInt().coerceAtLeast(1)
     val bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888)
     val canvas=Canvas(bitmap);val p=Paint(Paint.ANTI_ALIAS_FLAG)
     val x=width/2f;val y=height/2f
@@ -94,10 +94,12 @@ private fun pointBadge(ctx:Context, color:Int, label:String?):Drawable{
     if(label==null){
         canvas.drawCircle(x,y,9*d,p);p.color=color;canvas.drawCircle(x,y,6.5f*d,p)
     }else{
-        canvas.drawRoundRect(RectF(2*d,8*d,width-2*d,height-8*d),15*d,15*d,p)
+        canvas.drawRoundRect(RectF(2*d,4*d,width-2*d,height-4*d),12*d,12*d,p)
         p.color=color
-        canvas.drawRoundRect(RectF(4*d,10*d,width-4*d,height-10*d),13*d,13*d,p)
-        p.color=android.graphics.Color.WHITE;p.textAlign=Paint.Align.CENTER;p.textSize=12*d;p.isFakeBoldText=true
+        canvas.drawRoundRect(RectF(3*d,5*d,width-3*d,height-5*d),11*d,11*d,p)
+        p.color=android.graphics.Color.WHITE;p.textAlign=Paint.Align.CENTER;p.textSize=11*d;p.isFakeBoldText=true
+        val measured=p.measureText(label)
+        if(measured>width-12*d) p.textSize=(p.textSize*(width-12*d)/measured).coerceAtLeast(7*d)
         canvas.drawText(label,x,y-(p.ascent()+p.descent())/2,p)
     }
     return BitmapDrawable(ctx.resources,bitmap)
@@ -187,7 +189,7 @@ internal fun DatasetV3NativeMap(bootstrap:MapBootstrapV3,restore:MapViewportStat
             data?.markers?.filter(::validMapPoint)?.forEach{p->
                 val meta=data.layerMeta
                 val color=if(meta==null)pointColor(p.advertiserSignal) else atlasColor(atlasBand(p.layerValue,meta))
-                val label=if(data.markers.size<=80 && meta==null && p.transactionMode=="sale")p.price?.takeIf{it.isFinite()&&it>0}?.let(::compactPrice)else null
+                val label=if(data.markers.size<=12 && meta==null && p.transactionMode=="sale")p.price?.takeIf{it.isFinite()&&it>0}?.let(::compactPrice)else null
                 val drawable=cache.getOrPut(color to label){pointBadge(view.context,color,label)}
                 control.dataOverlays.add(Marker(view).apply{
                     position=GeoPoint(p.lat,p.lng)
@@ -204,17 +206,17 @@ internal fun DatasetV3NativeMap(bootstrap:MapBootstrapV3,restore:MapViewportStat
                     val color=atlasColor(atlasBand(cell.metric?.value,meta))
                     control.dataOverlays.add(Polygon(view).apply{
                         setPoints(listOf(GeoPoint(north,west),GeoPoint(north,east),GeoPoint(south,east),GeoPoint(south,west),GeoPoint(north,west)))
-                        fillPaint.color=(color and 0x00FFFFFF) or 0x79000000
+                        fillPaint.color=(color and 0x00FFFFFF) or 0x59000000
                         outlinePaint.color=color
                         outlinePaint.strokeWidth=1.25f*view.resources.displayMetrics.density
                         setOnClickListener{_,_,_->cellCallback(cell);true}
                     })
                 }
                 // Dense analytic grids remain unobstructed and each polygon is tappable.
-                if(meta!=null && bounds!=null && data.cells.size>24)return@forEach
+                if(meta!=null && bounds!=null)return@forEach
                 control.dataOverlays.add(Marker(view).apply{
                     position=GeoPoint(cell.lat,cell.lng);setAnchor(Marker.ANCHOR_CENTER,Marker.ANCHOR_CENTER)
-                    icon=if(meta==null)clusterBadge(view.context,cell) else pointBadge(view.context,atlasColor(atlasBand(cell.metric?.value,meta)),atlasShortValue(cell.metric?.value,meta))
+                    icon=if(meta==null)clusterBadge(view.context,cell) else pointBadge(view.context,atlasColor(atlasBand(cell.metric?.value,meta)),cell.metric?.value?.takeIf{it.isFinite() && data.cells.size<=8}?.let{atlasShortValue(it,meta)})
                     setOnMarkerClickListener{_,_->cellCallback(cell);true}
                 })
             }

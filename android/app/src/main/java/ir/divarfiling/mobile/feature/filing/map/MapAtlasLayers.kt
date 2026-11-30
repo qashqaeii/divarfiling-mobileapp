@@ -63,7 +63,7 @@ private fun number(value:Double):String=DateUtils.toPersianDigits(NumberFormat.g
 internal fun atlasValue(value:Double?,meta:MapLayerMetaV3):String=
     if(value==null||!value.isFinite())"نامشخص" else number(value)+" "+meta.unit
 internal fun atlasShortValue(value:Double?,meta:MapLayerMetaV3):String{
-    if(value==null||!value.isFinite())return "؟"
+    if(value==null||!value.isFinite())return "نامشخص"
     val abs=kotlin.math.abs(value)
     return when{
         meta.unit.startsWith("تومان")&&abs>=1e9->number(value/1e9)+" میلیارد"

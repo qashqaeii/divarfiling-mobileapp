@@ -17,14 +17,14 @@ internal fun buildGeoOverlays(view:MapView,draft:GeoDraft,drawing:Boolean):List<
     if(outline.size>=3&&draft.error()==null){
         result.add(Polygon(view).apply{
             setPoints(outline+outline.first())
-            fillPaint.color=0x297C3AED
-            outlinePaint.color=accent;outlinePaint.strokeWidth=3*density
+            fillPaint.color=0x137C3AED
+            outlinePaint.color=accent;outlinePaint.strokeWidth=2*density
             setOnClickListener{_,_,_->false}
         })
     }else if(outline.size>=2){
         result.add(Polyline(view).apply{
             setPoints(outline)
-            outlinePaint.color=accent;outlinePaint.strokeWidth=3*density
+            outlinePaint.color=accent;outlinePaint.strokeWidth=2*density
             setOnClickListener{_,_,_->false}
         })
     }

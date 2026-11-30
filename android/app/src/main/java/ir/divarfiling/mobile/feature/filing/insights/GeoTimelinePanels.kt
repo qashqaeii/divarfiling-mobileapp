@@ -2,6 +2,10 @@ package ir.divarfiling.mobile.feature.filing.insights
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -77,6 +81,11 @@ private fun amount(n:Double?):String {
     if(n==null || !n.isFinite())return "داده کافی نیست"
     return when { n>=1e9 -> num(n/1e9)+" میلیارد"; n>=1e6 -> num(n/1e6)+" میلیون"; else -> num(n) }
 }
+internal fun geoLayerValueText(value:Double?,layer:AtlasLayer):String = when {
+    value==null || !value.isFinite() -> "داده ناکافی"
+    layer==AtlasLayer.Price -> amount(value)+" تومان"
+    else -> num(value)+" "+layer.unit
+}
 private fun date(s:String)=DateUtils.formatJalaliDate(s) ?: digits(s)
 private fun metricName(s:String)=when(s){"price_per_sqm"->"قیمت هر متر مربع";"price"->"قیمت کل فروش";"full_deposit"->"رهن کامل معادل";else->s}
 
@@ -107,8 +116,9 @@ private fun RatioBar(value:Double?){
 internal fun GeoIntelligencePanel(geo:GeoIntelligenceV2?,filters:Map<String,String>,onApply:(Map<String,String>)->Unit){
     if(geo==null){AtlasCard("هوش جغرافیایی","داده کافی برای این جامعه موجود نیست."){};return}
     val cells=remember(geo){geo.cells.filter(::validGeoCell)}
-    var layer by remember{mutableStateOf(AtlasLayer.Density)}
-    var id by remember{mutableStateOf(cells.firstOrNull()?.id)}
+    var layer by rememberSaveable{mutableStateOf(AtlasLayer.Density)}
+    var selectedId by rememberSaveable{mutableStateOf<String?>(null)}
+    val id=selectedId?.takeIf{selected -> cells.any{it.id==selected}} ?: cells.firstOrNull()?.id
     val current=cells.firstOrNull{it.id==id}
     val values=remember(cells,layer){cells.mapNotNull{atlasValue(it,layer)}}
     val low=values.minOrNull();val high=values.maxOrNull()
@@ -117,40 +127,39 @@ internal fun GeoIntelligencePanel(geo:GeoIntelligenceV2?,filters:Map<String,Stri
         StatLine("شاخص مالی",metricName(geo.metric))
         StatLine("میانه جامعه",amount(geo.baselineMedian)+" تومان")
         StatLine("نمونه‌های دارای مختصات",digits("${geo.coverage.validCoordinateCount} از ${geo.total}"))
-        FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
             AtlasLayer.entries.forEach{ item ->
                 FilterChip(selected=layer==item,onClick={layer=item},label={Text(item.label)},modifier=Modifier.heightIn(min=48.dp))
             }
         }
         if(cells.isEmpty()) Text("هیچ سلول واجد شرایطی وجود ندارد.",style=AppTypography.bodyDescription)
         else{
-            Surface(shape=FilingChrome.shapeSmall,color=DfThemeColors.surfaceVariant().copy(alpha=.35f)){
-                Canvas(Modifier.fillMaxWidth().height(240.dp).semantics{contentDescription="شبکه مکانی تحلیلی؛ برای انتخاب از کنترل‌های زیر نیز استفاده کنید."}
-                    .pointerInput(cells){detectTapGestures{p->
-                        atlasRects(cells,size.width.toFloat(),size.height.toFloat()).firstOrNull{it.contains(p.x,p.y)}?.let{id=it.id}
-                    }}){
-                    val byId=cells.associateBy{it.id}
-                    atlasRects(cells,size.width,size.height).forEach{r->
-                        val value=byId[r.id]?.let{atlasValue(it,layer)}
-                        val fraction=if(value==null||low==null||high==null)0f else if(low==high).7f else ((value-low)/(high-low)).coerceIn(0.0,1.0).toFloat()
-                        val topLeft=Offset(r.left,r.top);val extent=Size((r.right-r.left).coerceAtLeast(0f),(r.bottom-r.top).coerceAtLeast(0f))
-                        drawRect(if(value==null)muted.copy(alpha=.22f)else accent.copy(alpha=.22f+.73f*fraction),topLeft,extent)
-                        if(r.id==id) drawRect(accent,topLeft,extent,style=Stroke(2.dp.toPx()))
+            Text("لایه فعال: ${layer.label}",style=AppTypography.labelLarge,fontWeight=FontWeight.SemiBold,color=accent)
+            GeoAnalysisNativeMap(cells, layer, id, onSelect={selectedId=it},
+                modifier=Modifier.fillMaxWidth().height(290.dp))
+            if(low!=null && high!=null) {
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically){
+                    Text(geoLayerValueText(low,layer),style=AppTypography.meta,color=muted)
+                    Row(Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(2.dp)){
+                        listOf(.28f,.44f,.60f,.76f,.92f).forEach{alpha->
+                            Box(Modifier.weight(1f).height(9.dp).background(accent.copy(alpha=alpha)))
+                        }
                     }
+                    Text(geoLayerValueText(high,layer),style=AppTypography.meta,color=muted)
                 }
             }
-            Text("کمینه: ${num(low)}   •   بیشینه: ${num(high)} ${layer.unit}   •   خاکستری: داده ناکافی",style=AppTypography.meta,color=muted)
+            Text("خاکستری: داده ناکافی · برای جزئیات، سلول را لمس کنید.",style=AppTypography.meta,color=muted)
             val index=cells.indexOfFirst{it.id==id}.coerceAtLeast(0)
-            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
-                TextButton(onClick={id=cells[index-1].id},enabled=index>0,modifier=Modifier.heightIn(min=48.dp)){Text("قبلی")}
+            if(cells.size>1) Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
+                TextButton(onClick={selectedId=cells[index-1].id},enabled=index>0,modifier=Modifier.heightIn(min=48.dp)){Text("قبلی")}
                 Text(digits("${index+1} از ${cells.size}"),style=AppTypography.meta)
-                TextButton(onClick={id=cells[index+1].id},enabled=index<cells.lastIndex,modifier=Modifier.heightIn(min=48.dp)){Text("بعدی")}
+                TextButton(onClick={selectedId=cells[index+1].id},enabled=index<cells.lastIndex,modifier=Modifier.heightIn(min=48.dp)){Text("بعدی")}
             }
             current?.let{cell->
                 val title=cell.insights.reportedArea?.let{"${it.city} · ${it.neighborhood}"} ?: "سلول تحلیلی ${digits(cell.id)}"
                 Text(title,style=AppTypography.labelLarge,fontWeight=FontWeight.Bold)
                 StatLine("تعداد آگهی",digits(cell.count.toString()))
-                StatLine(layer.label,num(atlasValue(cell,layer))+" ${layer.unit}")
+                StatLine(layer.label,geoLayerValueText(atlasValue(cell,layer),layer))
                 Button(onClick={onApply((filters-"geo_neighborhood"-"geo_city")+("geo_cell" to cell.id))},
                     modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("تحلیل همین سلول")}
             }
@@ -193,7 +202,7 @@ internal fun MarketTimelinePanel(timeline:MarketTimelineV2?){
     if(timeline==null){AtlasCard("تاریخچه بازار","داده تاریخچه در دسترس نیست."){};return}
     var history by remember{mutableStateOf(false)}
     val rows=if(history)timeline.history else timeline.publication
-    var selected by remember(history){mutableIntStateOf(rows.indexOfLast{it.count>0}.coerceAtLeast(0))}
+    var selected by remember(history,rows){mutableIntStateOf(rows.indexOfLast{it.median?.isFinite()==true}.takeIf{it>=0} ?: rows.indexOfLast{it.count>0}.coerceAtLeast(0))}
     AtlasCard("روند هفتگی بازار","انتشار آگهی با تغییر ثبت‌شده قیمت متفاوت است؛ هیچ‌کدام تاریخچه معاملات قطعی نیست."){
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
             FilterChip(selected=!history,onClick={history=false},label={Text("انتشار آگهی")},modifier=Modifier.heightIn(min=48.dp))
@@ -207,7 +216,15 @@ internal fun MarketTimelinePanel(timeline:MarketTimelineV2?){
             val lo=vals.minOrNull();val hi=vals.maxOrNull()
             val accent=DfThemeColors.primary();val secondary=DfThemeColors.textSecondary()
             if(lo==null||hi==null) Text("برای میانه هفتگی نمونه کافی وجود ندارد.",style=AppTypography.bodyDescription)
-            else Canvas(Modifier.fillMaxWidth().height(160.dp).semantics{contentDescription="نمودار میانه هفتگی؛ هفته‌های بدون داده به هم وصل نشده‌اند."}
+            else if(vals.size==1) {
+                Surface(color=DfThemeColors.surfaceVariant(),shape=FilingChrome.shapeSmall){
+                    Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                        Text("فقط یک هفته دارای میانه معتبر است",style=AppTypography.labelLarge,fontWeight=FontWeight.Bold,color=DfThemeColors.textPrimary())
+                        Text("برای نمایش روند، دست‌کم دو هفته با داده معتبر لازم است.",style=AppTypography.meta,color=secondary)
+                        Text(amount(vals.single())+" تومان",style=AppTypography.sectionTitle,color=accent,fontWeight=FontWeight.Bold)
+                    }
+                }
+            } else Canvas(Modifier.fillMaxWidth().height(160.dp).semantics{contentDescription="نمودار میانه هفتگی؛ هفته‌های بدون داده به هم وصل نشده‌اند."}
                 .pointerInput(rows){detectTapGestures{p->selected=((p.x/size.width)*(rows.size-1)).toInt().coerceIn(0,rows.lastIndex)}}){
                 fun x(i:Int)=if(rows.size==1)size.width/2 else i*size.width/(rows.size-1)
                 fun y(v:Double)=size.height-8.dp.toPx()-(size.height-16.dp.toPx())*(if(lo==hi) .5f else ((v-lo)/(hi-lo)).toFloat())
@@ -216,6 +233,7 @@ internal fun MarketTimelinePanel(timeline:MarketTimelineV2?){
                 rows.forEachIndexed{i,row->row.median?.takeIf(Double::isFinite)?.let{drawCircle(accent,if(i==selected)5.dp.toPx()else 2.5.dp.toPx(),Offset(x(i),y(it)))}}
             }
             StatLine("بازه زمانی",date(rows.first().week)+" تا "+date(rows.last().week))
+            if(vals.size>1 && timelineSegments(rows).isEmpty()) Text("هفته‌های معتبر پیوسته نیستند؛ نقاط مستقل نمایش داده می‌شوند.",style=AppTypography.meta,color=secondary)
             val week=rows[selected.coerceIn(0,rows.lastIndex)]
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
                 TextButton(onClick={selected--},enabled=selected>0,modifier=Modifier.heightIn(min=48.dp)){Text("قبلی")}
@@ -223,7 +241,7 @@ internal fun MarketTimelinePanel(timeline:MarketTimelineV2?){
                 TextButton(onClick={selected++},enabled=selected<rows.lastIndex,modifier=Modifier.heightIn(min=48.dp)){Text("بعدی")}
             }
             if(week.partial) Text("هفته جاری هنوز کامل نشده است.",style=AppTypography.meta)
-            StatLine("میانه",amount(week.median)+" تومان")
+            StatLine("میانه",week.median?.takeIf(Double::isFinite)?.let{amount(it)+" تومان"} ?: "داده ناکافی")
             StatLine("نمونه",digits(week.count.toString()))
             if(history){
                 StatLine("افزایش ثبت‌شده",week.increased?.let{digits(it.toString())}?:"نامشخص")
