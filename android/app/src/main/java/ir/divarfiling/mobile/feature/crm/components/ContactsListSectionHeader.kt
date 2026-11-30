@@ -39,21 +39,8 @@ fun ContactsListSectionHeader(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(width = 3.dp, height = 16.dp)
-                .clip(AppShapes.Chip)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            DfThemeColors.primary(),
-                            DfThemeColors.primary().copy(alpha = 0.45f),
-                        ),
-                    ),
-                ),
-        )
         Text(
-            text = "لیست مخاطبین",
+            text = "فهرست",
             style = AppTypography.labelLarge,
             fontWeight = FontWeight.Bold,
             color = DfThemeColors.textPrimary(),

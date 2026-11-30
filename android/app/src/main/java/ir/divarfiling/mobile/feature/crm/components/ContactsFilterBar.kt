@@ -67,6 +67,7 @@ fun ContactsSearchFilterPanel(
     onStatusChange: (String) -> Unit,
     onTypeChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    showSearch: Boolean = true,
 ) {
     val reveal = rememberDfReveal(index = 4)
     val filterActiveCount = listOf(
@@ -84,7 +85,7 @@ fun ContactsSearchFilterPanel(
             .dfReveal(reveal),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ContactsSearchField(
+        if(showSearch) ContactsSearchField(
             query = query,
             onQueryChange = onQueryChange,
             placeholder = "جستجوی نام، شماره یا شرکت",

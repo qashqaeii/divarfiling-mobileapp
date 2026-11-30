@@ -116,20 +116,6 @@ fun ContactListCard(
         ),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                archiveDueColor,
-                                archiveDueColor.copy(alpha = 0.12f),
-                                Color.Transparent,
-                            ),
-                        ),
-                    ),
-            )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -250,18 +236,11 @@ fun ContactListCard(
                 }
 
                 if (!selectionMode) {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = FilingChrome.shapeSmall,
-                        color = DfThemeColors.surfaceVariant().copy(
-                            alpha = if (DfThemeColors.isDark()) 0.22f else 0.30f,
-                        ),
-                        shadowElevation = 0.dp,
-                    ) {
+                    Surface(modifier = Modifier.fillMaxWidth(), color = Color.Transparent, shadowElevation = 0.dp) {
                         FlowRow(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 6.dp, vertical = 5.dp),
+                                .padding(vertical = 1.dp),
                             horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
@@ -395,25 +374,7 @@ internal fun ContactActionWell(
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 3.dp),
     ) {
-        Surface(
-            shape = CircleShape,
-            color = if (emphasized) {
-                tint.copy(alpha = 0.14f)
-            } else {
-                DfThemeColors.surface().copy(alpha = 0.72f)
-            },
-            shadowElevation = 0.dp,
-            modifier = Modifier.size(36.dp),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = tint,
-                    modifier = Modifier.size(17.dp),
-                )
-            }
-        }
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
         Text(
             text = label,
             style = AppTypography.labelSmall,

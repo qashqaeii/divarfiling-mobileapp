@@ -2,6 +2,7 @@ package ir.divarfiling.mobile.feature.crm.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,35 +35,10 @@ fun ContactsArchiveScopeBar(
             .padding(horizontal = AppSpacing.screenHorizontal),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        shadowElevation = FilingChrome.elevation,
+        shadowElevation = 0.dp,
         border = FilingChrome.border(),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "نمایش فهرست",
-                    style = AppTypography.cardTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
-                )
-                Text(
-                    text = "جاری، بایگانی‌شده یا همه مخاطبین",
-                    style = AppTypography.meta,
-                    color = DfThemeColors.textMuted(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            ContactsArchiveSegmentedControl(
-                selected = selected,
-                onSelect = onSelect,
-            )
-        }
+        ContactsArchiveSegmentedControl(selected = selected, onSelect = onSelect)
     }
 }
 
@@ -94,18 +70,19 @@ private fun ContactsArchiveSegmentedControl(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(11.dp),
                     color = if (isSelected) {
-                        DfThemeColors.surface()
+                        DfThemeColors.primaryContainer()
                     } else {
                         DfThemeColors.surface().copy(alpha = 0f)
                     },
-                    shadowElevation = if (isSelected) 2.dp else 0.dp,
+                    shadowElevation = 0.dp,
                     border = if (isSelected) FilingChrome.border(emphasized = true) else null,
                 ) {
                     Text(
                         text = scope.label,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 10.dp, horizontal = 4.dp),
+                            .defaultMinSize(minHeight = 48.dp)
+                            .padding(vertical = 12.dp, horizontal = 4.dp),
                         style = AppTypography.labelSmall,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         color = if (isSelected) {

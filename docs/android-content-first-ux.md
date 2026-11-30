@@ -20,3 +20,7 @@
 ## Acceptance for step 1
 - Current/all/archived scope, search, saved filters, city/type/status, archive due filters, folder/cabinet management, import, Divar link, export security, marketplace, assistant, map, creation, selection and bulk actions remain reachable.
 - Verify first property visible without scrolling on typical phone with loaded results and normal font; small/large-font screens tested separately. No device test executed here.
+
+## Step 2 — contacts, owners and CRM hub
+- Contact search and scope first, compact assistant/create/tools; role-specific owner heading replaces banner. Advanced filters, saved searches, archive due controls, quick-filter counts and data transfer remain in separate sheets. Explicit paging remains available when local results are empty; filtered count describes loaded contacts, not server-wide matches.
+- CRM hub compact main task row and four workspace tiles; all destinations are available while counts load; secondary routes remain in tool rows. Removed decorative gradients and action wells from contact cards; actual contact actions and archive/selection flows remain. No API or schema changes. Build/device verification pending.
