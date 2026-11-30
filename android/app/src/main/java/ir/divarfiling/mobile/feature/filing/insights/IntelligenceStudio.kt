@@ -1,5 +1,8 @@
 package ir.divarfiling.mobile.feature.filing.insights
 
+import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
+import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,7 +28,7 @@ import kotlinx.serialization.json.*
 import java.text.NumberFormat
 import java.util.Locale
 
-private enum class Section(val label: String) {
+internal enum class Section(val label: String) {
     Overview("نمای کلی"), Price("قیمت"), Geography("جغرافیا"), Opportunities("فرصت‌ها"), Competition("رقابت"), History("تاریخچه"), Valuation("ارزش‌گذاری"), Crm("تطبیق مشتری"), Assistant("دستیار بازار"), Quality("کیفیت داده")
 }
 
@@ -37,73 +40,16 @@ internal fun IntelligenceStudio(
     onCatalog: () -> Unit, onDraft: (Map<String,String>) -> Unit, onEstimate: () -> Unit,
     onCrmSelect: (List<Long>) -> Unit, onCrmLoad: () -> Unit, onReminder: (Long,Long?,Int) -> Unit,
     onEvidence: (String,String,String,Boolean,String?) -> Unit,
+    section: String, requestedMode: String, onSection: (String) -> Unit,
 ) {
-    var filterOpen by rememberSaveable { mutableStateOf(false) }
-    var section by rememberSaveable { mutableStateOf(state.initialSection) }
-    var requestedMode by rememberSaveable { mutableStateOf("sale") }
     val snapshot = state.intelligence
     val mode = requestedMode.takeIf { snapshot?.cohorts?.containsKey(it) == true }
         ?: snapshot?.cohorts?.keys?.firstOrNull()
     val cohort = mode?.let { snapshot?.cohorts?.get(it) }
-    val count = analysisActiveCount(state.intelligenceFilters)
-    val columns=if(LocalConfiguration.current.screenWidthDp<360 || LocalDensity.current.fontScale>=1.3f) 2 else 3
     LaunchedEffect(section, mode) {
         if (section == Section.Valuation.name) onOpenValuation(mode ?: state.valuation.draft["mode"] ?: "sale", null)
     }
-    if (filterOpen) IntelligenceFilterSheet(state.intelligenceFilters, onApply, { filterOpen = false })
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if(state.intelligenceFilters.containsKey("geo_shape")) {
-            Surface(shape=FilingChrome.shape,color=DfThemeColors.primary().copy(alpha=.08f),border=FilingChrome.border()) {
-                Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                    Text("تحلیل محدوده رسم‌شده روی نقشه",style=AppTypography.labelLarge,fontWeight=FontWeight.Bold,color=DfThemeColors.primary())
-                    Text("فقط هندسه منتقل شده است؛ فیلترهای تحلیل، حذف تکرار و پاک‌سازی مالی مستقل‌اند.",style=AppTypography.meta)
-                    TextButton(onClick={onApply(state.intelligenceFilters-"geo_shape")}){Text("حذف محدوده مکانی")}
-                }
-            }
-        }
-        Surface(onClick = { filterOpen = true }, shape = FilingChrome.shape, color = FilingChrome.surface(),
-            border = FilingChrome.border(emphasized = count > 0)) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(DfIcons.SlidersHorizontal, null, tint = DfThemeColors.primary())
-                Column(Modifier.weight(1f)) {
-                    Text("فیلترهای جامعه آماری", style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
-                    Text(if (count == 0) "همه آگهی‌ها · حذف داده پرت پیش‌فرض" else "${fa(count.toString())} فیلتر فعال",
-                        style = AppTypography.meta, color = DfThemeColors.textSecondary())
-                }
-                Text("ویرایش", style = AppTypography.labelLarge, color = DfThemeColors.primary())
-            }
-        }
-        Surface(modifier=Modifier.dfMotionReveal(DfRevealPattern.Progressive),shape = FilingChrome.shape, color = FilingChrome.surface(), border = FilingChrome.border()) {
-            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Section.entries.chunked(columns).forEach { entries ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    entries.forEach { entry ->
-                        val active = section == entry.name
-                        Surface(onClick = { section = entry.name },
-                            modifier = Modifier.weight(1f).semantics { selected = active },
-                            shape = FilingChrome.shapeSmall,
-                            color = DfThemeColors.primary().copy(alpha = if (active) .14f else .04f)) {
-                            Box(Modifier.heightIn(min = 48.dp).padding(5.dp), contentAlignment = Alignment.Center) {
-                                Text(entry.label, style = AppTypography.labelSmall,
-                                    color = if (active) DfThemeColors.primary() else DfThemeColors.textPrimary(),
-                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
-                            }
-                        }
-                    }
-                    repeat(columns - entries.size) { Spacer(Modifier.weight(1f)) }
-                }
-                }
-                if ((snapshot?.cohorts?.size ?: 0) > 1) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        snapshot?.cohorts?.keys?.forEach { value ->
-                            FilterChip(selected = mode == value, onClick = { requestedMode = value },
-                                label = { Text(if (value == "sale") "فروش" else if (value == "rent") "اجاره" else value) })
-                        }
-                    }
-                }
-            }
-        }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (snapshot == null || section == Section.Overview.name || state.intelligenceError != null || state.intelligenceLoading) {
             IntelligenceSnapshotCard(snapshot = snapshot, loading = state.intelligenceLoading,
                 error = state.intelligenceError, onRetry = { onApply(state.intelligenceFilters) }, cohortMode = mode)
@@ -119,10 +65,10 @@ internal fun IntelligenceStudio(
                 Section.Opportunities.name -> androidx.compose.runtime.key(snapshot.revision, mode) {
                     OpportunityRadarPanel(cohort?.opportunityRadar, onValuation = { opportunity ->
                         onOpenValuation(mode ?: "sale", opportunity)
-                        section = Section.Valuation.name
+                        onSection(Section.Valuation.name)
                     }, onCrm = { opportunity ->
                         onCrmSelect(listOf(opportunity.listingId))
-                        section = Section.Crm.name
+                        onSection(Section.Crm.name)
                     })
                 }
                 Section.Competition.name -> {
@@ -143,7 +89,7 @@ internal fun IntelligenceStudio(
                 Section.Assistant.name -> EvidenceAssistantPanel(state.evidence, mode,
                     !state.intelligenceLoading && state.intelligenceError == null, onEvidence,
                     onSection = { target ->
-                        section = when(target) {
+                        onSection(when(target) {
                             "overview" -> Section.Overview.name
                             "price" -> Section.Price.name
                             "geography" -> Section.Geography.name
@@ -152,7 +98,7 @@ internal fun IntelligenceStudio(
                             "history" -> Section.History.name
                             "quality" -> Section.Quality.name
                             else -> section
-                        }
+                        })
                     })
                 Section.Quality.name -> {
                     DatasetHealthPanel(snapshot.datasetHealth)
@@ -163,6 +109,92 @@ internal fun IntelligenceStudio(
     }
 }
 
+/** Separate pinned controls so switching reports never requires scrolling back through charts. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun IntelligenceStudioControls(state: DatasetInsightsUiState, section: String, requestedMode: String,
+    onSection: (String) -> Unit, onMode: (String) -> Unit, onApply: (Map<String,String>) -> Unit) {
+    var filterOpen by rememberSaveable { mutableStateOf(false) }
+    var sectionsOpen by rememberSaveable { mutableStateOf(false) }
+    val selected = Section.entries.firstOrNull { it.name == section } ?: Section.Overview
+    val count = analysisActiveCount(state.intelligenceFilters)
+    val modes = state.intelligence?.cohorts?.keys.orEmpty()
+    val mode = requestedMode.takeIf { it in modes } ?: modes.firstOrNull()
+    if(filterOpen) IntelligenceFilterSheet(state.intelligenceFilters, onApply, { filterOpen = false })
+    if(sectionsOpen) DfModalBottomSheet(onDismissRequest = { sectionsOpen = false }) {
+        DfSheetScaffold(title = "بخش‌های تحلیل بازار", subtitle = "گزارش یا ابزار موردنیاز را انتخاب کنید.",
+            onClose = { sectionsOpen = false }, bodyHeightFraction = .88f, compactContent = true) {
+            listOf(
+                "شناخت بازار" to listOf(Section.Overview, Section.Price, Section.Geography, Section.History, Section.Quality),
+                "فرصت و رقابت" to listOf(Section.Opportunities, Section.Competition),
+                "ابزارهای تخصصی" to listOf(Section.Valuation, Section.Crm, Section.Assistant)
+            ).forEach { (group, entries) ->
+                Text(group, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, color = DfThemeColors.textSecondary())
+                entries.forEach { entry ->
+                    val active = entry == selected
+                    Surface(onClick = { sectionsOpen = false; onSection(entry.name) }, shape = FilingChrome.shapeSmall,
+                        color = if(active) DfThemeColors.primaryContainer() else FilingChrome.surface(),
+                        border = FilingChrome.border(emphasized = active), modifier = Modifier.fillMaxWidth().semantics { this.selected = active }) {
+                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(sectionIcon(entry), null, tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
+                            Text(entry.label, Modifier.weight(1f), style = AppTypography.labelLarge, fontWeight = if(active) FontWeight.Bold else FontWeight.Normal)
+                            Icon(if(active) DfIcons.CircleCheck else DfIcons.ChevronLeft, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Surface(Modifier.fillMaxWidth(), color = FilingChrome.surface(), shape = FilingChrome.shapeSmall, border = FilingChrome.border()) {
+        Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Surface(onClick = { sectionsOpen = true }, modifier = Modifier.weight(1f), shape = FilingChrome.shapeSmall, color = DfThemeColors.primaryContainer()) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(sectionIcon(selected), null, tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
+                        Text(selected.label, Modifier.weight(1f), style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, color = DfThemeColors.onPrimaryContainer(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Icon(DfIcons.ChevronDown, "انتخاب بخش تحلیل", tint = DfThemeColors.primary(), modifier = Modifier.size(18.dp))
+                    }
+                }
+                Surface(onClick = { filterOpen = true }, shape = FilingChrome.shapeSmall, border = FilingChrome.border(emphasized = count > 0), color = FilingChrome.surface()) {
+                    Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(DfIcons.Filter, "فیلتر جامعه آماری", tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
+                        Text(if(count > 0) "فیلتر (${fa(count.toString())})" else "فیلتر", style = AppTypography.labelSmall, color = DfThemeColors.textPrimary())
+                    }
+                }
+            }
+            if(modes.size > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                modes.forEach { value ->
+                    val active = value == mode
+                    Surface(onClick = { onMode(value) }, modifier = Modifier.weight(1f).semantics { this.selected = active },
+                        shape = FilingChrome.shapeSmall, color = if(active) DfThemeColors.primary().copy(alpha = .12f) else DfThemeColors.surfaceVariant().copy(alpha = .3f)) {
+                        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(4.dp), contentAlignment = Alignment.Center) {
+                            Text(if(value == "sale") "فروش" else if(value == "rent") "اجاره" else value, style = AppTypography.labelLarge, color = if(active) DfThemeColors.primary() else DfThemeColors.textSecondary())
+                        }
+                    }
+                }
+            }
+            if(state.intelligenceFilters.containsKey("geo_shape")) Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("محدوده رسم‌شده فعال است", style = AppTypography.labelSmall, color = DfThemeColors.primary())
+                    Text("فیلترها و پاک‌سازی تحلیل مستقل‌اند.", style = AppTypography.meta, color = DfThemeColors.textSecondary())
+                }
+                TextButton(onClick = { onApply(state.intelligenceFilters - "geo_shape") }) { Text("حذف محدوده") }
+            }
+        }
+    }
+}
+
+private fun sectionIcon(section: Section) = when(section) {
+    Section.Overview, Section.Price, Section.History -> DfIcons.BarChart
+    Section.Geography -> DfIcons.MapPin
+    Section.Opportunities, Section.Assistant -> DfIcons.Sparkles
+    Section.Competition, Section.Crm -> DfIcons.Users
+    Section.Valuation -> DfIcons.Calculator
+    Section.Quality -> DfIcons.Info
+}
+
 private fun fa(value: String) = DateUtils.toPersianDigits(value)
 private fun number(value: Double?): String = value?.takeIf { it.isFinite() }?.let {
     fa(NumberFormat.getIntegerInstance(Locale.US).format(it))
@@ -171,7 +203,7 @@ private fun number(value: Double?): String = value?.takeIf { it.isFinite() }?.le
 @Composable
 private fun StudioCard(title: String, subtitle: String, content: @Composable ColumnScope.() -> Unit) {
     Surface(Modifier.fillMaxWidth(), shape = FilingChrome.shape, color = FilingChrome.surface(), border = FilingChrome.border()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
             Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textSecondary())
             content()

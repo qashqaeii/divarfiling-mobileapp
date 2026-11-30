@@ -55,6 +55,8 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
     var neighborhood by rememberSaveable{mutableStateOf("")}
     var base by rememberSaveable{mutableStateOf(BaseMap.Standard.name)}
     var settings by rememberSaveable{mutableStateOf(false)}
+    var workspaceMenu by remember{mutableStateOf(false)}
+    var errorDetails by remember{mutableStateOf(false)}
     var layer by rememberSaveable{mutableStateOf("markers")}
     var layersOpen by rememberSaveable{mutableStateOf(false)}
     var legendOpen by rememberSaveable{mutableStateOf(false)}
@@ -96,6 +98,7 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
         geoPicker=false;settings=false;layersOpen=false;legendOpen=false;point=null;cell=null
         viewModel.suspendViewport();geoNotice=null;draft=GeoDraft(kind)
     },onEdit={geoPicker=false;viewModel.suspendViewport();draft=selectedGeo;geoNotice=null},onClear={geoPicker=false;appliedGeo=null})
+    if(errorDetails) AlertDialog(onDismissRequest={errorDetails=false},title={Text("خطای دریافت نقشه")},text={Text(state.viewportError?:"اطلاعات جدید در دسترس نیست.")},confirmButton={TextButton(onClick={errorDetails=false;viewModel.retryViewport()}){Text("تلاش مجدد")}},dismissButton={TextButton(onClick={errorDetails=false}){Text("بستن")}})
     if(settings && !drawing) MapV3Settings(seller,tier,neighborhood,base,onDismiss={settings=false},onApply={s,t,n,m->
         seller=s;tier=t;neighborhood=n;base=m;settings=false
     },onLegacy={settings=false;legacy=true})
@@ -119,9 +122,7 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)){
         // Capture constraints before entering a nested Compose layout scope.
         val availableHeight = maxHeight
-        val availableWidth = maxWidth
         val drawingPanelMax = availableHeight * .55f
-        val compact = availableHeight < 560.dp || availableWidth < 340.dp
         val showDrawingTitle = availableHeight >= 400.dp
         Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(4.dp)){
             if(!drawing) Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically,
@@ -132,10 +133,22 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
                     Text(bootstrap?.let{"${it.city} · ${fa(it.geoCount)} آگهی دارای مختصات"}?:"میزکار نقشه فایل",
                         style=AppTypography.meta,color=DfThemeColors.textSecondary(),maxLines=1,overflow=TextOverflow.Ellipsis)
                 }
-                IconButton(onClick={settings=true}){Icon(DfIcons.SlidersHorizontal,contentDescription="تنظیمات و فیلتر نقشه",tint=DfThemeColors.primary())}
+                IconButton(onClick={focusManager.clearFocus(force=true);keyboard?.hide();settings=true},modifier=Modifier.size(48.dp)){
+                    Icon(DfIcons.SlidersHorizontal,contentDescription="تنظیمات و فیلتر نقشه",tint=DfThemeColors.primary())
+                }
+                Box{
+                    IconButton(onClick={workspaceMenu=true},modifier=Modifier.size(48.dp)){Icon(DfIcons.MoreVertical,"ابزارها و جابه‌جایی")}
+                    DropdownMenu(expanded=workspaceMenu,onDismissRequest={workspaceMenu=false}){
+                        onListings?.let{action->DropdownMenuItem(text={Text("فهرست آگهی‌های دیتاست")},leadingIcon={Icon(DfIcons.List,null)},onClick={workspaceMenu=false;action()})}
+                        onInsights?.let{action->DropdownMenuItem(text={Text("مرکز تحلیل بازار")},leadingIcon={Icon(DfIcons.BarChart,null)},onClick={workspaceMenu=false;action()})}
+                        if(selectedGeo!=null&&onAnalysisHandoff!=null)DropdownMenuItem(text={Text("تحلیل محدوده رسم‌شده")},leadingIcon={Icon(DfIcons.BarChart,null)},onClick={workspaceMenu=false;onAnalysisHandoff(mapAnalysisHandoff(appliedGeo))})
+                        if(currentData?.mode=="points"&&(currentData.pageCount>1||layer!="markers"||state.viewportExplicitPage))
+                            DropdownMenuItem(text={Text("بازگشت به نمای سلول‌ها")},leadingIcon={Icon(DfIcons.Layers,null)},onClick={workspaceMenu=false;viewModel.returnToClusters()})
+                        if(state.viewportError!=null)DropdownMenuItem(text={Text("جزئیات خطای دریافت")},onClick={workspaceMenu=false;errorDetails=true})
+                        DropdownMenuItem(text={Text("راهنمای لایه")},leadingIcon={Icon(DfIcons.Info,null)},onClick={workspaceMenu=false;legendOpen=true})
+                    }
+                }
             }
-            if(!drawing&&!compact&&onListings!=null&&onInsights!=null) DatasetWorkspaceNavigation(DatasetWorkspaceTab.Map,onListings,onInsights,{},compact=true,
-                modifier=Modifier.padding(horizontal=AppSpacing.screenHorizontal))
             when{
                 bootstrap==null->Column(Modifier.weight(1f).fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                     if(state.bootstrapLoading)DfDetailSkeleton()
@@ -161,12 +174,8 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
                             TextButton(onClick={focusManager.clearFocus(force=true);keyboard?.hide();geoPicker=true},modifier=Modifier.heightIn(min=48.dp)){
                                 Icon(DfIcons.MapPin,null,modifier=Modifier.size(18.dp));Spacer(Modifier.width(3.dp));Text(if(selectedGeo==null)"محدوده" else "محدوده فعال",maxLines=1)
                             }
-                            TextButton(onClick={focusManager.clearFocus(force=true);keyboard?.hide();legendOpen=true},modifier=Modifier.heightIn(min=48.dp)){Text("راهنما")}
+                            IconButton(onClick={focusManager.clearFocus(force=true);keyboard?.hide();legendOpen=true},modifier=Modifier.size(48.dp)){Icon(DfIcons.Info,"راهنمای نقشه",tint=DfThemeColors.primary())}
                         }
-                    }
-                    if(!drawing&&compact&&(onListings!=null||onInsights!=null)) Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),horizontalArrangement=Arrangement.spacedBy(4.dp)){
-                        if(onListings!=null)TextButton(onClick=onListings,modifier=Modifier.weight(1f)){Text("آگهی‌ها")}
-                        if(onInsights!=null)TextButton(onClick=onInsights,modifier=Modifier.weight(1f)){Text("تحلیل بازار")}
                     }
                     if(drawing&&showDrawingTitle) Text("رسم محدوده جست‌وجو",style=AppTypography.cardTitle,fontWeight=FontWeight.Bold,modifier=Modifier.padding(horizontal=12.dp,vertical=4.dp))
                     Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal=8.dp).clip(FilingChrome.shape).clipToBounds()) {
@@ -195,31 +204,35 @@ fun DatasetMapScreen(onBack:()->Unit,onListingClick:(String)->Unit,onListings:((
                         },modifier=Modifier.padding(horizontal=8.dp).heightIn(max=drawingPanelMax))
                     else Surface(shape=FilingChrome.shape,color=FilingChrome.surface(),border=FilingChrome.border(),
                         modifier=Modifier.fillMaxWidth().padding(horizontal=8.dp).zIndex(1f)){
-                        Column(Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=6.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
-                            val data=currentData
-                            Row(Modifier.fillMaxWidth().height(30.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                                if(state.viewportLoading) CircularProgressIndicator(Modifier.size(16.dp),strokeWidth=2.dp)
-                                Text(when{
-                                    state.viewportError!=null->state.viewportError.orEmpty()
-                                    data!=null->"${fa(data.count)} آگهی · "+if(state.viewportLoading)"در حال به‌روزرسانی" else if(selectedGeo!=null)"محدوده انتخابی" else if(data.mode=="clusters")"${fa(data.cells.size)} محدوده" else "نمای فعلی"
-                                    state.viewportLoading->"در حال دریافت محدوده…"
-                                    else->"در انتظار دریافت محدوده"
-                                },modifier=Modifier.weight(1f),style=AppTypography.labelLarge,fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis,
-                                    color=if(state.viewportError!=null)DfThemeColors.error()else DfThemeColors.textPrimary())
-                                IconButton(onClick={if(state.viewportError!=null)viewModel.retryViewport()else viewModel.refreshViewport(filters)},
-                                    modifier=Modifier.size(30.dp),enabled=!state.viewportLoading){Text("↻",style=AppTypography.sectionTitle,modifier=Modifier.semantics{contentDescription="به‌روزرسانی محدوده"})}
-                            }
-                            Row(Modifier.fillMaxWidth().height(48.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
-                                Button(onClick={resultsOpen=true;if(data?.mode=="clusters")viewModel.requestPointPage(0)},enabled=data!=null&&data.count>0,
-                                    modifier=Modifier.weight(1f).fillMaxHeight()){Text("فهرست آگهی‌ها",maxLines=1)}
-                                if(selectedGeo!=null&&onAnalysisHandoff!=null){
-                                    OutlinedButton(onClick={onAnalysisHandoff(mapAnalysisHandoff(appliedGeo))},modifier=Modifier.weight(1f).fillMaxHeight()){Text("تحلیل محدوده",maxLines=1)}
-                                }else{
-                                    OutlinedButton(onClick={if(data?.mode=="points"&&(data.pageCount>1||layer!="markers"||state.viewportExplicitPage))viewModel.returnToClusters()else legendOpen=true},
-                                        modifier=Modifier.weight(.75f).fillMaxHeight()){
-                                        Text(if(data?.mode=="points"&&(data.pageCount>1||layer!="markers"||state.viewportExplicitPage))"نمای سلول‌ها" else "راهنما",maxLines=1)
-                                    }
+                        // Keep dock height independent of network state and result count.
+                        val data=currentData
+                        Column(Modifier.fillMaxWidth().padding(horizontal=6.dp,vertical=4.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                            Row(Modifier.fillMaxWidth().height(56.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                                Column(Modifier.weight(1f)){
+                                    Text(if(data!=null)"${fa(data.count)} آگهی" else "نتایج نقشه",style=AppTypography.labelLarge,fontWeight=FontWeight.Bold,maxLines=1,overflow=TextOverflow.Ellipsis)
+                                    Text(when{
+                                        state.viewportError!=null->"خطا در دریافت"
+                                        state.viewportLoading->"در حال به‌روزرسانی"
+                                        selectedGeo!=null->"محدوده انتخابی"
+                                        data?.mode=="clusters"->"${fa(data.cells.size)} محدوده"
+                                        data!=null->"نمای فعلی"
+                                        else->"در انتظار دریافت"
+                                    },style=AppTypography.meta,maxLines=1,overflow=TextOverflow.Ellipsis,color=if(state.viewportError!=null)DfThemeColors.error()else DfThemeColors.textSecondary())
                                 }
+                                IconButton(onClick={if(state.viewportError!=null)errorDetails=true else viewModel.refreshViewport(filters)},
+                                    modifier=Modifier.size(48.dp),enabled=!state.viewportLoading){
+                                    if(state.viewportLoading)CircularProgressIndicator(Modifier.size(18.dp),strokeWidth=2.dp)
+                                    else Icon(DfIcons.RefreshCw,if(state.viewportError!=null)"جزئیات خطا و تلاش مجدد" else "به‌روزرسانی محدوده",tint=DfThemeColors.primary(),modifier=Modifier.size(20.dp))
+                                }
+                                Button(onClick={resultsOpen=true;if(data?.mode=="clusters")viewModel.requestPointPage(0)},
+                                    enabled=data!=null&&data.count>0,modifier=Modifier.heightIn(min=48.dp),contentPadding=PaddingValues(horizontal=12.dp,vertical=4.dp)){
+                                    Icon(DfIcons.List,null,modifier=Modifier.size(18.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("آگهی‌ها",style=AppTypography.labelSmall)
+                                }
+                            }
+                            if(selectedGeo!=null&&onAnalysisHandoff!=null)OutlinedButton(onClick={onAnalysisHandoff(mapAnalysisHandoff(appliedGeo))},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
+                                Text("تحلیل محدوده انتخابی")
                             }
                         }
                     }

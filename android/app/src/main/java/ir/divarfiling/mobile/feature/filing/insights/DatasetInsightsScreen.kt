@@ -1,5 +1,11 @@
 package ir.divarfiling.mobile.feature.filing.insights
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import ir.divarfiling.mobile.core.design.components.DfAdaptiveKpiRow
 import androidx.compose.foundation.layout.consumeWindowInsets
 import android.content.Intent
@@ -64,7 +70,7 @@ import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 import ir.divarfiling.mobile.feature.filing.components.FilingSectionCard
 import ir.divarfiling.mobile.feature.filing.components.FilingSectionTitle
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun DatasetInsightsScreen(
     onBack: () -> Unit,
@@ -76,6 +82,13 @@ fun DatasetInsightsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val insights = state.insights
     var showLegacy by rememberSaveable(state.datasetId) { mutableStateOf(false) }
+    var section by rememberSaveable(state.datasetId) { mutableStateOf(state.initialSection) }
+    var requestedMode by rememberSaveable(state.datasetId) { mutableStateOf("sale") }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val changeSection: (String) -> Unit = { target ->
+        if(section != target) { section = target; scope.launch { listState.scrollToItem(2) } }
+    }
     LaunchedEffect(showLegacy) { if(showLegacy && state.insights==null && !state.isLoading) viewModel.load() }
     val workspaceNavigation: @Composable () -> Unit = {
         if (onListings != null && onMap != null) {
@@ -84,6 +97,7 @@ fun DatasetInsightsScreen(
                 onListings = onListings,
                 onInsights = {},
                 onMap = onMap,
+                compact = true,
             )
         }
     }
@@ -99,35 +113,42 @@ fun DatasetInsightsScreen(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
+                state = listState,
                 contentPadding = PaddingValues(start = AppSpacing.screenHorizontal,
-                    end = AppSpacing.screenHorizontal, bottom = AppSpacing.xxxl),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                    end = AppSpacing.screenHorizontal, bottom = AppSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 item {
                     InsightsPageHeader(
                         title = state.intelligence?.dataset?.name ?: insights?.dataset?.name ?: "تحلیل فایل",
-                        subtitle = "مرکز تحلیل بازار و فرصت‌های فایل",
-                        onBack = onBack,
+                        subtitle = if(showLegacy) "گزارش کلاسیک · مستقل از فیلترهای جدید" else "مرکز تحلیل بازار",
+                        onBack = onBack, showLegacy = showLegacy, onToggleLegacy = { showLegacy = !showLegacy; scope.launch { listState.scrollToItem(0) } },
                     )
                 }
                 item(key = "dataset-workspace-navigation") { workspaceNavigation() }
-                item(key = "intelligence-studio") {
-                    IntelligenceStudio(state, viewModel::loadIntelligence, viewModel::openValuation,
-                        viewModel::loadValuationCatalog, viewModel::updateValuationDraft, viewModel::estimateValuation,
-                        viewModel::selectCrmListings, viewModel::loadCrmMatches, viewModel::registerCrmReminder, viewModel::requestEvidence)
-                }
-                item(key = "legacy-toggle") {
-                    Surface(onClick = { showLegacy = !showLegacy }, shape = FilingChrome.shape,
-                        color = FilingChrome.surface(), border = FilingChrome.border()) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(if (showLegacy) "بستن گزارش‌ها و ابزارهای قبلی" else "گزارش‌ها و ابزارهای قبلی",
-                                style = AppTypography.labelLarge, color = DfThemeColors.primary())
-                            Text("مقایسه فایل‌ها، گزارش هوشمند و تحلیل کلاسیک؛ مستقل از فیلترهای تحلیل جدید.",
-                                style = AppTypography.meta, color = DfThemeColors.textSecondary())
+                if(!showLegacy) {
+                    stickyHeader(key = "intelligence-controls") {
+                        Box(Modifier.fillMaxWidth().background(DfScreenContainerColor).padding(vertical = 2.dp)) {
+                            IntelligenceStudioControls(state, section, requestedMode, changeSection, { requestedMode = it }, viewModel::loadIntelligence)
                         }
+                    }
+                    item(key = "intelligence-studio") {
+                        IntelligenceStudio(state, viewModel::loadIntelligence, viewModel::openValuation,
+                            viewModel::loadValuationCatalog, viewModel::updateValuationDraft, viewModel::estimateValuation,
+                            viewModel::selectCrmListings, viewModel::loadCrmMatches, viewModel::registerCrmReminder, viewModel::requestEvidence,
+                            section = section, requestedMode = requestedMode, onSection = changeSection)
                     }
                 }
                 if (showLegacy) {
+                    stickyHeader(key = "classic-mode-switch") {
+                        Surface(onClick = { showLegacy = false; scope.launch { listState.scrollToItem(0) } }, modifier = Modifier.fillMaxWidth(), shape = FilingChrome.shapeSmall, color = FilingChrome.surface(), border = FilingChrome.border()) {
+                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(DfIcons.BarChart, null, tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
+                                Text("بازگشت به تحلیل هوشمند", style = AppTypography.labelLarge, color = DfThemeColors.primary(), modifier = Modifier.weight(1f))
+                                Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.primary())
+                            }
+                        }
+                    }
                     if (insights == null) {
                         item {
                             if (state.isLoading) DfDetailSkeleton()
@@ -218,19 +239,19 @@ fun DatasetInsightsScreen(
 }
 
 @Composable
-private fun InsightsPageHeader(
-    title: String,
-    subtitle: String,
-    onBack: () -> Unit,
-) {
-    DfHubPageHeader(
-        title = title,
-        subtitle = subtitle,
-        titleIconRes = DfDecorIcons.BarChart,
-        sectionLabel = DfHeaderSections.FILING,
-        onBack = onBack,
-        modifier = Modifier.fillMaxWidth(),
-    )
+private fun InsightsPageHeader(title: String, subtitle: String, onBack: () -> Unit, showLegacy: Boolean, onToggleLegacy: () -> Unit) {
+    Surface(Modifier.fillMaxWidth(), shape = FilingChrome.shapeSmall, color = FilingChrome.surface(), border = FilingChrome.border()) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ChevronLeft, "بازگشت") }
+            Column(Modifier.weight(1f)) {
+                Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textSecondary())
+            }
+            androidx.compose.material3.TextButton(onClick = onToggleLegacy) {
+                Text(if(showLegacy) "تحلیل جدید" else "کلاسیک", style = AppTypography.labelSmall)
+            }
+        }
+    }
 }
 
 private enum class InsightGroupStyle { Opportunity, Insight, Negotiation }

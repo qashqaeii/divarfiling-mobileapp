@@ -65,6 +65,7 @@ internal fun IntelligenceFilterSheet(
             title = "فیلترهای تحلیل بازار", subtitle = "جامعه آماری را پیش از محاسبه محدود کنید.",
             icon = DfIcons.Filter, onClose = onDismiss,
             bodyHeightFraction = 0.86f,
+            compactContent = true,
             footer = {
                 if (error != null) Text(error, color = DfThemeColors.error(), style = AppTypography.meta,
                     modifier = Modifier.padding(horizontal = 16.dp))

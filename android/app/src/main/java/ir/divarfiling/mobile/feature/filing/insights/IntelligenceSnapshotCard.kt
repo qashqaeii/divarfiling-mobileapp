@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.feature.filing.insights
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,16 +35,16 @@ internal fun IntelligenceSnapshotCard(
         modifier = Modifier.fillMaxWidth(),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        border = FilingChrome.border(emphasized = snapshot != null),
+        border = FilingChrome.border(),
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("نمای کلی هوشمند بازار", style = AppTypography.sectionTitle,
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("نمای کلی بازار", style = AppTypography.sectionTitle,
                 fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
-            Text("محاسبه مشترک با مرکز تحلیل سایت", style = AppTypography.meta,
-                color = DfThemeColors.textSecondary())
             if (loading) {
-                CircularProgressIndicator()
-                Text("در حال دریافت آمار جدید…", style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    Text("در حال دریافت آمار جدید…", style = AppTypography.meta, color = DfThemeColors.textSecondary())
+                }
             }
             if (error != null) {
                 Text(if (snapshot != null) "به‌روزرسانی ناموفق؛ آمار قبلی نمایش داده می‌شود." else "تحلیل نسل جدید در دسترس نیست.",

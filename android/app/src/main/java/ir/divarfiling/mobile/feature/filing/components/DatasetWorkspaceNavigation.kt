@@ -45,7 +45,7 @@ fun DatasetWorkspaceNavigation(
         border = FilingChrome.border(),
     ) {
         Column(
-            Modifier.padding(6.dp),
+            Modifier.padding(if(compact) 3.dp else 6.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Row(
@@ -67,7 +67,11 @@ fun DatasetWorkspaceNavigation(
                         color = accent.copy(alpha = if (active) 0.14f else 0.045f),
                         border = BorderStroke(1.dp, if (active) accent else DfThemeColors.cardOutline(false)),
                     ) {
-                        Column(
+                        if(compact) Row(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=3.dp,vertical=4.dp),
+                            horizontalArrangement=Arrangement.spacedBy(3.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically){
+                            Icon(icon,null,tint=accent,modifier=Modifier.size(16.dp))
+                            Text(if(tab==DatasetWorkspaceTab.Map) "نقشه" else label,style=AppTypography.labelSmall,fontWeight=if(active) FontWeight.Bold else FontWeight.Medium,color=if(active) accent else DfThemeColors.textPrimary(),textAlign=TextAlign.Center)
+                        } else Column(
                             Modifier.fillMaxWidth().heightIn(min = if (compact) 48.dp else 70.dp)
                                 .padding(horizontal = 3.dp, vertical = if (compact) 4.dp else 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,

@@ -43,9 +43,8 @@ private fun financial(p:MapPointV3)=if(p.transactionMode=="rent") listOfNotNull(
                 }
                 if(onAnalysis!=null)OutlinedButton(onClick=onAnalysis,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("تحلیل تخصصی محدوده رسم‌شده")}
             }){
-            DfTextField(query,{onQuery(it.take(120))},label="جست‌وجو در همین صفحه")
-            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
-                Text("${fa(rows.size)} نتیجه در صفحه",style=AppTypography.meta)
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                DfPanelSearchField(query=query,onQueryChange={onQuery(it.take(120))},placeholder="جست‌وجو در صفحه…",onSearch={},modifier=Modifier.weight(1f))
                 Box{
                     TextButton(onClick={menu=true}){Text(chosen.label)}
                     DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
@@ -53,7 +52,7 @@ private fun financial(p:MapPointV3)=if(p.transactionMode=="rent") listOfNotNull(
                     }
                 }
             }
-            Text("جست‌وجو و مرتب‌سازی در همین صفحه",style=AppTypography.meta,color=DfThemeColors.textSecondary())
+            Text("${fa(rows.size)} نتیجه · جست‌وجو و مرتب‌سازی در همین صفحه",style=AppTypography.meta,color=DfThemeColors.textSecondary())
             if(loading)LinearProgressIndicator(Modifier.fillMaxWidth())
             if(error!=null){Text(error,style=AppTypography.bodyDescription,color=DfThemeColors.error());TextButton(onClick=onRetry){Text("تلاش مجدد")}}
             else if(!loading&&data?.mode=="clusters")Button(onClick={onPage(0)},modifier=Modifier.fillMaxWidth()){Text("دریافت نقاط")}
@@ -76,8 +75,8 @@ private fun financial(p:MapPointV3)=if(p.transactionMode=="rent") listOfNotNull(
                                 }
                                 Text(listOfNotNull(p.area?.takeIf{it.isFinite()&&it>0}?.let{fa(it)+" متر مربع"},mapSellerLabel(p.advertiserSignal)).joinToString(" · "),style=AppTypography.meta)
                                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                                    OutlinedButton(onClick={onLocate(p)},modifier=Modifier.weight(1f).heightIn(min=48.dp)){Text("روی نقشه")}
-                                    Button(onClick={onPreview(p)},modifier=Modifier.weight(1f).heightIn(min=48.dp)){Text("پیش‌نمایش")}
+                                    TextButton(onClick={onLocate(p)},modifier=Modifier.weight(1f).heightIn(min=48.dp)){Icon(DfIcons.MapPin,null,modifier=Modifier.size(18.dp));Spacer(Modifier.width(4.dp));Text("روی نقشه")}
+                                    TextButton(onClick={onPreview(p)},modifier=Modifier.weight(1f).heightIn(min=48.dp)){Text("پیش‌نمایش");Icon(DfIcons.ChevronLeft,null,modifier=Modifier.size(18.dp))}
                                 }
                             }
                         }
@@ -89,16 +88,20 @@ private fun financial(p:MapPointV3)=if(p.transactionMode=="rent") listOfNotNull(
 }
 @Composable internal fun MapPropertyPreview(p:MapPointV3,meta:MapLayerMetaV3?,onDismiss:()->Unit,onOpen:(String)->Unit,onLocate:()->Unit,onValuation:(()->Unit)?,onCrm:(()->Unit)?){
     DfModalBottomSheet(onDismissRequest=onDismiss){
-        DfSheetScaffold(title="پیش‌نمایش ملک",subtitle=mapSellerLabel(p.advertiserSignal),onClose=onDismiss,bodyHeightFraction=.87f,
+        DfSheetScaffold(title="پیش‌نمایش ملک",subtitle=mapSellerLabel(p.advertiserSignal),onClose=onDismiss,bodyHeightFraction=.80f,compactContent=true,
             footer={Button(onClick={p.token?.let(onOpen)},enabled=!p.token.isNullOrBlank(),modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)){Text("مشاهده جزئیات ملک")}}){
-            DfListingImage(p.thumb,Modifier.fillMaxWidth().heightIn(max=220.dp).aspectRatio(1.85f).dfMotionReveal(DfRevealPattern.SoftScale),shape=FilingChrome.shape,contentDescription=p.title)
-            Text(value(p.title)?:"آگهی ملک",style=AppTypography.sectionTitle,fontWeight=FontWeight.Bold)
-            Text(location(p),style=AppTypography.meta,color=DfThemeColors.textSecondary())
-            Surface(shape=FilingChrome.shape,color=DfThemeColors.primary().copy(alpha=.08f)){
-                Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-                    Text("مبلغ پیشنهادی آگهی",style=AppTypography.meta)
-                    Text(financial(p),style=AppTypography.sectionTitle,fontWeight=FontWeight.Bold,color=DfThemeColors.primary())
-                    p.area?.takeIf{it.isFinite()&&it>0}?.let{Text(fa(it)+" متر مربع",style=AppTypography.labelLarge)}
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.Top){
+                if(!p.thumb.isNullOrBlank())DfListingImage(p.thumb,Modifier.size(88.dp),shape=FilingChrome.shapeSmall,contentDescription=p.title)
+                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                    Text(value(p.title)?:"آگهی ملک",style=AppTypography.labelLarge,fontWeight=FontWeight.Bold)
+                    Text(location(p),style=AppTypography.meta,color=DfThemeColors.textSecondary())
+                    p.area?.takeIf{it.isFinite()&&it>0}?.let{Text(fa(it)+" متر مربع",style=AppTypography.meta)}
+                }
+            }
+            Surface(shape=FilingChrome.shapeSmall,color=DfThemeColors.primaryContainer()){
+                Column(Modifier.fillMaxWidth().padding(10.dp),verticalArrangement=Arrangement.spacedBy(3.dp)){
+                    Text("مبلغ پیشنهادی آگهی",style=AppTypography.meta,color=DfThemeColors.onPrimaryContainer())
+                    Text(financial(p),style=AppTypography.sectionTitle,fontWeight=FontWeight.Bold,color=DfThemeColors.onPrimaryContainer())
                 }
             }
             p.valueScore?.takeIf{it.isFinite()}?.let{score->
@@ -114,9 +117,20 @@ private fun financial(p:MapPointV3)=if(p.transactionMode=="rent") listOfNotNull(
             if(meta!=null)MapAtlasPointMetric(p,meta)
             value(p.locationLabel)?.let{Text(it,style=AppTypography.meta)}
             if((p.locationRadiusM?:0)>0)Text("موقعیت تقریبی · شعاع ${fa(p.locationRadiusM?:0)} متر",style=AppTypography.meta)
-            OutlinedButton(onClick=onLocate,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("نمایش روی نقشه")}
-            if(onValuation!=null)OutlinedButton(onClick=onValuation,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("ارزش‌گذاری ملک")}
-            if(onCrm!=null)OutlinedButton(onClick=onCrm,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("تطبیق با مشتریان CRM")}
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                MapPreviewAction("روی نقشه",DfIcons.MapPin,onLocate,Modifier.weight(1f))
+                if(onValuation!=null)MapPreviewAction("ارزش‌گذاری",DfIcons.Calculator,onValuation,Modifier.weight(1f))
+                if(onCrm!=null)MapPreviewAction("تطبیق مشتری",DfIcons.Users,onCrm,Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable private fun MapPreviewAction(label:String,icon:androidx.compose.ui.graphics.vector.ImageVector,onClick:()->Unit,modifier:Modifier){
+    Surface(onClick=onClick,modifier=modifier,shape=FilingChrome.shapeSmall,color=FilingChrome.surface(),border=FilingChrome.border()){
+        Column(Modifier.fillMaxWidth().heightIn(min=56.dp).padding(5.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp,Alignment.CenterVertically)){
+            Icon(icon,null,tint=DfThemeColors.primary(),modifier=Modifier.size(20.dp))
+            Text(label,style=AppTypography.labelSmall,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
 }

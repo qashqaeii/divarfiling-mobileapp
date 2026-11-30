@@ -81,8 +81,9 @@ internal fun PriceIntelligencePanel(cohort: IntelligenceCohort?, revision: Strin
     var selected by rememberSaveable(cohort?.mode) { mutableStateOf(cohort?.metric.orEmpty()) }
     val key = selected.takeIf { it in available } ?: available.keys.firstOrNull()
     val data = available[key]
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PriceCard("استودیو تحلیل قیمت", "قیمت پیشنهادی آگهی‌ها • تومان") {
+    var chartSection by rememberSaveable { mutableStateOf("distribution") }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PriceCard("تحلیل قیمت", "قیمت پیشنهادی آگهی‌ها • تومان") {
             if (data == null) {
                 Text("داده نمودارهای تخصصی در دسترس نیست.", style = AppTypography.bodyDescription)
             } else {
@@ -108,11 +109,23 @@ internal fun PriceIntelligencePanel(cohort: IntelligenceCohort?, revision: Strin
         }
         if (data != null) {
             androidx.compose.runtime.key(revision, key) {
-                Histogram(data.histogram, source?.minimumGroup ?: 5)
-                BoxPlot(data.box)
-                DensityGrid(data.density)
-                SegmentComparison(data.segments)
-                AmenityComparison(data.amenities)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf("distribution" to "توزیع", "density" to "تراکم", "comparison" to "مقایسه").forEach { (id,label) ->
+                        val active = chartSection == id
+                        Surface(onClick = { chartSection = id }, modifier = Modifier.weight(1f).semantics { this.selected = active },
+                            shape = FilingChrome.shapeSmall, color = if(active) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant().copy(alpha = .35f)) {
+                            Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(4.dp), contentAlignment = Alignment.Center) {
+                                Text(label, style = AppTypography.labelLarge, fontWeight = if(active) FontWeight.Bold else FontWeight.Medium,
+                                    color = if(active) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary())
+                            }
+                        }
+                    }
+                }
+                when(chartSection) {
+                    "density" -> DensityGrid(data.density)
+                    "comparison" -> { SegmentComparison(data.segments); AmenityComparison(data.amenities) }
+                    else -> { Histogram(data.histogram, source?.minimumGroup ?: 5); BoxPlot(data.box) }
+                }
             }
         }
     }
@@ -122,7 +135,7 @@ internal fun PriceIntelligencePanel(cohort: IntelligenceCohort?, revision: Strin
 private fun PriceCard(title: String, subtitle: String, content: @Composable ColumnScope.() -> Unit) {
     Surface(Modifier.fillMaxWidth(), shape = FilingChrome.shape, color = FilingChrome.surface(),
         border = FilingChrome.border()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
             Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textSecondary())
             content()

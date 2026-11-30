@@ -42,7 +42,7 @@ private fun fa(n:Int)=DateUtils.toPersianDigits(n.toString())
     var draft by remember(selected){mutableStateOf(selected)}
     var group by remember(selected){mutableStateOf(atlasLayer(selected).group)}
     DfModalBottomSheet(onDismissRequest=onDismiss){
-        DfSheetScaffold(title="لایه‌های تحلیلی نقشه",subtitle="۱۹ لایه تخصصی و نمایش عادی نقاط",icon=DfIcons.Layers,onClose=onDismiss,bodyHeightFraction=.82f,
+        DfSheetScaffold(title="لایه‌های تحلیلی نقشه",subtitle="۱۹ لایه تخصصی و نمایش عادی نقاط",icon=DfIcons.Layers,onClose=onDismiss,bodyHeightFraction=.88f,compactContent=true,
             footer={
                 Button(onClick={onChoose(draft)},modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)){Text("نمایش "+atlasLayer(draft).label)}
             }){
@@ -103,7 +103,7 @@ private fun fa(n:Int)=DateUtils.toPersianDigits(n.toString())
 }
 @Composable internal fun MapAtlasLegendSheet(layer:String,meta:MapLayerMetaV3?,onDismiss:()->Unit){
     DfModalBottomSheet(onDismissRequest=onDismiss){
-        DfSheetScaffold(title="راهنمای نقشه",subtitle=atlasLayer(layer).label,onClose=onDismiss,bodyHeightFraction=.78f){
+        DfSheetScaffold(title="راهنمای نقشه",subtitle=atlasLayer(layer).label,onClose=onDismiss,bodyHeightFraction=.78f,compactContent=true){
             if(layer=="markers"){
                 listOf("مالک احتمالی" to 0xFF10B981,"مشاور" to 0xFF2563EB,"مشاور پنهان احتمالی" to 0xFFF59E0B,"نامشخص" to 0xFF64748B).forEach{(label,color)->
                     Row(Modifier.fillMaxWidth().heightIn(min=40.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
