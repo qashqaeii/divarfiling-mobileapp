@@ -1,6 +1,6 @@
 name: Build Release APK
 
-# Manual only: run from Actions > Build Release APK > Run workflow.
+# Push/PR: debug QA. Manual dispatch: signed APK (fast or full verification).
 on:
   push:
     branches: [main]
@@ -189,9 +189,9 @@ jobs:
 
       # Sequential Gradle runs: avoid parallel debug+release Kotlin compile OOM on GHA.
       # skip debug lint/assemble (PR) and duplicate lintDirectRelease (checkReleaseBuilds).
-      - name: Run unit tests (full mode only)
+      - name: Run lint and unit tests (full mode only)
         if: inputs.build_mode == 'full'
-        run: ./gradlew testDirectDebugUnitTest --no-daemon --build-cache -Dkotlin.daemon.jvmargs=-Xmx4096m
+        run: ./gradlew lintDirectDebug testDirectDebugUnitTest --no-daemon --build-cache -Dkotlin.daemon.jvmargs=-Xmx4096m
 
       - name: Build signed release APK
         env:

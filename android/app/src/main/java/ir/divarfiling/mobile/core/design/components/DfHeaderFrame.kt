@@ -88,27 +88,34 @@ fun DfHeaderFrame(
     showBottomHairline: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // Keep the optional divider inside the same layout root. This avoids
+    // overlapping sibling nodes when callers host the header inside a Box.
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .statusBarsPadding()
-            .then(
-                if (showSurfaceTint) {
-                    Modifier.background(theme.surfaceTint)
-                } else {
-                    Modifier
-                },
-            )
-            .padding(
-                horizontal = DfHeaderMetrics.horizontalPadding,
-                vertical = DfHeaderMetrics.verticalPadding,
-            ),
-        content = content,
-    )
-    if (showBottomHairline) {
-        HorizontalDivider(
-            color = DfThemeColors.outlineSubtle().copy(alpha = 0.55f),
-            thickness = 0.5.dp,
+            .statusBarsPadding(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (showSurfaceTint) {
+                        Modifier.background(theme.surfaceTint)
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(
+                    horizontal = DfHeaderMetrics.horizontalPadding,
+                    vertical = DfHeaderMetrics.verticalPadding,
+                ),
+            content = content,
         )
+        if (showBottomHairline) {
+            HorizontalDivider(
+                color = DfThemeColors.outlineSubtle().copy(alpha = 0.55f),
+                thickness = 0.5.dp,
+            )
+        }
     }
 }
