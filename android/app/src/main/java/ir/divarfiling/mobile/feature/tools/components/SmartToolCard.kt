@@ -44,21 +44,21 @@ fun SmartToolCard(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 94.dp),
-        shape = AppShapes.Hero,
+        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 72.dp),
+        shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = 1.dp,
+        shadowElevation = 0.dp,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SmartToolIllustration(tool = tool)
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 Text(
                     text = tool.title,

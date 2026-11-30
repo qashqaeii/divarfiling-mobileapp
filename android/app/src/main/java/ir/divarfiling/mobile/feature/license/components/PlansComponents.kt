@@ -89,7 +89,7 @@ fun LicenseStatusHero(
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
@@ -213,7 +213,7 @@ private fun PlanModeTab(
         modifier = modifier,
         shape = RoundedCornerShape(10.dp),
         color = if (selected) DfThemeColors.primaryContainer() else Color.Transparent,
-        shadowElevation = if (selected) AppElevations.subtle else AppElevations.none,
+        shadowElevation = 0.dp,
         border = if (selected) BorderStroke(1.dp, DfColors.Purple.copy(alpha = 0.18f)) else null,
     ) {
         Row(
@@ -274,7 +274,7 @@ fun PersonalPlanCard(
                 else -> DfThemeColors.outlineSubtle()
             },
         ),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Column(modifier = Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             Row(
@@ -429,20 +429,11 @@ fun AgencyPlanPanel(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         color = Color.Transparent,
-        shadowElevation = AppElevations.raised,
+        shadowElevation = 0.dp,
     ) {
         Box(
             modifier = Modifier
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            DfColors.PurpleLight.copy(alpha = 0.95f),
-                            DfThemeColors.surface(),
-                            DfColors.BlueLight.copy(alpha = 0.35f),
-                        ),
-                    ),
-                    RoundedCornerShape(20.dp),
-                )
+                .background(DfThemeColors.surface(), RoundedCornerShape(20.dp))
                 .padding(AppSpacing.md),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
@@ -453,10 +444,7 @@ fun AgencyPlanPanel(
                     Box(
                         modifier = Modifier
                             .size(44.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(
-                                Brush.linearGradient(listOf(DfColors.PurpleLight, DfColors.PurpleContainer)),
-                            ),
+                            .clip(RoundedCornerShape(14.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(DfIcons.Building, contentDescription = null, tint = DfColors.Purple, modifier = Modifier.size(22.dp))
@@ -585,7 +573,7 @@ private fun AgencyDurationCard(
             if (selected) 1.5.dp else 1.dp,
             if (selected) DfColors.Purple else DfThemeColors.outlineSubtle(),
         ),
-        shadowElevation = if (selected) AppElevations.subtle else AppElevations.none,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
@@ -1023,7 +1011,7 @@ fun LicenseQuantityStepper(
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.5.dp, DfColors.Purple.copy(alpha = 0.22f)),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.padding(AppSpacing.md),
@@ -1449,7 +1437,7 @@ fun LicensePlanCard(
         shape = AppShapes.Card,
         color = container,
         border = BorderStroke(if (selected) 2.dp else 1.dp, borderColor),
-        shadowElevation = if (selected) AppElevations.raised else AppElevations.subtle,
+        shadowElevation = 0.dp,
         tonalElevation = AppElevations.none,
     ) {
         Column(

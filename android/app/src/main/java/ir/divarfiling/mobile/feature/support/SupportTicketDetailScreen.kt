@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.feature.support
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import android.content.Intent
@@ -72,6 +73,7 @@ fun SupportTicketDetailScreen(
     viewModel: SupportTicketDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var ticketInfoOpen by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val ticket = state.ticket
@@ -163,7 +165,7 @@ fun SupportTicketDetailScreen(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = AppSpacing.lg),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 item {
                     DfDetailPageHeader(
@@ -200,6 +202,10 @@ fun SupportTicketDetailScreen(
                     }
                 }
                 if (ticket != null) {
+                    item(key = "ticket-info-toggle") {
+                        DfSecondaryButton(text = if(ticketInfoOpen) "بستن جزئیات و وضعیت" else "جزئیات و وضعیت تیکت", onClick = { ticketInfoOpen = !ticketInfoOpen }, modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal))
+                    }
+                    if(ticketInfoOpen) {
                     item {
                         SupportTicketTimeline(
                             status = ticket.status,
@@ -263,6 +269,7 @@ fun SupportTicketDetailScreen(
                                 }
                             }
                         }
+                    }
                     }
                     item {
                         Text(

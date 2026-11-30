@@ -121,7 +121,7 @@ fun PlansScreen(
                 .padding(padding).consumeWindowInsets(padding)
                 .statusBarsPadding(),
             contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             item {
                 DfHubPageHeader(
@@ -129,6 +129,8 @@ fun PlansScreen(
                     subtitle = "دسترسی کامل به فایلینگ، CRM و استخراج",
                     sectionLabel = DfHeaderSections.LICENSE,
                     titleIconRes = DfDecorIcons.Sparkles,
+                    showTitleIcon = false,
+                    showSectionLabel = false,
                     onBack = onBack,
                 )
             }

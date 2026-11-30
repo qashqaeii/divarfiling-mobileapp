@@ -1,5 +1,22 @@
 package ir.divarfiling.mobile.feature.notifications
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import ir.divarfiling.mobile.core.design.AppShapes
+import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DateUtils
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.layout.consumeWindowInsets
 import android.content.Intent
 import android.net.Uri
@@ -63,6 +80,7 @@ fun NotificationsScreen(
     viewModel: NotificationsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var notificationFilter by rememberSaveable { mutableStateOf("all") }
     val context = LocalContext.current
     val activity = context as ComponentActivity
     val updateViewModel: AppUpdateViewModel = hiltViewModel(activity)
@@ -162,27 +180,47 @@ fun NotificationsScreen(
                                     )
                                 }
                             }
+                            item(key = "notification-filter") {
+                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    listOf(Triple("all", "همه", state.items.size), Triple("action", "نیاز به اقدام", actionItems.size),
+                                        Triple("unread", "خوانده‌نشده", state.items.count { !it.isRead }), Triple("older", "خوانده‌شده", state.items.count { it.isRead })).forEach { (id,label,count) ->
+                                        val active = notificationFilter == id
+                                        Surface(onClick = { notificationFilter = id }, modifier = Modifier.heightIn(min = 48.dp).semantics { selected = active },
+                                            shape = AppShapes.CardSmall, color = if(active) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
+                                            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
+                                            Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                Text(label, style = AppTypography.labelSmall)
+                                                Text(DateUtils.toPersianDigits(count.toString()), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                             notificationGroup(
                                 title = "نیاز به اقدام",
                                 kind = DfNotificationSectionKind.Action,
-                                groupItems = actionItems,
+                                groupItems = when(notificationFilter) { "unread" -> actionItems.filter { !it.isRead }; "older" -> actionItems.filter { it.isRead }; else -> actionItems },
                                 viewModel = viewModel,
                                 onDeepLink = onDeepLink,
                             )
-                            notificationGroup(
+                            if(notificationFilter == "all" || notificationFilter == "unread") notificationGroup(
                                 title = "جدید و خوانده‌نشده",
                                 kind = DfNotificationSectionKind.Unread,
                                 groupItems = unreadItems,
                                 viewModel = viewModel,
                                 onDeepLink = onDeepLink,
                             )
-                            notificationGroup(
+                            if(notificationFilter == "all" || notificationFilter == "older") notificationGroup(
                                 title = "قدیمی‌تر",
                                 kind = DfNotificationSectionKind.Older,
                                 groupItems = olderItems,
                                 viewModel = viewModel,
                                 onDeepLink = onDeepLink,
                             )
+                            val currentCount = when(notificationFilter) { "action" -> actionItems.size; "unread" -> state.items.count { !it.isRead }; "older" -> state.items.count { it.isRead }; else -> state.items.size }
+                            if(currentCount == 0) item(key = "notification-filter-empty") {
+                                Text(if(state.hasMore) "در اعلان‌های دریافت‌شده موردی نیست؛ موارد بیشتر را بارگذاری کنید." else "اعلانی در این بخش نیست.", style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+                            }
                             if (state.hasMore) {
                                 item {
                                     DfSecondaryButton(
@@ -212,6 +250,8 @@ private fun NotificationsPageHeader(
         subtitle = "یادآورها، فایل‌ها و پیگیری‌های شما",
         sectionLabel = DfHeaderSections.NOTIFICATIONS,
         titleIconRes = DfDecorIcons.Bell,
+        showTitleIcon = false,
+        showSectionLabel = false,
         userName = userName.takeIf { it.isNotBlank() },
         onBack = onBack,
         toolbarContent = {

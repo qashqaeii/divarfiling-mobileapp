@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.feature.support
 
+import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Arrangement
@@ -171,13 +172,6 @@ fun SupportTicketsScreen(
     Scaffold(
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
-        floatingActionButton = {
-            DfExtendedFab(
-                text = "تیکت جدید",
-                icon = DfIcons.Plus,
-                onClick = { viewModel.toggleCreateDialog(true) },
-            )
-        },
     ) { padding ->
         DfPullRefresh(
             isRefreshing = state.isRefreshing,
@@ -189,8 +183,8 @@ fun SupportTicketsScreen(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = AppSpacing.fabClearance + AppSpacing.xl),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                contentPadding = PaddingValues(bottom = AppSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 item {
                     DfHubPageHeader(
@@ -198,17 +192,13 @@ fun SupportTicketsScreen(
                         subtitle = "مرکز تیکت و درخواست کمک",
                         sectionLabel = DfHeaderSections.SUPPORT,
                         titleIconRes = DfDecorIcons.Phone,
+                        showTitleIcon = false,
+                        showSectionLabel = false,
                         onBack = onBack,
                     )
                 }
-                if (!state.isLoading || state.stats.total > 0) {
-                    item {
-                        SupportStatsRow(
-                            stats = state.stats,
-                            selectedFilter = state.statusFilter,
-                            onFilterSelect = viewModel::onStatusFilterChange,
-                        )
-                    }
+                item(key = "create-ticket") {
+                    DfPrimaryButton(text = "تیکت جدید", onClick = { viewModel.toggleCreateDialog(true) }, modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal))
                 }
                 if (state.stats.unreadReplies > 0) {
                     item {

@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.core.design.components
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -158,15 +159,18 @@ fun DfSheetScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val configuration = LocalConfiguration.current
-    val maxSheetHeight = (configuration.screenHeightDp * bodyHeightFraction.coerceIn(0.35f, 0.92f)).dp
+    val preferredHeight = (configuration.screenHeightDp * bodyHeightFraction.coerceIn(0.35f, 0.92f)).dp
     val scrollState = rememberScrollState()
     LaunchedEffect(contentScrollKey) { if (contentScrollKey != null) scrollState.scrollTo(0) }
     val horizontalInset = if (compactContent || configuration.screenWidthDp < 360) AppSpacing.sm else AppSpacing.md
-    // A short confirmation wraps naturally; long and lazy-list sheets retain a bounded viewport.
+    // The actual modal constraints already account for system bars and the keyboard.
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+    val availableHeight = maxHeight
+    val maxSheetHeight = minOf(preferredHeight, availableHeight)
     val outerModifier = if (footer != null && !scrollable) {
-        modifier.fillMaxWidth().height(maxSheetHeight)
+        Modifier.fillMaxWidth().height(maxSheetHeight)
     } else {
-        modifier.fillMaxWidth().heightIn(max = maxSheetHeight)
+        Modifier.fillMaxWidth().heightIn(max = maxSheetHeight)
     }
     Column(modifier = outerModifier) {
         DfSheetHeader(
@@ -203,6 +207,7 @@ fun DfSheetScaffold(
             DfSheetFooter(content = it)
         }
     }
+    }
 }
 
 @Composable
@@ -237,12 +242,12 @@ fun DfSheetHeader(
                         resId = iconRes,
                         containerSize = if (compactHeader) 36.dp else 42.dp,
                         imageSize = if (compactHeader) 22.dp else 26.dp,
-                        background = resolvedIconContainer,
+                        background = if (compactHeader) Color.Transparent else resolvedIconContainer,
                     )
                     !hideDecoration && icon != null -> Surface(
                         shape = AppShapes.IconContainer,
-                        color = resolvedIconContainer,
-                        border = BorderStroke(1.dp, resolvedIconTint.copy(alpha = 0.18f)),
+                        color = if (compactHeader) Color.Transparent else resolvedIconContainer,
+                        border = if (compactHeader) null else BorderStroke(1.dp, resolvedIconTint.copy(alpha = 0.18f)),
                         shadowElevation = 0.dp,
                         modifier = Modifier.size(if (compactHeader) 36.dp else 42.dp),
                     ) {
@@ -290,9 +295,7 @@ fun DfSheetHeader(
                     IconButton(
                         onClick = onClose,
                         modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(DfThemeColors.surfaceVariant()),
+                            .size(48.dp),
                     ) {
                         Icon(
                             imageVector = DfIcons.X,

@@ -53,3 +53,10 @@
 - Contracts: single status filter, compact header and create action, retain resume, filters, contract actions, signing and license gate.
 - Agency: existing capability-gated destinations first, simplify shared header, roster stats collapsed by default and compact shared-space listing default; all existing permission checks and moderation actions remain.
 - Marketplace: listing-first, optional stats sheet, expiration warning and all stats, storefront and leads retained. No changes to server permissions, publication or payment APIs. Build/device acceptance pending.
+
+## Step 9 — settings, tools, support, subscriptions and common sheets
+- Settings: four section navigation (account/license, notifications, post-call assistant, device/help); retain live settings, avatar/profile and logout. Simplify profile and row decoration.
+- Tools: compact header, search first, smaller catalog cards, guide below input/results; no change to tool calculations or market routing.
+- Notifications: explicit local filters for loaded action/unread/read groups (read state independent of action requirement); pagination and mark-read/deep-links retained. Counts describe loaded items, not global totals.
+- Support: direct create button, one status/count filter; ticket status and timeline collapsible; messages, reply and attachments unchanged.
+- Plans: flatten decorative elevation/agency gradient, preserve checkout, license and verified price gates. Shared sheet maximum height respects actual modal constraints as well as the configured screen fraction; keep header/footer and scroll body. No API changes. Build and device QA pending.

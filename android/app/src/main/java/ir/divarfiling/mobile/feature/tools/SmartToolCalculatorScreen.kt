@@ -116,16 +116,13 @@ fun SmartToolCalculatorScreen(
             state = listState,
             modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).statusBarsPadding().imePadding(),
             contentPadding = PaddingValues(bottom = AppSpacing.lg),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             item(key = "header") {
                 ToolPremiumHeader(
                     tool = tool,
                     onBack = onBack,
                 )
-            }
-            item(key = "tip") {
-                ToolGuideNote(tool)
             }
             if (toolId == SmartToolId.Compare) {
                 item(key = "advanced-compare") {
@@ -226,7 +223,7 @@ fun SmartToolCalculatorScreen(
                         shape = AppShapes.Hero,
                         color = DfThemeColors.surface(),
                         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-                        shadowElevation = 1.dp,
+                        shadowElevation = 0.dp,
                     ) {
                         Column(
                             modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
@@ -361,6 +358,10 @@ fun SmartToolCalculatorScreen(
                     ToolResultCard(output)
                 }
             }
+            item(key = "tip") {
+                ToolGuideNote(tool)
+            }
+
         }
     }
 }
@@ -542,7 +543,7 @@ private fun ToolResultCard(result: ToolResult) {
         shape = AppShapes.Hero,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.success().copy(alpha = 0.25f)),
-        shadowElevation = 2.dp,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),

@@ -120,48 +120,18 @@ fun ToolsScreen(
                         onBack = onBack,
                     )
                 }
-                item(key = "summary") {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth()
-                            .padding(horizontal = AppSpacing.screenHorizontal),
-                        shape = AppShapes.Card,
-                        color = DfThemeColors.primaryContainer().copy(alpha = 0.47f),
-                        border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.14f)),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
-                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                DfIcons.WandSparkles,
-                                contentDescription = null,
-                                tint = DfThemeColors.primary(),
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    "ابزارهای موردنیاز شما",
-                                    style = AppTypography.cardTitle,
-                                    fontWeight = FontWeight.Bold,
-                                    color = DfThemeColors.textPrimary(),
-                                )
-                                Text(
-                                    DateUtils.toPersianDigits(localCount.toString()) + " محاسبه فوری · " +
-                                        DateUtils.toPersianDigits(marketCount.toString()) +
-                                        " ابزار با اطلاعات واقعی بازار",
-                                    style = AppTypography.labelSmall,
-                                    color = DfThemeColors.textSecondary(),
-                                    maxLines = 2,
-                                )
-                            }
-                            Text(
-                                DateUtils.toPersianDigits(state.tools.size.toString()) + " ابزار",
-                                style = AppTypography.labelSmall,
-                                color = DfThemeColors.primary(),
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
-                    }
+                item(key = "search") {
+                    DfPanelSearchField(
+                        query = search,
+                        onQueryChange = { search = it },
+                        placeholder = "جست‌وجوی ابزار موردنظر...",
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                    )
+                }
+                item(key = "tool-count") {
+                    Text(DateUtils.toPersianDigits(localCount.toString()) + " محاسبه فوری · " +
+                        DateUtils.toPersianDigits(marketCount.toString()) + " ابزار بازار",
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal), style = AppTypography.meta, color = DfThemeColors.textSecondary())
                 }
                 if (search.isBlank() && group == null) {
                     item(key = "quick-tools") {
@@ -193,14 +163,6 @@ fun ToolsScreen(
                             }
                         }
                     }
-                }
-                item(key = "search") {
-                    DfPanelSearchField(
-                        query = search,
-                        onQueryChange = { search = it },
-                        placeholder = "جست‌وجوی ابزار موردنظر...",
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                    )
                 }
                 item(key = "categories") {
                     Row(

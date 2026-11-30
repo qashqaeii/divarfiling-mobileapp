@@ -1,5 +1,8 @@
 package ir.divarfiling.mobile.feature.settings
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.lazy.rememberLazyListState
+import ir.divarfiling.mobile.core.design.components.DfDetailSectionSelector
 import androidx.compose.foundation.layout.consumeWindowInsets
 import android.content.Intent
 import android.net.Uri
@@ -63,6 +66,12 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var settingsSection by rememberSaveable { mutableStateOf("account") }
+    val settingsList = rememberLazyListState()
+    LaunchedEffect(settingsSection) {
+        if(settingsSection == "postcall" && !PostCallFeatureFlags.ENABLED) settingsSection = "account"
+        else settingsList.scrollToItem(0)
+    }
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
 
@@ -136,8 +145,9 @@ fun SettingsScreen(
             }
 
             LazyColumn(
+                state = settingsList,
                 contentPadding = PaddingValues(bottom = AppSpacing.lg),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 item {
                     DfHubPageHeader(
@@ -151,6 +161,12 @@ fun SettingsScreen(
                     )
                 }
 
+                item(key = "settings-sections") {
+                    DfDetailSectionSelector(listOf("account" to "حساب و اشتراک", "notifications" to "اعلان‌ها",
+                        "postcall" to "دستیار تماس", "device" to "دستگاه و راهنما").filter { it.first != "postcall" || PostCallFeatureFlags.ENABLED },
+                        settingsSection, { settingsSection = it }, Modifier.padding(horizontal = AppSpacing.screenHorizontal))
+                }
+                if(settingsSection == "account") {
                 item {
                     SettingsHeroCard(
                         user = state.user,
@@ -214,6 +230,24 @@ fun SettingsScreen(
                     }
                 }
 
+
+                item {
+                    LogoutButton(
+                        onClick = { viewModel.logout(onLoggedOut) },
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                    )
+                }
+
+                item {
+                    Text(
+                        "ساخته‌شده برای مشاورانی که هر روز در حرکت‌اند.",
+                        style = AppTypography.bodyDescription,
+                        color = DfThemeColors.textMuted(),
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                    )
+                }
+                }
+                if(settingsSection == "postcall") {
                 if (PostCallFeatureFlags.ENABLED && state.postCallPermissions != null) {
                     item {
                         PostCallSettingsBlock(
@@ -272,6 +306,12 @@ fun SettingsScreen(
                     }
                 }
 
+
+                    if(state.postCallPermissions == null) item {
+                        Text("اطلاعات دستیار تماس هنوز دریافت نشده است.", modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal), style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+                    }
+                }
+                if(settingsSection == "notifications") {
                 item {
                     SettingsSectionTitle(
                         title = "اعلان‌ها",
@@ -382,6 +422,9 @@ fun SettingsScreen(
                     }
                 }
 
+
+                }
+                if(settingsSection == "device") {
                 item {
                     SettingsSectionTitle(
                         title = "دستگاه و نشست",
@@ -455,21 +498,9 @@ fun SettingsScreen(
                     }
                 }
 
-                item {
-                    LogoutButton(
-                        onClick = { viewModel.logout(onLoggedOut) },
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                    )
+
                 }
 
-                item {
-                    Text(
-                        "ساخته‌شده برای مشاورانی که هر روز در حرکت‌اند.",
-                        style = AppTypography.bodyDescription,
-                        color = DfThemeColors.textMuted(),
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                    )
-                }
             }
         }
     }

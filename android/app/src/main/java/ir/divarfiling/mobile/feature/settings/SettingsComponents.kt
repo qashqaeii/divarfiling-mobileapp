@@ -85,10 +85,10 @@ fun SettingsHeroCard(
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            modifier = Modifier.fillMaxWidth().padding(10.dp),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -121,8 +121,9 @@ fun SettingsHeroCard(
             }
             Surface(
                 onClick = onEditProfile,
+                modifier = Modifier.size(48.dp),
                 shape = AppShapes.IconContainer,
-                color = DfThemeColors.primaryContainer(),
+                color = Color.Transparent,
             ) {
                 Icon(
                     DfIcons.Pencil,
@@ -156,10 +157,10 @@ fun LicenseInsightCard(
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            modifier = Modifier.fillMaxWidth().padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
@@ -169,7 +170,7 @@ fun LicenseInsightCard(
             ) {
                 Surface(
                     shape = AppShapes.IconContainer,
-                    color = accent.copy(alpha = 0.10f),
+                    color = Color.Transparent,
                 ) {
                     Icon(
                         DfIcons.Sparkles,
@@ -314,9 +315,7 @@ fun NotificationPrefRow(
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(AppShapes.IconContainer)
-                    .background(DfThemeColors.primaryContainer()),
+                    .size(28.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 when {
@@ -379,7 +378,7 @@ fun DigestHourPicker(
             border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                modifier = Modifier.fillMaxWidth().padding(10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -478,9 +477,7 @@ fun SettingsInfoRow(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(AppShapes.IconContainer)
-                        .background(DfThemeColors.surfaceVariant()),
+                        .size(28.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -611,7 +608,7 @@ fun LogoutButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         border = BorderStroke(1.dp, DfThemeColors.error().copy(alpha = 0.26f)),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            modifier = Modifier.fillMaxWidth().padding(10.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {

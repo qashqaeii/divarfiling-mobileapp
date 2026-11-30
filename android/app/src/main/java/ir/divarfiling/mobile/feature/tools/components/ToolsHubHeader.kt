@@ -37,106 +37,22 @@ fun ToolsHubHeader(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
-        shape = AppShapes.Hero,
-        color = DfThemeColors.surface().copy(alpha = 0.96f),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = 1.dp,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(
-                    shape = AppShapes.IconContainer,
-                    color = DfThemeColors.primaryContainer(),
-                ) {
-                    Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                        Icon(
-                            DfIcons.Calculator,
-                            contentDescription = null,
-                            tint = DfThemeColors.primary(),
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    Text(
-                        "ابزارهای هوشمند",
-                        style = AppTypography.pageTitle,
-                        fontWeight = FontWeight.Bold,
-                        color = DfThemeColors.textPrimary(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        "محاسبه، مذاکره و تحلیل بازار ملک",
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textSecondary(),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                onBack?.let { back ->
-                    IconButton(onClick = back, modifier = Modifier.size(44.dp)) {
-                        Icon(
-                            DfIcons.ArrowRight,
-                            contentDescription = "بازگشت",
-                            tint = DfThemeColors.textPrimary(),
-                        )
-                    }
+    Surface(modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), shape = AppShapes.CardSmall,
+        color = DfThemeColors.surface(), border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()), shadowElevation = 0.dp) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if(onBack != null) IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ArrowRight, "بازگشت") }
+            else Icon(DfIcons.Calculator, null, tint = DfThemeColors.primary(), modifier = Modifier.size(24.dp))
+            Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                Text("ابزارهای هوشمند", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
+                Text("محاسبه و تحلیل ملک", style = AppTypography.meta, color = DfThemeColors.textSecondary())
+            }
+            IconButton(onClick = onNotificationsClick, modifier = Modifier.size(48.dp)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(DfIcons.Bell, if(notificationCount > 0) "اعلان‌ها، ${DateUtils.toPersianDigits(notificationCount.toString())} خوانده نشده" else "اعلان‌ها", tint = if(notificationCount > 0) DfThemeColors.primary() else DfThemeColors.textSecondary(), modifier = Modifier.size(19.dp))
+                    if(notificationCount > 0) Text(DateUtils.toPersianDigits(notificationCount.coerceAtMost(99).toString()) + if(notificationCount > 99) "+" else "", style = AppTypography.labelSmall, color = DfThemeColors.primary())
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "جعبه ابزار مشاور",
-                    style = AppTypography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = DfThemeColors.primary(),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    IconButton(
-                        onClick = onNotificationsClick,
-                        modifier = Modifier.size(44.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                DfIcons.Bell, contentDescription = "اعلان‌ها",
-                                tint = DfThemeColors.textSecondary(),
-                                modifier = Modifier.size(20.dp),
-                            )
-                            if (notificationCount > 0) {
-                                Text(
-                                    DateUtils.toPersianDigits(notificationCount.coerceAtMost(99).toString()),
-                                    style = AppTypography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = DfThemeColors.primary(),
-                                )
-                            }
-                        }
-                    }
-                    IconButton(onClick = onMenuClick, modifier = Modifier.size(44.dp)) {
-                        Icon(
-                            DfIcons.MoreVertical,
-                            contentDescription = "تنظیمات",
-                            tint = DfThemeColors.textSecondary(),
-                        )
-                    }
-                }
-            }
+            IconButton(onClick = onMenuClick, modifier = Modifier.size(48.dp)) { Icon(DfIcons.MoreVertical, "تنظیمات") }
         }
     }
 }
