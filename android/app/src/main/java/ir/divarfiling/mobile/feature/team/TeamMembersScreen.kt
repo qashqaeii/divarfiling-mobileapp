@@ -79,6 +79,7 @@ fun TeamMembersScreen(
     val snackbar = remember { SnackbarHostState() }
     val pad = teamHorizontalPadding()
     var roleFilter by rememberSaveable { mutableStateOf(AgencyRosterRoleFilter.ALL) }
+    var rosterStatsOpen by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(openInviteOnStart, state.canInvite) {
         if (openInviteOnStart && state.canInvite) viewModel.openInvite()
@@ -279,52 +280,9 @@ fun TeamMembersScreen(
                                 else "همکاران آژانس",
                             icon = DfIcons.Users,
                             accent = AgencyHeaderAccent.Management,
+                            dense = true,
                             onBack = onBack,
                         )
-                    }
-                    if (!state.isLoading) {
-                        item(key = "roster-summary") {
-                            Column(
-                                modifier = Modifier.padding(horizontal = pad),
-                                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                            ) {
-                                Text(
-                                    "آمار نتایج فعلی",
-                                    style = AppTypography.labelSmall,
-                                    color = DfThemeColors.textMuted(),
-                                )
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                                ) {
-                                    TeamRosterMetric(
-                                        label = "اعضا",
-                                        count = advisors.size,
-                                        icon = DfIcons.Users,
-                                        tint = DfThemeColors.primary(),
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    if (state.canManageSeats && roleFilter != AgencyRosterRoleFilter.SECRETARY) {
-                                        TeamRosterMetric(
-                                            label = "صندلی فعال",
-                                            count = advisors.count { it.resolvedHasSeat() },
-                                            icon = DfIcons.Building,
-                                            tint = DfThemeColors.success(),
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                    if (canInvite) {
-                                        TeamRosterMetric(
-                                            label = "دعوت باز",
-                                            count = invitations.count { it.status == "pending" },
-                                            icon = DfIcons.UserPlus,
-                                            tint = DfThemeColors.info(),
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                }
-                            }
-                        }
                     }
                     item(key = "roster-controls") {
                         Column(
@@ -409,6 +367,56 @@ fun TeamMembersScreen(
                                     selected = state.statusFilter == key,
                                     onClick = { viewModel.setStatusFilter(key) },
                                 )
+                            }
+                        }
+                    }
+                    if(!state.isLoading) item(key = "roster-stats-toggle") {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("آمار نتایج فعلی", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                            DfSoftChip(text = if(rosterStatsOpen) "بستن آمار" else "مشاهده آمار", selected = rosterStatsOpen, onClick = { rosterStatsOpen = !rosterStatsOpen })
+                        }
+                    }
+                    if (!state.isLoading && rosterStatsOpen) {
+                        item(key = "roster-summary") {
+                            Column(
+                                modifier = Modifier.padding(horizontal = pad),
+                                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                            ) {
+                                Text(
+                                    "آمار نتایج فعلی",
+                                    style = AppTypography.labelSmall,
+                                    color = DfThemeColors.textMuted(),
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                                ) {
+                                    TeamRosterMetric(
+                                        label = "اعضا",
+                                        count = advisors.size,
+                                        icon = DfIcons.Users,
+                                        tint = DfThemeColors.primary(),
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    if (state.canManageSeats && roleFilter != AgencyRosterRoleFilter.SECRETARY) {
+                                        TeamRosterMetric(
+                                            label = "صندلی فعال",
+                                            count = advisors.count { it.resolvedHasSeat() },
+                                            icon = DfIcons.Building,
+                                            tint = DfThemeColors.success(),
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    if (canInvite) {
+                                        TeamRosterMetric(
+                                            label = "دعوت باز",
+                                            count = invitations.count { it.status == "pending" },
+                                            icon = DfIcons.UserPlus,
+                                            tint = DfThemeColors.info(),
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

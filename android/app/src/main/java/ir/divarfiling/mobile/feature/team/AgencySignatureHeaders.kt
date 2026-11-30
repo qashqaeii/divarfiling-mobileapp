@@ -102,14 +102,11 @@ fun AgencySectionHeader(
 private fun AgencyHeaderIconContainer(
     icon: ImageVector,
     tint: Color,
-    size: Dp = 40.dp,
+    size: Dp = 28.dp,
 ) {
     Box(
         modifier = Modifier
-            .size(size)
-            .clip(AppShapes.IconContainer)
-            .background(tint.copy(alpha = 0.12f))
-            .border(BorderStroke(1.dp, tint.copy(alpha = 0.2f)), AppShapes.IconContainer),
+            .size(size),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))

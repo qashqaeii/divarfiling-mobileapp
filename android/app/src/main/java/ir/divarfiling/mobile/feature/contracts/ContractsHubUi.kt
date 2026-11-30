@@ -51,80 +51,17 @@ fun ContractsPageHeader(
     onCreateContract: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth()
-            .padding(horizontal = AppSpacing.screenHorizontal),
-        shape = AppShapes.Hero,
-        color = DfThemeColors.surface().copy(alpha = 0.96f),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = 2.dp,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(
-                    shape = AppShapes.IconContainer,
-                    color = DfThemeColors.primaryContainer().copy(alpha = 0.7f),
-                ) {
-                    Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                        Icon(DfIcons.File, contentDescription = null,
-                            tint = DfThemeColors.primary(), modifier = Modifier.size(23.dp))
-                    }
-                }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        "قراردادها",
-                        style = AppTypography.pageTitle,
-                        fontWeight = FontWeight.Bold,
-                        color = DfThemeColors.textPrimary(),
-                    )
-                    Text(
-                        "ثبت، تکمیل و مدیریت قراردادهای املاک",
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textSecondary(),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
-                    Icon(DfIcons.ArrowRight, contentDescription = "بازگشت",
-                        tint = DfThemeColors.textPrimary())
+    Surface(modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), shape = AppShapes.CardSmall,
+        color = DfThemeColors.surface(), border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
+        Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ArrowRight, "بازگشت") }
+                Column(Modifier.weight(1f)) {
+                    Text("قراردادها", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
+                    Text("${DateUtils.toPersianDigits(stats.all.toString())} پرونده · ${DateUtils.toPersianDigits(stats.needsAction.toString())} نیازمند اقدام", style = AppTypography.meta, color = DfThemeColors.textSecondary())
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "${DateUtils.toPersianDigits(stats.all.toString())} پرونده ثبت‌شده",
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textSecondary(),
-                )
-                if (stats.needsAction > 0) {
-                    Text(
-                        "${DateUtils.toPersianDigits(stats.needsAction.toString())} نیازمند پیگیری",
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.warning(),
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
-            Button(
-                onClick = onCreateContract,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
-                shape = AppShapes.Button,
-                ) {
-                Icon(DfIcons.Plus, contentDescription = null, modifier = Modifier.size(20.dp))
-                Text("ثبت قرارداد جدید", style = AppTypography.button,
-                    fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp))
-            }
+            DfPrimaryButton(text = "قرارداد جدید", onClick = onCreateContract, modifier = Modifier.fillMaxWidth())
         }
     }
 }

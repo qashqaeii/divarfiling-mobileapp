@@ -171,14 +171,6 @@ fun ContractsHomeScreen(
                         onCreateContract = onCreateContract,
                     )
                 }
-                item {
-                    ContractsKpiDashboard(
-                        stats = state.stats,
-                        selectedTab = state.selectedTab,
-                        onTabSelected = viewModel::onTabSelected,
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                    )
-                }
                 state.resumeContract?.let { resume ->
                     item {
                         ContractsResumeCard(
@@ -195,7 +187,7 @@ fun ContractsHomeScreen(
                         shape = AppShapes.Card,
                         color = DfThemeColors.surface(),
                         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-                        shadowElevation = 1.dp,
+                        shadowElevation = 0.dp,
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
@@ -337,7 +329,7 @@ private fun ContractListCard(
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.cardOutline()),
-        shadowElevation = if (DfThemeColors.isDark()) 0.dp else 1.dp,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),

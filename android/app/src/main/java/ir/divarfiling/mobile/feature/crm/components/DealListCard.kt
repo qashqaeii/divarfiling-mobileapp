@@ -64,19 +64,12 @@ fun DealListCard(
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.cardOutline()),
-        shadowElevation = if (DfThemeColors.isDark()) AppElevations.none else AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier.fillMaxWidth().height(3.dp).background(
-                    Brush.horizontalGradient(
-                        listOf(stageColors.first, stageColors.first.copy(alpha = 0.24f))
-                    )
-                ),
-            )
             Column(
-                modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                modifier = Modifier.fillMaxWidth().padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -86,7 +79,7 @@ fun DealListCard(
                     Box(contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(
                             progress = { progress.coerceIn(0, 100) / 100f },
-                            modifier = Modifier.size(56.dp),
+                            modifier = Modifier.size(44.dp),
                             color = stageColors.first,
                             trackColor = DfThemeColors.surfaceVariant(),
                             strokeWidth = 3.dp,

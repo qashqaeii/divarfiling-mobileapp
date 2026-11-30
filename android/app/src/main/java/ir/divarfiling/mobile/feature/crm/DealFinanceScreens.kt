@@ -1,5 +1,9 @@
 package ir.divarfiling.mobile.feature.crm
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import ir.divarfiling.mobile.core.design.components.DfDetailSectionSelector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -71,6 +75,7 @@ fun DealFinanceDashboardScreen(
     viewModel: DealFinanceViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var financeSection by rememberSaveable { mutableStateOf("deals") }
     val snackbar = remember { SnackbarHostState() }
 
     LaunchedEffect(state.successMessage, state.error) {
@@ -127,12 +132,20 @@ fun DealFinanceDashboardScreen(
                             )
                         }
                         item { FinanceHero(dash.kpis) }
-                        item { FinanceKpiGrid(dash.kpis) }
-                        item { FinanceSplitCard(dash) }
-                        item { FinancePayoutCard(dash.payout) }
-                        item { FinanceMonthlyCard(dash.monthly) }
-                        item { FinanceForecastCard(dash) }
-                        if (dash.deals.isEmpty()) {
+                        item {
+                            DfDetailSectionSelector(listOf("deals" to "معاملات", "stats" to "شاخص‌های مالی", "payout" to "سهم و تسویه", "forecast" to "روند و پیش‌بینی"),
+                                financeSection, { financeSection = it }, Modifier.padding(horizontal = AppSpacing.screenHorizontal))
+                        }
+                        if(financeSection == "stats") item { FinanceKpiGrid(dash.kpis) }
+                        if(financeSection == "payout") {
+                            item { FinanceSplitCard(dash) }
+                            item { FinancePayoutCard(dash.payout) }
+                        }
+                        if(financeSection == "forecast") {
+                            item { FinanceMonthlyCard(dash.monthly) }
+                            item { FinanceForecastCard(dash) }
+                        }
+                        if (financeSection == "deals" && dash.deals.isEmpty()) {
                             item {
                                 DfEmptyState(
                                     title = "معامله بسته‌شده‌ای در این بازه نیست",
@@ -141,7 +154,7 @@ fun DealFinanceDashboardScreen(
                                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                                 )
                             }
-                        } else {
+                        } else if(financeSection == "deals") {
                             items(dash.deals, key = { it.id }) { row ->
                                 FinanceDealRow(
                                     row = row,

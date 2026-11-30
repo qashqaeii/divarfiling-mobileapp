@@ -59,18 +59,10 @@ fun AgencyHubHeader(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(AppShapes.Hero)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            accent.copy(alpha = 0.13f),
-                            DfThemeColors.surface().copy(alpha = 0.98f),
-                            DfThemeColors.surface(),
-                        ),
-                    ),
-                )
-                .border(BorderStroke(1.dp, accent.copy(alpha = 0.15f)), AppShapes.Hero)
-                .padding(AppSpacing.md),
+                .clip(AppShapes.CardSmall)
+                .background(DfThemeColors.surface())
+                .border(BorderStroke(1.dp, accent.copy(alpha = 0.15f)), AppShapes.CardSmall)
+                .padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
@@ -84,7 +76,7 @@ fun AgencyHubHeader(
                 TeamAgencyLogo(
                     agencyName = agencyName,
                     logoUrl = logoUrl,
-                    size = 52.dp,
+                    size = 40.dp,
                     accent = accent,
                 )
                 Column(
@@ -99,7 +91,7 @@ fun AgencyHubHeader(
                     )
                     Text(
                         text = agencyName,
-                        style = AppTypography.pageTitle,
+                        style = AppTypography.sectionTitle,
                         fontWeight = FontWeight.Bold,
                         color = DfThemeColors.textPrimary(),
                         maxLines = 2,

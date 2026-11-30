@@ -47,8 +47,9 @@ fun DealsSearchFilterPanel(
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
+    showSearch: Boolean = true,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(!showSearch) }
     val active = selectedOwner != DealsFilters.ALL_OWNERS ||
         selectedSort != DealsFilters.NEWEST || query.isNotBlank()
     Surface(
@@ -56,13 +57,13 @@ fun DealsSearchFilterPanel(
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = 1.dp,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
-            Row(
+            if(showSearch) Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically,

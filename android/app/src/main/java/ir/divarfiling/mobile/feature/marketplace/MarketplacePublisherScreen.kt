@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.marketplace
 
+import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
+import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,49 +35,19 @@ fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, o
             contentPadding = PaddingValues(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.md),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            state.stats?.let { stats ->
-                item(key = "stats") {
-                    DfFeatureCard {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            DfFeatureSection("عملکرد بازار", icon = DfIcons.BarChart)
-                            DfAdaptiveKpiRow(preferredColumns = 3) {
-                                MarketplaceMetric("آگهی فعال", stats.active, Modifier.weight(1f))
-                                MarketplaceMetric("بازدید صفحه", stats.shareViews, Modifier.weight(1f))
-                                MarketplaceMetric("درخواست", stats.contacts + stats.visits, Modifier.weight(1f))
-                            }
-                            if (stats.expiringSoon > 0) {
-                                DfStatusBanner(message = DateUtils.toPersianDigits("${stats.expiringSoon} آگهی تا ۷ روز آینده منقضی می‌شود."),
-                                    actionLabel = "بررسی", onAction = { viewModel.filter("expiring_soon") })
-                            }
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("منتشر نشده: " + DateUtils.toPersianDigits(stats.unpublished.toString()), Modifier.weight(1f),
-                                    style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                                TextButton(onClick = { details = !details }) {
-                                    Text(if (details) "آمار کمتر" else "جزئیات آمار")
-                                    Icon(if (details) DfIcons.ChevronUp else DfIcons.ChevronDown, null, Modifier.size(16.dp))
-                                }
-                            }
-                            if (details) {
-                                HorizontalDivider(color = DfThemeColors.outlineSubtle())
-                                listOf(
-                                    listOf("نمایش در بازار" to stats.impressions, "تماس" to stats.contacts),
-                                    listOf("درخواست بازدید" to stats.visits, "نزدیک انقضا" to stats.expiringSoon),
-                                    listOf("منقضی" to stats.expired, "متوقف" to stats.paused),
-                                    listOf("تعلیق" to stats.suspended, "حذف‌شده" to stats.removed),
-                                ).forEach { pair ->
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        pair.forEach { (label, value) -> MarketplaceMetric(label, value, Modifier.weight(1f)) }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
             item(key = "actions") {
                 DfAdaptiveFieldRow {
                     MarketplaceShortcut("ویترین اختصاصی", "پروفایل عمومی", DfIcons.Building, onStorefront, Modifier.weight(1f))
                     MarketplaceShortcut("درخواست مشتری", "لیدها و پیگیری", DfIcons.Inbox, onLeads, Modifier.weight(1f))
+                }
+            }
+            state.stats?.let { stats ->
+                item(key = "market-stats-entry") {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(DateUtils.toPersianDigits("${stats.active} آگهی فعال · ${stats.contacts + stats.visits} درخواست"), Modifier.weight(1f), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                        TextButton(onClick = { details = true }) { Icon(DfIcons.BarChart, null, Modifier.size(18.dp)); Text("آمار") }
+                    }
+                    if(stats.expiringSoon > 0) DfStatusBanner(message = DateUtils.toPersianDigits("${stats.expiringSoon} آگهی نزدیک انقضا"), actionLabel = "بررسی", onAction = { viewModel.filter("expiring_soon") })
                 }
             }
             item(key = "search") {
@@ -113,7 +85,7 @@ fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, o
             }
             items(state.rows, key = { it.id }) { row ->
                 DfFeatureCard {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
                             DfListingImage(thumbnailUrl = row.thumb, modifier = Modifier.size(84.dp), shape = AppShapes.CardSmall)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -142,6 +114,24 @@ fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, o
             }
             if (state.hasMore) item(key = "more") {
                 DfFeatureAction(secondary = true, text = "نمایش بیشتر", onClick = viewModel::more, enabled = !state.dashboardLoading, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+    if(details) state.stats?.let { stats ->
+        DfModalBottomSheet(onDismissRequest = { details = false }) {
+            DfSheetScaffold(title = "عملکرد بازار املاک", onClose = { details = false }, compactContent = true, bodyHeightFraction = .8f) {
+                listOf(
+                    listOf("آگهی فعال" to stats.active, "بازدید صفحه" to stats.shareViews),
+                    listOf("درخواست" to (stats.contacts + stats.visits), "منتشر نشده" to stats.unpublished),
+                    listOf("نمایش در بازار" to stats.impressions, "تماس" to stats.contacts),
+                    listOf("درخواست بازدید" to stats.visits, "نزدیک انقضا" to stats.expiringSoon),
+                    listOf("منقضی" to stats.expired, "متوقف" to stats.paused),
+                    listOf("تعلیق" to stats.suspended, "حذف‌شده" to stats.removed)
+                ).forEach { pair ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        pair.forEach { (label,value) -> MarketplaceMetric(label,value,Modifier.weight(1f)) }
+                    }
+                }
             }
         }
     }

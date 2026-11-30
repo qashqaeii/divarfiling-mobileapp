@@ -1,5 +1,19 @@
 package ir.divarfiling.mobile.feature.crm
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DfThemeColors
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.platform.LocalFocusManager
+import ir.divarfiling.mobile.core.design.components.DfPanelSearchField
+import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 import ir.divarfiling.mobile.core.design.DfColors
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -98,6 +112,8 @@ fun DealsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var ownerFilter by rememberSaveable { mutableStateOf(DealsFilters.ALL_OWNERS) }
     var sortLabel by rememberSaveable { mutableStateOf(DealsFilters.NEWEST) }
+    var workspacePanel by rememberSaveable { mutableStateOf<String?>(null) }
+    val focus = LocalFocusManager.current
     val hasSavableCriteria = state.query.isNotBlank() || state.selectedStage != null
     val hasDisplayFilters = hasSavableCriteria ||
         ownerFilter != DealsFilters.ALL_OWNERS || sortLabel != DealsFilters.NEWEST
@@ -207,7 +223,7 @@ fun DealsScreen(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = AppSpacing.lg),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 item {
                     DealsHeader(
@@ -218,79 +234,32 @@ fun DealsScreen(
                         onBack = onBack,
                     )
                 }
-                if (state.deals.isNotEmpty() || state.pipelineColumns.isNotEmpty()) {
-                    item {
-                        DealsStatsRow(
-                            activeCount = DealsFilters.activeCount(state.deals, state.stageDefs),
-                            pipelineValueLabel = DealsFilters.formatCompactToman(
-                                DealsFilters.pipelineValue(state.deals, state.pipelineColumns),
-                            ),
-                            weightedForecastLabel = DealsFilters.formatCompactToman(
-                                DealsFilters.weightedForecast(state.deals, state.stageDefs),
-                            ),
-                            closedCommissionLabel = DealsFilters.formatCompactToman(
-                                DealsFilters.closedCommission(state.deals, state.stageDefs),
-                            ),
-                            closingRate = DealsFilters.closingRate(state.deals, state.stageDefs),
-                        )
+                item(key = "deals-actions") {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        ir.divarfiling.mobile.core.design.components.DfPrimaryButton(text = "معامله جدید", onClick = { viewModel.toggleCreate(true) }, modifier = Modifier.weight(1f))
+                        IconButton(onClick = onNavigateFinance, modifier = Modifier.size(48.dp)) { Icon(DfIcons.Coins, "مالی معاملات", tint = DfThemeColors.primary()) }
+                        IconButton(onClick = { workspacePanel = "tools" }, modifier = Modifier.size(48.dp)) { Icon(DfIcons.MoreVertical, "ابزارهای معاملات") }
                     }
                 }
-                item {
-                    DealsActionBar(
-                        onNewDeal = { viewModel.toggleCreate(true) },
-                        onContactsClick = onNavigateContacts,
-                        onSalesStagesClick = viewModel::openStagesEditor,
-                        onFinanceClick = onNavigateFinance,
-                    )
+                item(key = "deals-search") {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        DfPanelSearchField(query = state.query, onQueryChange = viewModel::onQueryChange, placeholder = "عنوان، مخاطب یا ملک…", onSearch = { focus.clearFocus(); viewModel.search() }, modifier = Modifier.weight(1f))
+                        Surface(onClick = { focus.clearFocus(); workspacePanel = "filters" }, shape = FilingChrome.shapeSmall, color = FilingChrome.surface(), border = FilingChrome.border(emphasized = hasDisplayFilters)) {
+                            Row(Modifier.heightIn(min = 52.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Icon(DfIcons.SlidersHorizontal, "فیلتر معاملات", tint = DfThemeColors.primary())
+                                Text("فیلتر", style = AppTypography.labelSmall)
+                            }
+                        }
+                    }
                 }
-                if (state.pipelineColumns.isNotEmpty()) {
-                    item {
-                        DealsPipelineBar(
+                if (state.pipelineColumns.isNotEmpty() || state.selectedStage != null) item(key = "deal-pipeline") {
+                    DealsPipelineBar(
                             columns = state.pipelineColumns,
                             selectedStage = state.selectedStage,
                             definitions = state.stageDefs,
                             onStageClick = viewModel::selectStage,
+                            onClearStage = viewModel::clearStageFilter,
                         )
-                    }
-                }
-                item {
-                    DealsSearchFilterPanel(
-                        owners = DealsFilters.uniqueOwners(state.deals),
-                        selectedOwner = ownerFilter,
-                        selectedSort = sortLabel,
-                        onOwnerChange = { ownerFilter = it },
-                        onSortChange = { sortLabel = it },
-                        onResetFilters = {
-                            ownerFilter = DealsFilters.ALL_OWNERS
-                            sortLabel = DealsFilters.NEWEST
-                            viewModel.resetSearchAndStage()
-                        },
-                        query = state.query,
-                        onQueryChange = viewModel::onQueryChange,
-                        onSearch = viewModel::search,
-                    )
-                }
-                if (hasSavableCriteria) {
-                    item {
-                        TextButton(
-                            onClick = viewModel::openSaveFilterDialog,
-                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                        ) {
-                            Text("ذخیره فیلتر فعلی")
-                        }
-                    }
-                }
-                if (state.savedFilters.isNotEmpty()) {
-                    item {
-                        SavedFiltersChipRow(
-                            filters = state.savedFilters,
-                            activeId = state.activeSavedFilterId,
-                            onSelect = viewModel::applySavedFilter,
-                            onPin = viewModel::pinSavedFilter,
-                            onDelete = viewModel::deleteSavedFilter,
-                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                        )
-                    }
                 }
                 state.error?.let { error ->
                     item {
@@ -378,6 +347,69 @@ fun DealsScreen(
                                 modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                             )
                         }
+                    }
+                }
+                if(state.hasMore && !state.isLoadingMore && !state.isLoading) item(key = "deals-more") {
+                    TextButton(onClick = viewModel::loadMore, modifier = Modifier.fillMaxWidth()) { Text("نمایش معاملات بیشتر") }
+                }
+            }
+        }
+    }
+
+    if(workspacePanel != null) {
+        val active = workspacePanel
+        DfModalBottomSheet(onDismissRequest = { workspacePanel = null }) {
+            DfSheetScaffold(title = if(active == "filters") "فیلتر معاملات" else "ابزارهای معاملات", onClose = { workspacePanel = null }, compactContent = true, bodyHeightFraction = .86f) {
+                if(active == "filters") {
+                    DealsSearchFilterPanel(
+                        showSearch = false,
+                        owners = DealsFilters.uniqueOwners(state.deals),
+                        selectedOwner = ownerFilter,
+                        selectedSort = sortLabel,
+                        onOwnerChange = { ownerFilter = it },
+                        onSortChange = { sortLabel = it },
+                        onResetFilters = {
+                            ownerFilter = DealsFilters.ALL_OWNERS
+                            sortLabel = DealsFilters.NEWEST
+                            viewModel.resetSearchAndStage()
+                        },
+                        query = state.query,
+                        onQueryChange = viewModel::onQueryChange,
+                        onSearch = viewModel::search,
+                    )
+                    if(hasSavableCriteria) TextButton(onClick = { workspacePanel = null; viewModel.openSaveFilterDialog() }) { Text("ذخیره فیلتر فعلی") }
+                    if(state.savedFilters.isNotEmpty()) {
+                        SavedFiltersChipRow(
+                            filters = state.savedFilters,
+                            activeId = state.activeSavedFilterId,
+                            onSelect = { workspacePanel = null; viewModel.applySavedFilter(it) },
+                            onPin = viewModel::pinSavedFilter,
+                            onDelete = viewModel::deleteSavedFilter,
+                            
+                        )
+                    }
+                } else {
+                    DealsActionBar(
+                        onNewDeal = { workspacePanel = null; viewModel.toggleCreate(true) },
+                        onContactsClick = { workspacePanel = null; onNavigateContacts() },
+                        onSalesStagesClick = { workspacePanel = null; viewModel.openStagesEditor() },
+                        onFinanceClick = { workspacePanel = null; onNavigateFinance() },
+                    )
+                    if(state.deals.isNotEmpty() || state.pipelineColumns.isNotEmpty()) {
+                        Text("آمار معاملات", style = AppTypography.labelLarge, fontWeight = FontWeight.Bold)
+                        DealsStatsRow(
+                            activeCount = DealsFilters.activeCount(state.deals, state.stageDefs),
+                            pipelineValueLabel = DealsFilters.formatCompactToman(
+                                DealsFilters.pipelineValue(state.deals, state.pipelineColumns),
+                            ),
+                            weightedForecastLabel = DealsFilters.formatCompactToman(
+                                DealsFilters.weightedForecast(state.deals, state.stageDefs),
+                            ),
+                            closedCommissionLabel = DealsFilters.formatCompactToman(
+                                DealsFilters.closedCommission(state.deals, state.stageDefs),
+                            ),
+                            closingRate = DealsFilters.closingRate(state.deals, state.stageDefs),
+                        )
                     }
                 }
             }

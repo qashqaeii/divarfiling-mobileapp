@@ -222,95 +222,9 @@ fun TeamHubScreen(
                                 )
                             }
                             item {
-                                val primary = DfThemeColors.primary()
-                                val success = DfThemeColors.success()
-                                val warning = DfThemeColors.warning()
-                                val info = DfThemeColors.info()
-                                TeamMetricsRow(
-                                    metrics = listOf(
-                                        TeamMetric(
-                                            "اعضا",
-                                            DateUtils.toPersianDigits(kpis.activeMembers.toString()),
-                                            primary,
-                                            DfIcons.Users,
-                                            onClick = onOpenMembers,
-                                        ),
-                                        TeamMetric(
-                                            "سرنخ",
-                                            DateUtils.toPersianDigits(kpis.unassignedLeads.toString()),
-                                            success,
-                                            DfIcons.UserPlus,
-                                            onClick = if (perms.canOperateInbox) onOpenInbox else null,
-                                        ),
-                                        TeamMetric(
-                                            "پیگیری",
-                                            DateUtils.toPersianDigits(kpis.teamFollowupsToday.toString()),
-                                            warning,
-                                            DfIcons.Clock,
-                                        ),
-                                        TeamMetric(
-                                            "معامله",
-                                            DateUtils.toPersianDigits(kpis.activeDeals.toString()),
-                                            info,
-                                            DfIcons.Handshake,
-                                            onClick = if (perms.canManage) onOpenPerformance else null,
-                                        ),
-                                    ),
-                                    modifier = Modifier.padding(horizontal = pad),
-                                )
-                            }
-                            if (home.attention.isNotEmpty()) {
-                                item {
-                                    AgencyHubAttentionPanel(
-                                        items = home.attention.take(4),
-                                        onItemClick = { item ->
-                                            agencyAttentionAction(
-                                                item,
-                                                perms,
-                                                onOpenMembers,
-                                                onOpenSeats,
-                                                onOpenInbox,
-                                                onOpenPerformance,
-                                            ).invoke()
-                                        },
-                                        modifier = Modifier.padding(horizontal = pad),
-                                    )
-                                }
-                            }
-                            if (perms.canInvite || perms.canOperateInbox || perms.canManageSeats || perms.canManage) {
-                                item {
-                                    AgencyHubQuickActionsRow(
-                                        actions = buildList {
-                                            if (perms.canInvite) {
-                                                add(TeamQuickAction("دعوت مشاور", DfIcons.UserPlus, onOpenMembers))
-                                            }
-                                            if (perms.canOperateInbox) {
-                                                add(TeamQuickAction("تخصیص سرنخ", DfIcons.ListTodo, onOpenInbox))
-                                            }
-                                            if (perms.canManageSeats) {
-                                                add(TeamQuickAction("مدیریت صندلی", DfIcons.Building, onOpenSeats))
-                                            }
-                                            if (perms.canManage) {
-                                                add(TeamQuickAction("عملکرد", DfIcons.BarChart, onOpenPerformance))
-                                            }
-                                        },
-                                        modifier = Modifier.padding(horizontal = pad),
-                                    )
-                                }
-                            }
-                            if (perms.canManageSeats && seats != null) {
-                                item {
-                                    TeamSeatsOverviewBar(
-                                        seats = seats,
-                                        onClick = onOpenSeats,
-                                        modifier = Modifier.padding(horizontal = pad),
-                                    )
-                                }
-                            }
-                            item {
                                 TeamSectionLabel(
                                     title = "میزکار آژانس",
-                                    subtitle = "دسترسی به بخش‌های اصلی تیم",
+                                    subtitle = "دسترسی سریع",
                                     modifier = Modifier.padding(horizontal = pad),
                                 )
                             }
@@ -467,6 +381,92 @@ fun TeamHubScreen(
                                             }
                                         }
                                     }
+                                }
+                            }
+                            item {
+                                val primary = DfThemeColors.primary()
+                                val success = DfThemeColors.success()
+                                val warning = DfThemeColors.warning()
+                                val info = DfThemeColors.info()
+                                TeamMetricsRow(
+                                    metrics = listOf(
+                                        TeamMetric(
+                                            "اعضا",
+                                            DateUtils.toPersianDigits(kpis.activeMembers.toString()),
+                                            primary,
+                                            DfIcons.Users,
+                                            onClick = onOpenMembers,
+                                        ),
+                                        TeamMetric(
+                                            "سرنخ",
+                                            DateUtils.toPersianDigits(kpis.unassignedLeads.toString()),
+                                            success,
+                                            DfIcons.UserPlus,
+                                            onClick = if (perms.canOperateInbox) onOpenInbox else null,
+                                        ),
+                                        TeamMetric(
+                                            "پیگیری",
+                                            DateUtils.toPersianDigits(kpis.teamFollowupsToday.toString()),
+                                            warning,
+                                            DfIcons.Clock,
+                                        ),
+                                        TeamMetric(
+                                            "معامله",
+                                            DateUtils.toPersianDigits(kpis.activeDeals.toString()),
+                                            info,
+                                            DfIcons.Handshake,
+                                            onClick = if (perms.canManage) onOpenPerformance else null,
+                                        ),
+                                    ),
+                                    modifier = Modifier.padding(horizontal = pad),
+                                )
+                            }
+                            if (home.attention.isNotEmpty()) {
+                                item {
+                                    AgencyHubAttentionPanel(
+                                        items = home.attention.take(4),
+                                        onItemClick = { item ->
+                                            agencyAttentionAction(
+                                                item,
+                                                perms,
+                                                onOpenMembers,
+                                                onOpenSeats,
+                                                onOpenInbox,
+                                                onOpenPerformance,
+                                            ).invoke()
+                                        },
+                                        modifier = Modifier.padding(horizontal = pad),
+                                    )
+                                }
+                            }
+                            if (perms.canInvite || perms.canOperateInbox || perms.canManageSeats || perms.canManage) {
+                                item {
+                                    AgencyHubQuickActionsRow(
+                                        actions = buildList {
+                                            if (perms.canInvite) {
+                                                add(TeamQuickAction("دعوت مشاور", DfIcons.UserPlus, onOpenMembers))
+                                            }
+                                            if (perms.canOperateInbox) {
+                                                add(TeamQuickAction("تخصیص سرنخ", DfIcons.ListTodo, onOpenInbox))
+                                            }
+                                            if (perms.canManageSeats) {
+                                                add(TeamQuickAction("مدیریت صندلی", DfIcons.Building, onOpenSeats))
+                                            }
+                                            if (perms.canManage) {
+                                                add(TeamQuickAction("عملکرد", DfIcons.BarChart, onOpenPerformance))
+                                            }
+                                        },
+                                        modifier = Modifier.padding(horizontal = pad),
+                                    )
+                                }
+                            }
+                            if (perms.canManageSeats && seats != null) {
+                                item {
+                                    TeamSeatsOverviewBar(
+                                        seats = seats,
+                                        onClick = onOpenSeats,
+                                        modifier = Modifier.padding(horizontal = pad),
+                                    )
                                 }
                             }
                             if (home.teamActivity.isNotEmpty() && perms.canManage) {

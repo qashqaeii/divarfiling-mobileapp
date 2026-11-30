@@ -926,7 +926,7 @@ fun AgencySpaceListScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val pad = teamHorizontalPadding()
-    var compactView by rememberSaveable { mutableStateOf(false) }
+    var compactView by rememberSaveable { mutableStateOf(true) }
     var showKpis by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(state.successMessage, state.error) {
@@ -1009,36 +1009,6 @@ fun AgencySpaceListScreen(
                         contentPadding = teamListContentPadding(),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
                     ) {
-                if (state.showAnalytics && state.kpis != null) {
-                    item(key = "space-kpi-toggle") {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
-                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                "نمای کلی فضای اشتراکی",
-                                style = AppTypography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = DfThemeColors.textSecondary(),
-                                modifier = Modifier.weight(1f),
-                            )
-                            DfSoftChip(
-                                text = if (showKpis) "بستن آمار" else "مشاهده آمار",
-                                selected = showKpis,
-                                onClick = { showKpis = !showKpis },
-                            )
-                        }
-                    }
-                    if (showKpis) {
-                        item(key = "space-kpis") {
-                            AgencySpaceKpiRow(
-                                kpis = state.kpis!!,
-                                modifier = Modifier.padding(horizontal = pad),
-                            )
-                        }
-                    }
-                }
                 if (!state.isLoading) {
                     item(key = "space-results") {
                         TeamSectionLabel(
@@ -1100,6 +1070,36 @@ fun AgencySpaceListScreen(
                                     onClick = viewModel::toggleSelectMode,
                                 )
                             }
+                        }
+                    }
+                }
+                if (state.showAnalytics && state.kpis != null) {
+                    item(key = "space-kpi-toggle") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                "نمای کلی فضای اشتراکی",
+                                style = AppTypography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = DfThemeColors.textSecondary(),
+                                modifier = Modifier.weight(1f),
+                            )
+                            DfSoftChip(
+                                text = if (showKpis) "بستن آمار" else "مشاهده آمار",
+                                selected = showKpis,
+                                onClick = { showKpis = !showKpis },
+                            )
+                        }
+                    }
+                    if (showKpis) {
+                        item(key = "space-kpis") {
+                            AgencySpaceKpiRow(
+                                kpis = state.kpis!!,
+                                modifier = Modifier.padding(horizontal = pad),
+                            )
                         }
                     }
                 }

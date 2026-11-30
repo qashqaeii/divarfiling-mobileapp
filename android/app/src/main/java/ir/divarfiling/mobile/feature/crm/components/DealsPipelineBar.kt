@@ -1,5 +1,9 @@
 package ir.divarfiling.mobile.feature.crm.components
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import ir.divarfiling.mobile.core.design.DateUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -39,116 +43,32 @@ fun DealsPipelineBar(
     onStageClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     definitions: List<ir.divarfiling.mobile.core.network.DealStageDefDto> = emptyList(),
+    onClearStage: (() -> Unit)? = null,
 ) {
-    if (columns.isEmpty()) return
     val visible = columns.filter { it.count > 0 }
-    val total = visible.sumOf { it.count }.coerceAtLeast(1)
-    Surface(
-        modifier = modifier.fillMaxWidth()
-            .padding(horizontal = AppSpacing.screenHorizontal),
-        shape = AppShapes.Hero,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = 2.dp,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        "مراحل فروش",
-                        style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.Bold,
-                        color = DfThemeColors.textPrimary(),
-                    )
-                    Text(
-                        "برای دیدن پرونده‌های هر مرحله، آن را انتخاب کنید",
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
-                    )
-                }
-                Surface(
-                    shape = AppShapes.Chip,
-                    color = DfThemeColors.primaryContainer(),
-                ) {
-                    Text(
-                        "${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(total.toString())} معامله",
-                        modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.primary(),
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
+    val total = columns.sumOf { it.count }
+    if(columns.isEmpty() && selectedStage == null) return
+    Column(modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if(onClearStage != null) PipelineChip(if(columns.isEmpty()) "همه" else "همه · ${DateUtils.toPersianDigits(total.toString())}", selectedStage == null, DfThemeColors.primary(), onClearStage)
+            columns.forEach { column ->
+                PipelineChip(column.stage + " · " + DateUtils.toPersianDigits(column.count.toString()), selectedStage == column.stage,
+                    columnStageColor(column, definitions)) { onStageClick(column.stage) }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth().height(10.dp)
-                    .clip(RoundedCornerShape(100.dp))
-                    .background(DfThemeColors.surfaceVariant()),
-            ) {
-                visible.forEach { column ->
-                    Box(
-                        modifier = Modifier.weight(column.count.toFloat())
-                            .height(10.dp)
-                            .background(columnStageColor(column, definitions)),
-                    )
-                }
-            }
-            if (visible.isEmpty()) {
-                Text(
-                    "هنوز معامله‌ای در مراحل فروش نیست",
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
-                )
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                ) {
-                    visible.forEach { column ->
-                        val selected = column.stage == selectedStage
-                        val color = columnStageColor(column, definitions)
-                        Surface(
-                            onClick = { onStageClick(column.stage) },
-                            shape = AppShapes.Chip,
-                            color = if (selected) color.copy(alpha = 0.13f)
-                                else DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
-                            border = BorderStroke(
-                                1.dp,
-                                if (selected) color.copy(alpha = 0.42f)
-                                else DfThemeColors.outlineSubtle(),
-                            ),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(
-                                    horizontal = AppSpacing.sm, vertical = AppSpacing.xs,
-                                ),
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Box(
-                                    modifier = Modifier.size(8.dp).clip(CircleShape).background(color),
-                                )
-                                Text(
-                                    column.stage + " · " +
-                                        ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(
-                                            column.count.toString()
-                                        ),
-                                    style = AppTypography.labelSmall,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selected) color else DfThemeColors.textSecondary(),
-                                    maxLines = 1,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            if(selectedStage != null && columns.none { it.stage == selectedStage }) PipelineChip(selectedStage, true, DfThemeColors.primary()) { onStageClick(selectedStage) }
+        }
+        if(total > 0) Row(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(100.dp)).background(DfThemeColors.surfaceVariant())) {
+            visible.forEach { column -> Box(Modifier.weight(column.count.toFloat()).height(4.dp).background(columnStageColor(column, definitions))) }
+        }
+    }
+}
+@Composable
+private fun PipelineChip(label: String, active: Boolean, accent: Color, onClick: () -> Unit) {
+    Surface(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp).semantics { selected = active }, shape = AppShapes.CardSmall,
+        color = if(active) accent.copy(alpha = .13f) else DfThemeColors.surface(), border = BorderStroke(1.dp, if(active) accent.copy(alpha = .6f) else DfThemeColors.outlineSubtle())) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(7.dp).clip(CircleShape).background(accent))
+            Text(label, style = AppTypography.labelSmall, fontWeight = if(active) FontWeight.Bold else FontWeight.Medium, color = DfThemeColors.textPrimary())
         }
     }
 }

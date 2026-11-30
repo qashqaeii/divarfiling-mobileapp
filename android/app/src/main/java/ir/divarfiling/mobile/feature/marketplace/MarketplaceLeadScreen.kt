@@ -42,7 +42,7 @@ fun MarketplaceLeadScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, onCont
         DfFeatureHeader(if (propertyId == null) "درخواست‌های بازار" else "درخواست‌های این ملک",
             state.propertyTitle.ifBlank { "سرنخ‌ها و پیگیری مشتریان" }, onBack, viewModel::refresh, state.loading || state.matching)
     }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.xs), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (propertyId == null) item(key = "metrics") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                     MarketplaceMetric("درخواست جدید", state.newCount, Modifier.weight(1f))

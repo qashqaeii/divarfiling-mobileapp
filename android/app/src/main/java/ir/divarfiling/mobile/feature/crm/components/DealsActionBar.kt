@@ -71,7 +71,7 @@ private fun DealsToolAction(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 68.dp),
+        modifier = modifier.heightIn(min = 56.dp),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),

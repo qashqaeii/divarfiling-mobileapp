@@ -47,3 +47,9 @@
 - Local extraction: compact summary of location, transaction/category, filters, batch and scheduling; dedicated sheets reuse existing callbacks. Changes are live, not transactional. Keep quota/license gates, desktop link, fixed start/cancel, result and progress; hide editing during an active run. Robot animation retained, smaller footprint.
 - Schedule list: compact header, active/paused/running filters and counts; statistics in separate sheet, readable filter labels without chip overflow, single action row, confirm deletion, prevent immediate repeat during reported running state. Existing run history, enable/disable and API refresh remain.
 - Cloud extraction: requests list first; new request in a dedicated form sheet, existing submission validation and dataset navigation retained. No extraction algorithm, API or backend changes. Build and on-device QA pending.
+
+## Step 8 — deals, contracts, agency and marketplace
+- Deals: compact create/finance/tools, separate filters/saved filters/statistics, stage strip includes zero-count stages and all-stage reset, grouped cards and explicit paging. Existing detail-stage transition and duplicate/create flows retained; no drag-and-drop or new backend workflow. Finance grouped into deals, metrics, payouts and forecast; no changes to financial calculations.
+- Contracts: single status filter, compact header and create action, retain resume, filters, contract actions, signing and license gate.
+- Agency: existing capability-gated destinations first, simplify shared header, roster stats collapsed by default and compact shared-space listing default; all existing permission checks and moderation actions remain.
+- Marketplace: listing-first, optional stats sheet, expiration warning and all stats, storefront and leads retained. No changes to server permissions, publication or payment APIs. Build/device acceptance pending.
