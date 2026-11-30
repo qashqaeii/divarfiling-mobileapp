@@ -71,8 +71,9 @@ fun ExtractScheduleCard(
     onCreateSchedule: () -> Unit,
     canCreateSchedule: Boolean,
     modifier: Modifier = Modifier,
+    initiallyExpanded: Boolean = false,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     ExtractSectionCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             Row(

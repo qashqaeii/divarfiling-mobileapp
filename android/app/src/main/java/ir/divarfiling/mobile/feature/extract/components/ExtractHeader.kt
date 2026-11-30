@@ -68,7 +68,7 @@ fun ExtractHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.xxs),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -76,7 +76,7 @@ fun ExtractHeader(
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(48.dp)
                         .semantics { contentDescription = "بازگشت" },
                 ) {
                     Icon(
@@ -128,7 +128,7 @@ fun ExtractHeader(
             IconButton(
                 onClick = onMenuClick,
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(48.dp)
                     .semantics { contentDescription = "تنظیمات و گزینه‌ها" },
             ) {
                 Icon(
@@ -151,7 +151,7 @@ private fun ExtractHeaderBellButton(
     Box {
         IconButton(
             onClick = onClick,
-            modifier = Modifier.size(44.dp),
+            modifier = Modifier.size(48.dp),
         ) {
             Icon(
                 imageVector = DfIcons.Bell,

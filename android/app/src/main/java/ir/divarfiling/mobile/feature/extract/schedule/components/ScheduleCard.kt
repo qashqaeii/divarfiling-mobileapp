@@ -1,5 +1,13 @@
 package ir.divarfiling.mobile.feature.extract.schedule.components
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -64,27 +72,20 @@ fun ScheduleCard(
 ) {
     val accent = scheduleIntervalAccent(schedule.intervalHours)
     val isExpanded = runs != null
+    var confirmDelete by remember(schedule.id) { mutableStateOf(false) }
+    if(confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("حذف زمان‌بندی") }, text = { Text("زمان‌بندی انتخاب‌شده حذف شود؟") }, confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete() }) { Text("حذف", color = DfThemeColors.error()) } }, dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("انصراف") } })
 
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outline().copy(alpha = 0.35f)),
-        shadowElevation = AppElevations.card,
+        shadowElevation = 0.dp,
     ) {
         Column {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp)
-                    .background(
-                        color = if (schedule.isEnabled) accent else DfThemeColors.textMuted().copy(alpha = 0.35f),
-                    ),
-            )
-
             Column(
-                modifier = Modifier.padding(AppSpacing.cardPadding),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                modifier = Modifier.padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -93,8 +94,7 @@ fun ScheduleCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
-                            .background(accent.copy(alpha = 0.14f), AppShapes.IconContainer),
+                            .size(28.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -166,30 +166,10 @@ fun ScheduleCard(
                     )
                 }
 
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                ) {
-                    DfPrimaryButton(
-                        text = "اجرا الان",
-                        onClick = onRunNow,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                    ) {
-                        DfSecondaryButton(
-                            text = if (isExpanded) "بستن تاریخچه" else "تاریخچه اجرا",
-                            onClick = onToggleRuns,
-                            modifier = Modifier.weight(1f),
-                        )
-                        DfDestructiveButton(
-                            text = "حذف",
-                            onClick = onDelete,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    DfPrimaryButton(text = "اجرای فوری", onClick = onRunNow, enabled = schedule.lastStatus != "running", modifier = Modifier.weight(1f))
+                    DfSecondaryButton(text = if(isExpanded) "بستن تاریخچه" else "تاریخچه", onClick = onToggleRuns, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { confirmDelete = true }, modifier = Modifier.size(48.dp)) { Icon(DfIcons.Trash, "حذف زمان‌بندی", tint = DfThemeColors.error()) }
                 }
 
                 AnimatedVisibility(
@@ -218,34 +198,7 @@ private fun ScheduleFilterChips(schedule: ExtractionScheduleDto) {
     }
     if (chips.isEmpty()) return
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs - 2.dp),
-    ) {
-        chips.take(4).forEach { (label, icon) ->
-            Row(
-                modifier = Modifier
-                    .background(DfThemeColors.surfaceVariant(), AppShapes.Chip)
-                    .padding(horizontal = AppSpacing.xs, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = DfThemeColors.textMuted(),
-                    modifier = Modifier.size(12.dp),
-                )
-                Text(
-                    text = label,
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textSecondary(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
+    Text(chips.joinToString(" · ") { it.first }, style = AppTypography.meta, color = DfThemeColors.textSecondary())
 }
 
 @Composable

@@ -1,5 +1,15 @@
 package ir.divarfiling.mobile.feature.extract.cloud
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.saveable.rememberSaveable
+import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
+import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
+import ir.divarfiling.mobile.feature.filing.components.FilingChrome
+import ir.divarfiling.mobile.feature.extract.ExtractWorkspaceRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,11 +78,13 @@ fun CloudExtractScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    var createOpen by rememberSaveable { mutableStateOf(false) }
     val subcategories = ExtractCategories.transactionTypes.first().subcategories
 
-    LaunchedEffect(state.successMessage, state.error) {
+    LaunchedEffect(state.successMessage) { if(state.successMessage != null) createOpen = false }
+    LaunchedEffect(state.successMessage, state.error, createOpen) {
         state.successMessage?.let { snackbar.showSnackbar(it); viewModel.clearMessage() }
-        state.error?.let { snackbar.showSnackbar(it); viewModel.clearMessage() }
+        if(!createOpen) state.error?.let { snackbar.showSnackbar(it); viewModel.clearMessage() }
     }
 
     Scaffold(
@@ -90,54 +102,23 @@ fun CloudExtractScreen(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = AppSpacing.xxxl),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                contentPadding = PaddingValues(bottom = AppSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                item {
-                    DfHubPageHeader(
-                        title = "استخراج ابری",
-                        subtitle = "استخراج از سرور بدون مصرف باتری دستگاه",
-                        sectionLabel = DfHeaderSections.EXTRACT,
-                        titleIconRes = DfDecorIcons.Download,
-                        onBack = onBack,
-                    )
-                }
-                item {
-                    DfCard(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                        ) {
-                            ExtractSectionTitle(
-                                title = "درخواست استخراج ابری",
-                                icon = DfIcons.Cloud,
-                            )
-                            Text(
-                                text = "سرور فایلینگ استخراج را انجام می‌دهد؛ گوشی شما درگیر نمی‌شود.",
-                                style = AppTypography.bodyDescription,
-                                color = DfThemeColors.textSecondary(),
-                            )
-                            CityDropdown(state.cities, state.cityName, viewModel::onCityChange)
-                            CategoryDropdown(subcategories.map { it.label }, state.categoryLabel, viewModel::onCategoryLabelChange)
-                            ir.divarfiling.mobile.core.design.components.DfTextField(
-                                value = state.maxItems,
-                                onValueChange = viewModel::onMaxItemsChange,
-                                label = "حداکثر تعداد آگهی",
-                                helperText = "تعداد موردنیاز برای این درخواست",
-                                modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
-                                ),
-                            )
-                            DfPrimaryButton(
-                                text = "شروع استخراج ابری",
-                                onClick = viewModel::createJob,
-                                loading = state.isSubmitting,
-                                enabled = !state.isSubmitting && state.cityName.isNotBlank() &&
-                                    state.categoryLabel.isNotBlank() &&
-                                    (ir.divarfiling.mobile.core.design.FormatUtils.parseLocalizedLong(state.maxItems) ?: 0L) > 0L,
-                            )
+                item(key = "header") {
+                    Surface(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), shape = FilingChrome.shapeSmall, color = FilingChrome.surface(), border = FilingChrome.border()) {
+                        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ChevronLeft, "بازگشت") }
+                            Column(Modifier.weight(1f)) {
+                                Text("استخراج ابری", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
+                                Text("مدیریت درخواست‌ها روی سرور", style = AppTypography.meta, color = DfThemeColors.textSecondary())
+                            }
+                            IconButton(onClick = viewModel::refresh, modifier = Modifier.size(48.dp)) { Icon(DfIcons.RefreshCw, "به‌روزرسانی", tint = DfThemeColors.primary()) }
                         }
                     }
+                }
+                item(key = "create") {
+                    ExtractWorkspaceRow("درخواست جدید", "استخراج روی سرور بدون مصرف باتری گوشی", DfIcons.Cloud, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal), onClick = { createOpen = true })
                 }
                 state.error?.let { error ->
                     item {
@@ -167,6 +148,32 @@ fun CloudExtractScreen(
                     }
                 }
             }
+        }
+    }
+    if(createOpen) DfModalBottomSheet(onDismissRequest = { createOpen = false }, dismissOnScrimOrSwipe = !state.isSubmitting) {
+        DfSheetScaffold(title = "درخواست استخراج ابری", subtitle = "شهر، دسته و تعداد آگهی را انتخاب کنید.", onClose = { if(!state.isSubmitting) createOpen = false }, compactContent = true, bodyHeightFraction = .78f, footer = {
+            DfPrimaryButton(
+                                text = "شروع استخراج ابری",
+                                onClick = viewModel::createJob,
+                                loading = state.isSubmitting,
+                                enabled = !state.isSubmitting && state.cityName.isNotBlank() &&
+                                    state.categoryLabel.isNotBlank() &&
+                                    (ir.divarfiling.mobile.core.design.FormatUtils.parseLocalizedLong(state.maxItems) ?: 0L) > 0L,
+                            )
+        }) {
+                            CityDropdown(state.cities, state.cityName, viewModel::onCityChange)
+                            CategoryDropdown(subcategories.map { it.label }, state.categoryLabel, viewModel::onCategoryLabelChange)
+                            ir.divarfiling.mobile.core.design.components.DfTextField(
+                                value = state.maxItems,
+                                onValueChange = viewModel::onMaxItemsChange,
+                                label = "حداکثر تعداد آگهی",
+                                helperText = "تعداد موردنیاز برای این درخواست",
+                                modifier = Modifier.fillMaxWidth(),
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                                ),
+                            )
+            state.error?.let { DfErrorBanner(it) }
         }
     }
 }

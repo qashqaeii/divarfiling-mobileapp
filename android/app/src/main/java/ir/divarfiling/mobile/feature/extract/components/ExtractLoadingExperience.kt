@@ -103,7 +103,7 @@ fun ExtractLoadingExperience(
                         color = DfThemeColors.textSecondary(),
                     )
                 }
-                ExtractRobotAnimation(modifier = Modifier.size(96.dp))
+                ExtractRobotAnimation(modifier = Modifier.size(72.dp))
             }
 
             val progressModifier = Modifier

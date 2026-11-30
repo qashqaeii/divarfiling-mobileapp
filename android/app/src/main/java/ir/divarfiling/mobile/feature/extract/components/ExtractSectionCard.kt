@@ -46,8 +46,8 @@ fun ExtractSectionTitle(
     ) {
         Surface(
             shape = AppShapes.IconContainer,
-            color = DfThemeColors.primaryContainer(),
-            modifier = Modifier.size(32.dp),
+            color = androidx.compose.ui.graphics.Color.Transparent,
+            modifier = Modifier.size(24.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 when {
@@ -66,7 +66,7 @@ fun ExtractSectionTitle(
         }
         Text(
             text = title,
-            style = AppTypography.sectionTitle,
+            style = AppTypography.labelLarge,
             fontWeight = FontWeight.Bold,
             color = DfThemeColors.textPrimary(),
             maxLines = 1,

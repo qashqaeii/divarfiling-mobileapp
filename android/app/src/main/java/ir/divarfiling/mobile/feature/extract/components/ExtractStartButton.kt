@@ -87,12 +87,7 @@ fun ExtractStartButton(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (!isCancellingAction) Icon(
-                imageVector = DfIcons.Layers,
-                contentDescription = null,
-                tint = palette.content,
-                modifier = Modifier.size(22.dp),
-            )
+
         }
     }
 }

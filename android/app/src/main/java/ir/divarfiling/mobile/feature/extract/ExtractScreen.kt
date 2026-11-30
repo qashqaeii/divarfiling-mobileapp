@@ -1,5 +1,18 @@
 package ir.divarfiling.mobile.feature.extract
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalFocusManager
+import ir.divarfiling.mobile.core.design.DfIcons
+import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
+import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
+import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 import ir.divarfiling.mobile.core.design.components.DfRevealPattern
 import ir.divarfiling.mobile.core.design.components.dfMotionReveal
 
@@ -90,11 +103,19 @@ fun ExtractScreen(
     val tx = ExtractCategories.transactionTypes.firstOrNull { it.label == state.transactionType }
     val subcategories = tx?.subcategories.orEmpty()
     val districtName = state.districts.firstOrNull { it.id == state.districtId }?.name
+    var panel by rememberSaveable { mutableStateOf<String?>(null) }
+    val focus = LocalFocusManager.current
+    val advancedCount = listOf(state.priceMin, state.priceMax, state.depositMin, state.depositMax, state.rentMin, state.rentMax, state.areaMin, state.areaMax, state.yearMin, state.yearMax, state.rooms).count { it.isNotBlank() }
+    val locationLabel = listOfNotNull(state.cityName.takeIf { it.isNotBlank() }, districtName).joinToString(" · ").ifBlank { "انتخاب شهر و محله" }
+    LaunchedEffect(state.isRunning) { if(state.isRunning) panel = null }
 
     rememberDebouncedQuery(state.placeQuery) { viewModel.onPlaceSearchDebounced(it) }
     val listState = rememberLazyListState()
     LaunchedEffect(state.isRunning, state.lastDatasetId, state.error) {
-        if (state.isRunning || state.lastDatasetId != null || state.error != null) listState.scrollToItem(0)
+        if (state.isRunning || state.lastDatasetId != null || state.error != null) {
+            if(state.error != null && panel == "schedule") panel = null
+            listState.scrollToItem(0)
+        }
     }
 
     DfPullRefresh(
@@ -110,7 +131,7 @@ fun ExtractScreen(
             state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(bottom = AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             item {
                 ExtractHeader(
@@ -193,99 +214,33 @@ fun ExtractScreen(
                 }
             }
 
-            if (state.remainingToday != null && state.extractionsDailyLimit != null) {
-                item {
-                    ExtractStatsCard(
-                        extractionsToday = state.extractionsToday ?: 0,
-                        remainingToday = state.remainingToday ?: 0,
-                        dailyLimit = state.extractionsDailyLimit ?: 0,
-                        canExtractNow = state.canExtractNow,
-                        lastExtractionLabel = formatLastExtractionLabel(
-                            extractionsToday = state.extractionsToday ?: 0,
-                            hasRecentUpload = state.lastUploadStats != null,
-                            lastExtractionAtMs = state.lastExtractionAtMs,
-                        ),
-                        successfulCountLabel = formatSuccessfulCountLabel(
-                            persistedCount = state.lastSuccessfulIngestedCount,
-                            sessionCount = state.lastUploadStats?.ingestedCount,
-                        ),
-                        averageTimeLabel = formatAverageTimeLabel(
-                            sessionMinutes = state.lastExtractionDurationMinutes,
-                            persistedAverageMinutes = state.averageExtractionDurationMinutes,
-                        ),
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                    )
+            if(!state.isRunning) {
+                item(key = "extract-scope") {
+                    Column(Modifier.padding(horizontal = AppSpacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("تنظیمات استخراج", style = AppTypography.labelLarge, fontWeight = FontWeight.Bold)
+                        ExtractWorkspaceRow("موقعیت", locationLabel, DfIcons.MapPin, enabled = canExtract, onClick = { panel = "location" })
+                        ExtractWorkspaceRow("نوع معامله و فیلترها", state.transactionType + " · " + state.subcategoryLabel +
+                            " · تا " + DateUtils.toPersianDigits(state.maxItems.toString()) + " آگهی" +
+                            (if(advancedCount > 0) " · " + DateUtils.toPersianDigits(advancedCount.toString()) + " قید پیشرفته" else ""),
+                            DfIcons.SlidersHorizontal, enabled = canExtract, onClick = { panel = "filters" })
+                        ExtractWorkspaceRow("استخراج گروهی", if(state.isBatchMode) DateUtils.toPersianDigits(state.selectedBatchJobs.size.toString()) + " زیردسته انتخاب‌شده" else "یک زیردسته · قابل تغییر",
+                            DfIcons.Layers, enabled = canExtract, onClick = { panel = "batch" })
+                    }
+                }
+                item(key = "schedule-tools") {
+                    Column(Modifier.padding(horizontal = AppSpacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ExtractWorkspaceRow("ثبت زمان‌بندی", "اجرای دوره‌ای با تنظیمات فعلی", DfIcons.Clock, enabled = canExtract, onClick = { panel = "schedule" })
+                        ExtractWorkspaceRow("زمان‌بندی‌های من", "مدیریت وظایف و تاریخچه اجرا", DfIcons.ListTodo, onClick = onOpenSchedules)
+                    }
                 }
             }
-
-            item {
-                ExtractLocationCard(
-                    query = state.placeQuery,
-                    suggestions = state.placeSuggestions,
-                    provinceName = state.provinceName,
-                    cityName = state.cityName,
-                    districtName = districtName,
-                    provinces = state.provinces,
-                    cities = state.cities,
-                    districts = state.districts,
-                    districtId = state.districtId,
-                    enabled = canExtract && !state.isRunning,
-                    onQueryChange = viewModel::onPlaceQueryChange,
-                    onSuggestionSelect = viewModel::onPlaceSuggestionSelect,
-                    onProvinceChange = viewModel::onProvinceChange,
-                    onCityChange = viewModel::onCityChange,
-                    onDistrictChange = viewModel::onDistrictChange,
-                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                )
+            if(state.remainingToday != null && state.extractionsDailyLimit != null) item(key = "extract-usage") {
+                ExtractWorkspaceRow("سهمیه و عملکرد", DateUtils.toPersianDigits(state.remainingToday.toString()) + " استخراج باقی‌مانده امروز",
+                    DfIcons.BarChart, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal), onClick = { panel = "stats" })
             }
-
-            item {
-                ExtractFiltersCard(
-                    state = state,
-                    subcategories = subcategories,
-                    enabled = canExtract && !state.isRunning,
-                    onTransactionTypeChange = viewModel::onTransactionTypeChange,
-                    onSubcategoryChange = viewModel::onSubcategoryChange,
-                    onSortChange = viewModel::onSortChange,
-                    onAdvertiserFilterChange = viewModel::onAdvertiserFilterChange,
-                    onMaxItemsChange = viewModel::onMaxItemsChange,
-                    onSearchQueryChange = viewModel::onSearchQueryChange,
-                    advancedFilters = {
-                        AdvancedFilters(state, canExtract, viewModel)
-                    },
-                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                )
-            }
-
-            item {
-                ExtractBatchCard(
-                    state = state,
-                    enabled = canExtract && !state.isRunning,
-                    onPresetChange = viewModel::onBatchPresetChange,
-                    onJobToggle = viewModel::onCustomJobToggle,
-                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                )
-            }
-
-            item {
-                ExtractScheduleCard(
-                    selectedHours = state.scheduleIntervalHours,
-                    enabled = canExtract && !state.isRunning,
-                    onSelect = viewModel::onScheduleIntervalSelect,
-                    onOpenSchedules = onOpenSchedules,
-                    onCreateSchedule = viewModel::createSchedule,
-                    canCreateSchedule = canExtract && !state.isRunning,
-                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                )
-            }
-
-            item {
-                DfContinueOnWebRow(
-                    title = "استخراج با ویندوز",
-                    subtitle = "استخراج حرفه‌ای و حجم بالا روی دسکتاپ انجام می‌شود",
-                    url = AppLinks.SHOP_BOT,
-                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                )
+            if(!state.isRunning) item(key = "desktop-extract") {
+                DfContinueOnWebRow(title = "استخراج با ویندوز", subtitle = "استخراج حرفه‌ای و حجم بالا روی دسکتاپ انجام می‌شود",
+                    url = AppLinks.SHOP_BOT, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal))
             }
 
         }
@@ -325,6 +280,106 @@ fun ExtractScreen(
                 )
             }
         }
+        }
+    }
+    panel?.let { active ->
+        if(!state.isRunning || active == "stats") {
+            DfModalBottomSheet(onDismissRequest = { focus.clearFocus(); panel = null }) {
+                DfSheetScaffold(title = when(active) {
+                    "location" -> "موقعیت استخراج"
+                    "filters" -> "تنظیمات و فیلترها"
+                    "batch" -> "استخراج گروهی"
+                    "schedule" -> "زمان‌بندی استخراج"
+                    else -> "سهمیه و عملکرد"
+                }, subtitle = if(active in setOf("location","filters","batch")) "تغییرات در تنظیمات فعلی اعمال می‌شوند." else null,
+                    compactContent = true, bodyHeightFraction = .88f, onClose = { focus.clearFocus(); panel = null },
+                    footer = { DfPrimaryButton(text = "بازگشت به استخراج", onClick = { focus.clearFocus(); panel = null }, modifier = Modifier.fillMaxWidth()) }) {
+                    when(active) {
+                        "location" -> ExtractLocationCard(
+                    query = state.placeQuery,
+                    suggestions = state.placeSuggestions,
+                    provinceName = state.provinceName,
+                    cityName = state.cityName,
+                    districtName = districtName,
+                    provinces = state.provinces,
+                    cities = state.cities,
+                    districts = state.districts,
+                    districtId = state.districtId,
+                    enabled = canExtract && !state.isRunning,
+                    onQueryChange = viewModel::onPlaceQueryChange,
+                    onSuggestionSelect = viewModel::onPlaceSuggestionSelect,
+                    onProvinceChange = viewModel::onProvinceChange,
+                    onCityChange = viewModel::onCityChange,
+                    onDistrictChange = viewModel::onDistrictChange,
+                )
+                        "filters" -> ExtractFiltersCard(
+                    state = state,
+                    subcategories = subcategories,
+                    enabled = canExtract && !state.isRunning,
+                    onTransactionTypeChange = viewModel::onTransactionTypeChange,
+                    onSubcategoryChange = viewModel::onSubcategoryChange,
+                    onSortChange = viewModel::onSortChange,
+                    onAdvertiserFilterChange = viewModel::onAdvertiserFilterChange,
+                    onMaxItemsChange = viewModel::onMaxItemsChange,
+                    onSearchQueryChange = viewModel::onSearchQueryChange,
+                    advancedFilters = {
+                        AdvancedFilters(state, canExtract, viewModel)
+                    },
+                )
+                        "batch" -> ExtractBatchCard(
+                    state = state,
+                    initiallyExpanded = true,
+                    enabled = canExtract && !state.isRunning,
+                    onPresetChange = viewModel::onBatchPresetChange,
+                    onJobToggle = viewModel::onCustomJobToggle,
+                )
+                        "schedule" -> ExtractScheduleCard(
+                    selectedHours = state.scheduleIntervalHours,
+                    initiallyExpanded = true,
+                    enabled = canExtract && !state.isRunning,
+                    onSelect = viewModel::onScheduleIntervalSelect,
+                    onOpenSchedules = { panel = null; onOpenSchedules() },
+                    onCreateSchedule = { focus.clearFocus(); panel = null; viewModel.createSchedule() },
+                    canCreateSchedule = canExtract && !state.isRunning,
+                )
+                        "stats" -> ExtractStatsCard(
+                        extractionsToday = state.extractionsToday ?: 0,
+                        remainingToday = state.remainingToday ?: 0,
+                        dailyLimit = state.extractionsDailyLimit ?: 0,
+                        canExtractNow = state.canExtractNow,
+                        lastExtractionLabel = formatLastExtractionLabel(
+                            extractionsToday = state.extractionsToday ?: 0,
+                            hasRecentUpload = state.lastUploadStats != null,
+                            lastExtractionAtMs = state.lastExtractionAtMs,
+                        ),
+                        successfulCountLabel = formatSuccessfulCountLabel(
+                            persistedCount = state.lastSuccessfulIngestedCount,
+                            sessionCount = state.lastUploadStats?.ingestedCount,
+                        ),
+                        averageTimeLabel = formatAverageTimeLabel(
+                            sessionMinutes = state.lastExtractionDurationMinutes,
+                            persistedAverageMinutes = state.averageExtractionDurationMinutes,
+                        ),
+                    )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ExtractWorkspaceRow(title: String, subtitle: String, icon: ImageVector, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    Surface(onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth(), shape = FilingChrome.shapeSmall,
+        color = FilingChrome.surface(), border = FilingChrome.border(), shadowElevation = 0.dp) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = if(enabled) DfThemeColors.primary() else DfThemeColors.textMuted(), modifier = Modifier.size(22.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold)
+                Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textSecondary(), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+            Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
         }
     }
 }

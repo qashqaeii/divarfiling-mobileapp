@@ -41,8 +41,9 @@ fun ExtractBatchCard(
     onPresetChange: (ExtractBatchPreset) -> Unit,
     onJobToggle: (String, Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    initiallyExpanded: Boolean = state.isBatchMode,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(state.isBatchMode) }
+    var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     val jobs = state.selectedBatchJobs
     val jobCount = if (state.isBatchMode) jobs.size else 1
     val estimate = jobCount * state.maxItems
