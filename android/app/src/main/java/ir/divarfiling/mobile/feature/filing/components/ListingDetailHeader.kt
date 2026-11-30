@@ -52,6 +52,7 @@ fun ListingDetailHeader(
     onCopyAdCode: () -> Unit,
     onAdvertiserAnalysisClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    showTitle: Boolean = true,
 ) {
     val advertiserBadge = ListingAdvertiserUtils.badgeStyle(listing)
     val hasAnalysis = ListingAdvertiserUtils.hasInteractiveAnalysis(listing)
@@ -70,22 +71,55 @@ fun ListingDetailHeader(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = AppSpacing.screenHorizontal),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        if (isRent) {
+            // Match both rental price cards to the taller card even when the
+            // amount wraps to a second line or the user increases font size.
+            Row(
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+            ) {
+                PriceHeroCard(
+                    label = "ودیعه / رهن",
+                    value = listing.deposit?.takeIf { it > 0 }?.let(FormatUtils::formatPriceToman) ?: "—",
+                    hint = listing.deposit?.takeIf { it > 0 }?.let(FormatUtils::formatPriceShort),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                )
+                PriceHeroCard(
+                    label = "اجاره ماهانه",
+                    value = listing.rent?.takeIf { it > 0 }?.let(FormatUtils::formatPriceToman) ?: "—",
+                    hint = listing.rent?.takeIf { it > 0 }?.let(FormatUtils::formatPriceShort),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                )
+            }
+        } else {
+            PriceHeroCard(
+                label = "قیمت فروش",
+                value = listing.price?.takeIf { it > 0 }?.let(FormatUtils::formatPriceToman) ?: "—",
+                hint = buildList {
+                    listing.price?.takeIf { it > 0 }?.let { add(FormatUtils.formatPriceShort(it)) }
+                    listing.pricePerSqm?.let { add("هر متر ${FormatUtils.formatPriceToman(it)}") }
+                }.joinToString(" · ").ifBlank { null },
+                modifier = Modifier.fillMaxWidth(),
+                featured = true,
+            )
+        }
+
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = FilingChrome.shape,
             color = FilingChrome.surface(),
             border = FilingChrome.border(),
-            shadowElevation = FilingChrome.elevationRaised,
+            shadowElevation = 0.dp,
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(
+                if(showTitle) Text(
                     text = listing.title ?: "—",
-                    style = AppTypography.pageTitle,
+                    style = AppTypography.sectionTitle,
                     fontWeight = FontWeight.Bold,
                     color = DfThemeColors.textPrimary(),
                     maxLines = 3,
@@ -194,39 +228,6 @@ fun ListingDetailHeader(
                     ListingMarketValueRow(presentation = presentation)
                 }
             }
-        }
-
-        if (isRent) {
-            // Match both rental price cards to the taller card even when the
-            // amount wraps to a second line or the user increases font size.
-            Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
-            ) {
-                PriceHeroCard(
-                    label = "ودیعه / رهن",
-                    value = listing.deposit?.takeIf { it > 0 }?.let(FormatUtils::formatPriceToman) ?: "—",
-                    hint = listing.deposit?.takeIf { it > 0 }?.let(FormatUtils::formatPriceShort),
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                )
-                PriceHeroCard(
-                    label = "اجاره ماهانه",
-                    value = listing.rent?.takeIf { it > 0 }?.let(FormatUtils::formatPriceToman) ?: "—",
-                    hint = listing.rent?.takeIf { it > 0 }?.let(FormatUtils::formatPriceShort),
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                )
-            }
-        } else {
-            PriceHeroCard(
-                label = "قیمت فروش",
-                value = listing.price?.takeIf { it > 0 }?.let(FormatUtils::formatPriceToman) ?: "—",
-                hint = buildList {
-                    listing.price?.takeIf { it > 0 }?.let { add(FormatUtils.formatPriceShort(it)) }
-                    listing.pricePerSqm?.let { add("هر متر ${FormatUtils.formatPriceToman(it)}") }
-                }.joinToString(" · ").ifBlank { null },
-                modifier = Modifier.fillMaxWidth(),
-                featured = true,
-            )
         }
 
         ListingKeyStatsGrid(
@@ -390,103 +391,14 @@ private fun PriceHeroCard(
     modifier: Modifier = Modifier,
     featured: Boolean = false,
 ) {
-    val gradient = Brush.linearGradient(
-        colors = listOf(
-            Color(0xFF6B5CE7),
-            Color(0xFF4F3FC4),
-            Color(0xFF2A1868),
-        ),
-    )
-    if (featured) {
-        Surface(
-            modifier = modifier,
-            shape = FilingChrome.shape,
-            color = Color.Transparent,
-            shadowElevation = FilingChrome.elevationRaised,
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(gradient, FilingChrome.shape),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 4.dp)
-                        .size(88.dp)
-                        .background(
-                            brush = Brush.radialGradient(
-                                colors = listOf(Color(0x44C4B5FD), Color.Transparent),
-                            ),
-                            shape = CircleShape,
-                        ),
-                )
-                Column(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text = label,
-                        style = AppTypography.labelSmall,
-                        color = Color.White.copy(alpha = 0.82f),
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = value,
-                        style = AppTypography.statNumber.copy(fontSize = 26.sp, lineHeight = 30.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (!hint.isNullOrBlank()) {
-                        Text(
-                            text = hint,
-                            style = AppTypography.meta,
-                            color = Color.White.copy(alpha = 0.78f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-        }
-    } else {
-        Surface(
-            modifier = modifier,
-            shape = FilingChrome.shape,
-            color = FilingChrome.surface(),
-            border = FilingChrome.border(emphasized = true),
-            shadowElevation = FilingChrome.elevation,
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = label,
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.primary(),
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = value,
-                    style = AppTypography.sectionTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (!hint.isNullOrBlank()) {
-                    Text(
-                        text = hint,
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textSecondary(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+    Surface(modifier = modifier, shape = FilingChrome.shapeSmall,
+        color = if(featured) DfThemeColors.primaryContainer() else FilingChrome.surface(),
+        border = FilingChrome.border(), shadowElevation = 0.dp) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+            Text(value, style = if(featured) AppTypography.sectionTitle else AppTypography.labelLarge,
+                fontWeight = FontWeight.Bold, color = DfThemeColors.primary())
+            if(!hint.isNullOrBlank()) Text(hint, style = AppTypography.meta, color = DfThemeColors.textSecondary())
         }
     }
 }
@@ -503,12 +415,12 @@ private fun ListingKeyStatsGrid(
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
         border = FilingChrome.border(),
-        shadowElevation = FilingChrome.elevation,
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp, horizontal = 4.dp),
+                .padding(vertical = 8.dp, horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             KeyStatCell(label = "متراژ", value = area, modifier = Modifier.weight(1f))
@@ -582,7 +494,7 @@ private fun ListingCoreAmenityRow(listing: ListingDetailDto) {
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
         border = FilingChrome.border(),
-        shadowElevation = FilingChrome.elevation,
+        shadowElevation = 0.dp,
     ) {
         FlowRow(
             modifier = Modifier

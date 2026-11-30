@@ -113,69 +113,11 @@ fun ContactDetailHero(
         shadowElevation = 0.dp,
         border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.65f)),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .fillMaxHeight()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                typeVisual.accent.copy(alpha = 0.90f),
-                                typeVisual.accent.copy(alpha = 0.20f),
-                            ),
-                        ),
-                    ),
-            )
-            Box(modifier = Modifier.weight(1f)) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(82.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    washTop,
-                                    washMid,
-                                    FilingChrome.surface().copy(alpha = 0f),
-                                ),
-                            ),
-                        ),
-                )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(top = 18.dp, start = 18.dp)
-                        .size(68.dp)
-                        .clip(CircleShape)
-                        .background(typeVisual.accent.copy(alpha = 0.07f)),
-                )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 8.dp, end = 8.dp)
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(typeVisual.accent.copy(alpha = 0.06f)),
-                )
-                Icon(
-                    imageVector = typeVisual.icon,
-                    contentDescription = null,
-                    tint = typeVisual.accent.copy(alpha = 0.10f),
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 26.dp, end = 26.dp)
-                        .size(48.dp),
-                )
-
+        Box(Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(
@@ -275,7 +217,7 @@ fun ContactDetailHero(
                             }
                             Text(
                                 text = contact.fullName,
-                                style = AppTypography.pageTitle,
+                                style = AppTypography.sectionTitle,
                                 fontWeight = FontWeight.Bold,
                                 color = DfThemeColors.textPrimary(),
                                 maxLines = 2,
@@ -407,7 +349,6 @@ fun ContactDetailHero(
                     }
                 }
             }
-        }
     }
 
     if (moreActions.isNotEmpty()) {
@@ -844,20 +785,8 @@ private fun ContactDetailActionWell(
         verticalArrangement = Arrangement.spacedBy(5.dp),
         modifier = modifier.padding(horizontal = 2.dp),
     ) {
-        Surface(
-            onClick = action.onClick,
-            shape = CircleShape,
-            color = if (emphasized) {
-                action.tint.copy(alpha = 0.14f)
-            } else {
-                DfThemeColors.surface().copy(alpha = 0.72f)
-            },
-            shadowElevation = 0.dp,
-            modifier = Modifier.size(42.dp),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                ContactQuickActionIcon(action = action, size = 18.dp)
-            }
+        Surface(onClick = action.onClick, color = Color.Transparent, shadowElevation = 0.dp, modifier = Modifier.size(48.dp)) {
+            Box(contentAlignment = Alignment.Center) { ContactQuickActionIcon(action = action, size = 21.dp) }
         }
         Text(
             text = action.label,
@@ -865,7 +794,6 @@ private fun ContactDetailActionWell(
             fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Medium,
             color = if (emphasized) action.tint else DfThemeColors.textMuted(),
             maxLines = 2,
-            minLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )

@@ -67,7 +67,7 @@ fun ListingMosaicGallery(
     ) {
         Box(
             modifier = Modifier
-                .weight(0.62f)
+                .weight(if(urls.size == 1) 1f else 0.62f)
                 .fillMaxHeight()
                 .clip(AppShapes.Card)
                 .clickable { fullscreenIndex = 0 },
@@ -94,7 +94,7 @@ fun ListingMosaicGallery(
             }
         }
 
-        Column(
+        if(urls.size > 1) Column(
             modifier = Modifier
                 .weight(0.38f)
                 .fillMaxHeight(),

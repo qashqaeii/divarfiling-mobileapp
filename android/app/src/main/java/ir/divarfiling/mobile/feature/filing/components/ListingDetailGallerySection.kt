@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.filing.components
 
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -51,13 +53,25 @@ fun ListingDetailGallerySection(
     onBack: () -> Unit,
     onFavoriteToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    title: String = "جزئیات آگهی",
+    showImages: Boolean = true,
 ) {
+    if(!showImages) {
+        Surface(modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), shape = FilingChrome.shapeSmall, color = FilingChrome.surface(), border = FilingChrome.border()) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ChevronLeft, "بازگشت", tint = DfThemeColors.textSecondary()) }
+                Text(title.ifBlank { "جزئیات آگهی" }, modifier = Modifier.weight(1f), style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                ListingFavoriteOverlayButton(isFavorite, onFavoriteToggle)
+            }
+        }
+        return
+    }
     Box(
         modifier = modifier.fillMaxWidth(),
     ) {
         ListingMosaicGallery(
             images = images,
-            height = 248.dp,
+            height = 168.dp,
             modifier = Modifier.fillMaxWidth(),
         )
         ListingDetailOverlayButton(
@@ -123,7 +137,7 @@ private fun ListingFavoriteOverlayButton(
         shadowElevation = AppElevations.raised,
         tonalElevation = 0.dp,
         modifier = modifier
-            .size(44.dp)
+            .size(48.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale

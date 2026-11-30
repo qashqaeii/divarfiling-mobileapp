@@ -237,81 +237,27 @@ fun PropertyDetailMediaHeader(
     onBack: () -> Unit,
     onEdit: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    showMedia: Boolean = true,
+    showGallery: Boolean = true,
 ) {
-    val imageUrls = propertyDetailImageUrls(property)
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            if (imageUrls.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(252.dp)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(dealAccent.copy(alpha = 0.25f), DfThemeColors.primaryContainer()),
-                            ),
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = PropertyFilters.propertyTypeIcon(property.propertyType),
-                        contentDescription = null,
-                        tint = dealAccent,
-                        modifier = Modifier.size(56.dp),
-                    )
-                }
-            } else {
-                DfImageGallery(
-                    images = imageUrls,
-                    modifier = Modifier.fillMaxWidth(),
-                    heroHeight = 252.dp,
-                )
-            }
-            onEdit?.let { edit ->
-                IconButton(
-                    onClick = edit,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(top = AppSpacing.sm, start = AppSpacing.screenHorizontal)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.35f)),
-                ) {
-                    Icon(
-                        DfIcons.Pencil,
-                        contentDescription = "ویرایش فایل شخصی",
-                        tint = Color.White,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-            }
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = AppSpacing.sm, end = AppSpacing.screenHorizontal)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.35f)),
-            ) {
-                Icon(DfIcons.ChevronLeft, contentDescription = "بازگشت", tint = Color.White)
+        Surface(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), shape = AppShapes.CardSmall, color = DfThemeColors.surface()) {
+            Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ChevronLeft, "بازگشت", tint = DfThemeColors.textSecondary()) }
+                Text(property.title, Modifier.weight(1f), style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                onEdit?.let { action -> IconButton(onClick = action, modifier = Modifier.size(48.dp)) { Icon(DfIcons.Pencil, "ویرایش فایل شخصی", tint = DfThemeColors.primary()) } }
             }
         }
+        if(!showMedia) return@Column
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = AppSpacing.screenHorizontal),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            Text(
-                text = property.title,
-                style = AppTypography.sectionTitle,
-                fontWeight = FontWeight.Bold,
-                color = DfThemeColors.textPrimary(),
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
             val location = PropertyFilters.locationLabel(property)
             if (location != "—") {
                 Row(
@@ -357,6 +303,7 @@ fun PropertyDetailMediaHeader(
                 }
             }
         }
+        if(showGallery) PropertyDetailGallery(property)
     }
 }
 
@@ -375,19 +322,19 @@ private fun PropertyDetailMediaKpi(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 5.dp, vertical = 11.dp),
+                .padding(horizontal = 5.dp, vertical = 5.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(7.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Surface(
                 shape = CircleShape,
-                color = DfThemeColors.primaryContainer().copy(alpha = 0.65f),
+                color = Color.Transparent,
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = DfThemeColors.primary(),
-                    modifier = Modifier.padding(7.dp).size(17.dp),
+                    modifier = Modifier.size(16.dp),
                 )
             }
             Text(
@@ -624,18 +571,12 @@ fun PropertyDetailPriceBoard(
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Column(
-            modifier = Modifier.padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            modifier = Modifier.padding(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(
-                "قیمت‌گذاری",
-                style = AppTypography.cardTitle,
-                fontWeight = FontWeight.Bold,
-                color = DfThemeColors.textPrimary(),
-            )
             val deal = property.dealMode.orEmpty().lowercase()
             val rental = deal.contains("اجاره") || deal.contains("رهن") ||
                 deal.contains("rent") || deal.contains("lease")
@@ -935,33 +876,32 @@ private fun PropertyQuickAction(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minHeight = 92.dp),
+        modifier = modifier.defaultMinSize(minHeight = 56.dp),
         shape = AppShapes.Card,
         color = DfThemeColors.surface().copy(alpha = 0.94f),
         border = BorderStroke(1.dp, tint.copy(alpha = 0.20f)),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 13.dp),
+                .padding(horizontal = 4.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(9.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Surface(
                 shape = CircleShape,
-                color = bg.copy(alpha = 0.9f),
-                border = BorderStroke(1.dp, tint.copy(alpha = 0.12f)),
+                color = Color.Transparent,
             ) {
                 Box(
-                    modifier = Modifier.size(40.dp),
+                    modifier = Modifier.size(24.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     when {
                         icon != null -> Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            tint = tint,
+                            tint = if(tint == Color.White) DfThemeColors.success() else tint,
                             modifier = Modifier.size(22.dp),
                         )
                         iconRes != null && tintIconRes -> Icon(
@@ -1105,4 +1045,10 @@ private fun PropertyDetailBadge(text: String, color: Color, bg: Color) {
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+@Composable
+internal fun PropertyDetailGallery(property: PropertyDto) {
+    val images = propertyDetailImageUrls(property)
+    if(images.isNotEmpty()) DfImageGallery(images = images, modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), heroHeight = 168.dp)
 }

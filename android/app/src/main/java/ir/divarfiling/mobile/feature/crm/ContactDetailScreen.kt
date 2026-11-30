@@ -1,5 +1,8 @@
 package ir.divarfiling.mobile.feature.crm
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.lazy.rememberLazyListState
+import ir.divarfiling.mobile.core.design.components.DfDetailSectionSelector
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -169,14 +172,18 @@ fun ContactDetailScreen(
                         onCreateDeal = { onCreateDeal(contactInfo.id) },
                     )
                     val statusForBar = contactCommunicationStatus(contactInfo)
+                    var section by rememberSaveable(contactInfo.id) { mutableStateOf("overview") }
+                    val contactListState = rememberLazyListState()
+                    LaunchedEffect(section) { contactListState.scrollToItem(0) }
 
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
+                        state = contactListState,
                         contentPadding = PaddingValues(
                             top = AppSpacing.xs,
                             bottom = AppSpacing.xl,
                         ),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     ) {
                         item {
                             ContactDetailHero(
@@ -206,6 +213,12 @@ fun ContactDetailScreen(
                                 )
                             }
                         }
+                        item(key = "contact-sections") {
+                            DfDetailSectionSelector(listOf("overview" to "پرونده مخاطب", "followup" to "پیگیری و معاملات",
+                                "files" to "املاک و فایل‌ها", "history" to "مدارک و سوابق"), section, { section = it },
+                                Modifier.padding(horizontal = AppSpacing.screenHorizontal))
+                        }
+                        if(section == "overview") {
                         item {
                             ContactDetailNextStepCard(
                                 title = nbaAction.title,
@@ -238,7 +251,12 @@ fun ContactDetailScreen(
                             ContactProfileDossier(contact = contactInfo)
                         }
 
+                        }
+                        if(section == "followup") {
                         val reminders = detail.reminders
+                        if(reminders.isEmpty()) item {
+                            ContactDetailEmptyActionCard(title = "یادآوری ثبت نشده", subtitle = "پیگیری بعدی را تنظیم کنید", cta = "یادآور جدید", onClick = { viewModel.toggleReminderDialog(true) }, icon = DfIcons.Bell)
+                        }
                         if (reminders.isNotEmpty()) {
                             item { ContactDetailSectionHeader("یادآورها", reminders.size) }
                             items(reminders, key = { "reminder-${it.id ?: it.hashCode().toLong()}" }) { reminder ->
@@ -271,6 +289,8 @@ fun ContactDetailScreen(
                             }
                         }
 
+                        }
+                        if(section == "files") {
                         val properties = detail.properties
                         if (properties.isNotEmpty()) {
                             item { ContactDetailSectionHeader("املاک مرتبط", properties.size) }
@@ -279,18 +299,6 @@ fun ContactDetailScreen(
                                     property = property,
                                     onClick = { onPropertyClick(property.id) },
                                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                                )
-                            }
-                        }
-
-                        val documents = detail.documents
-                        if (documents.isNotEmpty()) {
-                            item { ContactDetailSectionHeader("مدارک", documents.size) }
-                            items(documents, key = { "document-${it.id}" }) { doc ->
-                                ContactDocumentCard(
-                                    document = doc,
-                                    onOpen = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) },
-                                    onDelete = { viewModel.deleteDocument(doc.id) },
                                 )
                             }
                         }
@@ -318,11 +326,29 @@ fun ContactDetailScreen(
                             }
                         }
 
+                        if(properties.isEmpty() && listings.isEmpty()) item {
+                            ContactDetailEmptyActionCard(title = "فایل مرتبطی ثبت نشده", subtitle = "فایل مناسب را برای مخاطب ارسال کنید", cta = "ارسال فایل", onClick = { viewModel.toggleSendFilingSheet(true) }, icon = DfIcons.Share2)
+                        }
+                        }
+                        if(section == "history") {
+                        val documents = detail.documents
+                        if (documents.isNotEmpty()) {
+                            item { ContactDetailSectionHeader("مدارک", documents.size) }
+                            items(documents, key = { "document-${it.id}" }) { doc ->
+                                ContactDocumentCard(
+                                    document = doc,
+                                    onOpen = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) },
+                                    onDelete = { viewModel.deleteDocument(doc.id) },
+                                )
+                            }
+                        }
+
                         item {
                             ContactActivityTimeline(
                                 activities = detail.activities,
                                 modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                             )
+                        }
                         }
                     }
                 }

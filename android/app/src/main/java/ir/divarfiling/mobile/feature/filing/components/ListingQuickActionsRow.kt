@@ -130,7 +130,7 @@ fun ListingQuickActionsRow(
             shape = FilingChrome.shape,
             color = FilingChrome.surface(),
             border = FilingChrome.border(),
-            shadowElevation = FilingChrome.elevation,
+            shadowElevation = 0.dp,
             content = { rowContent() },
         )
     }

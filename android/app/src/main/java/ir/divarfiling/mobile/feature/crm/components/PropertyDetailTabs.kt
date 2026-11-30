@@ -144,11 +144,14 @@ fun PropertyDetailTabbedContent(
     val dealAccent = PropertyFilters.dealModeAccent(property)
     val txStatus = property.transactionStatus ?: "فعال"
     val (statusColor, statusBg) = PropertyFilters.txStatusColors(txStatus)
+    val pageState = rememberLazyListState()
+    LaunchedEffect(selectedTab) { pageState.scrollToItem(0) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = AppSpacing.xxxl),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+        state = pageState,
+        contentPadding = PaddingValues(bottom = AppSpacing.xl),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         item {
             PropertyDetailMediaHeader(
@@ -160,6 +163,8 @@ fun PropertyDetailTabbedContent(
                 txStatus = txStatus,
                 onBack = onBack,
                 onEdit = if (detail.canEdit) onEdit else null,
+                showMedia = selectedTab == PropertyDetailTab.OVERVIEW,
+                showGallery = false,
             )
         }
 
@@ -171,6 +176,15 @@ fun PropertyDetailTabbedContent(
                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                 )
             }
+        }
+
+        item {
+            PropertyDetailTabBar(
+                tabs = tabs,
+                selectedTab = selectedTab,
+                onTabSelect = onTabSelect,
+                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+            )
         }
 
         item {
@@ -190,7 +204,10 @@ fun PropertyDetailTabbedContent(
             )
         }
 
-        item {
+        if(selectedTab == PropertyDetailTab.OVERVIEW) item(key = "property-gallery") {
+            PropertyDetailGallery(property)
+        }
+        if(selectedTab == PropertyDetailTab.OVERVIEW) item {
             val hasOwner = detail.contacts.isNotEmpty() || !property.ownerName.isNullOrBlank()
             DfNbaCard(
                 compact = true,
@@ -213,14 +230,6 @@ fun PropertyDetailTabbedContent(
             )
         }
 
-        item {
-            PropertyDetailTabBar(
-                tabs = tabs,
-                selectedTab = selectedTab,
-                onTabSelect = onTabSelect,
-                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-            )
-        }
 
         item {
             when (selectedTab) {

@@ -1,5 +1,20 @@
 package ir.divarfiling.mobile.feature.filing
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
+import ir.divarfiling.mobile.core.design.components.DfMoreAction
+import ir.divarfiling.mobile.core.design.components.DfMoreActionsSheet
+import androidx.compose.runtime.saveable.rememberSaveable
+import ir.divarfiling.mobile.core.design.components.DfDetailSectionSelector
+import androidx.compose.foundation.lazy.rememberLazyListState
 import ir.divarfiling.mobile.core.design.DossierShareOptions
 import ir.divarfiling.mobile.core.design.DossierShareFormatter
 import ir.divarfiling.mobile.core.design.DossierShareKind
@@ -576,31 +591,25 @@ private fun ListingDetailContent(
     val hasCoordinates = listing.latitude != null && listing.longitude != null
     val canOpenDivar = onOpenDivar != null
     val canNavigate = hasCoordinates
+    var section by rememberSaveable(listing.token) { mutableStateOf("overview") }
+    val detailListState = rememberLazyListState()
+    LaunchedEffect(section) { detailListState.scrollToItem(0) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = AppSpacing.xxxl),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+        state = detailListState,
+        contentPadding = PaddingValues(bottom = AppSpacing.xl),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
             item {
                 ListingDetailGallerySection(
                     images = galleryImages,
+                    title = listing.title.orEmpty(),
+                    showImages = false,
                     isFavorite = isFavorite,
                     onBack = onBack,
                     onFavoriteToggle = onFavoriteToggle,
                 )
-            }
-
-            item {
-                ListingDetailHeader(
-                    listing = listing,
-                    onCopyAdCode = onCopyAdCode,
-                    onAdvertiserAnalysisClick = onAdvertiserAnalysisClick,
-                )
-            }
-
-            item {
-                ListingSourceHealthBadge(listing.sourceHealth, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal), detailed = true)
             }
 
             if (ListingRetentionUtils.isWarning(listing.retention)) {
@@ -635,6 +644,31 @@ private fun ListingDetailContent(
                 )
             }
 
+            item(key = "detail-sections") {
+                DfDetailSectionSelector(listOf("overview" to "نمای کلی", "specs" to "مشخصات و موقعیت",
+                    "people" to "مالک و یادداشت‌ها", "analysis" to "تحلیل و دستیار"), section, { section = it },
+                    Modifier.padding(horizontal = AppSpacing.screenHorizontal))
+            }
+            if(section == "overview") {
+            item {
+                ListingDetailHeader(
+                    listing = listing,
+                    showTitle = listing.title.orEmpty().length > 45,
+                    onCopyAdCode = onCopyAdCode,
+                    onAdvertiserAnalysisClick = onAdvertiserAnalysisClick,
+                )
+            }
+
+            item {
+                ListingSourceHealthBadge(listing.sourceHealth, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal), detailed = true)
+            }
+
+
+                if(galleryImages.isNotEmpty()) item {
+                    ir.divarfiling.mobile.feature.filing.components.ListingMosaicGallery(images = galleryImages, height = 168.dp)
+                }
+            }
+            if(section == "specs") {
             item {
                 ListingSpecsCard(
                     listing = listing,
@@ -642,7 +676,8 @@ private fun ListingDetailContent(
                 )
             }
 
-            if (listing.market != null) {
+            }
+            if(section == "analysis" && listing.market != null) {
                 item {
                     ListingMarketBenchmarkCard(
                         market = listing.market,
@@ -651,6 +686,7 @@ private fun ListingDetailContent(
                 }
             }
 
+            if(section == "people") {
             item {
                 ListingNotesSection(
                     meta = listing.meta,
@@ -680,6 +716,8 @@ private fun ListingDetailContent(
                 )
             }
 
+            }
+            if(section == "specs") {
             item {
                 FeatureProfilePanels(
                     profile = listing.featureProfile,
@@ -703,6 +741,8 @@ private fun ListingDetailContent(
                 }
             }
 
+            }
+            if(section == "analysis") {
             item {
                 ListingAiSummarySection(
                     summary = aiSummary,
@@ -718,7 +758,8 @@ private fun ListingDetailContent(
                 )
             }
 
-            if (onDelete != null) {
+            }
+            if (section == "overview" && onDelete != null) {
                 item {
                     ListingDeleteDangerZone(
                         onDelete = onDelete,
@@ -746,54 +787,38 @@ private fun ListingDetailCommandPanel(
     onDelete: (() -> Unit)?,
     showSaveAsPersonal: Boolean,
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppSpacing.screenHorizontal),
-        shape = FilingChrome.shape,
-        color = FilingChrome.surface(),
-        border = FilingChrome.border(),
-        shadowElevation = FilingChrome.elevation,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = AppSpacing.xs),
-        ) {
-            Text(
-                text = "اقدامات سریع",
-                style = AppTypography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.textMuted(),
-                modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = 4.dp),
-            )
-            ListingGalleryActionsRow(
-                onEdit = onEdit,
-                onSaveAsPersonal = onSaveAsPersonal,
-                onOpenDivar = onOpenDivar,
-                onNavigate = onNavigate,
-                isAddedToPersonal = isAddedToPersonal,
-                onViewPersonalProperty = onViewPersonalProperty,
-                embedded = true,
-            )
-            HorizontalDivider(
-                color = DfThemeColors.outlineSubtle().copy(alpha = 0.55f),
-                thickness = 1.dp,
-                modifier = Modifier.padding(horizontal = AppSpacing.sm),
-            )
-            ListingQuickActionsRow(
-                onSendToContact = onSendToContact,
-                onShare = onShare,
-                onOwnerPhone = onOwnerPhone,
-                onWhatsAppShare = onWhatsAppShare,
-                onOpenDivar = onOpenDivar,
-                onSetReminder = onSetReminder,
-                onSaveAsPersonal = onSaveAsPersonal,
-                onOpenAi = onOpenAi,
-                onDelete = onDelete,
-                showSaveAsPersonal = showSaveAsPersonal,
-                embedded = true,
-            )
+    var showMore by remember { mutableStateOf(false) }
+    val actions = buildList {
+        add(DfMoreAction("ارسال به مخاطب", onSendToContact, DfIcons.UserPlus))
+        add(DfMoreAction("ویرایش آگهی", onEdit, DfIcons.Pencil))
+        onOpenDivar?.let { add(DfMoreAction("مشاهده در دیوار", it, DfIcons.ExternalLink)) }
+        onNavigate?.let { add(DfMoreAction("مسیریابی", it, DfIcons.Compass)) }
+        add(DfMoreAction("واتساپ", onWhatsAppShare, DfIcons.MessageCircle))
+        add(DfMoreAction("یادآور", onSetReminder, DfIcons.Bell))
+        onOpenAi?.let { add(DfMoreAction("دستیار هوشمند", it, DfIcons.Sparkles)) }
+        onDelete?.let { add(DfMoreAction("حذف آگهی", it, DfIcons.Trash, destructive = true)) }
+    }
+    Surface(modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+        shape = FilingChrome.shapeSmall, color = FilingChrome.surface(), border = FilingChrome.border(), shadowElevation = 0.dp) {
+        Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            ListingDetailAction("تلفن مالک", DfIcons.Phone, onOwnerPhone, Modifier.weight(1f))
+            ListingDetailAction(if(isAddedToPersonal) "فایل شخصی" else "ذخیره", DfIcons.Building,
+                if(isAddedToPersonal) onViewPersonalProperty else onSaveAsPersonal, Modifier.weight(1f))
+            ListingDetailAction("اشتراک", DfIcons.Share2, onShare, Modifier.weight(1f))
+            ListingDetailAction("بیشتر", DfIcons.MoreVertical, { showMore = true }, Modifier.weight(1f))
+        }
+    }
+    DfMoreActionsSheet(visible = showMore, onDismiss = { showMore = false }, actions = actions)
+}
+
+@Composable
+private fun ListingDetailAction(label: String, icon: ImageVector, action: (() -> Unit)?, modifier: Modifier) {
+    Surface(onClick = { action?.invoke() }, enabled = action != null, modifier = modifier,
+        shape = FilingChrome.shapeSmall, color = FilingChrome.surface()) {
+        Column(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 2.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
+            Icon(icon, contentDescription = null, tint = if(action != null) DfThemeColors.primary() else DfThemeColors.textMuted(), modifier = Modifier.size(22.dp))
+            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), textAlign = TextAlign.Center)
         }
     }
 }
