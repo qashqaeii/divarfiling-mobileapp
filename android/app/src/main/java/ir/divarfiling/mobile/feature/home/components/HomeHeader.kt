@@ -96,13 +96,13 @@ fun HomeHeader(
             .dfReveal(reveal),
         shape = HomeChrome.shape,
         color = HomeChrome.surface(),
-        shadowElevation = HomeChrome.elevation,
+        shadowElevation = 0.dp,
         border = HomeChrome.border(),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.xs),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -141,7 +141,7 @@ fun HomeHeader(
                         onClick = onAgencyClick,
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
                         color = DfThemeColors.primaryContainer(),
-                        modifier = Modifier.defaultMinSize(minHeight = 36.dp),
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),

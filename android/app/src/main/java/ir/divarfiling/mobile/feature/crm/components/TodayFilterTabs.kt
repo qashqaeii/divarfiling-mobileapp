@@ -3,6 +3,11 @@ package ir.divarfiling.mobile.feature.crm.components
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,21 +48,22 @@ fun TodayFilterTabsRow(
     modifier: Modifier = Modifier,
 ) {
     val numberFormat = NumberFormat.getNumberInstance(Locale("fa", "IR"))
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = AppSpacing.screenHorizontal),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-    ) {
-        chips.forEach { chip ->
-            val selected = chip.tab == selectedTab
-            TodayFilterChipItem(
-                label = "${chip.label} (${numberFormat.format(chip.count)})",
-                icon = chip.icon,
-                selected = selected,
-                onClick = { onTabSelected(chip.tab) },
-            )
+    Column(modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        chips.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                row.forEach { chip ->
+                    val active = chip.tab == selectedTab
+                    Surface(onClick = { onTabSelected(chip.tab) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { selected = active },
+                        shape = AppShapes.CardSmall, color = if(active) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant().copy(alpha = .35f),
+                        shadowElevation = 0.dp) {
+                        Row(Modifier.fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
+                            Text(chip.label, style = AppTypography.labelSmall, color = if(active) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary())
+                            Text(numberFormat.format(chip.count), style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, color = if(active) DfThemeColors.onPrimaryContainer() else DfThemeColors.textPrimary())
+                        }
+                    }
+                }
+                repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
     }
 }

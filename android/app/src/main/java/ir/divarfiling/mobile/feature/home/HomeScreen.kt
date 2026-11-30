@@ -1,5 +1,22 @@
 package ir.divarfiling.mobile.feature.home
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import ir.divarfiling.mobile.core.design.AppShapes
+import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DateUtils
+import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
+import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -77,8 +94,9 @@ fun HomeScreen(
     val updateViewModel: AppUpdateViewModel = hiltViewModel(activity)
     val updateState by updateViewModel.uiState.collectAsStateWithLifecycle()
     val usesInAppApkUpdate = UpdateDistribution.usesInAppApkUpdate
-    var todayExpanded by remember { mutableStateOf(true) }
-    var notificationsExpanded by remember { mutableStateOf(false) }
+    var todayExpanded by rememberSaveable { mutableStateOf(true) }
+    var notificationsExpanded by rememberSaveable { mutableStateOf(false) }
+    var statsOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         updateViewModel.refreshForDashboard()
     }
@@ -155,16 +173,6 @@ fun HomeScreen(
                 }
             }
 
-            if (state.showPostCallPromo) {
-                item {
-                    PostCallOnboardingCard(
-                        onEnable = onNavigatePostCallSetup,
-                        onDismiss = viewModel::dismissPostCallPromo,
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                    )
-                }
-            }
-
             if (state.isSyncing || state.syncPendingCount > 0 || state.syncConflictCount > 0) {
                 item {
                     SyncStatusBanner(
@@ -177,127 +185,92 @@ fun HomeScreen(
                 }
             }
 
-            if (state.isLoading) {
-                item {
-                    StatsSection(stats = state.stats, isLoading = true)
-                }
-                item {
-                    Column(
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                    ) {
-                        DfSectionTitle(title = "دسترسی سریع")
-                        QuickActionsRow(
-                            actions = buildQuickActions(
-                                hasAgency = !state.agencyName.isNullOrBlank(),
-                                onNavigateExtract = onNavigateExtract,
-                                onNavigateFiling = onNavigateFiling,
-                                onNavigateTeam = onNavigateTeam,
-                                onNavigateProperties = onNavigateProperties,
-                                onNavigateContacts = onNavigateContacts,
-                            ),
-                        )
-                    }
-                }
-                item {
-                    HomePrioritySection(
-                        stats = state.stats,
-                        tasks = emptyList(),
-                        notifications = emptyList(),
-                        recentFilesCount = 0,
-                        onToday = onNavigateToday,
-                        onNotifications = onNavigateNotifications,
-                        onFiling = onNavigateFiling,
-                        onContacts = onNavigateContacts,
-                        onNotificationDeepLink = onNotificationDeepLink,
-                    )
-                }
-                item { RecentListingsSection(files = emptyList(), isLoading = true, onFileClick = {}) }
-            } else {
-                item {
-                    StatsSection(stats = state.stats, isLoading = false)
-                }
-                item {
-                    Column(
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                    ) {
-                        DfSectionTitle(title = "دسترسی سریع")
-                        QuickActionsRow(
-                            actions = buildQuickActions(
-                                hasAgency = !state.agencyName.isNullOrBlank(),
-                                onNavigateExtract = onNavigateExtract,
-                                onNavigateFiling = onNavigateFiling,
-                                onNavigateTeam = onNavigateTeam,
-                                onNavigateProperties = onNavigateProperties,
-                                onNavigateContacts = onNavigateContacts,
-                            ),
-                        )
-                    }
-                }
-                item {
-                    HomePrioritySection(
-                        stats = state.stats,
-                        tasks = state.todayTasks,
-                        notifications = state.notifications,
-                        recentFilesCount = state.recentFiles.size,
-                        onToday = onNavigateToday,
-                        onNotifications = onNavigateNotifications,
-                        onFiling = onNavigateFiling,
-                        onContacts = onNavigateContacts,
-                        onNotificationDeepLink = onNotificationDeepLink,
-                    )
-                }
-                if (state.todayTasks.isNotEmpty()) {
-                    item {
-                        HomeDashboardCard(
-                            title = "کارهای امروز",
-                            icon = DfIcons.ListTodo,
-                            expanded = todayExpanded,
-                            onToggle = { todayExpanded = !todayExpanded },
-                            footerLabel = "مشاهده همه کارها (${state.stats.todayTasksTotal.coerceAtLeast(state.todayTasks.size)})",
-                            onFooterClick = onNavigateToday,
-                        ) {
-                            TodayTasksSectionContent(
-                                tasks = state.todayTasks,
-                                onViewAll = onNavigateToday,
-                            )
-                        }
-                    }
-                }
-                if (state.notifications.isNotEmpty()) {
-                    item {
-                        HomeDashboardCard(
-                            title = "اعلان‌ها",
-                            icon = DfIcons.Bell,
-                            expanded = notificationsExpanded,
-                            onToggle = { notificationsExpanded = !notificationsExpanded },
-                            footerLabel = "مشاهده همه اعلان‌ها (${state.notificationBadgeCount.coerceAtLeast(state.notifications.size)})",
-                            onFooterClick = onNavigateNotifications,
-                        ) {
-                            NotificationsSectionContent(
-                                notifications = state.notifications,
-                                onNotificationClick = { item ->
-                                    item.deepLink?.let { link ->
-                                        DeepLinkParser.parse(Uri.parse(link))?.let(onNotificationDeepLink)
-                                    } ?: onNavigateNotifications()
-                                },
-                            )
-                        }
-                    }
-                }
-                item {
-                    RecentListingsSection(
-                        files = state.recentFiles,
-                        isLoading = false,
-                        onFileClick = onDatasetClick,
-                        onViewAll = onNavigateFiling,
-                    )
-                }
-                item {
-                    HomePerformanceChartSection(stats = state.stats)
+            item(key = "today-entry") {
+                val ready = !state.isLoading && state.error == null
+                val overdue = maxOf(state.stats.overdueFollowups, state.stats.overdueCount)
+                val remaining = state.stats.todayTasksRemaining.coerceAtLeast(state.todayTasks.size)
+                HomeWorkRow("میزکار امروز", when {
+                    !ready -> "مشاهده کارها و پیگیری‌ها"
+                    overdue > 0 -> "${DateUtils.toPersianDigits(overdue.toString())} معوق · ${DateUtils.toPersianDigits(remaining.toString())} کار باقی‌مانده"
+                    else -> "${DateUtils.toPersianDigits(remaining.toString())} کار باقی‌مانده"
+                }, DfIcons.ListTodo, onNavigateToday, accent = if(ready && overdue > 0) DfThemeColors.warning() else DfThemeColors.primary())
+            }
+            if(state.todayTasks.isNotEmpty()) item(key = "today-preview") {
+                HomeDashboardCard(title = "برنامه امروز", icon = DfIcons.Clock, expanded = todayExpanded,
+                    onToggle = { todayExpanded = !todayExpanded },
+                    footerLabel = "همه کارها (${DateUtils.toPersianDigits(state.stats.todayTasksTotal.coerceAtLeast(state.todayTasks.size).toString())})",
+                    onFooterClick = onNavigateToday) {
+                    TodayTasksSectionContent(tasks = state.todayTasks.take(3), onViewAll = onNavigateToday)
                 }
             }
+            item(key = "quick-work") {
+                Column(Modifier.padding(horizontal = AppSpacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    DfSectionTitle(title = "دسترسی سریع")
+                    QuickActionsRow(actions = buildQuickActions(hasAgency = !state.agencyName.isNullOrBlank(),
+                        onNavigateExtract = onNavigateExtract, onNavigateFiling = onNavigateFiling, onNavigateTeam = onNavigateTeam,
+                        onNavigateProperties = onNavigateProperties, onNavigateContacts = onNavigateContacts))
+                }
+            }
+            if(!state.isLoading && state.error == null) item(key = "priority") {
+                HomePrioritySection(stats = state.stats, tasks = state.todayTasks, notifications = state.notifications,
+                    recentFilesCount = state.recentFiles.size, onToday = onNavigateToday, onNotifications = onNavigateNotifications,
+                    onFiling = onNavigateFiling, onContacts = onNavigateContacts, onNotificationDeepLink = onNotificationDeepLink,
+                    excludeToday = true, hideEmpty = true)
+            }
+            if(state.notifications.isNotEmpty()) item(key = "notifications") {
+                HomeDashboardCard(title = "اعلان‌ها", icon = DfIcons.Bell, expanded = notificationsExpanded,
+                    onToggle = { notificationsExpanded = !notificationsExpanded },
+                    footerLabel = "همه اعلان‌ها (${DateUtils.toPersianDigits(state.notificationBadgeCount.coerceAtLeast(state.notifications.size).toString())})",
+                    onFooterClick = onNavigateNotifications) {
+                    NotificationsSectionContent(notifications = state.notifications, onNotificationClick = { item ->
+                        val target = item.deepLink?.let { DeepLinkParser.parse(Uri.parse(it)) }
+                        if(target != null) onNotificationDeepLink(target) else onNavigateNotifications()
+                    })
+                }
+            }
+            item(key = "recent-files") {
+                RecentListingsSection(files = state.recentFiles, isLoading = state.isLoading && state.recentFiles.isEmpty(),
+                    onFileClick = onDatasetClick, onViewAll = onNavigateFiling)
+            }
+            item(key = "dashboard-stats") {
+                HomeWorkRow("آمار و عملکرد", "شاخص‌ها و نمودار فعالیت", DfIcons.BarChart, { statsOpen = true })
+            }
+            if (state.showPostCallPromo) {
+                item {
+                    PostCallOnboardingCard(
+                        onEnable = onNavigatePostCallSetup,
+                        onDismiss = viewModel::dismissPostCallPromo,
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                    )
+                }
+            }
+
+
+
+        }
+    }
+    if(statsOpen) {
+        DfModalBottomSheet(onDismissRequest = { statsOpen = false }) {
+            DfSheetScaffold(title = "آمار و عملکرد", onClose = { statsOpen = false }, compactContent = true, bodyHeightFraction = .88f) {
+                StatsSection(stats = state.stats, isLoading = state.isLoading)
+                if(!state.isLoading && state.error == null) HomePerformanceChartSection(stats = state.stats)
+                if(state.error != null) DfErrorBanner(message = state.error.orEmpty(), onRetry = viewModel::refresh)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeWorkRow(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, accent: androidx.compose.ui.graphics.Color = DfThemeColors.primary()) {
+    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+        shape = AppShapes.CardSmall, color = DfThemeColors.surface(), border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()), shadowElevation = 0.dp) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(icon, null, tint = accent, modifier = Modifier.size(22.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold)
+                Text(subtitle, style = AppTypography.meta, color = accent)
+            }
+            Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
         }
     }
 }

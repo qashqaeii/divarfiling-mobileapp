@@ -25,7 +25,7 @@ import javax.inject.Inject
 enum class CalendarMode { Day, Week, Month }
 
 data class CrmCalendarUiState(
-    val mode: CalendarMode = CalendarMode.Month,
+    val mode: CalendarMode = CalendarMode.Week,
     val selectedDate: LocalDate = LocalDate.now(),
     val visibleMonth: LocalDate = jalaliMonthWindow(LocalDate.now()).firstDay,
     val reminders: List<ReminderDto> = emptyList(),
@@ -82,9 +82,8 @@ class CrmCalendarViewModel @Inject constructor(
                 draftDueMillis = date.atTime(10, 0).atZone(zone).toInstant().toEpochMilli(),
             )
         }
-        // Within the loaded month, switching the day only filters local reminders.
-        // Day/week modes and a new Jalali month require a fresh API range.
-        if (previous.mode != CalendarMode.Month || previous.visibleMonth != monthStart) {
+        // Filter locally while the selected date remains in the same requested range.
+        if (requestedRange != calendarRange(previous.mode, date) || previous.error != null) {
             loadForVisibleRange()
         }
     }
@@ -286,19 +285,7 @@ class CrmCalendarViewModel @Inject constructor(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             val state = _uiState.value
-            val (from, to) = when (state.mode) {
-                CalendarMode.Month -> {
-                    val month = jalaliMonthWindow(state.visibleMonth)
-                    month.firstDay to month.lastDay
-                }
-                CalendarMode.Week -> {
-                    val start = state.selectedDate.minusDays(
-                        (state.selectedDate.dayOfWeek.value % 7).toLong(),
-                    )
-                    start to start.plusDays(6)
-                }
-                CalendarMode.Day -> state.selectedDate to state.selectedDate
-            }
+            val (from, to) = calendarRange(state.mode, state.selectedDate)
             val range = Pair(from, to)
             val changedRange = requestedRange != range
             requestedRange = range
@@ -394,4 +381,11 @@ internal fun shiftSelectedJalaliMonth(selected: LocalDate, delta: Long): LocalDa
     return target.firstDay.plusDays(
         minOf(selectedDay, DateUtils.jalaliDaysInMonth(target.year, target.month)).toLong() - 1L,
     )
+}
+
+/** Civil Saturday–Friday weeks; preserve Jalali month windows and device-local day boundaries. */
+internal fun calendarRange(mode: CalendarMode, date: LocalDate): Pair<LocalDate, LocalDate> = when(mode) {
+    CalendarMode.Day -> date to date
+    CalendarMode.Week -> date.minusDays(((date.dayOfWeek.value + 1) % 7).toLong()).let { it to it.plusDays(6) }
+    CalendarMode.Month -> jalaliMonthWindow(date).let { it.firstDay to it.lastDay }
 }

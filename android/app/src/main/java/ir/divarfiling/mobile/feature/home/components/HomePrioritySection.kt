@@ -63,10 +63,13 @@ fun HomePrioritySection(
     onContacts: () -> Unit,
     onNotificationDeepLink: (DeepLinkTarget) -> Unit,
     modifier: Modifier = Modifier,
+    excludeToday: Boolean = false,
+    hideEmpty: Boolean = false,
 ) {
-    val actions = remember(stats, tasks, notifications, recentFilesCount) {
-        buildPriorityActions(stats, tasks, notifications, recentFilesCount)
+    val actions = remember(stats, tasks, notifications, recentFilesCount, excludeToday) {
+        buildPriorityActions(stats, tasks, notifications, recentFilesCount).filterNot { excludeToday && it.kind == HomePriorityKind.Today }.take(2)
     }
+    if(hideEmpty && actions.isEmpty()) return
 
     Column(
         modifier = modifier
@@ -139,7 +142,7 @@ private fun HomePriorityActionCard(
         } else {
             HomeChrome.border()
         },
-        shadowElevation = if (emphasized) HomeChrome.elevationRaised else HomeChrome.elevation,
+        shadowElevation = 0.dp,
         interactionSource = interaction,
     ) {
         Row(
@@ -277,14 +280,14 @@ private fun buildPriorityActions(
         }
     }
     if (stats.newFilesToday > 0 || (recentFilesCount > 0 && items.size < 2)) {
-        val count = stats.newFilesToday.coerceAtLeast(1)
+        val count = stats.newFilesToday
         items += HomePriorityItem(
             title = "فایل جدید",
-            subtitle = "${DateUtils.toPersianDigits(count.toString())} پوشه استخراج امروز",
+            subtitle = if(count > 0) "${DateUtils.toPersianDigits(count.toString())} پوشه استخراج امروز" else "مرور فایل‌های اخیر",
             cta = "مشاهده",
             kind = HomePriorityKind.Filing,
             tone = DfStatusTone.Info,
         )
     }
-    return items.distinctBy { it.title }.take(2)
+    return items.distinctBy { it.title }
 }

@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Scaffold
@@ -165,13 +166,6 @@ fun CrmCalendarScreen(
     Scaffold(
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
-        floatingActionButton = {
-            DfExtendedFab(
-                text = "یادآور جدید",
-                icon = DfIcons.Plus,
-                onClick = { viewModel.toggleCreateSheet(true) },
-            )
-        },
     ) { padding ->
         DfPullRefresh(
             isRefreshing = state.isRefreshing,
@@ -184,17 +178,23 @@ fun CrmCalendarScreen(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = AppSpacing.fabClearance + AppSpacing.xl),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                contentPadding = PaddingValues(bottom = AppSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
-                item {
-                    DfHubPageHeader(
-                        title = "تقویم",
-                        subtitle = "یادآورها و پیگیری‌های روزانه",
-                        sectionLabel = DfHeaderSections.CRM,
-                        titleIconRes = DfDecorIcons.Calendar,
-                        onBack = onBack,
-                    )
+                item(key = "calendar-header") {
+                    Surface(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), shape = AppShapes.CardSmall,
+                        color = DfThemeColors.surface(), border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
+                        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ChevronLeft, "بازگشت", tint = DfThemeColors.textSecondary()) }
+                            Column(Modifier.weight(1f)) {
+                                Text("تقویم و یادآورها", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
+                                Text(state.selectedDate.toJalaliLabel(), style = AppTypography.meta, color = DfThemeColors.textSecondary())
+                            }
+                            IconButton(onClick = { viewModel.toggleCreateSheet(true) }, modifier = Modifier.size(48.dp)) {
+                                Icon(DfIcons.Plus, "یادآور جدید", tint = DfThemeColors.primary())
+                            }
+                        }
+                    }
                 }
                 item {
                     CalendarViewToolbar(
@@ -202,14 +202,6 @@ fun CrmCalendarScreen(
                         date = state.selectedDate,
                         onModeChange = viewModel::setMode,
                         onToday = { viewModel.selectDate(LocalDate.now()) },
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                    )
-                }
-                item {
-                    CalendarOverview(
-                        dayCount = state.selectedDayReminders.size,
-                        rangeCount = state.reminders.size,
-                        isLoading = state.isLoading,
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                     )
                 }
@@ -261,19 +253,19 @@ fun CrmCalendarScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = "برنامه روز انتخاب‌شده",
+                                text = "برنامه روز",
                                 style = AppTypography.sectionTitle,
                                 fontWeight = FontWeight.Bold,
                                 color = DfThemeColors.textPrimary(),
                             )
                             Text(
-                                text = state.selectedDate.toJalaliLabel(),
+                                text = when { state.isLoading -> "در حال دریافت برنامه"; state.error != null -> "دریافت کامل نشده"; else -> "${state.selectedDate.toJalaliLabel()} · ${DateUtils.toPersianDigits(state.reminders.size.toString())} یادآور در بازه" },
                                 style = AppTypography.labelSmall,
                                 color = DfThemeColors.textSecondary(),
                             )
                         }
                         DfBadge(
-                            text = "${DateUtils.toPersianDigits(state.selectedDayReminders.size.toString())} یادآور",
+                            text = if(state.isLoading || state.error != null) "—" else "${DateUtils.toPersianDigits(state.selectedDayReminders.size.toString())} یادآور",
                             color = DfThemeColors.primaryContainer(),
                             textColor = DfThemeColors.onPrimaryContainer(),
                         )
@@ -338,39 +330,9 @@ private fun CalendarViewToolbar(
     onToday: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("نمای تقویم", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-            Surface(
-                onClick = onToday,
-                shape = AppShapes.Chip,
-                color = if (date == LocalDate.now()) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
-                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                ) {
-                    Icon(DfIcons.RotateCcw, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
-                    Text("امروز", style = AppTypography.labelSmall, fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary())
-                }
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth()
-                .clip(AppShapes.CardSmall)
-                .background(DfThemeColors.surfaceVariant().copy(alpha = 0.7f))
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).clip(AppShapes.CardSmall).background(DfThemeColors.surfaceVariant().copy(alpha = .45f)).padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             listOf(
                 CalendarMode.Day to "روز",
                 CalendarMode.Week to "هفته",
@@ -393,6 +355,11 @@ private fun CalendarViewToolbar(
                         )
                     }
                 }
+            }
+        }
+        Surface(onClick = onToday, shape = AppShapes.CardSmall, color = DfThemeColors.surface(), border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
+            Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+                Text("امروز", style = AppTypography.labelLarge, color = DfThemeColors.primary(), fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -478,7 +445,7 @@ private fun MonthGrid(
     val month = jalaliMonthWindow(visibleMonth)
     val first = month.firstDay
     val daysInMonth = DateUtils.jalaliDaysInMonth(month.year, month.month)
-    val lead = first.dayOfWeek.value % 7
+    val lead = (first.dayOfWeek.value + 1) % 7
     val cells = buildList<LocalDate?> {
         repeat(lead) { add(null) }
         repeat(daysInMonth) { add(first.plusDays(it.toLong())) }
@@ -501,7 +468,7 @@ private fun MonthGrid(
                     repeat(7) { index ->
                         val day = row.getOrNull(index)
                         if (day == null) {
-                            Box(modifier = Modifier.weight(1f).height(52.dp))
+                            Box(modifier = Modifier.weight(1f).height(48.dp))
                         } else {
                             CalendarDayCell(
                                 day = day,
@@ -533,7 +500,7 @@ private fun CalendarDayCell(
     Surface(
         onClick = onClick,
         modifier = modifier
-            .heightIn(min = if (weekday == null) 52.dp else 76.dp)
+            .heightIn(min = if (weekday == null) 48.dp else 56.dp)
             .semantics {
                 contentDescription = spoken
                 this.selected = selected
@@ -575,7 +542,7 @@ private fun WeekStrip(
     onSelect: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val start = selected.minusDays((selected.dayOfWeek.value % 7).toLong())
+    val start = calendarRange(CalendarMode.Week, selected).first
     DfCard(modifier = modifier.fillMaxWidth(), containerColor = DfThemeColors.surface()) {
         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             CalendarPeriodNavigation(
@@ -630,10 +597,9 @@ private fun ReminderCard(
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-            Box(modifier = Modifier.width(3.dp).fillMaxHeight().background(accent))
             Column(
-                modifier = Modifier.weight(1f).padding(AppSpacing.md),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                modifier = Modifier.weight(1f).padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),

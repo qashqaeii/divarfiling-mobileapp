@@ -954,8 +954,8 @@ fun TodayScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val haptics = DfHaptics.rememberPerformer()
-    var selectedTab by remember { mutableStateOf(TodayFilterTab.All) }
-    var showDoneSummary by remember { mutableStateOf(false) }
+    var selectedTab by rememberSaveable { mutableStateOf(TodayFilterTab.All) }
+    val todayFocus = LocalFocusManager.current
 
     LaunchedEffect(state.successMessage, state.error) {
         state.successMessage?.let {
@@ -986,7 +986,7 @@ fun TodayScreen(
                     DfIcons.Clock,
                 ),
             )
-            if (TodayFilters.canFilterByDone(today)) {
+            if (TodayFilters.canFilterByDone(today) || TodayFilters.doneCount(today) > 0) {
                 add(
                     TodayFilterChip(
                         TodayFilterTab.Done,
@@ -1011,7 +1011,7 @@ fun TodayScreen(
     val activeTab = when {
         today != null &&
             selectedTab == TodayFilterTab.Done &&
-            !TodayFilters.canFilterByDone(today) -> TodayFilterTab.All
+            !TodayFilters.canFilterByDone(today) && TodayFilters.doneCount(today) == 0 -> TodayFilterTab.All
         else -> selectedTab
     }
     val implicitDoneSummary = today != null &&
@@ -1026,9 +1026,7 @@ fun TodayScreen(
     Scaffold(
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        floatingActionButton = {
-            TodayNewTaskFab(onClick = { viewModel.toggleNewTaskSheet(true) })
-        },
+
     ) { padding ->
         DfPullRefresh(
             isRefreshing = state.isRefreshing,
@@ -1041,21 +1039,21 @@ fun TodayScreen(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = AppSpacing.listScrollBelowExtendedFab),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                contentPadding = PaddingValues(bottom = AppSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 item {
                     TodayHeader(onBack = onBack)
                 }
-                item {
-                    SmartCommandHost(
-                        profile = SmartCommandProfileKey.TODAY,
-                        onNavigateContact = onContactClick,
-                        onNavigateProperty = onPropertyClick,
-                        onNavigateTodayContext = { },
-                        onNavigateContactsContext = onSmartCommandNavigateContacts,
-                        onNavigatePropertiesContext = onSmartCommandNavigateProperties,
-                    )
+                item(key = "today-actions") {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        DfPrimaryButton(text = "یادآور جدید", onClick = { todayFocus.clearFocus(); viewModel.toggleNewTaskSheet(true) }, modifier = Modifier.weight(1f))
+                        SmartCommandHost(profile = SmartCommandProfileKey.TODAY, onNavigateContact = onContactClick,
+                            onNavigateProperty = onPropertyClick, onNavigateTodayContext = {},
+                            onNavigateContactsContext = onSmartCommandNavigateContacts,
+                            onNavigatePropertiesContext = onSmartCommandNavigateProperties, compactEntry = true)
+                    }
                 }
                 state.error?.let { error ->
                     item {
@@ -1075,44 +1073,15 @@ fun TodayScreen(
                     }
                 }
                 state.data?.let { today ->
-                    item {
-                        TodayStatsRow(
-                            todayCount = TodayFilters.todayCount(today),
-                            doneCount = TodayFilters.doneCount(today),
-                            overdueCount = TodayFilters.overdueCount(today),
-                            selectedTab = activeTab,
-                            onTodayClick = {
-                                showDoneSummary = false
-                                selectedTab = TodayFilterTab.All
-                            },
-                            onDoneClick = {
-                                if (TodayFilters.canFilterByDone(today)) {
-                                    showDoneSummary = false
-                                    selectedTab = TodayFilterTab.Done
-                                } else if (TodayFilters.doneCount(today) > 0) {
-                                    showDoneSummary = true
-                                    selectedTab = TodayFilterTab.All
-                                }
-                            },
-                            onOverdueClick = {
-                                showDoneSummary = false
-                                selectedTab = TodayFilterTab.Overdue
-                            },
-                        )
+                    item(key = "today-filters") {
+                        ir.divarfiling.mobile.feature.crm.components.TodayFilterTabsRow(chips = filterChips, selectedTab = selectedTab, onTabSelected = { selectedTab = it })
                     }
-                    item {
-                        TodaySearchFilterPanel(
-                            query = state.query,
-                            onQueryChange = viewModel::onQueryChange,
-                            chips = filterChips,
-                            selectedTab = activeTab,
-                            onTabSelected = {
-                                showDoneSummary = false
-                                selectedTab = it
-                            },
-                        )
+                    item(key = "today-search") {
+                        DfPanelSearchField(query = state.query, onQueryChange = viewModel::onQueryChange,
+                            placeholder = "نام، تلفن یا عنوان کار…", onSearch = { todayFocus.clearFocus() },
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal))
                     }
-                    if (showDoneSummary || implicitDoneSummary) {
+                    if (implicitDoneSummary) {
                         item {
                             val doneCount = TodayFilters.doneCount(today)
                             DfEmptyState(
@@ -1149,7 +1118,6 @@ fun TodayScreen(
                                     when {
                                         state.query.isNotBlank() -> viewModel.onQueryChange("")
                                         activeTab == TodayFilterTab.Overdue || activeTab == TodayFilterTab.Done -> {
-                                            showDoneSummary = false
                                             selectedTab = TodayFilterTab.All
                                         }
                                         else -> viewModel.toggleNewTaskSheet(true)

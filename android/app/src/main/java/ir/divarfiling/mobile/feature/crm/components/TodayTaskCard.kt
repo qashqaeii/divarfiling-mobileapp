@@ -86,13 +86,13 @@ fun TodayTaskCard(
             1.dp,
             if (isOverdue && !isCompleted) DfThemeColors.error().copy(alpha = 0.45f) else DfThemeColors.cardOutline(),
         ),
-        shadowElevation = if (DfThemeColors.isDark()) AppElevations.none else AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -278,7 +278,6 @@ private fun TodayQuickAction(
         modifier = Modifier
             .size(48.dp)
             .clip(CircleShape)
-            .background(tint.copy(alpha = if (enabled) 0.1f else 0.05f))
             .clickable(
                 enabled = enabled,
                 interactionSource = remember { MutableInteractionSource() },
@@ -291,7 +290,7 @@ private fun TodayQuickAction(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = if (enabled) tint else tint.copy(alpha = 0.45f),
-            modifier = Modifier.size(17.dp),
+            modifier = Modifier.size(21.dp),
         )
     }
 }

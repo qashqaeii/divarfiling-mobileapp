@@ -88,7 +88,7 @@ private fun QuickActionItem(
         shape = HomeChrome.shapeSmall,
         color = HomeChrome.surface(),
         border = HomeChrome.border(),
-        shadowElevation = HomeChrome.elevation,
+        shadowElevation = 0.dp,
         interactionSource = interaction,
     ) {
         Row(
@@ -100,11 +100,7 @@ private fun QuickActionItem(
         ) {
             Box(
                 modifier = Modifier
-                    .size(32.dp)
-                    .background(
-                        color = iconTint.copy(alpha = 0.10f),
-                        shape = RoundedCornerShape(10.dp),
-                    ),
+                    .size(22.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 when {

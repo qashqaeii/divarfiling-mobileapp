@@ -63,7 +63,7 @@ fun HomeDashboardCard(
             shape = HomeChrome.shape,
             color = HomeChrome.surface(),
             border = HomeChrome.border(),
-            shadowElevation = HomeChrome.elevation,
+            shadowElevation = 0.dp,
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
@@ -73,7 +73,7 @@ fun HomeDashboardCard(
                         .defaultMinSize(minHeight = 48.dp)
                         .padding(
                             horizontal = AppSpacing.cardPadding,
-                            vertical = AppSpacing.sm,
+                            vertical = AppSpacing.xs,
                         ),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
@@ -97,7 +97,7 @@ fun HomeDashboardCard(
                         }
                         Text(
                             text = title,
-                            style = AppTypography.sectionTitle,
+                            style = AppTypography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                             color = DfThemeColors.textPrimary(),
                             maxLines = 1,
@@ -133,7 +133,7 @@ fun HomeDashboardCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable(onClick = onFooterClick)
-                                .defaultMinSize(minHeight = 44.dp)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .padding(vertical = AppSpacing.xs),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
