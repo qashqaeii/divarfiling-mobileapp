@@ -2,6 +2,7 @@ package ir.divarfiling.mobile.core.design.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -15,6 +16,10 @@ import ir.divarfiling.mobile.core.design.components.DfMaterialTextButton as Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -93,53 +98,57 @@ fun DfStatusBanner(
 ) {
     val colors = tone.colors()
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
         shape = AppShapes.Banner,
         color = colors.container,
         border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.18f)),
     ) {
-        Row(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 48.dp)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.Top,
+                .padding(horizontal = 12.dp, vertical = 10.dp),
         ) {
-            if (icon != null) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = colors.accent,
-                    modifier = Modifier.padding(top = 2.dp).size(22.dp),
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                if (!title.isNullOrBlank()) {
-                    Text(
-                        text = title,
-                        style = AppTypography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.content,
-                    )
+            val narrow = maxWidth.value / LocalDensity.current.fontScale.coerceAtLeast(1f) < 300f
+            val action: @Composable () -> Unit = {
+                if (actionLabel != null && onAction != null) {
+                    TextButton(onClick = onAction) {
+                        Text(
+                            text = actionLabel,
+                            style = AppTypography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.content,
+                        )
+                    }
                 }
-                Text(
-                    text = message,
-                    style = AppTypography.bodyDescription,
-                    color = colors.content,
-                )
             }
-            if (actionLabel != null && onAction != null) {
-                TextButton(onClick = onAction) {
-                    Text(
-                        text = actionLabel,
-                        style = AppTypography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.accent,
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    if (icon != null) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.padding(top = 2.dp).size(20.dp),
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        if (!title.isNullOrBlank()) {
+                            Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold, color = colors.content)
+                        }
+                        Text(message, style = AppTypography.bodyDescription, color = colors.content)
+                    }
+                    if (!narrow) action()
+                }
+                if (narrow && actionLabel != null && onAction != null) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { action() }
                 }
             }
         }

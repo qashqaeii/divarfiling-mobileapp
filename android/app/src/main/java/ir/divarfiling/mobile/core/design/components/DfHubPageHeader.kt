@@ -314,13 +314,13 @@ private fun DfHeaderTitleBlock(
                     resId = titleIconRes,
                     containerSize = iconContainerSize,
                     imageSize = iconSize,
-                    background = titleIconBackground ?: DfThemeColors.primaryContainer(),
+                    background = titleIconBackground ?: Color.Transparent,
                 )
                 titleIcon != null -> Box(
                     modifier = Modifier
                         .size(iconContainerSize)
                         .clip(AppShapes.IconContainer)
-                        .background(titleIconBackground ?: DfThemeColors.primaryContainer()),
+                        .background(Color.Transparent),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(

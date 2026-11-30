@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.core.design.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -35,6 +36,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -67,13 +70,13 @@ fun DfSearchFilterPanel(
             .padding(horizontal = AppSpacing.screenHorizontal),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
-        shadowElevation = AppElevations.subtle,
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        shadowElevation = AppElevations.none,
         tonalElevation = AppElevations.none,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, DfThemeColors.outlineSubtle(), AppShapes.Card)
                 .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
@@ -86,7 +89,7 @@ fun DfSearchFilterPanel(
                 )
             }
 
-            if (showSearch) {
+            if (query != null && onQueryChange != null) {
                 DfPanelSearchField(
                     query = query.orEmpty(),
                     onQueryChange = onQueryChange,
@@ -101,8 +104,10 @@ fun DfSearchFilterPanel(
 
             filters?.invoke()
 
-            if (footer != null && (showFilters || showSearch)) {
-                HorizontalDivider(color = DfThemeColors.outlineSubtle())
+            if (footer != null) {
+                if (showFilters || showSearch || title.isNotBlank()) {
+                    HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                }
                 footer()
             }
         }
@@ -119,6 +124,11 @@ fun DfPanelSearchField(
     modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val submitSearch: () -> Unit = {
+        focusManager.clearFocus()
+        onSearch?.invoke()
+    }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Field,
@@ -143,12 +153,14 @@ fun DfPanelSearchField(
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
-                modifier = Modifier.weight(1f).onFocusChanged { focused = it.isFocused },
+                modifier = Modifier.weight(1f)
+                    .onFocusChanged { focused = it.isFocused }
+                    .semantics { contentDescription = placeholder },
                 textStyle = AppTypography.bodyDescription.copy(color = DfThemeColors.textPrimary()),
                 singleLine = true,
                 cursorBrush = SolidColor(DfThemeColors.primary()),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { onSearch?.invoke() }),
+                keyboardActions = KeyboardActions(onSearch = { submitSearch() }),
                 decorationBox = { inner ->
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (query.isEmpty()) {
@@ -172,7 +184,7 @@ fun DfPanelSearchField(
             if (query.isNotBlank() && onSearch != null) {
                 DfGlassTextButton(
                     text = "جستجو",
-                    onClick = onSearch,
+                    onClick = submitSearch,
                     compact = true,
                 )
             }
@@ -206,6 +218,7 @@ fun DfFilterDropdown(
                     style = AppTypography.labelSmall,
                     color = DfThemeColors.textPrimary(),
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Icon(
                     imageVector = if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,

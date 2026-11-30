@@ -234,7 +234,7 @@ fun DfPremiumCard(
     content: @Composable () -> Unit,
 ) {
     val cardModifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.SoftScale)
-    val elevation = if (DfThemeColors.isDark()) AppElevations.none else AppElevations.subtle
+    val elevation = AppElevations.none
     if (onClick != null) {
         Surface(
             onClick = onClick,

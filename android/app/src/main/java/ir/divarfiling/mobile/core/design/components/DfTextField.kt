@@ -70,7 +70,7 @@ fun DfTextField(
         isError = isError,
         supportingText = caption?.takeIf { it.isNotBlank() }?.let { message ->
             {
-                Text(message, style = AppTypography.meta, color = if (isError) DfThemeColors.onError() else DfThemeColors.textSecondary())
+                Text(message, style = AppTypography.meta, color = if (isError) DfThemeColors.error() else DfThemeColors.textSecondary())
             }
         },
         keyboardOptions = keyboardOptions,
@@ -83,8 +83,8 @@ fun DfTextField(
             errorBorderColor = DfThemeColors.error(),
             focusedLabelColor = DfThemeColors.primary(),
             unfocusedLabelColor = DfThemeColors.textSecondary(),
-            errorLabelColor = DfThemeColors.onError(),
-            errorCursorColor = DfThemeColors.onError(),
+            errorLabelColor = DfThemeColors.error(),
+            errorCursorColor = DfThemeColors.error(),
             errorTextColor = DfThemeColors.textPrimary(),
             errorContainerColor = DfThemeColors.surface(),
             disabledContainerColor = DfThemeColors.surfaceVariant(),

@@ -327,7 +327,7 @@ fun DfSearchField(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (value.isNotBlank()) {
                     IconButton(onClick = { onValueChange("") }) {
-                        Icon(Icons.Default.Close, contentDescription = "پاک کردن جستجو", tint = DfColors.TextMuted)
+                        Icon(Icons.Default.Close, contentDescription = "پاک کردن جستجو", tint = DfThemeColors.textSecondary())
                     }
                 }
                 onSearch?.let {
@@ -380,13 +380,13 @@ fun DfEmptyState(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = AppSpacing.xl, vertical = AppSpacing.xxl),
+            .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         Box(
             modifier = Modifier
-                .size(64.dp)
+                .size(48.dp)
                 .dfMotionReveal(DfRevealPattern.SoftScale)
                 .clip(CircleShape)
                 .background(container),
@@ -395,7 +395,7 @@ fun DfEmptyState(
             Icon(
                 icon,
                 contentDescription = null,
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(24.dp),
                 tint = accent,
             )
         }

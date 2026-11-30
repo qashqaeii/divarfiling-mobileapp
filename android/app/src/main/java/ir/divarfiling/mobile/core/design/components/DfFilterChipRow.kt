@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -62,7 +63,7 @@ fun DfSoftChip(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.semantics { this.selected = selected },
+        modifier = modifier.defaultMinSize(minHeight = 48.dp).semantics { this.selected = selected },
         shape = AppShapes.Chip,
         color = if (selected) {
             DfThemeColors.primaryContainer()
@@ -84,7 +85,7 @@ fun DfSoftChip(
             text = text,
             modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
             style = AppTypography.labelSmall,
-            color = if (selected) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+            color = if (selected) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary(),
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
         )

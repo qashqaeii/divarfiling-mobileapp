@@ -2,6 +2,7 @@ package ir.divarfiling.mobile.core.design.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Arrangement
@@ -94,6 +95,7 @@ fun DfPillChipRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .selectableGroup()
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = AppSpacing.screenHorizontal),
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -118,7 +120,7 @@ fun DfPillChip(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minHeight = 40.dp).semantics { this.selected = selected },
+        modifier = modifier.defaultMinSize(minHeight = 48.dp).semantics { this.selected = selected },
         shape = AppShapes.ButtonPill,
         color = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
         border = BorderStroke(1.dp, if (selected) DfThemeColors.primary().copy(alpha = 0.35f) else DfThemeColors.outlineSubtle()),

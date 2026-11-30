@@ -1,6 +1,8 @@
 package ir.divarfiling.mobile.core.design.components
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,9 +20,10 @@ import ir.divarfiling.mobile.core.design.*
 @Composable
 fun DfDetailSectionSelector(sections: List<Pair<String, String>>, selectedKey: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
     if (sections.isEmpty()) return
-    Surface(modifier.fillMaxWidth(), shape = AppShapes.CardSmall, color = DfThemeColors.surface()) {
-        Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            sections.chunked(2).forEach { row ->
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val columns = if (maxWidth.value / LocalDensity.current.fontScale.coerceAtLeast(1f) < 260f) 1 else 2
+        Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            sections.chunked(columns).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     row.forEach { (key, label) ->
                         val active = key == selectedKey
@@ -32,7 +35,7 @@ fun DfDetailSectionSelector(sections: List<Pair<String, String>>, selectedKey: S
                             }
                         }
                     }
-                    repeat(2-row.size) { Spacer(Modifier.weight(1f)) }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }

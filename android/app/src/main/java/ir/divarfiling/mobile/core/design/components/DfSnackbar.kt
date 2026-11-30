@@ -61,7 +61,7 @@ fun DfSnackbar(
         color = containerColor,
         contentColor = contentColor,
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = 8.dp,
+        shadowElevation = 2.dp,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),

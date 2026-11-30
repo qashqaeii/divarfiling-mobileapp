@@ -42,7 +42,7 @@ fun DfSectionHeader(
     sectionLabel: String? = null,
     accentColor: Color? = null,
     showDivider: Boolean = false,
-    useSoftCard: Boolean = true,
+    useSoftCard: Boolean = false,
 ) {
     val resolvedAccent = accentColor ?: sectionAccentColor(sectionLabel)
     val chipBackground = resolvedAccent.copy(alpha = if (DfThemeColors.isDark()) 0.14f else 0.10f)
@@ -80,6 +80,7 @@ fun DfSectionHeader(
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textSecondary(),
                         maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

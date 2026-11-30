@@ -12,10 +12,10 @@ object AppSpacing {
     val xxl = 32.dp
     val xxxl = 40.dp
 
-    val screenHorizontal = 20.dp
-    val sectionGap = 24.dp
-    val cardPadding = 16.dp
-    val cardGap = 12.dp
+    val screenHorizontal = 16.dp
+    val sectionGap = 20.dp
+    val cardPadding = 14.dp
+    val cardGap = 10.dp
     val titleSubtitleGap = 6.dp
     val iconTextGap = 12.dp
     val listRowMinHeight = 64.dp

@@ -181,7 +181,7 @@ fun DfGlassCard(
     val shape = RoundedCornerShape(cornerRadius)
     Box(
         modifier = modifier
-            .liquidGlassSurface(shape = shape, elevation = AppElevations.subtle)
+            .liquidGlassSurface(shape = shape, elevation = AppElevations.none)
             .then(
                 if (onClick != null) {
                     Modifier.clickable(onClick = onClick)

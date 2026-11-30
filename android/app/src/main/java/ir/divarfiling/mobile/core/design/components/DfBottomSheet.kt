@@ -265,7 +265,7 @@ fun DfSheetHeader(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    sectionLabel?.takeIf { !compact && it.isNotBlank() }?.let { label ->
+                    sectionLabel?.takeIf { !compactHeader && it.isNotBlank() && !isRedundantSectionLabel(it, title) }?.let { label ->
                         Text(
                             text = label,
                             style = AppTypography.labelSmall,
@@ -288,7 +288,7 @@ fun DfSheetHeader(
                             modifier = Modifier.dfMotionReveal(DfRevealPattern.Split, 1),
                             style = AppTypography.bodyDescription,
                             color = DfThemeColors.textSecondary(),
-                        )
+                            )
                     }
                 }
                 if (onClose != null) {
