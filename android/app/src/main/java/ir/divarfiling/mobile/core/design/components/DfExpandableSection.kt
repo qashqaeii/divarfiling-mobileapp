@@ -1,6 +1,11 @@
 package ir.divarfiling.mobile.core.design.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -43,9 +48,10 @@ fun DfExpandableSection(
     onAction: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
+    val motion = LocalDfMotionAllowed.current
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
-        animationSpec = tween(250),
+        animationSpec = tween(if (motion) 250 else 0),
         label = "chevronRotation",
     )
 
@@ -63,7 +69,9 @@ fun DfExpandableSection(
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    .clickable(role = Role.Button, onClick = onToggle)
+                    .semantics { stateDescription = if (expanded) "باز" else "بسته" },
             ) {
                 Text(
                     title,
@@ -101,8 +109,8 @@ fun DfExpandableSection(
 
         AnimatedVisibility(
             visible = expanded,
-            enter = expandVertically() + fadeIn(tween(250)),
-            exit = shrinkVertically() + fadeOut(tween(200)),
+            enter = if (motion) expandVertically() + fadeIn(tween(250)) else EnterTransition.None,
+            exit = if (motion) shrinkVertically() + fadeOut(tween(200)) else ExitTransition.None,
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),

@@ -3,6 +3,9 @@ package ir.divarfiling.mobile.feature.crm.components
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.horizontalScroll
@@ -189,7 +192,7 @@ fun PropertyDetailTabbedContent(
 
         item {
             PropertyDetailQuickActions(
-                onEdit = onEdit,
+                onEdit = if (detail.canEdit) onEdit else null,
                 onShare = onShare,
                 onWhatsApp = onWhatsApp,
                 onCopyLink = onCopyLink,
@@ -635,7 +638,7 @@ private fun PropertyDetailTabBar(
         if (index >= 0) listState.animateScrollToItem(index)
     }
     LazyRow(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().selectableGroup(),
         state = listState,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(horizontal = 2.dp, vertical = 6.dp),
@@ -651,7 +654,7 @@ private fun PropertyDetailTabBar(
                     1.dp,
                     if (selected) DfThemeColors.primary().copy(alpha = 0.32f) else DfThemeColors.outlineSubtle().copy(alpha = 0.6f),
                 ),
-                modifier = Modifier.defaultMinSize(minHeight = DfComponentSpec.MinTouchTargetDp.dp),
+                modifier = Modifier.defaultMinSize(minHeight = DfComponentSpec.MinTouchTargetDp.dp).semantics { this.selected = selected },
             ) {
                 Text(
                     text = tab.label,

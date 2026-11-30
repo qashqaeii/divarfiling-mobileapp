@@ -39,6 +39,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import ir.divarfiling.mobile.core.design.AppShapes
+import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.image.ImageUrlFormatter
 
@@ -57,15 +61,15 @@ fun DfImageGallery(
             modifier = modifier
                 .fillMaxWidth()
                 .height(heroHeight),
-            shape = RoundedCornerShape(0.dp),
+            shape = AppShapes.CardSmall,
         )
         return
     }
 
-    var fullscreenIndex by remember { mutableIntStateOf(-1) }
+    var fullscreenIndex by remember(urls) { mutableIntStateOf(-1) }
     val pagerState = rememberPagerState(pageCount = { urls.size })
 
-    Box(modifier = modifier.fillMaxWidth()) {
+    Box(modifier = modifier.fillMaxWidth().clip(AppShapes.CardSmall)) {
         HorizontalPager(
             state = pagerState,
             modifier = Modifier
@@ -76,13 +80,14 @@ fun DfImageGallery(
                 url = urls[page],
                 modifier = Modifier
                     .fillMaxSize()
-                    .clickable { fullscreenIndex = page },
+                    .clickable(onClickLabel = "نمایش تمام‌صفحه تصویر") { fullscreenIndex = page },
+                contentDescription = "تصویر ملک ${DateUtils.toPersianDigits((page + 1).toString())}",
                 contentScale = ContentScale.Crop,
             )
         }
 
         if (urls.size > 1) {
-            Row(
+            if (urls.size <= 8) Row(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 12.dp),
@@ -109,7 +114,7 @@ fun DfImageGallery(
                 color = Color.Black.copy(alpha = 0.45f),
             ) {
                 Text(
-                    "${pagerState.currentPage + 1} / ${urls.size}",
+                    DateUtils.toPersianDigits("${(pagerState.currentPage + 1).coerceAtMost(urls.size)} / ${urls.size}"),
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.labelMedium,
                     color = Color.White,
@@ -119,7 +124,7 @@ fun DfImageGallery(
         }
     }
 
-    if (fullscreenIndex >= 0) {
+    if (fullscreenIndex in urls.indices) {
         DfFullscreenImageViewer(
             urls = urls,
             initialIndex = fullscreenIndex,
@@ -135,7 +140,8 @@ fun DfFullscreenImageViewer(
     initialIndex: Int,
     onDismiss: () -> Unit,
 ) {
-    val pagerState = rememberPagerState(initialPage = initialIndex, pageCount = { urls.size })
+    if (urls.isEmpty()) return
+    val pagerState = rememberPagerState(initialPage = initialIndex.coerceIn(urls.indices), pageCount = { urls.size })
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -161,6 +167,7 @@ fun DfFullscreenImageViewer(
                 onClick = onDismiss,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
+                    .statusBarsPadding()
                     .padding(8.dp),
             ) {
                 Icon(Icons.Default.Close, contentDescription = "بستن", tint = Color.White)
@@ -168,10 +175,11 @@ fun DfFullscreenImageViewer(
 
             if (urls.size > 1) {
                 Text(
-                    "${pagerState.currentPage + 1} / ${urls.size}",
+                    DateUtils.toPersianDigits("${(pagerState.currentPage + 1).coerceAtMost(urls.size)} / ${urls.size}"),
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = 24.dp),
+                        .navigationBarsPadding()
+                        .padding(bottom = 16.dp),
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White,
                 )

@@ -790,7 +790,7 @@ private fun PropertyAmenityChip(
 
 @Composable
 fun PropertyDetailQuickActions(
-    onEdit: () -> Unit,
+    onEdit: (() -> Unit)?,
     onShare: () -> Unit,
     onWhatsApp: () -> Unit,
     onCopyLink: () -> Unit,
@@ -805,7 +805,7 @@ fun PropertyDetailQuickActions(
 ) {
     var showMore by remember { mutableStateOf(false) }
     val moreActions = buildList {
-        add(DfMoreAction("ویرایش", onEdit, DfIcons.Pencil, group = "مدیریت فایل"))
+        onEdit?.let { add(DfMoreAction("ویرایش", it, DfIcons.Pencil, group = "مدیریت فایل")) }
         onCreateDeal?.let { add(DfMoreAction("معامله جدید", it, DfIcons.Handshake, group = "مدیریت فایل")) }
         onTeamShare?.let { add(DfMoreAction("اشتراک با تیم", it, DfIcons.Users, group = "همکاری و اشتراک")) }
         onAgencySpace?.let { add(DfMoreAction("فضای آژانس", it, DfIcons.Layers, group = "همکاری و اشتراک")) }

@@ -80,6 +80,10 @@ fun DfImageShimmer(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(12.dp),
 ) {
+    if (!LocalDfMotionAllowed.current) {
+        Box(modifier = modifier.clip(shape).background(DfThemeColors.surfaceVariant()))
+        return
+    }
     val transition = rememberInfiniteTransition(label = "imageShimmer")
     val offset by transition.animateFloat(
         initialValue = 0f,

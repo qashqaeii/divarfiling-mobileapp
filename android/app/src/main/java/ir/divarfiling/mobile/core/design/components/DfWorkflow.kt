@@ -12,6 +12,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -59,68 +61,26 @@ fun DfNbaCard(
         shape = AppShapes.Card,
         color = colors.container,
         border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.22f)),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = AppElevations.none,
         onClick = action.onClick,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = if (compact) 52.dp else 60.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(width = 3.dp, height = if (compact) 36.dp else 44.dp)
-                    .background(colors.accent, AppShapes.Chip),
-            )
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(
-                        start = AppSpacing.sm,
-                        end = AppSpacing.md,
-                        top = if (compact) AppSpacing.xs else AppSpacing.sm,
-                        bottom = if (compact) AppSpacing.xs else AppSpacing.sm,
-                    ),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = action.tone.defaultIcon(),
-                    contentDescription = null,
-                    tint = colors.accent,
-                    modifier = Modifier.size(if (compact) 18.dp else 22.dp),
-                )
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    if (!compact) {
-                        Text(
-                            "قدم بعدی",
-                            style = AppTypography.labelSmall,
-                            color = colors.content.copy(alpha = 0.8f),
-                        )
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = if (compact) 9.dp else 12.dp)) {
+            val narrow = maxWidth.value / LocalDensity.current.fontScale.coerceAtLeast(1f) < 300f
+            val cta: @Composable () -> Unit = {
+                Text(action.cta, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, color = colors.content)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = if (compact) 36.dp else 44.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(action.tone.defaultIcon(), null, tint = colors.accent, modifier = Modifier.size(20.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        if (!compact) Text("قدم بعدی", style = AppTypography.labelSmall, color = colors.content)
+                        Text(action.title, style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold, color = colors.content)
+                        Text(action.subtitle, style = AppTypography.bodyDescription, color = colors.content)
                     }
-                    Text(
-                        action.title,
-                        style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.content,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        action.subtitle,
-                        style = AppTypography.bodyDescription,
-                        color = colors.content.copy(alpha = 0.86f),
-                        maxLines = if (compact) 1 else 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    if (!narrow) cta()
                 }
-                Text(
-                    action.cta,
-                    style = AppTypography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.accent,
-                )
+                if (narrow) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { cta() }
             }
         }
     }

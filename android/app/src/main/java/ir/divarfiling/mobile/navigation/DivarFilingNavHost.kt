@@ -398,14 +398,12 @@ fun DivarFilingNavHost(
                     }
                 },
             ) { padding ->
-                Box(
+                ir.divarfiling.mobile.core.design.components.DfScreenBackground(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding)
                         .consumeWindowInsets(padding),
                 ) {
-                    // Fixed workspace wallpaper behind all tab screens (does not scroll).
-                    ir.divarfiling.mobile.core.design.components.DfLiquidBackground()
                 NavHost(
                     navController = navController,
                     startDestination = Routes.HOME,

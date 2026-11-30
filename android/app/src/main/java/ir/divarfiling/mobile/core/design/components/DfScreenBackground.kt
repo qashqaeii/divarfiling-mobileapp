@@ -4,11 +4,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
 /** Transparent scaffold color — use with [DfScreenBackground] so liquid gradients show through. */
 val DfScreenContainerColor: Color = Color.Transparent
+
+private val LocalDfWorkspaceBackground = staticCompositionLocalOf { false }
 
 /**
  * Unified screen backdrop: workspace art + soft brand wash behind all app content.
@@ -20,7 +24,7 @@ fun DfScreenBackground(
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
-        DfLiquidBackground()
-        content()
+        if (!LocalDfWorkspaceBackground.current) DfLiquidBackground()
+        CompositionLocalProvider(LocalDfWorkspaceBackground provides true) { content() }
     }
 }

@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
@@ -24,10 +26,10 @@ fun DfListSkeleton(
     spacedBy: Dp = 10.dp,
 ) {
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = "در حال بارگذاری" },
         verticalArrangement = Arrangement.spacedBy(spacedBy),
     ) {
-        repeat(count) {
+        repeat(count.coerceAtLeast(0)) {
             DfShimmerBox(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -46,7 +48,7 @@ fun DfContactListSkeleton(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        repeat(count) {
+        repeat(count.coerceAtLeast(0)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -79,7 +81,7 @@ fun DfNotificationListSkeleton(
             .padding(top = AppSpacing.xs, bottom = AppSpacing.md),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        repeat(count) {
+        repeat(count.coerceAtLeast(0)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -111,7 +113,7 @@ fun DfCardListSkeleton(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        repeat(count) {
+        repeat(count.coerceAtLeast(0)) {
             DfShimmerBox(
                 modifier = Modifier
                     .fillMaxWidth()

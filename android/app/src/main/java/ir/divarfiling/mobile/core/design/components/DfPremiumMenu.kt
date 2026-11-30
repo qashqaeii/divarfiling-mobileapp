@@ -49,7 +49,7 @@ fun DfPremiumDropdownMenu(
         shape = AppShapes.Card,
         containerColor = DfThemeColors.surface(),
         tonalElevation = AppElevations.none,
-        shadowElevation = AppElevations.floating,
+        shadowElevation = AppElevations.subtle,
         border = BorderStroke(
             width = 1.dp,
             color = DfThemeColors.outlineSubtle().copy(alpha = if (isDark) 0.55f else 0.72f),
@@ -71,7 +71,7 @@ fun DfPremiumDropdownMenuItem(
     val contentColor = when {
         !enabled -> DfThemeColors.textMuted()
         destructive -> DfThemeColors.error()
-        selected -> DfThemeColors.primary()
+        selected -> DfThemeColors.onPrimaryContainer()
         else -> DfThemeColors.textPrimary()
     }
     DropdownMenuItem(

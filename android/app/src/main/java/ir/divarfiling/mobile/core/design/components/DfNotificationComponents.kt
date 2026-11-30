@@ -175,7 +175,7 @@ fun DfNotificationUnreadBadge(
     Surface(
         modifier = modifier.defaultMinSize(minWidth = 22.dp, minHeight = 22.dp),
         shape = AppShapes.Chip,
-        color = DfThemeColors.primary(),
+        color = DfThemeColors.primaryContainer(),
         shadowElevation = 0.dp,
     ) {
         Box(
@@ -186,7 +186,7 @@ fun DfNotificationUnreadBadge(
                 text = DateUtils.toPersianDigits(label),
                 style = AppTypography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = DfThemeColors.onPrimaryContainer(),
                 maxLines = 1,
             )
         }
