@@ -60,13 +60,13 @@ fun FilingHubHeader(
             .dfReveal(reveal),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        shadowElevation = FilingChrome.elevation,
+        shadowElevation = 0.dp,
         border = FilingChrome.border(),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.xxs),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -110,7 +110,7 @@ fun FilingHubHeader(
             IconButton(
                 onClick = onMenuClick,
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(48.dp)
                     .semantics { contentDescription = "تنظیمات و گزینه‌ها" },
             ) {
                 Icon(
@@ -133,7 +133,7 @@ private fun FilingHeaderBellButton(
     Box {
         IconButton(
             onClick = onClick,
-            modifier = Modifier.size(44.dp),
+            modifier = Modifier.size(48.dp),
         ) {
             Icon(
                 imageVector = DfIcons.Bell,

@@ -6,6 +6,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
+import ir.divarfiling.mobile.core.design.components.DfPanelSearchField
+import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -112,12 +123,19 @@ fun DatasetsScreen(
     onNavigateNotifications: () -> Unit = {},
     onNavigateSettings: () -> Unit = {},
     viewModel: DatasetsViewModel = hiltViewModel(),
+    onDatasetInsights: ((String) -> Unit)? = null,
+    onDatasetMap: ((String) -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var searchDraft by remember { mutableStateOf("") }
-    var formatFilter by remember { mutableStateOf(FilingDatasetFilters.ALL_FORMATS) }
-    var cityFilter by remember { mutableStateOf(FilingDatasetFilters.ALL_CITIES) }
-    var transactionFilter by remember { mutableStateOf(FilingDatasetFilters.ALL_TRANSACTIONS) }
+    var searchDraft by rememberSaveable { mutableStateOf("") }
+    var formatFilter by rememberSaveable { mutableStateOf(FilingDatasetFilters.ALL_FORMATS) }
+    var cityFilter by rememberSaveable { mutableStateOf(FilingDatasetFilters.ALL_CITIES) }
+    var transactionFilter by rememberSaveable { mutableStateOf(FilingDatasetFilters.ALL_TRANSACTIONS) }
+    var datasetFiltersOpen by rememberSaveable { mutableStateOf(false) }
+    var datasetStatsOpen by rememberSaveable { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    val datasetFilterCount = listOf(formatFilter != FilingDatasetFilters.ALL_FORMATS, cityFilter != FilingDatasetFilters.ALL_CITIES,
+        transactionFilter != FilingDatasetFilters.ALL_TRANSACTIONS).count { it }
 
     val filingHubStats = remember(state.datasets) {
         val totalAds = FilingDatasetFilters.totalAds(state.datasets)
@@ -165,17 +183,8 @@ fun DatasetsScreen(
     Scaffold(
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
-        floatingActionButton = {
-            Box(
-                Modifier
-                    .navigationBarsPadding()
-                    .padding(end = AppSpacing.xs, bottom = AppSpacing.xxs),
-            ) {
-                FilingExtractFab(onClick = onNavigateExtract)
-            }
-        },
     ) { padding ->
-        val listBottomPad = AppSpacing.listScrollBelowExtendedFab
+        val listBottomPad = AppSpacing.lg
         DfPullRefresh(
             isRefreshing = state.isRefreshing,
             onRefresh = viewModel::refresh,
@@ -198,32 +207,25 @@ fun DatasetsScreen(
                         onMenuClick = onNavigateSettings,
                     )
                 }
-                if (!state.isLoading || state.datasets.isNotEmpty()) {
-                    item {
-                        FilingStatsRow(
-                            totalAds = filingHubStats.totalAds,
-                            filesCount = filingHubStats.filesCount,
-                            estimatedSizeGb = filingHubStats.estimatedSizeGb,
-                            datasetsThisMonth = filingHubStats.datasetsThisMonth,
-                        )
+                item(key = "dataset-search") {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        DfPanelSearchField(query = searchDraft, onQueryChange = { searchDraft = it }, placeholder = "نام فایل، شهر یا محله…",
+                            onSearch = { focus.clearFocus() }, modifier = Modifier.weight(1f))
+                        FilingCompactFilter(datasetFilterCount) { focus.clearFocus(); datasetFiltersOpen = true }
                     }
                 }
-                item {
-                    FilingSearchFilterPanel(
-                        query = searchDraft,
-                        onQueryChange = { searchDraft = it },
-                        onSearch = { onGlobalSearch(searchDraft.trim()) },
-                        formats = FilingDatasetFilters.uniqueFormats(state.datasets),
-                        cities = FilingDatasetFilters.uniqueCities(state.datasets),
-                        transactions = FilingDatasetFilters.uniqueTransactions(state.datasets),
-                        selectedFormat = formatFilter,
-                        selectedCity = cityFilter,
-                        selectedTransaction = transactionFilter,
-                        onFormatChange = { formatFilter = it },
-                        onCityChange = { cityFilter = it },
-                        onTransactionChange = { transactionFilter = it },
-                        onApplyFilters = { },
-                    )
+                item(key = "dataset-actions") {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        DfPrimaryButton(text = "استخراج جدید", onClick = onNavigateExtract, modifier = Modifier.weight(1f))
+                        IconButton(onClick = { focus.clearFocus(); onGlobalSearch(searchDraft.trim()) }, modifier = Modifier.size(48.dp)) {
+                            Icon(DfIcons.Search, "جستجو در همه آگهی‌ها", tint = DfThemeColors.primary(), modifier = Modifier.size(22.dp))
+                        }
+                        IconButton(onClick = { focus.clearFocus(); datasetStatsOpen = true }, modifier = Modifier.size(48.dp)) {
+                            Icon(DfIcons.BarChart, "آمار فایلینگ", tint = DfThemeColors.primary(), modifier = Modifier.size(22.dp))
+                        }
+                    }
                 }
                 state.error?.let { error ->
                     item { DfErrorBanner(error, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) }
@@ -245,6 +247,11 @@ fun DatasetsScreen(
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                         )
                     }
+                    if(state.hasMore) item {
+                        TextButton(onClick = viewModel::loadMore, enabled = !state.isLoadingMore, modifier = Modifier.fillMaxWidth()) {
+                            Text(if(state.isLoadingMore) "در حال بارگذاری…" else "بررسی فایل‌های بیشتر")
+                        }
+                    }
                 } else {
                     val groupedDatasets = FilingDatasetFilters.groupByLocation(filteredDatasets)
                     groupedDatasets.forEach { (location, datasets) ->
@@ -260,6 +267,8 @@ fun DatasetsScreen(
                                 onClick = { onDatasetClick(dataset.id) },
                                 onExport = { viewModel.openExportSheet(dataset) },
                                 onDelete = { viewModel.openDeleteSheet(dataset) },
+                                onInsights = onDatasetInsights?.let { action -> { action(dataset.id) } },
+                                onMap = onDatasetMap?.let { action -> { action(dataset.id) } },
                                 showLocation = location == FilingDatasetFilters.UNGROUPED_LOCATION,
                                 entranceIndex = index,
                                 modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
@@ -278,6 +287,45 @@ fun DatasetsScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+
+    if(datasetFiltersOpen) {
+        DfModalBottomSheet(onDismissRequest = { datasetFiltersOpen = false }) {
+            DfSheetScaffold(title = "فیلتر فایلینگ", subtitle = "فرمت، شهر و نوع معامله", onClose = { datasetFiltersOpen = false },
+                compactContent = true, bodyHeightFraction = .68f, footer = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DfSecondaryButton(text = "بازنشانی", onClick = { formatFilter = FilingDatasetFilters.ALL_FORMATS; cityFilter = FilingDatasetFilters.ALL_CITIES; transactionFilter = FilingDatasetFilters.ALL_TRANSACTIONS; searchDraft = "" }, modifier = Modifier.weight(1f))
+                        DfPrimaryButton(text = "نمایش فایل‌ها", onClick = { datasetFiltersOpen = false }, modifier = Modifier.weight(1.4f))
+                    }
+                }) {
+                FilingSearchFilterPanel(
+                        showSearch = false,
+                        query = searchDraft,
+                        onQueryChange = { searchDraft = it },
+                        onSearch = { onGlobalSearch(searchDraft.trim()) },
+                        formats = FilingDatasetFilters.uniqueFormats(state.datasets),
+                        cities = FilingDatasetFilters.uniqueCities(state.datasets),
+                        transactions = FilingDatasetFilters.uniqueTransactions(state.datasets),
+                        selectedFormat = formatFilter,
+                        selectedCity = cityFilter,
+                        selectedTransaction = transactionFilter,
+                        onFormatChange = { formatFilter = it },
+                        onCityChange = { cityFilter = it },
+                        onTransactionChange = { transactionFilter = it },
+                        onApplyFilters = { datasetFiltersOpen = false },
+                    )
+            }
+        }
+    }
+    if(datasetStatsOpen) {
+        DfModalBottomSheet(onDismissRequest = { datasetStatsOpen = false }) {
+            DfSheetScaffold(title = "آمار فایلینگ", subtitle = "بر اساس فایل‌های بارگذاری‌شده", onClose = { datasetStatsOpen = false }, compactContent = true, bodyHeightFraction = .65f) {
+                if(state.isLoading && state.datasets.isEmpty()) CircularProgressIndicator(Modifier.size(24.dp))
+                else FilingStatsRow(totalAds = filingHubStats.totalAds, filesCount = filingHubStats.filesCount,
+                    estimatedSizeGb = filingHubStats.estimatedSizeGb, datasetsThisMonth = filingHubStats.datasetsThisMonth)
+                if(state.hasMore) Text("برای مشاهده آمار فایل‌های بیشتر، صفحه‌های بعدی فهرست را دریافت کنید.", style = AppTypography.meta, color = DfThemeColors.textSecondary())
             }
         }
     }
@@ -345,6 +393,7 @@ fun ListingsScreen(
     var showFilters by remember { mutableStateOf(false) }
     val filterCount = activeListingFilterCount(state.filters)
     val dataset = state.dataset
+    var showDatasetSummary by rememberSaveable(datasetId) { mutableStateOf(false) }
     var comparisonMode by remember(datasetId) { mutableStateOf(false) }
     var comparison by remember(datasetId) { mutableStateOf(emptyList<ListingDto>()) }
     var showComparison by remember(datasetId) { mutableStateOf(false) }
@@ -437,7 +486,13 @@ fun ListingsScreen(
         onDismiss = { showFilters = false },
         onApply = { viewModel.applyFilters(datasetId, it) },
         onClear = { viewModel.clearFilters(datasetId) },
+        savedFiltersContent = {
+            SavedFiltersChipRow(filters = state.savedFilters, activeId = state.activeSavedFilterId,
+                onSelect = { showFilters = false; viewModel.applySavedFilter(datasetId, it) }, onPin = viewModel::pinSavedFilter, onDelete = viewModel::deleteSavedFilter)
+            ListingsActiveFilterChips(filters = state.filters, formatPrice = ::formatFilterNumber, onClear = { viewModel.clearFilters(datasetId) })
+        },
         onSaveFilter = {
+            showFilters = false
             viewModel.applyFilters(datasetId, it)
             viewModel.openSaveFilterDialog()
         },
@@ -499,53 +554,37 @@ fun ListingsScreen(
                         onDeleteDisguised = viewModel::requestDeleteDisguisedConsultants,
                     )
                 }
-                item {
-                    DatasetSummaryCard(
-                        dataset = dataset,
-                        filteredCount = state.filteredTotal,
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                    )
-                }
                 item(key = "dataset-workspace-navigation") {
                     DatasetWorkspaceNavigation(
                         selected = DatasetWorkspaceTab.Listings,
                         onListings = {},
                         onInsights = onInsights,
                         onMap = onMap,
-                        onExport = viewModel::openExportSheet,
+                        compact = true,
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                     )
                 }
-                item {
-                    ListingsSearchFilterPanel(
-                        query = state.query,
-                        onQueryChange = viewModel::onQueryChange,
-                        onSearch = { viewModel.load(datasetId, reset = true) },
-                        activeFilterCount = filterCount,
-                        onOpenFilters = { showFilters = true },
-                        savedFiltersSlot = {
-                            SavedFiltersChipRow(
-                                filters = state.savedFilters,
-                                activeId = state.activeSavedFilterId,
-                                onSelect = { viewModel.applySavedFilter(datasetId, it) },
-                                onPin = viewModel::pinSavedFilter,
-                                onDelete = viewModel::deleteSavedFilter,
-                            )
-                        },
-                        activeFilterChips = {
-                            ListingsActiveFilterChips(
-                                filters = state.filters,
-                                formatPrice = ::formatFilterNumber,
-                                onClear = { viewModel.clearFilters(datasetId) },
-                            )
-                        },
-                    )
+                item(key = "listing-search") {
+                    ListingsSearchFilterPanel(query = state.query, onQueryChange = viewModel::onQueryChange,
+                        onSearch = { viewModel.load(datasetId, reset = true) }, activeFilterCount = filterCount,
+                        onOpenFilters = { showFilters = true }, compact = true)
                 }
-                if (!comparisonMode && state.listings.isNotEmpty()) {
-                    item(key = "compare-action") {
-                        DfFeatureAction("مقایسه آگهی‌ها", { comparisonMode = true },
-                            Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
-                            secondary = true, icon = DfIcons.Scale)
+                item(key = "listing-actions") {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${DateUtils.toPersianDigits((state.filteredTotal ?: state.listings.size).toString())} آگهی",
+                            Modifier.weight(1f), style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+                        IconButton(onClick = { showDatasetSummary = true }, enabled = dataset != null, modifier = Modifier.size(48.dp)) {
+                            Icon(DfIcons.BarChart, "خلاصه دیتاست", tint = DfThemeColors.primary())
+                        }
+                        IconButton(onClick = viewModel::openExportSheet, modifier = Modifier.size(48.dp)) {
+                            Icon(DfIcons.Download, "خروجی فایل", tint = DfThemeColors.primary())
+                        }
+                        IconButton(onClick = { comparisonMode = !comparisonMode; if(!comparisonMode) comparison = emptyList() },
+                            enabled = state.listings.isNotEmpty() || comparisonMode, modifier = Modifier.size(48.dp)) {
+                            Icon(DfIcons.Scale, if(comparisonMode) "لغو مقایسه" else "مقایسه آگهی‌ها",
+                                tint = if(comparisonMode) DfThemeColors.primary() else DfThemeColors.textSecondary())
+                        }
                     }
                 }
                 state.error?.let { error ->
@@ -588,39 +627,6 @@ fun ListingsScreen(
                         )
                     }
                 } else {
-                    item {
-                        val listingsReveal = rememberDfReveal(index = 4)
-                        val shown = state.filteredTotal ?: state.listings.size
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = AppSpacing.screenHorizontal)
-                                .padding(top = AppSpacing.xxs, bottom = AppSpacing.xxs)
-                                .dfReveal(listingsReveal),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "آگهی‌ها",
-                                style = AppTypography.sectionTitle,
-                                fontWeight = FontWeight.SemiBold,
-                                color = DfThemeColors.textPrimary(),
-                            )
-                            Surface(
-                                shape = AppShapes.Chip,
-                                color = DfThemeColors.primary().copy(alpha = 0.12f),
-                                border = FilingChrome.border(emphasized = true),
-                            ) {
-                                Text(
-                                    text = "${DateUtils.toPersianDigits(shown.toString())} مورد",
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                    style = AppTypography.labelSmall,
-                                    color = DfThemeColors.primary(),
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
-                        }
-                    }
                     itemsIndexed(
                         items = state.listings,
                         key = { _, listing -> listing.token },
@@ -703,6 +709,14 @@ fun ListingsScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+
+    if(showDatasetSummary) {
+        DfModalBottomSheet(onDismissRequest = { showDatasetSummary = false }) {
+            DfSheetScaffold(title = "خلاصه دیتاست", onClose = { showDatasetSummary = false }, compactContent = true, bodyHeightFraction = .68f) {
+                DatasetSummaryCard(dataset = dataset, filteredCount = state.filteredTotal)
             }
         }
     }
@@ -798,7 +812,13 @@ fun FilingSearchScreen(
         onDismiss = { showFilters = false },
         onApply = viewModel::applyFilters,
         onClear = viewModel::clearFilters,
+        savedFiltersContent = {
+            SavedFiltersChipRow(filters = state.savedFilters, activeId = state.activeSavedFilterId,
+                onSelect = { showFilters = false; viewModel.applySavedFilter(it) }, onPin = viewModel::pinSavedFilter, onDelete = viewModel::deleteSavedFilter)
+            ListingsActiveFilterChips(filters = state.filters, formatPrice = ::formatFilterNumber, onClear = viewModel::clearFilters)
+        },
         onSaveFilter = {
+            showFilters = false
             viewModel.applyFilters(it)
             viewModel.openSaveFilterDialog()
         },
@@ -822,34 +842,9 @@ fun FilingSearchScreen(
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         if (!initialRetentionWarning && state.browseMode == FilingBrowseMode.MAP) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .consumeWindowInsets(padding)
-                    .statusBarsPadding(),
-            ) {
-                FilingOsmdroidMap(
-                    markers = mapMarkers,
-                    selectedToken = state.selectedMapToken,
-                    onMarkerClick = viewModel::selectMapMarker,
-                    modifier = Modifier.fillMaxSize(),
-                    autoFitMarkers = state.mapViewport == null && mapMarkers.isNotEmpty(),
-                    restoreViewport = state.mapViewport,
-                    onViewportChanged = viewModel::onMapViewportChanged,
-                )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.TopCenter),
-                ) {
-                    DfHubPageHeader(
-                        title = "همه آگهی‌ها",
-                        subtitle = datasetLabel,
-                        sectionLabel = DfHeaderSections.FILING,
-                        titleIconRes = DfDecorIcons.Search,
-                        onBack = onBack,
-                    )
+            Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).statusBarsPadding(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilingCompactSearchHeader("همه آگهی‌ها", datasetLabel, onBack)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -878,7 +873,17 @@ fun FilingSearchScreen(
                             onClick = { showFilters = true },
                         )
                     }
-                }
+                Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal).clip(FilingChrome.shape).clipToBounds()) {
+                FilingOsmdroidMap(
+                    markers = mapMarkers,
+                    selectedToken = state.selectedMapToken,
+                    onMarkerClick = viewModel::selectMapMarker,
+                    modifier = Modifier.fillMaxSize(),
+                    autoFitMarkers = state.mapViewport == null && mapMarkers.isNotEmpty(),
+                    restoreViewport = state.mapViewport,
+                    onViewportChanged = viewModel::onMapViewportChanged,
+                )
+
                 if (state.mapLoading && mapMarkers.isEmpty()) {
                     DfCardListSkeleton(
                         count = 1,
@@ -919,6 +924,7 @@ fun FilingSearchScreen(
                         )
                     }
                 }
+                }
             }
         } else {
             DfPullRefresh(
@@ -936,17 +942,8 @@ fun FilingSearchScreen(
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
                 ) {
                     item {
-                        DfHubPageHeader(
-                            title = if (initialRetentionWarning) "در آستانه پاک‌سازی" else "همه آگهی‌ها",
-                            subtitle = if (initialRetentionWarning) {
-                                "فایل‌های بدون فعالیت که به‌زودی حذف می‌شوند"
-                            } else {
-                                datasetLabel
-                            },
-                            sectionLabel = DfHeaderSections.FILING,
-                            titleIconRes = DfDecorIcons.Search,
-                            onBack = onBack,
-                        )
+                        FilingCompactSearchHeader(if(initialRetentionWarning) "در آستانه پاک‌سازی" else "همه آگهی‌ها",
+                            if(initialRetentionWarning) "فایل‌های بدون فعالیت که به‌زودی حذف می‌شوند" else datasetLabel, onBack)
                     }
                     if (!initialRetentionWarning) {
                         item {
@@ -975,30 +972,10 @@ fun FilingSearchScreen(
                             }
                         }
                     }
-                    item {
-                        ListingsSearchFilterPanel(
-                            query = state.query,
-                            onQueryChange = viewModel::onQueryChange,
-                            onSearch = { viewModel.search(reset = true) },
-                            activeFilterCount = filterCount,
-                            onOpenFilters = { showFilters = true },
-                            savedFiltersSlot = {
-                                SavedFiltersChipRow(
-                                    filters = state.savedFilters,
-                                    activeId = state.activeSavedFilterId,
-                                    onSelect = viewModel::applySavedFilter,
-                                    onPin = viewModel::pinSavedFilter,
-                                    onDelete = viewModel::deleteSavedFilter,
-                                )
-                            },
-                            activeFilterChips = {
-                                ListingsActiveFilterChips(
-                                    filters = state.filters,
-                                    formatPrice = ::formatFilterNumber,
-                                    onClear = viewModel::clearFilters,
-                                )
-                            },
-                        )
+                    item(key = "global-list-search") {
+                        ListingsSearchFilterPanel(query = state.query, onQueryChange = viewModel::onQueryChange,
+                            onSearch = { viewModel.search(reset = true) }, activeFilterCount = filterCount,
+                            onOpenFilters = { showFilters = true }, compact = true)
                     }
                     state.error?.let { error ->
                         item {
@@ -1092,4 +1069,28 @@ private fun formatFilterNumber(value: Long): String {
 private fun shareListingDossier(context: android.content.Context, listing: ListingDto) {
     val message = DossierShareFormatter.fromListing(listing)
     DossierShareActions.shareText(context, message, "اشتراک پرونده")
+}
+
+@Composable
+private fun FilingCompactFilter(count: Int, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = FilingChrome.shapeSmall, color = FilingChrome.surface(), border = FilingChrome.border(emphasized = count > 0)) {
+        Row(Modifier.heightIn(min = 52.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(DfIcons.Filter, "فیلترها", tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
+            if(count > 0) Text(DateUtils.toPersianDigits(count.toString()), style = AppTypography.labelSmall, color = DfThemeColors.primary())
+        }
+    }
+}
+@Composable
+private fun FilingCompactSearchHeader(title: String, subtitle: String, onBack: () -> Unit) {
+    Surface(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), shape = FilingChrome.shape,
+        color = FilingChrome.surface(), border = FilingChrome.border(), shadowElevation = 0.dp) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ChevronLeft, "بازگشت", tint = DfThemeColors.textSecondary()) }
+            Column(Modifier.weight(1f)) {
+                Text(title, style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
+                Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textSecondary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
 }

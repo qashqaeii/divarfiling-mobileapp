@@ -62,6 +62,7 @@ fun FilingSearchFilterPanel(
     onTransactionChange: (String) -> Unit,
     onApplyFilters: () -> Unit,
     modifier: Modifier = Modifier,
+    showSearch: Boolean = true,
 ) {
     val reveal = rememberDfReveal(index = 5)
     val hasActiveFilters = selectedFormat != FilingDatasetFilters.ALL_FORMATS ||
@@ -77,7 +78,7 @@ fun FilingSearchFilterPanel(
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
         border = FilingChrome.border(emphasized = hasActiveFilters),
-        shadowElevation = FilingChrome.elevation,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
@@ -85,7 +86,7 @@ fun FilingSearchFilterPanel(
                 .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            FilingSearchField(
+            if(showSearch) FilingSearchField(
                 query = query,
                 onQueryChange = onQueryChange,
                 placeholder = "جستجوی سریع در فایل‌ها…",
@@ -98,7 +99,7 @@ fun FilingSearchFilterPanel(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FilingFilterApplyButton(
+                if(showSearch) FilingFilterApplyButton(
                     active = hasActiveFilters,
                     onClick = onApplyFilters,
                 )

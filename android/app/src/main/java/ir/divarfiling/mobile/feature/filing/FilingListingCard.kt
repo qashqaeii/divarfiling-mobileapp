@@ -116,117 +116,22 @@ fun FilingListingCard(
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
         border = FilingChrome.border(),
-        shadowElevation = FilingChrome.elevationRaised,
+        shadowElevation = 0.dp,
         tonalElevation = 0.dp,
         interactionSource = interaction,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(168.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f))
-                    .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)),
-            ) {
-                DfListingImage(
-                    thumbnailUrl = listing.thumbnailUrl,
-                    onRemoteImageFailure = { healthReporter.report(listing.token) },
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                colorStops = arrayOf(
-                                    0.0f to Color.Black.copy(alpha = 0.12f),
-                                    0.45f to Color.Transparent,
-                                    1.0f to Color.Black.copy(alpha = 0.76f),
-                                ),
-                            ),
-                        ),
-                )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 14.dp)
-                        .width(3.dp)
-                        .height(28.dp)
-                        .clip(RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp))
-                        .background(txAccent),
-                )
-
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ListingGlassTag(text = txLabel, accent = txAccent)
-                    ListingGlassTag(text = secondaryTag.first, accent = secondaryTag.second)
-                }
-
-                if (primaryPrice != null) {
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .fillMaxWidth()
-                            .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            text = primaryPrice.label,
-                            style = AppTypography.labelSmall,
-                            color = Color.White.copy(alpha = 0.78f),
-                            fontWeight = FontWeight.Medium,
-                        )
-                        Text(
-                            text = primaryPrice.value,
-                            style = AppTypography.cardTitle.copy(fontSize = 18.sp, lineHeight = 22.sp),
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(
-                        text = listing.title?.takeIf { it.isNotBlank() } ?: "بدون عنوان",
-                        style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.Bold,
-                        color = DfThemeColors.textPrimary(),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (location.isNotBlank()) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                imageVector = DfIcons.MapPin,
-                                contentDescription = null,
-                                tint = DfThemeColors.primary(),
-                                modifier = Modifier.size(13.dp),
-                            )
-                            Text(
-                                text = location,
-                                style = AppTypography.meta,
-                                color = DfThemeColors.textSecondary(),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
+            Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                    val largeFont = LocalDensity.current.fontScale >= 1.3f
+                    DfListingImage(thumbnailUrl = listing.thumbnailUrl, onRemoteImageFailure = { healthReporter.report(listing.token) },
+                        modifier = Modifier.size(if(largeFont) 72.dp else 94.dp).clip(FilingChrome.shapeSmall), contentScale = ContentScale.Crop)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(txLabel + " · " + secondaryTag.first, style = AppTypography.labelSmall, color = secondaryTag.second, fontWeight = FontWeight.SemiBold)
+                        Text(listing.title?.takeIf { it.isNotBlank() } ?: "بدون عنوان", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if(location.isNotBlank()) Text(location, style = AppTypography.meta, color = DfThemeColors.textSecondary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        primaryPrice?.let { price ->
+                            Text(price.label + " · " + price.value, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, color = txAccent)
                         }
                     }
                 }
@@ -390,8 +295,7 @@ private fun ListingIconAction(
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
-        border = FilingChrome.border(),
+        color = Color.Transparent,
         modifier = Modifier
             .size(48.dp),
     ) {

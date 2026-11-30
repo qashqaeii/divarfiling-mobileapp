@@ -64,19 +64,19 @@ fun ListingsPageHeader(
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
         border = FilingChrome.border(),
-        shadowElevation = FilingChrome.elevation,
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 12.dp),
+                .padding(start = 4.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(
                 onClick = onBack,
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(48.dp)
                     .semantics { contentDescription = "بازگشت" },
             ) {
                 Icon(
@@ -90,13 +90,6 @@ fun ListingsPageHeader(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                Text(
-                    text = "فایلینگ",
-                    style = AppTypography.labelSmall.copy(letterSpacing = 0.4.sp),
-                    fontWeight = FontWeight.SemiBold,
-                    color = DfThemeColors.primary(),
-                    maxLines = 1,
-                )
                 Text(
                     text = title,
                     style = AppTypography.sectionTitle,
@@ -120,7 +113,7 @@ fun ListingsPageHeader(
                     IconButton(
                         onClick = { showMenu = true },
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(48.dp)
                             .semantics { contentDescription = "عملیات فایل" },
                     ) {
                         Icon(

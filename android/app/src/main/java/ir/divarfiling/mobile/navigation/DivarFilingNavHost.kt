@@ -825,7 +825,9 @@ fun DivarFilingNavHost(
                     composable(Routes.FILING) {
                         DatasetsScreen(
                             onDatasetClick = { id -> navController.navigate(Routes.listings(id)) },
-                            onGlobalSearch = { query -> navController.navigate(Routes.globalSearch()) },
+                            onGlobalSearch = { query -> navController.navigate(if(query.isBlank()) Routes.globalSearch() else Routes.filingSearch(query)) },
+                            onDatasetInsights = { id -> navController.navigate(Routes.datasetInsights(id)) },
+                            onDatasetMap = { id -> navController.navigate(Routes.datasetMap(id)) },
                             onNavigateExtract = { navController.navigate(Routes.EXTRACT) },
                             onNavigateNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
                             onNavigateSettings = { navController.navigate(Routes.SETTINGS) },

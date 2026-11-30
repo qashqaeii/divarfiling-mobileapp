@@ -51,6 +51,7 @@ fun ListingFiltersSheet(
     onApply: (ListingFilterState) -> Unit,
     onClear: () -> Unit,
     onSaveFilter: ((ListingFilterState) -> Unit)? = null,
+    savedFiltersContent: (@Composable () -> Unit)? = null,
 ) {
     if (!visible) return
 
@@ -114,6 +115,7 @@ fun ListingFiltersSheet(
             icon = DfIcons.SlidersHorizontal,
             onClose = onDismiss,
             bodyHeightFraction = 0.84f,
+            compactContent = true,
             footer = {
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                     if (onSaveFilter != null) {
@@ -158,6 +160,7 @@ fun ListingFiltersSheet(
                 }
             },
         ) {
+            savedFiltersContent?.invoke()
             if (!canApply) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),

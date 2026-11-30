@@ -24,3 +24,7 @@
 ## Step 2 — contacts, owners and CRM hub
 - Contact search and scope first, compact assistant/create/tools; role-specific owner heading replaces banner. Advanced filters, saved searches, archive due controls, quick-filter counts and data transfer remain in separate sheets. Explicit paging remains available when local results are empty; filtered count describes loaded contacts, not server-wide matches.
 - CRM hub compact main task row and four workspace tiles; all destinations are available while counts load; secondary routes remain in tool rows. Removed decorative gradients and action wells from contact cards; actual contact actions and archive/selection flows remain. No API or schema changes. Build/device verification pending.
+
+## Step 3 — filing hub, datasets, listing cards and global search
+- Dataset list first, search/filter in one row, inline extraction/global-search/stats actions; stats and filters in dedicated sheets. Local filtering keeps explicit pagination, even with no loaded match. Direct per-dataset analysis/map/export; existing delete confirmation retained.
+- Listings use compact shared tabs, single search row, count and icon actions for summary/export/comparison; full summary and saved/active filters move to sheets. Horizontal image/price/title cards keep source status, secondary prices, specifications, amenities, market value, retention and share/Divar actions; no shadows or heavy image gradient. Global filing search forwards typed queries and separates map from header in layout. No backend changes. Build/device QA pending.

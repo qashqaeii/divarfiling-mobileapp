@@ -112,6 +112,8 @@ fun FilingDatasetCard(
     showLocation: Boolean = true,
     entranceIndex: Int = 0,
     modifier: Modifier = Modifier,
+    onInsights: (() -> Unit)? = null,
+    onMap: (() -> Unit)? = null,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val interaction = remember { MutableInteractionSource() }
@@ -160,22 +162,17 @@ fun FilingDatasetCard(
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
         border = FilingChrome.border(),
-        shadowElevation = FilingChrome.elevationRaised,
+        shadowElevation = 0.dp,
         interactionSource = interaction,
     ) {
+        Column(Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 118.dp)
+                .heightIn(min = 96.dp)
                 .clip(FilingChrome.shape),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .height(92.dp)
-                    .background(accent.copy(alpha = 0.9f)),
-            )
             FilingDatasetThumb(
                 hasCover = coverUrls.isNotEmpty(),
                 thumbnailUrl = dataset.thumbnailUrl,
@@ -186,14 +183,14 @@ fun FilingDatasetCard(
                 modifier = Modifier
                     .padding(start = 10.dp, top = 10.dp, bottom = 10.dp)
                     .width(if (compact) 60.dp else 84.dp)
-                    .height(if (compact) 84.dp else 98.dp)
+                    .height(if (compact) 64.dp else 76.dp)
                     .clip(AppShapes.CardSmall),
             )
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
@@ -261,14 +258,6 @@ fun FilingDatasetCard(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                IconButton(onClick = onExport, modifier = Modifier.size(48.dp)) {
-                    Icon(
-                        imageVector = DfIcons.Download,
-                        contentDescription = "خروجی",
-                        tint = DfThemeColors.textSecondary(),
-                        modifier = Modifier.size(17.dp),
-                    )
-                }
                 Box {
                     IconButton(
                         onClick = { showMenu = true },
@@ -291,7 +280,7 @@ fun FilingDatasetCard(
                             onClick = { showMenu = false; onClick() },
                         )
                         DfPremiumDropdownMenuItem(
-                            text = "خروجی اکسل / جیسان",
+                            text = "دریافت خروجی فایل",
                             leadingIcon = DfIcons.Download,
                             onClick = { showMenu = false; onExport() },
                         )
@@ -304,6 +293,14 @@ fun FilingDatasetCard(
                     }
                 }
             }
+        }
+        if(onInsights != null || onMap != null) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                onInsights?.let { action -> DatasetInlineAction("تحلیل بازار", DfIcons.BarChart, action, Modifier.weight(1f)) }
+                onMap?.let { action -> DatasetInlineAction("نقشه", DfIcons.Map, action, Modifier.weight(1f)) }
+                DatasetInlineAction("خروجی", DfIcons.Download, onExport, Modifier.weight(1f))
+            }
+        }
         }
     }
 }
@@ -489,5 +486,16 @@ private fun FormatBadge(format: String) {
             fontWeight = FontWeight.Bold,
             maxLines = 1,
         )
+    }
+}
+
+@Composable
+private fun DatasetInlineAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, modifier: Modifier) {
+    Surface(onClick = onClick, modifier = modifier, shape = FilingChrome.shapeSmall, color = DfThemeColors.surfaceVariant().copy(alpha = .24f)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 3.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
+            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.primary())
+        }
     }
 }

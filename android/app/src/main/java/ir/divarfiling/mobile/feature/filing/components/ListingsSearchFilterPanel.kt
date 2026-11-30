@@ -61,9 +61,18 @@ fun ListingsSearchFilterPanel(
     activeFilterChips: @Composable (() -> Unit)? = null,
     savedFiltersSlot: @Composable (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val reveal = rememberDfReveal(index = 3)
     val hasActive = query.isNotBlank() || activeFilterCount > 0
+    val focus = LocalFocusManager.current
+    if(compact) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            ir.divarfiling.mobile.core.design.components.DfPanelSearchField(query, onQueryChange, "عنوان، محله، کد آگهی…", onSearch = onSearch, modifier = Modifier.weight(1f))
+            ListingsFilterCta(activeFilterCount) { focus.clearFocus(); onOpenFilters() }
+        }
+        return
+    }
     Surface(
         modifier = modifier
             .fillMaxWidth()
