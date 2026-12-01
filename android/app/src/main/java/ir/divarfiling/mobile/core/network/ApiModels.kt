@@ -4261,6 +4261,11 @@ data class DivarSessionStatusDto(
     @SerialName("connection_limited") val connectionLimited: Boolean = false,
     @SerialName("last_health_check_at") val lastHealthCheckAt: String? = null,
     @SerialName("reconnect_phone") val reconnectPhone: String? = null,
+    @SerialName("status_source") val statusSource: String? = null,
+    @SerialName("personal_only") val personalOnly: Boolean? = null,
+    @SerialName("auth_evidence") val authEvidence: String? = null,
+    @SerialName("provider_restriction_recorded") val providerRestrictionRecorded: Boolean? = null,
+    @SerialName("contact_access_verified_now") val contactAccessVerifiedNow: Boolean = false,
 )
 
 @Serializable
