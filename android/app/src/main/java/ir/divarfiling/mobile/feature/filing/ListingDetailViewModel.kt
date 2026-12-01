@@ -469,7 +469,7 @@ class ListingDetailViewModel @Inject constructor(
                     _uiState.update { it.copy(divarBusy = false,
                         divarError = when (result.data.probe.outcome) {
                             "active" -> null
-                            "provider_hold" -> "تأیید امنیتی دیوار همچنان لازم است."
+                            "provider_hold" -> "بررسی زنده انجام نشد؛ رفع محدودیت تماس هنوز تأیید نشده است."
                             "session_expired", "no_session" -> "برای ادامه دوباره به دیوار متصل شوید."
                             else -> "اعتبار نشست هنوز به‌طور قطعی تأیید نشده است."
                         }) }
