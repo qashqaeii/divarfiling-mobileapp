@@ -155,7 +155,7 @@ fun ListingOwnerPhoneSheet(
 
         if (divarStatusLoading) {
             androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
-            Text("در حال بررسی اتصال دیوار…", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+            Text("در حال دریافت وضعیت ثبت‌شده نشست…", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         } else if (divarStatusFailed) {
             DfFeatureCard {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -169,25 +169,26 @@ fun ListingOwnerPhoneSheet(
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("حساب دیوار", Modifier.weight(1f), style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold)
                         DfFeatureStatus(when (divarButtonState) {
-                            "fetch" -> "متصل"
+                            "fetch" -> "نشست ثبت‌شده"
                             "review" -> "نیازمند بررسی"
                             "reconnect" -> "ورود مجدد"
-                            "captcha" -> "تأیید امنیتی"
+                            "captcha" -> "نیازمند تأیید تماس"
                             "provider_blocked" -> "محدود"
                             else -> "متصل نیست"
-                        }, positive = divarButtonState == "fetch", warning = divarConnectionLimited || divarButtonState in setOf("review", "reconnect", "captcha"))
+                        }, positive = false, warning = divarConnectionLimited || divarButtonState in setOf("review", "reconnect", "captcha", "provider_blocked"))
                     }
                     if (divarPhoneMasked.isNotBlank()) Text(DateUtils.toPersianDigits(divarPhoneMasked), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                     val hint = when (divarButtonState) {
-                        "review" -> "اعتبار نشست نیاز به بررسی دارد؛ هنوز قطع اتصال قطعی نیست."
+                        "fetch" -> "نشست ورود ثبت شده است؛ این وضعیت، مجوز فعلی تماس را تضمین نمی‌کند." 
+                        "review" -> "اعتبار نشست نیاز به بررسی دارد؛ قطع اتصال هنوز قطعی نیست."
                         "reconnect" -> "برای دریافت شماره دوباره وارد حساب دیوار شوید."
-                        "captcha" -> "دیوار تأیید امنیتی می‌خواهد؛ آن را فقط در صفحه رسمی انجام دهید."
+                        "captcha" -> "آخرین وضعیت ثبت‌شده نیازمند تأیید تماس است. رفع محدودیت باید توسط دیوار تأیید شود."
                         "provider_blocked" -> "دریافت شماره در حال حاضر از سمت دیوار محدود است."
                         else -> ""
                     }
                     if (hint.isNotBlank()) Text(hint, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        DfUnifiedButton("تازه‌سازی", onDivarRefresh, Modifier.weight(1f), DfButtonKind.Secondary, enabled = !busy && !showConnectFlow, compact = true)
+                        DfUnifiedButton("وضعیت ثبت‌شده", onDivarRefresh, Modifier.weight(1f), DfButtonKind.Secondary, enabled = !busy && !showConnectFlow, compact = true)
                         if (divarShowConnectedBadge || divarPhoneMasked.isNotBlank()) DfUnifiedButton("قطع اتصال", { confirmDisconnect = true }, Modifier.weight(1f), DfButtonKind.Destructive, enabled = !busy && !showConnectFlow, compact = true)
                     }
                 }
@@ -356,11 +357,11 @@ private fun OwnerIdentityPreview(
                 if (connectedToDivar) {
                     Text(
                         text = buildString {
-                            append("متصل به دیوار")
+                            append("نشست ورود ثبت شده")
                             if (maskedDivarPhone.isNotBlank()) append(" · $maskedDivarPhone")
                         },
                         style = AppTypography.meta,
-                        color = DfThemeColors.success(),
+                        color = DfThemeColors.textSecondary(),
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -406,7 +407,7 @@ private fun DivarSessionBar(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "حساب دیوار متصل است",
+                    text = "نشست ورود ثبت شده",
                     style = AppTypography.meta,
                     fontWeight = FontWeight.Bold,
                     color = DfThemeColors.success(),
@@ -687,6 +688,8 @@ private fun DivarConnectPanel(
                 icon = DfIcons.Lock,
             )
 
+            Text("این اتصال برای استفاده شخصی شماست؛ دسترسی تماس تابع تأیید دیوار است.", style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+
             DivarStepIndicator(activeStep = if (step == "otp") 2 else 1)
 
             if (step == "phone") {
@@ -831,7 +834,7 @@ private fun DivarCaptchaPanel(
         ) {
             FilingSectionTitle(
                 title = "نیاز به حل کپچا",
-                subtitle = "کپچا را در دیوار حل کنید، سپس بررسی مجدد بزنید",
+                subtitle = "تأیید امنیتی فقط در صفحه رسمی دیوار انجام می‌شود؛ بازگشت از مرورگر نشانه رفع محدودیت نیست.",
                 icon = DfIcons.ExternalLink,
             )
             DfSecondaryButton(
