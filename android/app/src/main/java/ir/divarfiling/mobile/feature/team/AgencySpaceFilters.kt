@@ -8,6 +8,10 @@ data class AgencySpaceFilters(
     val district: String = "",
     val minPrice: String = "",
     val maxPrice: String = "",
+    val minDeposit: String = "",
+    val maxDeposit: String = "",
+    val minRent: String = "",
+    val maxRent: String = "",
     val minArea: String = "",
     val maxArea: String = "",
     val rooms: String = "",
@@ -31,6 +35,10 @@ data class AgencySpaceFilters(
         if (district.isNotBlank()) count++
         if (minPrice.isNotBlank()) count++
         if (maxPrice.isNotBlank()) count++
+        if (minDeposit.isNotBlank()) count++
+        if (maxDeposit.isNotBlank()) count++
+        if (minRent.isNotBlank()) count++
+        if (maxRent.isNotBlank()) count++
         if (minArea.isNotBlank()) count++
         if (maxArea.isNotBlank()) count++
         if (rooms.isNotBlank()) count++
@@ -58,6 +66,10 @@ data class AgencySpaceFilters(
         if (district.isNotBlank()) into["district"] = district.trim()
         if (minPrice.isNotBlank()) into["min_price"] = minPrice.trim()
         if (maxPrice.isNotBlank()) into["max_price"] = maxPrice.trim()
+        if (minDeposit.isNotBlank()) into["min_deposit"] = minDeposit.trim()
+        if (maxDeposit.isNotBlank()) into["max_deposit"] = maxDeposit.trim()
+        if (minRent.isNotBlank()) into["min_rent"] = minRent.trim()
+        if (maxRent.isNotBlank()) into["max_rent"] = maxRent.trim()
         if (minArea.isNotBlank()) into["min_area"] = minArea.trim()
         if (maxArea.isNotBlank()) into["max_area"] = maxArea.trim()
         if (rooms.isNotBlank()) into["rooms"] = rooms.trim()
@@ -78,6 +90,10 @@ data class AgencySpaceFilters(
             into.remove("property_type")
             into.remove("min_price")
             into.remove("max_price")
+            into.remove("min_deposit")
+            into.remove("max_deposit")
+            into.remove("min_rent")
+            into.remove("max_rent")
             into.remove("min_area")
             into.remove("max_area")
             into.remove("rooms")

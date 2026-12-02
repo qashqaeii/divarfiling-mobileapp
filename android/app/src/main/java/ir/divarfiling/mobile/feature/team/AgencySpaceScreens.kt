@@ -210,7 +210,7 @@ class AgencySpaceListViewModel @Inject constructor(
         refreshJob?.cancel()
         loadMoreJob?.cancel()
         _uiState.update {
-            val next = it.filters.copy(dealMode = mode, minPrice = "", maxPrice = "")
+            val next = it.filters.copy(dealMode = mode, minPrice = "", maxPrice = "", minDeposit = "", maxDeposit = "", minRent = "", maxRent = "")
             it.copy(tab = AgencySpaceTab.PROPERTIES, filters = next, draftFilters = next,
                 items = emptyList(), page = 1, total = 0, isLoading = true,
                 isRefreshing = false, isLoadingMore = false,

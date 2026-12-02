@@ -565,7 +565,7 @@ fun AgencySpaceFilterSheet(
                 if (showProperty) {
                     Text("فیلتر فایل", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
                     AgencySpaceChoiceFilter("نوع معامله", filters.dealMode, ir.divarfiling.mobile.feature.crm.PropertyConstants.DEAL_MODES) {
-                        onFiltersChange(filters.copy(dealMode = it))
+                        onFiltersChange(filters.copy(dealMode = it, minPrice = "", maxPrice = "", minDeposit = "", maxDeposit = "", minRent = "", maxRent = ""))
                     }
                     AgencySpaceChoiceFilter("نوع ملک", filters.propertyType, ir.divarfiling.mobile.feature.crm.PropertyConstants.PROPERTY_TYPES) {
                         onFiltersChange(filters.copy(propertyType = it))
@@ -599,6 +599,16 @@ fun AgencySpaceFilterSheet(
                             label = "حداکثر قیمت",
                             modifier = Modifier.weight(1f),
                         )
+                    }
+                    if (filters.dealMode !in listOf("فروش", "پیش‌فروش")) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                            DfMoneyField(value = filters.minDeposit, onValueChange = { onFiltersChange(filters.copy(minDeposit = it)) }, label = "حداقل رهن", modifier = Modifier.weight(1f))
+                            DfMoneyField(value = filters.maxDeposit, onValueChange = { onFiltersChange(filters.copy(maxDeposit = it)) }, label = "حداکثر رهن", modifier = Modifier.weight(1f))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                            DfMoneyField(value = filters.minRent, onValueChange = { onFiltersChange(filters.copy(minRent = it)) }, label = "حداقل اجاره", modifier = Modifier.weight(1f))
+                            DfMoneyField(value = filters.maxRent, onValueChange = { onFiltersChange(filters.copy(maxRent = it)) }, label = "حداکثر اجاره", modifier = Modifier.weight(1f))
+                        }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                         DfTextField(
