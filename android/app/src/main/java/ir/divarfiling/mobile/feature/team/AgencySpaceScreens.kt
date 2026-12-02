@@ -204,6 +204,21 @@ class AgencySpaceListViewModel @Inject constructor(
         }
     }
 
+    fun setQuickDealMode(mode: String) {
+        if (_uiState.value.bulkSubmitting || _uiState.value.isSubmitting) return
+        searchJob?.cancel()
+        refreshJob?.cancel()
+        loadMoreJob?.cancel()
+        _uiState.update {
+            val next = it.filters.copy(dealMode = mode, minPrice = "", maxPrice = "")
+            it.copy(tab = AgencySpaceTab.PROPERTIES, filters = next, draftFilters = next,
+                items = emptyList(), page = 1, total = 0, isLoading = true,
+                isRefreshing = false, isLoadingMore = false,
+                selectMode = false, selectedIds = emptySet())
+        }
+        refresh(true)
+    }
+
     fun setQuickOrdering(ordering: String) {
         if (ordering !in setOf("newest", "oldest", "most_copied") ||
             _uiState.value.filters.ordering == ordering || _uiState.value.bulkSubmitting
@@ -1024,6 +1039,25 @@ fun AgencySpaceListScreen(
                         onTabSelected = viewModel::setTab,
                         modifier = Modifier.padding(horizontal = pad),
                     )
+                }
+                if (state.tab == AgencySpaceTab.PROPERTIES || state.tab == AgencySpaceTab.ALL) {
+                    item(key = "space-deal-quick-categories") {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = pad),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                            Text("دسته‌بندی فایل‌ها", style = AppTypography.labelLarge,
+                                color = DfThemeColors.textSecondary())
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                                items(listOf("") + ir.divarfiling.mobile.feature.crm.PropertyConstants.DEAL_MODES,
+                                    key = { it }) { mode ->
+                                    DfSoftChip(
+                                        text = mode.ifBlank { "همه فایل‌ها" },
+                                        selected = state.tab == AgencySpaceTab.PROPERTIES && state.filters.dealMode == mode,
+                                        onClick = { viewModel.setQuickDealMode(mode) },
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
                 item(key = "space-search-toolbar") {
                     AgencySpaceSearchToolbar(
