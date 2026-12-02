@@ -1210,6 +1210,24 @@ interface MobileApi {
     @POST("agency/space/moderate/bulk")
     suspend fun bulkModerateAgencySpace(@Body body: AgencySpaceBulkModerateRequest): ApiEnvelope
 
+    @GET("agency/space/folders")
+    suspend fun getAgencyCabinets(): ApiEnvelope
+
+    @POST("agency/space/folders")
+    suspend fun createAgencyCabinet(@Body body: AgencyCabinetNameRequest): ApiEnvelope
+
+    @PATCH("agency/space/folders/{id}")
+    suspend fun renameAgencyCabinet(@Path("id") id: Long, @Body body: AgencyCabinetNameRequest): ApiEnvelope
+
+    @DELETE("agency/space/folders/{id}")
+    suspend fun deleteAgencyCabinet(@Path("id") id: Long): ApiEnvelope
+
+    @GET("agency/space/folders/{id}/items")
+    suspend fun getAgencyCabinetItems(@Path("id") id: Long, @QueryMap params: Map<String, String>): ApiEnvelope
+
+    @POST("agency/space/folders/{id}/items")
+    suspend fun changeAgencyCabinetItems(@Path("id") id: Long, @Body body: AgencyCabinetItemsRequest): ApiEnvelope
+
     @GET("agency/space/items")
     suspend fun getAgencySpaceItems(@QueryMap params: Map<String, String>): ApiEnvelope
 

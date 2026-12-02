@@ -4330,3 +4330,26 @@ data class DivarFetchPhoneResult(
     val error: String? = null,
     @SerialName("listing_outcome") val listingOutcome: String? = null,
 )
+
+
+@Serializable
+data class AgencyCabinetDto(
+    val id: Long,
+    val name: String = "",
+    @SerialName("visible_count") val visibleCount: Int = 0,
+)
+
+@Serializable
+data class AgencyCabinetsPayload(
+    val folders: List<AgencyCabinetDto> = emptyList(),
+    @SerialName("can_manage") val canManage: Boolean = false,
+)
+
+@Serializable
+data class AgencyCabinetNameRequest(val name: String)
+
+@Serializable
+data class AgencyCabinetItemsRequest(
+    val action: String,
+    @SerialName("item_ids") val itemIds: List<Long>,
+)

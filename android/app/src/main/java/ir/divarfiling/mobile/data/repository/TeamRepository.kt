@@ -358,6 +358,28 @@ class TeamRepository @Inject constructor(
             )
         }
 
+    suspend fun getAgencyCabinets(): ApiResult<ir.divarfiling.mobile.core.network.AgencyCabinetsPayload> =
+        single { api.getAgencyCabinets() }
+
+    suspend fun getAgencyCabinetItems(id: Long, params: Map<String, String>):
+        ApiResult<ir.divarfiling.mobile.core.network.AgencySpaceListPayload> =
+        single { api.getAgencyCabinetItems(id, params) }
+
+    suspend fun mutateAgencyCabinet(action: String, id: Long?, name: String = "", ids: List<Long> = emptyList()): ApiResult<Unit> = try {
+        val response = when (action) {
+            "create" -> api.createAgencyCabinet(ir.divarfiling.mobile.core.network.AgencyCabinetNameRequest(name))
+            "rename" -> api.renameAgencyCabinet(requireNotNull(id), ir.divarfiling.mobile.core.network.AgencyCabinetNameRequest(name))
+            "delete" -> api.deleteAgencyCabinet(requireNotNull(id))
+            "add", "remove" -> api.changeAgencyCabinetItems(requireNotNull(id), ir.divarfiling.mobile.core.network.AgencyCabinetItemsRequest(action, ids))
+            else -> error("Invalid cabinet action")
+        }
+        if (response.ok) ApiResult.Success(Unit) else ApiResult.Error(response.error ?: "خطا")
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        ApiResult.Error(e.toUserMessage("خطای شبکه"))
+    }
+
     suspend fun getAgencySpaceItems(
         params: Map<String, String>,
     ): ApiResult<ir.divarfiling.mobile.core.network.AgencySpaceListPayload> =

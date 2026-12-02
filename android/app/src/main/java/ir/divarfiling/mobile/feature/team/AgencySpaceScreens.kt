@@ -96,6 +96,10 @@ import javax.inject.Inject
 
 data class AgencySpaceListUiState(
     val tab: String = AgencySpaceTab.ALL,
+    val cabinets: List<ir.divarfiling.mobile.core.network.AgencyCabinetDto> = emptyList(),
+    val cabinetId: Long? = null,
+    val canManageCabinets: Boolean = false,
+    val cabinetError: String? = null,
     val query: String = "",
     val publicationStatus: String = "active",
     val filters: AgencySpaceFilters = AgencySpaceFilters(),
@@ -170,19 +174,71 @@ class AgencySpaceListViewModel @Inject constructor(
                 }
                 is ApiResult.Error -> Unit
             }
+            loadCabinets()
             refresh(true)
+        }
+    }
+
+    fun loadCabinets() {
+        viewModelScope.launch {
+            when (val result = repository.getAgencyCabinets()) {
+                is ApiResult.Success -> _uiState.update {
+                    it.copy(cabinets = result.data.folders, canManageCabinets = result.data.canManage, cabinetError = null)
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(cabinetError = result.message) }
+            }
+        }
+    }
+
+    fun selectCabinet(id: Long?) {
+        val state = _uiState.value
+        if (state.bulkSubmitting || state.isSubmitting || (id != null && state.cabinets.none { it.id == id })) return
+        searchJob?.cancel()
+        _uiState.update {
+            it.copy(cabinetId = id, tab = AgencySpaceTab.PROPERTIES, query = "", publicationStatus = "active",
+                filters = AgencySpaceFilters(), draftFilters = AgencySpaceFilters(),
+                items = emptyList(), page = 1, selectMode = false, selectedIds = emptySet())
+        }
+        refresh(true)
+    }
+
+    fun mutateCabinet(action: String, id: Long?, name: String = "") {
+        val state = _uiState.value
+        if (!state.canManageCabinets || state.bulkSubmitting || state.isSubmitting) return
+        val ids = state.selectedIds.toList()
+        if (action in setOf("add", "remove") &&
+            (ids.isEmpty() || ids.size > 200 || !ids.all { selected ->
+                state.items.any { it.id == selected && it.property != null && it.status == "active" }
+            })) {
+            _uiState.update { it.copy(error = "فقط فایل‌های فعال را انتخاب کنید (حداکثر ۲۰۰ فایل).") }
+            return
+        }
+        _uiState.update { it.copy(bulkSubmitting = true) }
+        viewModelScope.launch {
+            when (val result = repository.mutateAgencyCabinet(action, id, name, ids)) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(bulkSubmitting = false, selectedIds = emptySet(), selectMode = false,
+                            cabinetId = if (action == "delete" && it.cabinetId == id) null else it.cabinetId,
+                            successMessage = "تغییرات زونکن ثبت شد")
+                    }
+                    loadCabinets()
+                    refresh(true)
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(bulkSubmitting = false, error = result.message) }
+            }
         }
     }
 
     fun setTab(tab: String) {
         if (_uiState.value.tab == tab || _uiState.value.bulkSubmitting) return
-        _uiState.update { it.copy(tab = tab, items = emptyList(), page = 1, selectMode = false, selectedIds = emptySet()) }
+        _uiState.update { it.copy(tab = tab, cabinetId = null, items = emptyList(), page = 1, selectMode = false, selectedIds = emptySet()) }
         refresh(true)
     }
 
     fun setPublicationStatus(status: String) {
         if (_uiState.value.publicationStatus == status || _uiState.value.bulkSubmitting) return
-        _uiState.update { it.copy(publicationStatus = status, items = emptyList(), page = 1, selectMode = false, selectedIds = emptySet()) }
+        _uiState.update { it.copy(publicationStatus = status, cabinetId = null, items = emptyList(), page = 1, selectMode = false, selectedIds = emptySet()) }
         refresh(true)
     }
 
@@ -211,7 +267,7 @@ class AgencySpaceListViewModel @Inject constructor(
         loadMoreJob?.cancel()
         _uiState.update {
             val next = it.filters.copy(dealMode = mode, minPrice = "", maxPrice = "", minDeposit = "", maxDeposit = "", minRent = "", maxRent = "")
-            it.copy(tab = AgencySpaceTab.PROPERTIES, filters = next, draftFilters = next,
+            it.copy(tab = AgencySpaceTab.PROPERTIES, cabinetId = null, filters = next, draftFilters = next,
                 items = emptyList(), page = 1, total = 0, isLoading = true,
                 isRefreshing = false, isLoadingMore = false,
                 selectMode = false, selectedIds = emptySet())
@@ -301,6 +357,7 @@ class AgencySpaceListViewModel @Inject constructor(
     private fun queryParamsFor(state: AgencySpaceListUiState, page: Int): Map<String, String> =
         buildMap {
             put("tab", state.tab)
+            state.cabinetId?.let { put("cabinet_id", it.toString()) }
             if (state.query.isNotBlank()) put("q", state.query.trim())
             put("page", page.coerceAtLeast(1).toString())
             if (state.canModerateSpace && state.publicationStatus != "active") {
@@ -327,7 +384,7 @@ class AgencySpaceListViewModel @Inject constructor(
                     error = null,
                 )
             }
-            when (val result = repository.getAgencySpaceItems(params)) {
+            when (val result = params["cabinet_id"]?.toLongOrNull()?.let { repository.getAgencyCabinetItems(it, params - "cabinet_id") } ?: repository.getAgencySpaceItems(params)) {
                 is ApiResult.Success -> _uiState.update {
                     if (queryParamsFor(it, page) != params) it
                     else {
@@ -361,7 +418,7 @@ class AgencySpaceListViewModel @Inject constructor(
         val params = queryParamsFor(state, nextPage)
         _uiState.update { it.copy(isLoadingMore = true, error = null) }
         loadMoreJob = viewModelScope.launch {
-            when (val result = repository.getAgencySpaceItems(params)) {
+            when (val result = params["cabinet_id"]?.toLongOrNull()?.let { repository.getAgencyCabinetItems(it, params - "cabinet_id") } ?: repository.getAgencySpaceItems(params)) {
                 is ApiResult.Success -> _uiState.update {
                     if (queryParamsFor(it, nextPage) != params || it.page + 1 != nextPage) it
                     else it.copy(
@@ -943,6 +1000,8 @@ fun AgencySpaceListScreen(
     val pad = teamHorizontalPadding()
     var compactView by rememberSaveable { mutableStateOf(true) }
     var showKpis by rememberSaveable { mutableStateOf(false) }
+    var cabinetDialog by remember { mutableStateOf<String?>(null) }
+    var cabinetName by remember { mutableStateOf("") }
 
     LaunchedEffect(state.successMessage, state.error) {
         state.successMessage?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
@@ -984,6 +1043,17 @@ fun AgencySpaceListScreen(
                             style = AppTypography.labelSmall,
                             color = DfThemeColors.textSecondary(),
                         )
+                        if (state.canManageCabinets && state.selectedIds.all { id ->
+                                state.items.any { it.id == id && it.property != null && it.status == "active" }
+                            }) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                                DfSecondaryButton(text = "افزودن به زونکن", enabled = !state.bulkSubmitting && state.cabinets.isNotEmpty(),
+                                    onClick = { cabinetDialog = "add" }, modifier = Modifier.weight(1f))
+                                if (state.cabinetId != null) DfSecondaryButton(text = "خارج کردن از زونکن",
+                                    enabled = !state.bulkSubmitting, onClick = { viewModel.mutateCabinet("remove", state.cabinetId) },
+                                    modifier = Modifier.weight(1f))
+                            }
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                             DfSecondaryButton(
                                 text = "مخفی‌سازی",
@@ -1059,7 +1129,37 @@ fun AgencySpaceListScreen(
                         }
                     }
                 }
-                item(key = "space-search-toolbar") {
+                if (state.tab == AgencySpaceTab.PROPERTIES || state.tab == AgencySpaceTab.ALL) {
+                    item(key = "agency-cabinets") {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = pad),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                            Text("زونکن‌های آژانس", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                                item { DfSoftChip(text = "همه فایل‌ها", selected = state.cabinetId == null,
+                                    onClick = { viewModel.selectCabinet(null) }) }
+                                items(state.cabinets, key = { it.id }) { cabinet ->
+                                    DfSoftChip(text = cabinet.name + " · " + DateUtils.toPersianDigits(cabinet.visibleCount.toString()),
+                                        selected = state.cabinetId == cabinet.id, onClick = { viewModel.selectCabinet(cabinet.id) })
+                                }
+                            }
+                            state.cabinetError?.let { Text(it, style = AppTypography.labelSmall) }
+                            if (state.canManageCabinets && !state.bulkSubmitting) {
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                                    item { DfSoftChip(text = "+ زونکن جدید", selected = false,
+                                        onClick = { cabinetName = ""; cabinetDialog = "create" }) }
+                                    if (state.cabinetId != null) {
+                                        item { DfSoftChip(text = "تغییر نام", selected = false, onClick = {
+                                            cabinetName = state.cabinets.find { it.id == state.cabinetId }?.name.orEmpty()
+                                            cabinetDialog = "rename"
+                                        }) }
+                                        item { DfSoftChip(text = "حذف زونکن", selected = false, onClick = { cabinetDialog = "delete" }) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (state.cabinetId == null) item(key = "space-search-toolbar") {
                     AgencySpaceSearchToolbar(
                         query = state.query,
                         ordering = state.filters.ordering,
@@ -1228,6 +1328,46 @@ fun AgencySpaceListScreen(
         }
     }
 
+    if (cabinetDialog == "create" || cabinetDialog == "rename") {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { cabinetDialog = null },
+            title = { Text(if (cabinetDialog == "create") "زونکن جدید" else "تغییر نام زونکن") },
+            text = {
+                ir.divarfiling.mobile.core.design.components.DfTextField(
+                    value = cabinetName, onValueChange = { cabinetName = it.take(100) },
+                    label = "نام زونکن", singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = { androidx.compose.material3.TextButton(
+                enabled = cabinetName.isNotBlank() && !state.bulkSubmitting,
+                onClick = { viewModel.mutateCabinet(cabinetDialog.orEmpty(), state.cabinetId, cabinetName.trim()); cabinetDialog = null }
+            ) { Text("ذخیره") } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { cabinetDialog = null }) { Text("انصراف") } },
+        )
+    }
+    if (cabinetDialog == "delete") {
+        DfConfirmBottomSheet(
+            title = "حذف زونکن", message = "فایل‌های اصلی حذف نمی‌شوند.", sectionLabel = "آژانس",
+            confirmText = "حذف", onConfirm = { viewModel.mutateCabinet("delete", state.cabinetId); cabinetDialog = null },
+            onDismiss = { cabinetDialog = null }, destructive = true,
+        )
+    }
+    if (cabinetDialog == "add") {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { cabinetDialog = null },
+            title = { Text("انتخاب زونکن مقصد") },
+            text = {
+                LazyColumn {
+                    items(state.cabinets, key = { it.id }) { cabinet ->
+                        androidx.compose.material3.TextButton(onClick = {
+                            viewModel.mutateCabinet("add", cabinet.id); cabinetDialog = null
+                        }) { Text(cabinet.name) }
+                    }
+                }
+            },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { cabinetDialog = null }) { Text("بستن") } },
+        )
+    }
     if (state.showFilterSheet) {
         AgencySpaceFilterSheet(
             tab = state.tab,
