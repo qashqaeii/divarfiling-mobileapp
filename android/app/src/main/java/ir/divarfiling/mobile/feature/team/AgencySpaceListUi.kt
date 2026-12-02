@@ -564,20 +564,12 @@ fun AgencySpaceFilterSheet(
                 }
                 if (showProperty) {
                     Text("فیلتر فایل", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
-                    DfTextField(
-                        value = filters.dealMode,
-                        onValueChange = { onFiltersChange(filters.copy(dealMode = it)) },
-                        label = "نوع معامله",
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    DfTextField(
-                        value = filters.propertyType,
-                        onValueChange = { onFiltersChange(filters.copy(propertyType = it)) },
-                        label = "نوع ملک",
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    AgencySpaceChoiceFilter("نوع معامله", filters.dealMode, ir.divarfiling.mobile.feature.crm.PropertyConstants.DEAL_MODES) {
+                        onFiltersChange(filters.copy(dealMode = it))
+                    }
+                    AgencySpaceChoiceFilter("نوع ملک", filters.propertyType, ir.divarfiling.mobile.feature.crm.PropertyConstants.PROPERTY_TYPES) {
+                        onFiltersChange(filters.copy(propertyType = it))
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                         DfTextField(
                             value = filters.city,
@@ -624,13 +616,9 @@ fun AgencySpaceFilterSheet(
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    DfTextField(
-                        value = filters.rooms,
-                        onValueChange = { onFiltersChange(filters.copy(rooms = it)) },
-                        label = "تعداد خواب",
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    AgencySpaceChoiceFilter("تعداد خواب", filters.rooms, listOf("0", "1", "2", "3", "4", "5")) {
+                        onFiltersChange(filters.copy(rooms = it))
+                    }
                 }
                 if (showContact) {
                     Text("فیلتر مخاطب", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
@@ -804,6 +792,17 @@ fun AgencySpaceDetailSection(
             )
             HorizontalDivider(color = DfThemeColors.outlineSubtle())
             content()
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AgencySpaceChoiceFilter(label: String, value: String, options: List<String>, onChange: (String) -> Unit) {
+    Text(label, style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+        (listOf("") + options + listOf(value).filter { it.isNotBlank() && it !in options }).distinct().forEach { option ->
+            DfSoftChip(text = if (option.isEmpty()) "همه" else if (option == "0" && label == "تعداد خواب") "بدون خواب" else option, selected = value == option, onClick = { onChange(option) })
         }
     }
 }
