@@ -1210,6 +1210,9 @@ interface MobileApi {
     @POST("agency/space/moderate/bulk")
     suspend fun bulkModerateAgencySpace(@Body body: AgencySpaceBulkModerateRequest): ApiEnvelope
 
+    @GET("agency/space/locations")
+    suspend fun getAgencyLocationOptions(@QueryMap params: Map<String, String>): ApiEnvelope
+
     @GET("agency/space/folders")
     suspend fun getAgencyCabinets(): ApiEnvelope
 

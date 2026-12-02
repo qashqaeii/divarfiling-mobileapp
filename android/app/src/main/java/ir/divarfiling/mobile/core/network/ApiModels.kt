@@ -4353,3 +4353,6 @@ data class AgencyCabinetItemsRequest(
     val action: String,
     @SerialName("item_ids") val itemIds: List<Long>,
 )
+
+@Serializable
+data class AgencyLocationOptionsPayload(val options: List<String> = emptyList(), val level: String = "")

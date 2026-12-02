@@ -519,7 +519,10 @@ fun AgencySpaceFilterSheet(
     onFiltersChange: (AgencySpaceFilters) -> Unit,
     onApply: () -> Unit,
     onClear: () -> Unit,
-    visibleItems: List<AgencySpaceItemDto> = emptyList(),
+    locationOptions: Map<String, List<String>> = emptyMap(),
+    locationLoading: Set<String> = emptySet(),
+    locationError: String? = null,
+    onLocationSearch: (String, String) -> Unit = { _, _ -> },
 ) {
     val showProperty = tab == AgencySpaceTab.ALL || tab == AgencySpaceTab.PROPERTIES
     val showContact = tab == AgencySpaceTab.ALL || tab == AgencySpaceTab.CONTACTS
@@ -571,37 +574,17 @@ fun AgencySpaceFilterSheet(
                     AgencySpaceChoiceFilter("نوع ملک", filters.propertyType, ir.divarfiling.mobile.feature.crm.PropertyConstants.PROPERTY_TYPES) {
                         onFiltersChange(filters.copy(propertyType = it))
                     }
-                    val properties = visibleItems.mapNotNull { it.property }
-                    val cities = properties.map { it.city.trim() }
-                        .filter { it.isNotBlank() }.distinct().sorted()
-                    val districts = properties.filter {
-                        filters.city.isNotBlank() && it.city.trim() == filters.city.trim()
-                    }.flatMap { listOf(it.district.trim(), it.neighborhood.trim()) }
-                        .filter { it.isNotBlank() }.distinct().sorted()
-                    DfTextField(
-                        value = filters.city,
-                        onValueChange = { onFiltersChange(filters.copy(city = it, district = "")) },
-                        label = "جست‌وجوی شهر",
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    if (cities.isNotEmpty()) {
-                        AgencySpaceChoiceFilter("شهرهای فایل‌های نمایش‌داده‌شده", filters.city, cities) {
-                            onFiltersChange(filters.copy(city = it, district = ""))
-                        }
+                    Text("موقعیت جغرافیایی", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    AgencyGeoField("شهر", "city", filters.city, true, locationOptions, locationLoading, onLocationSearch) {
+                        onFiltersChange(filters.copy(city = it, district = "", street = ""))
                     }
-                    DfTextField(
-                        value = filters.district,
-                        onValueChange = { onFiltersChange(filters.copy(district = it)) },
-                        label = "جست‌وجوی منطقه یا محله",
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    if (districts.isNotEmpty()) {
-                        AgencySpaceChoiceFilter("محله‌های شهر منتخب", filters.district, districts) {
-                            onFiltersChange(filters.copy(district = it))
-                        }
+                    AgencyGeoField("محله / منطقه", "district", filters.district, filters.city.isNotBlank(), locationOptions, locationLoading, onLocationSearch) {
+                        onFiltersChange(filters.copy(district = it, street = ""))
                     }
+                    AgencyGeoField("خیابان", "street", filters.street, filters.city.isNotBlank() && filters.district.isNotBlank(), locationOptions, locationLoading, onLocationSearch) {
+                        onFiltersChange(filters.copy(street = it))
+                    }
+                    locationError?.let { Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary()) }
                     Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                         DfMoneyField(
                             value = filters.minPrice,
@@ -829,6 +812,40 @@ private fun AgencySpaceChoiceFilter(label: String, value: String, options: List<
     FlowRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
         (listOf("") + options + listOf(value).filter { it.isNotBlank() && it !in options }).distinct().forEach { option ->
             DfSoftChip(text = if (option.isEmpty()) "همه" else if (option == "0" && label == "تعداد خواب") "بدون خواب" else option, selected = value == option, onClick = { onChange(option) })
+        }
+    }
+}
+
+
+@Composable
+private fun AgencyGeoField(
+    label: String, level: String, value: String, enabled: Boolean,
+    options: Map<String, List<String>>, loading: Set<String>,
+    onSearch: (String, String) -> Unit, onChange: (String) -> Unit,
+) {
+    if (!enabled) {
+        Text("$label — ابتدا مرحله قبل را انتخاب کنید", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+        return
+    }
+    androidx.compose.runtime.LaunchedEffect(level, value) {
+        kotlinx.coroutines.delay(250)
+        onSearch(level, value)
+    }
+    DfTextField(value = value, onValueChange = onChange, label = "جست‌وجوی $label",
+        singleLine = true, modifier = Modifier.fillMaxWidth())
+    if (level in loading) {
+        Text("در حال دریافت پیشنهادها…", style = AppTypography.labelSmall)
+    } else {
+        val choices = options[level].orEmpty()
+        if (choices.isNotEmpty()) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                items(choices, key = { it }) { choice ->
+                    DfSoftChip(text = choice, selected = value == choice, onClick = { onChange(choice) })
+                }
+            }
+        }
+        if (value.isNotBlank()) {
+            DfSoftChip(text = "پاک کردن $label", selected = false, onClick = { onChange("") })
         }
     }
 }

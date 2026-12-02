@@ -100,6 +100,9 @@ data class AgencySpaceListUiState(
     val cabinetId: Long? = null,
     val canManageCabinets: Boolean = false,
     val cabinetError: String? = null,
+    val locationOptions: Map<String, List<String>> = emptyMap(),
+    val locationLoading: Set<String> = emptySet(),
+    val locationError: String? = null,
     val query: String = "",
     val publicationStatus: String = "active",
     val filters: AgencySpaceFilters = AgencySpaceFilters(),
@@ -141,6 +144,7 @@ class AgencySpaceListViewModel @Inject constructor(
     private var searchJob: Job? = null
     private var refreshJob: Job? = null
     private var loadMoreJob: Job? = null
+    private val locationJobs = mutableMapOf<String, Job>()
 
     init {
         viewModelScope.launch {
@@ -267,7 +271,7 @@ class AgencySpaceListViewModel @Inject constructor(
         loadMoreJob?.cancel()
         _uiState.update {
             val next = it.filters.copy(dealMode = mode, minPrice = "", maxPrice = "", minDeposit = "", maxDeposit = "", minRent = "", maxRent = "")
-            it.copy(tab = AgencySpaceTab.PROPERTIES, cabinetId = null, filters = next, draftFilters = next,
+            it.copy(tab = AgencySpaceTab.PROPERTIES, filters = next, draftFilters = next,
                 items = emptyList(), page = 1, total = 0, isLoading = true,
                 isRefreshing = false, isLoadingMore = false,
                 selectMode = false, selectedIds = emptySet())
@@ -314,8 +318,38 @@ class AgencySpaceListViewModel @Inject constructor(
         refresh(true)
     }
 
+    fun searchLocation(level: String, q: String) {
+        val state = _uiState.value
+        val f = state.draftFilters
+        if (level !in setOf("city", "district", "street")) return
+        if (level != "city" && f.city.isBlank() || level == "street" && f.district.isBlank()) return
+        locationJobs[level]?.cancel()
+        val params = buildMap {
+            put("level", level)
+            put("q", q.trim())
+            if (level != "city") put("city", f.city.trim())
+            if (level == "street") put("district", f.district.trim())
+            state.cabinetId?.let { put("folder", it.toString()) }
+        }
+        _uiState.update { it.copy(locationLoading = it.locationLoading + level, locationError = null) }
+        locationJobs[level] = viewModelScope.launch {
+            when (val result = repository.getAgencyLocationOptions(params)) {
+                is ApiResult.Success -> _uiState.update {
+                    if (it.cabinetId != state.cabinetId ||
+                        (level != "city" && it.draftFilters.city != f.city) ||
+                        (level == "street" && it.draftFilters.district != f.district)) it
+                    else it.copy(locationOptions = it.locationOptions + (level to result.data.options),
+                        locationLoading = it.locationLoading - level)
+                }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(locationLoading = it.locationLoading - level, locationError = result.message)
+                }
+            }
+        }
+    }
+
     fun openFilters() {
-        _uiState.update { it.copy(showFilterSheet = true, draftFilters = it.filters) }
+        _uiState.update { it.copy(showFilterSheet = true, draftFilters = it.filters, locationOptions = emptyMap(), locationLoading = emptySet(), locationError = null) }
     }
 
     fun dismissFilters() {
@@ -323,7 +357,13 @@ class AgencySpaceListViewModel @Inject constructor(
     }
 
     fun updateDraftFilters(transform: (AgencySpaceFilters) -> AgencySpaceFilters) {
-        _uiState.update { it.copy(draftFilters = transform(it.draftFilters)) }
+        val old = _uiState.value.draftFilters
+        val next = transform(old)
+        val invalid = if (old.city != next.city) setOf("district", "street")
+            else if (old.district != next.district) setOf("street") else emptySet()
+        invalid.forEach { locationJobs.remove(it)?.cancel() }
+        _uiState.update { it.copy(draftFilters = next, locationOptions = it.locationOptions - invalid,
+            locationLoading = it.locationLoading - invalid) }
     }
 
     fun applyFilters() {
@@ -1159,7 +1199,7 @@ fun AgencySpaceListScreen(
                         }
                     }
                 }
-                if (state.cabinetId == null) item(key = "space-search-toolbar") {
+                item(key = "space-search-toolbar") {
                     AgencySpaceSearchToolbar(
                         query = state.query,
                         ordering = state.filters.ordering,
@@ -1373,7 +1413,10 @@ fun AgencySpaceListScreen(
             tab = state.tab,
             filters = state.draftFilters,
             publishers = state.publisherOptions,
-            visibleItems = state.items,
+            locationOptions = state.locationOptions,
+            locationLoading = state.locationLoading,
+            locationError = state.locationError,
+            onLocationSearch = viewModel::searchLocation,
             onDismiss = viewModel::dismissFilters,
             onFiltersChange = { next -> viewModel.updateDraftFilters { _ -> next } },
             onApply = viewModel::applyFilters,

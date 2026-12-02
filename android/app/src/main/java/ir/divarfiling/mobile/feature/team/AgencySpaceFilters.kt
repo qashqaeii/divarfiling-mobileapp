@@ -6,6 +6,7 @@ data class AgencySpaceFilters(
     val propertyType: String = "",
     val city: String = "",
     val district: String = "",
+    val street: String = "",
     val minPrice: String = "",
     val maxPrice: String = "",
     val minDeposit: String = "",
@@ -33,6 +34,7 @@ data class AgencySpaceFilters(
         if (propertyType.isNotBlank()) count++
         if (city.isNotBlank()) count++
         if (district.isNotBlank()) count++
+        if (street.isNotBlank()) count++
         if (minPrice.isNotBlank()) count++
         if (maxPrice.isNotBlank()) count++
         if (minDeposit.isNotBlank()) count++
@@ -64,6 +66,7 @@ data class AgencySpaceFilters(
         if (propertyType.isNotBlank()) into["property_type"] = propertyType.trim()
         if (city.isNotBlank()) into["city"] = city.trim()
         if (district.isNotBlank()) into["district"] = district.trim()
+        if (street.isNotBlank()) into["street"] = street.trim()
         if (minPrice.isNotBlank()) into["min_price"] = minPrice.trim()
         if (maxPrice.isNotBlank()) into["max_price"] = maxPrice.trim()
         if (minDeposit.isNotBlank()) into["min_deposit"] = minDeposit.trim()
@@ -99,6 +102,7 @@ data class AgencySpaceFilters(
             into.remove("rooms")
             into.remove("city")
             into.remove("district")
+            into.remove("street")
         }
         if (!contactTab) {
             into.remove("customer_type")

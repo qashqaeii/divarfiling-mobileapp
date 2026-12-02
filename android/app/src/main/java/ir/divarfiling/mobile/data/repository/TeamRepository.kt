@@ -358,6 +358,10 @@ class TeamRepository @Inject constructor(
             )
         }
 
+    suspend fun getAgencyLocationOptions(params: Map<String, String>):
+        ApiResult<ir.divarfiling.mobile.core.network.AgencyLocationOptionsPayload> =
+        single { api.getAgencyLocationOptions(params) }
+
     suspend fun getAgencyCabinets(): ApiResult<ir.divarfiling.mobile.core.network.AgencyCabinetsPayload> =
         single { api.getAgencyCabinets() }
 
