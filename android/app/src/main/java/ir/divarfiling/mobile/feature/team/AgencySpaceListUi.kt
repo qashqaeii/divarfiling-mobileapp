@@ -519,6 +519,7 @@ fun AgencySpaceFilterSheet(
     onFiltersChange: (AgencySpaceFilters) -> Unit,
     onApply: () -> Unit,
     onClear: () -> Unit,
+    visibleItems: List<AgencySpaceItemDto> = emptyList(),
 ) {
     val showProperty = tab == AgencySpaceTab.ALL || tab == AgencySpaceTab.PROPERTIES
     val showContact = tab == AgencySpaceTab.ALL || tab == AgencySpaceTab.CONTACTS
@@ -570,21 +571,36 @@ fun AgencySpaceFilterSheet(
                     AgencySpaceChoiceFilter("نوع ملک", filters.propertyType, ir.divarfiling.mobile.feature.crm.PropertyConstants.PROPERTY_TYPES) {
                         onFiltersChange(filters.copy(propertyType = it))
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                        DfTextField(
-                            value = filters.city,
-                            onValueChange = { onFiltersChange(filters.copy(city = it)) },
-                            label = "شهر",
-                            singleLine = true,
-                            modifier = Modifier.weight(1f),
-                        )
-                        DfTextField(
-                            value = filters.district,
-                            onValueChange = { onFiltersChange(filters.copy(district = it)) },
-                            label = "منطقه",
-                            singleLine = true,
-                            modifier = Modifier.weight(1f),
-                        )
+                    val properties = visibleItems.mapNotNull { it.property }
+                    val cities = properties.map { it.city.trim() }
+                        .filter { it.isNotBlank() }.distinct().sorted()
+                    val districts = properties.filter {
+                        filters.city.isNotBlank() && it.city.trim() == filters.city.trim()
+                    }.flatMap { listOf(it.district.trim(), it.neighborhood.trim()) }
+                        .filter { it.isNotBlank() }.distinct().sorted()
+                    DfTextField(
+                        value = filters.city,
+                        onValueChange = { onFiltersChange(filters.copy(city = it, district = "")) },
+                        label = "جست‌وجوی شهر",
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (cities.isNotEmpty()) {
+                        AgencySpaceChoiceFilter("شهرهای فایل‌های نمایش‌داده‌شده", filters.city, cities) {
+                            onFiltersChange(filters.copy(city = it, district = ""))
+                        }
+                    }
+                    DfTextField(
+                        value = filters.district,
+                        onValueChange = { onFiltersChange(filters.copy(district = it)) },
+                        label = "جست‌وجوی منطقه یا محله",
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (districts.isNotEmpty()) {
+                        AgencySpaceChoiceFilter("محله‌های شهر منتخب", filters.district, districts) {
+                            onFiltersChange(filters.copy(district = it))
+                        }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                         DfMoneyField(

@@ -1233,6 +1233,7 @@ fun AgencySpaceListScreen(
             tab = state.tab,
             filters = state.draftFilters,
             publishers = state.publisherOptions,
+            visibleItems = state.items,
             onDismiss = viewModel::dismissFilters,
             onFiltersChange = { next -> viewModel.updateDraftFilters { _ -> next } },
             onApply = viewModel::applyFilters,
