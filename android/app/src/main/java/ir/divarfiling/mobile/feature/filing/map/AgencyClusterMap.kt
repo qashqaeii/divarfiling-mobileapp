@@ -77,7 +77,13 @@ internal fun AgencyClusterMap(points: List<AgencyMapPoint>, density: Boolean, se
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                 icon = icons.getOrPut(key) {
                     val dp = view.resources.displayMetrics.density
-                    val size = ((if (latestDensity) 44 + 20*sqrt(rows.size.toDouble()/maxCount) else if(highlighted) 42 else if(rows.size>1) 38 else 27)*dp).toInt().coerceAtLeast(1)
+                    val sizeDp: Double = when {
+                        latestDensity -> 44.0 + 20.0 * sqrt(rows.size.toDouble() / maxCount)
+                        highlighted -> 42.0
+                        rows.size > 1 -> 38.0
+                        else -> 27.0
+                    }
+                    val size = (sizeDp * dp.toDouble()).toInt().coerceAtLeast(1)
                     val bitmap = Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888)
                     val canvas = Canvas(bitmap)
                     val center = size/2f
