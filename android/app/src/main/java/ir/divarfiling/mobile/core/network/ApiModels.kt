@@ -4056,6 +4056,16 @@ data class AgencySpaceTeamMemberDto(
 )
 
 @Serializable
+data class AgencyDuplicateCandidateDto(
+    @SerialName("item_id") val itemId: Long,
+    val title: String = "",
+    val publisher: String = "",
+    val score: Int = 0,
+    val reasons: List<String> = emptyList(),
+    val exact: Boolean = false,
+)
+
+@Serializable
 data class AgencySpaceSourceContextDto(
     @SerialName("agency_space_enabled") val agencySpaceEnabled: Boolean = false,
     @SerialName("can_access_agency_space") val canAccessAgencySpace: Boolean = false,
@@ -4068,6 +4078,7 @@ data class AgencySpaceSourceContextDto(
     @SerialName("can_publish") val canPublish: Boolean = false,
     @SerialName("active_item_id") val activeItemId: Long? = null,
     @SerialName("active_item") val activeItem: AgencySpaceItemMetaDto? = null,
+    @SerialName("duplicate_candidates") val duplicateCandidates: List<AgencyDuplicateCandidateDto> = emptyList(),
     @SerialName("team_members") val teamMembers: List<AgencySpaceTeamMemberDto> = emptyList(),
 )
 

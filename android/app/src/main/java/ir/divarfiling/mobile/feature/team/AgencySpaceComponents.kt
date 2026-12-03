@@ -299,6 +299,8 @@ fun AgencySpacePublishSheet(
     var memberQuery by remember { mutableStateOf("") }
 
     val activeId = context.activeItemId
+    val showDuplicates = activeId == null && context.sourceKind == "property" && visibility == "agency_public" && context.duplicateCandidates.isNotEmpty()
+    val exactDuplicate = showDuplicates && context.duplicateCandidates.any { it.exact }
 
     val filteredMembers = remember(context.teamMembers, memberQuery) {
 
@@ -340,7 +342,11 @@ fun AgencySpacePublishSheet(
 
                 DfSheetActions(
 
-                    primaryText = if (isSubmitting) "در حال انتشار…" else "انتشار در فضای آژانس",
+                    primaryText = when {
+                        isSubmitting -> "در حال انتشار…"
+                        exactDuplicate -> "آگهی قبلاً منتشر شده است"
+                        else -> "انتشار در فضای آژانس"
+                    },
 
                     onPrimary = {
 
@@ -348,7 +354,7 @@ fun AgencySpacePublishSheet(
 
                     },
 
-                    primaryEnabled = !isSubmitting &&
+                    primaryEnabled = !isSubmitting && !exactDuplicate &&
 
                         (visibility != "selected_members" || selectedMembers.isNotEmpty()),
 
@@ -404,6 +410,44 @@ fun AgencySpacePublishSheet(
 
             )
 
+        }
+
+        if (showDuplicates) {
+            DfSheetSection(title = "بررسی فایل‌های مشابه") {
+                Text(
+                    if (exactDuplicate) "این آگهی قبلاً در فضای عمومی آژانس منتشر شده است. فایل موجود را بررسی کنید."
+                    else "فایل‌های زیر ممکن است مربوط به همین ملک باشند. پیش از انتشار آن‌ها را بررسی کنید.",
+                    style = AppTypography.labelLarge,
+                    color = DfThemeColors.warning(),
+                )
+                context.duplicateCandidates.forEach { candidate ->
+                    androidx.compose.material3.Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = ir.divarfiling.mobile.core.design.AppShapes.CardSmall,
+                        color = DfThemeColors.surface(),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(AppSpacing.sm),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                                Text(candidate.title.ifBlank { "فایل ملک" }, modifier = Modifier.weight(1f),
+                                    style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold)
+                                DfBadge(
+                                    text = if (candidate.exact) "آگهی یکسان" else DateUtils.toPersianDigits(candidate.score.toString()) + "٪ شباهت",
+                                    color = DfThemeColors.warningContainer(),
+                                    textColor = DfThemeColors.warning(),
+                                )
+                            }
+                            Text(candidate.publisher, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                            if (candidate.reasons.isNotEmpty()) Text(candidate.reasons.joinToString(" · "),
+                                style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                            DfSecondaryButton(text = "مشاهده فایل موجود", enabled = !isSubmitting,
+                                modifier = Modifier.fillMaxWidth(), onClick = { onManageExisting(candidate.itemId) })
+                        }
+                    }
+                }
+            }
         }
 
         if (context.sourceKind == "customer") {
