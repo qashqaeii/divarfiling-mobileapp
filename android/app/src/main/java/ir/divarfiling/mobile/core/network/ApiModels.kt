@@ -3985,6 +3985,7 @@ data class AgencySpaceCustomerPreviewDto(
 @Serializable
 data class AgencySpaceItemDto(
     val id: Long,
+    val availability: AgencyPropertyAvailabilityDto? = null,
     @SerialName("can_request_collaboration") val canRequestCollaboration: Boolean = false,
     @SerialName("source_kind") val sourceKind: String = "",
     val visibility: String = "",
@@ -4531,3 +4532,25 @@ data class AgencyPropertyActivityRequest(
 
 @Serializable
 data class AgencyPropertyActivityResult(val id: Long)
+
+@Serializable
+data class AgencyPropertyAvailabilityDto(
+    val status: String = "unknown",
+    val label: String = "",
+    @SerialName("confirmed_at") val confirmedAt: String = "",
+    @SerialName("confirmed_by") val confirmedBy: String = "",
+    @SerialName("review_at") val reviewAt: String = "",
+    @SerialName("needs_review") val needsReview: Boolean = true,
+    @SerialName("can_confirm") val canConfirm: Boolean = false,
+    val note: String = "",
+)
+
+@Serializable
+data class AgencyPropertyAvailabilityRequest(
+    val status: String,
+    @SerialName("review_days") val reviewDays: Int = 7,
+    val note: String = "",
+)
+
+@Serializable
+data class AgencyPropertyAvailabilityResult(val availability: AgencyPropertyAvailabilityDto)

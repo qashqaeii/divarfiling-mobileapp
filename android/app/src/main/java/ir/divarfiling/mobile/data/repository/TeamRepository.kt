@@ -408,6 +408,9 @@ class TeamRepository @Inject constructor(
         ApiResult<ir.divarfiling.mobile.core.network.AgencySpaceAnalyticsPayload> =
         single { api.getAgencySpaceAnalytics() }
 
+    suspend fun confirmAgencyPropertyAvailability(itemId: Long, request: ir.divarfiling.mobile.core.network.AgencyPropertyAvailabilityRequest): ApiResult<ir.divarfiling.mobile.core.network.AgencyPropertyAvailabilityResult> =
+        single { api.confirmAgencyPropertyAvailability(itemId, request) }
+
     suspend fun getAgencyPropertyActivity(itemId: Long, params: Map<String, String>): ApiResult<ir.divarfiling.mobile.core.network.AgencyPropertyActivityPayload> =
         single { api.getAgencyPropertyActivity(itemId, params) }
 

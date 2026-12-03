@@ -15,6 +15,7 @@ data class AgencySpaceFilters(
     val maxRent: String = "",
     val minArea: String = "",
     val maxArea: String = "",
+    val availability: String = "",
     val rooms: String = "",
     val parking: String = "",
     val storage: String = "",
@@ -54,6 +55,7 @@ data class AgencySpaceFilters(
         if (maxRent.isNotBlank()) count++
         if (minArea.isNotBlank()) count++
         if (maxArea.isNotBlank()) count++
+        if (availability.isNotBlank()) count++
         if (rooms.isNotBlank()) count++
         if (parking.isNotBlank()) count++
         if (storage.isNotBlank()) count++
@@ -97,6 +99,7 @@ data class AgencySpaceFilters(
         if (maxRent.isNotBlank()) into["max_rent"] = maxRent.trim()
         if (minArea.isNotBlank()) into["min_area"] = minArea.trim()
         if (maxArea.isNotBlank()) into["max_area"] = maxArea.trim()
+        if (availability in setOf("unknown","available","unavailable","transacted")) into["availability"] = availability
         if (rooms.isNotBlank()) into["rooms"] = rooms.trim()
         if (parking.isNotBlank()) into["parking"] = parking.trim()
         if (storage.isNotBlank()) into["storage"] = storage.trim()
@@ -132,6 +135,7 @@ data class AgencySpaceFilters(
             into.remove("max_rent")
             into.remove("min_area")
             into.remove("max_area")
+            into.remove("availability")
             into.remove("rooms")
             into.remove("parking")
             into.remove("storage")

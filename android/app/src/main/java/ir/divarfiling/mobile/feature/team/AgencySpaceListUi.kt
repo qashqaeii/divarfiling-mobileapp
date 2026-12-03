@@ -190,6 +190,7 @@ private fun AgencySpacePropertyCard(
                     badgeColor = accent,
                     title = title,
                 )
+                item.availability?.let { AgencyAvailabilityBadge(it) }
                 if (specs.isNotBlank()) {
                     Text(specs, style = AppTypography.labelSmall,
                         color = DfThemeColors.textSecondary(),
@@ -572,6 +573,12 @@ fun AgencySpaceFilterSheet(
                 }
                 if (showProperty) {
                     Text("فیلتر فایل", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    Text("وضعیت موجودی", style = AppTypography.labelLarge)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                        (listOf("" to "همه") + agencyAvailabilityChoices).forEach { (key,label) ->
+                            item(key = key) { DfSoftChip(text = label, selected = filters.availability == key, onClick = { onFiltersChange(filters.copy(availability = key)) }) }
+                        }
+                    }
                     AgencySpaceChoiceFilter("نوع معامله", filters.dealMode, ir.divarfiling.mobile.feature.crm.PropertyConstants.DEAL_MODES) {
                         onFiltersChange(filters.copy(dealMode = it, minPrice = "", maxPrice = "", minDeposit = "", maxDeposit = "", minRent = "", maxRent = ""))
                     }

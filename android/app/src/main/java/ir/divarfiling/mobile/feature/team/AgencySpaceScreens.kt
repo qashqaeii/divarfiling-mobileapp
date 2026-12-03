@@ -977,6 +977,29 @@ class AgencySpaceDetailViewModel @Inject constructor(
     private var detailJob: Job? = null
     private var activityJob: Job? = null
 
+    fun confirmAvailability(status: String, reviewDays: Int, note: String, onSaved: () -> Unit) {
+        val state = _uiState.value
+        val current = state.item ?: return
+        if (itemId != current.id || state.isSubmitting || current.availability?.canConfirm != true) return
+        val targetId = current.id
+        _uiState.update { it.copy(isSubmitting = true, error = null) }
+        viewModelScope.launch {
+            val request = ir.divarfiling.mobile.core.network.AgencyPropertyAvailabilityRequest(status, reviewDays, note)
+            when (val result = repository.confirmAgencyPropertyAvailability(targetId, request)) {
+                is ApiResult.Success -> {
+                    if (itemId != targetId) return@launch
+                    _uiState.update { it.copy(item = it.item?.copy(availability = result.data.availability), isSubmitting = false, successMessage = "موجودی فایل ثبت شد") }
+                    onSaved()
+                    load()
+                    loadActivity("", 1)
+                }
+                is ApiResult.Error -> _uiState.update {
+                    if (itemId != targetId) it else it.copy(isSubmitting = false, error = result.message)
+                }
+            }
+        }
+    }
+
     fun loadActivity(kind: String = _uiState.value.activityKind, page: Int = 1) {
         val current = _uiState.value.item ?: return
         if (itemId != current.id || current.property == null || current.visibility != "agency_public" || _uiState.value.activitySaving) return
@@ -1679,6 +1702,7 @@ fun AgencySpaceDetailScreen(
     val pad = teamHorizontalPadding()
     var firstResumeHandled by remember(itemId) { mutableStateOf(false) }
     var showCollabRequest by remember(itemId) { mutableStateOf(false) }
+    var showAvailability by remember(itemId) { mutableStateOf(false) }
     var showActivity by remember(itemId) { mutableStateOf(false) }
     var pendingManagementAction by remember(itemId) { mutableStateOf<String?>(null) }
 
@@ -1771,6 +1795,13 @@ fun AgencySpaceDetailScreen(
                                     DfSecondaryButton(text = "درخواست همکاری روی فایل",
                                         enabled = !state.isSubmitting, modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
                                         onClick = { showCollabRequest = true })
+                                }
+                            }
+                            current.availability?.let { availability ->
+                                item(key = "property-availability") {
+                                    AgencyAvailabilityCard(availability = availability,
+                                        modifier = Modifier.padding(horizontal = pad),
+                                        onEdit = { showAvailability = true }, enabled = !state.isSubmitting)
                                 }
                             }
                             if (current.property != null && current.visibility == "agency_public") {
@@ -1872,6 +1903,13 @@ fun AgencySpaceDetailScreen(
         AgencyCollaborationRequestSheet(isSubmitting = state.isSubmitting,
             onClose = { if (!state.isSubmitting) showCollabRequest = false },
             onSend = { message -> viewModel.requestCollaboration(message) { showCollabRequest = false } })
+    }
+
+    val availability = state.item?.availability
+    if (showAvailability && availability?.canConfirm == true) {
+        AgencyAvailabilitySheet(availability = availability, isSubmitting = state.isSubmitting,
+            onClose = { if (!state.isSubmitting) showAvailability = false },
+            onSave = { status, days, note -> viewModel.confirmAvailability(status, days, note) { showAvailability = false } })
     }
 
     if (showActivity && state.item?.property != null && state.item?.visibility == "agency_public") {
