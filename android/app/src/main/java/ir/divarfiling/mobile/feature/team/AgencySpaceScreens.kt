@@ -1227,6 +1227,7 @@ fun AgencySpaceListScreen(
     LaunchedEffect(showCollaborations) { if (showCollaborations) viewModel.loadCollaborations() }
     var showUrgentNeeds by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showUrgentNeeds) { if (showUrgentNeeds) viewModel.loadUrgentNeeds() }
+    var showSharedMap by rememberSaveable { mutableStateOf(false) }
     var showSmartAlerts by rememberSaveable { mutableStateOf(false) }
     var showTeamMatches by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showTeamMatches) {
@@ -1325,6 +1326,9 @@ fun AgencySpaceListScreen(
                         contentPadding = teamListContentPadding(),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
                     ) {
+                item(key = "agency-shared-map") {
+                    AgencySharedMapEntry(onClick = { showSharedMap = true }, modifier = Modifier.padding(horizontal = pad))
+                }
                 item(key = "agency-smart-alerts") {
                     AgencySmartAlertsEntry(onClick = { showSmartAlerts = true },
                         modifier = Modifier.padding(horizontal = pad))
@@ -1572,6 +1576,12 @@ fun AgencySpaceListScreen(
             onClose = { if (!state.urgentSaving) showUrgentNeeds = false },
             onLoad = viewModel::loadUrgentNeeds, onMutate = viewModel::mutateUrgentNeed,
             onOpenItem = { showUrgentNeeds = false; onOpenItem(it) })
+    }
+    if (showSharedMap) {
+        AgencySharedMapSheet(onClose = { showSharedMap = false }, onOpen = { id ->
+            showSharedMap = false
+            onOpenItem(id)
+        })
     }
     if (showSmartAlerts) {
         AgencySmartAlertsSheet(onClose = { showSmartAlerts = false }, onOpen = { alert ->

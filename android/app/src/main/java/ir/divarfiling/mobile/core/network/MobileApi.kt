@@ -1243,6 +1243,9 @@ interface MobileApi {
     @POST("agency/space/urgent-needs")
     suspend fun mutateAgencyUrgentNeed(@Body request: AgencyUrgentMutation): ApiEnvelope
 
+    @GET("agency/space/map")
+    suspend fun getAgencySharedMap(@QueryMap params: Map<String, String>): ApiEnvelope
+
     @GET("agency/space/smart-alerts")
     suspend fun getAgencySmartAlerts(@QueryMap params: Map<String, String>): ApiEnvelope
 
