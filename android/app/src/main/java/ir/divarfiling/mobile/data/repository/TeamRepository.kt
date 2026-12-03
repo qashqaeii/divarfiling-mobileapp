@@ -384,6 +384,9 @@ class TeamRepository @Inject constructor(
         ApiResult.Error(e.toUserMessage("خطای شبکه"))
     }
 
+    suspend fun getAgencyTeamMatches(params: Map<String, String>): ApiResult<ir.divarfiling.mobile.core.network.AgencyTeamMatchesPayload> =
+        single { api.getAgencyTeamMatches(params) }
+
     suspend fun getAgencySpaceItems(
         params: Map<String, String>,
     ): ApiResult<ir.divarfiling.mobile.core.network.AgencySpaceListPayload> =

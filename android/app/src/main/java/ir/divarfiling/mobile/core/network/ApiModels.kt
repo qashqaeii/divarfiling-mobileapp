@@ -4360,3 +4360,27 @@ data class AgencyCabinetItemsRequest(
 
 @Serializable
 data class AgencyLocationOptionsPayload(val options: List<String> = emptyList(), val level: String = "")
+
+@Serializable
+data class AgencyTeamMatchDto(
+    @SerialName("property_item_id") val propertyItemId: Long,
+    @SerialName("contact_item_id") val contactItemId: Long,
+    @SerialName("property_title") val propertyTitle: String = "",
+    @SerialName("contact_title") val contactTitle: String = "",
+    @SerialName("property_publisher") val propertyPublisher: String = "",
+    @SerialName("contact_publisher") val contactPublisher: String = "",
+    val score: Int = 0,
+    val reasons: List<String> = emptyList(),
+    @SerialName("match_tier") val matchTier: String = "",
+)
+
+@Serializable
+data class AgencyTeamMatchesPayload(
+    val matches: List<AgencyTeamMatchDto> = emptyList(),
+    val total: Int = 0,
+    val page: Int = 1,
+    @SerialName("num_pages") val numPages: Int = 1,
+    val truncated: Boolean = false,
+    val scope: String = "mine",
+    @SerialName("min_score") val minScore: Int = 0,
+)

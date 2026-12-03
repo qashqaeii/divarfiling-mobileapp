@@ -96,6 +96,12 @@ import javax.inject.Inject
 
 data class AgencySpaceListUiState(
     val tab: String = AgencySpaceTab.ALL,
+    val teamMatches: ir.divarfiling.mobile.core.network.AgencyTeamMatchesPayload? = null,
+    val matchesLoading: Boolean = false,
+    val matchesError: String? = null,
+    val matchScope: String = "mine",
+    val matchMinScore: Int = 0,
+    val matchPage: Int = 1,
     val cabinets: List<ir.divarfiling.mobile.core.network.AgencyCabinetDto> = emptyList(),
     val cabinetId: Long? = null,
     val canManageCabinets: Boolean = false,
@@ -141,6 +147,19 @@ class AgencySpaceListViewModel @Inject constructor(
         ),
     )
     val uiState: StateFlow<AgencySpaceListUiState> = _uiState.asStateFlow()
+    private var matchesJob: Job? = null
+    fun loadTeamMatches(scope: String = _uiState.value.matchScope, minScore: Int = _uiState.value.matchMinScore, page: Int = 1) {
+        matchesJob?.cancel()
+        _uiState.update { it.copy(matchesLoading = true, matchesError = null, teamMatches = null,
+            matchScope = scope, matchMinScore = minScore, matchPage = page) }
+        matchesJob = viewModelScope.launch {
+            when (val result = repository.getAgencyTeamMatches(mapOf("scope" to scope, "min_score" to minScore.toString(), "page" to page.toString()))) {
+                is ApiResult.Success -> _uiState.update { it.copy(matchesLoading = false, teamMatches = result.data, matchPage = result.data.page) }
+                is ApiResult.Error -> _uiState.update { it.copy(matchesLoading = false, matchesError = result.message) }
+            }
+        }
+    }
+
     private var searchJob: Job? = null
     private var refreshJob: Job? = null
     private var loadMoreJob: Job? = null
@@ -1041,6 +1060,7 @@ fun AgencySpaceListScreen(
     val pad = teamHorizontalPadding()
     var compactView by rememberSaveable { mutableStateOf(true) }
     var showKpis by rememberSaveable { mutableStateOf(false) }
+    var showTeamMatches by rememberSaveable { mutableStateOf(false) }
     var cabinetDialog by remember { mutableStateOf<String?>(null) }
     var cabinetName by remember { mutableStateOf("") }
     var cabinetDescription by remember { mutableStateOf("") }
@@ -1134,6 +1154,12 @@ fun AgencySpaceListScreen(
                         contentPadding = teamListContentPadding(),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
                     ) {
+                item(key = "team-matches-entry") {
+                    AgencyTeamMatchesEntry(
+                        onClick = { showTeamMatches = true; viewModel.loadTeamMatches() },
+                        modifier = Modifier.padding(horizontal = pad),
+                    )
+                }
                 item(key = "space-tabs") {
                     AgencySpaceTabRow(
                         selectedTab = state.tab,
@@ -1358,6 +1384,12 @@ fun AgencySpaceListScreen(
         }
     }
 
+    if (showTeamMatches) {
+        AgencyTeamMatchesSheet(state = state,
+            onClose = { showTeamMatches = false },
+            onLoad = viewModel::loadTeamMatches,
+            onOpenItem = { showTeamMatches = false; onOpenItem(it) })
+    }
     if (cabinetDialog == "create" || cabinetDialog == "rename") {
         DfModalBottomSheet(onDismissRequest = { if (!state.bulkSubmitting) cabinetDialog = null }) {
             AgencyCabinetEditor(
