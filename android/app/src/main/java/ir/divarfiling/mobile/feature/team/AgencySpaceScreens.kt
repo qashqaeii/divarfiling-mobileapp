@@ -322,7 +322,7 @@ class AgencySpaceListViewModel @Inject constructor(
         val state = _uiState.value
         val f = state.draftFilters
         if (level !in setOf("city", "district", "street")) return
-        if (level != "city" && f.city.isBlank() || level == "street" && f.district.isBlank()) return
+        if (level != "city" && f.city.isBlank()) return
         locationJobs[level]?.cancel()
         val params = buildMap {
             put("level", level)

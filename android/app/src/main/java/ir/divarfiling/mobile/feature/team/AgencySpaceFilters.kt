@@ -16,6 +16,17 @@ data class AgencySpaceFilters(
     val minArea: String = "",
     val maxArea: String = "",
     val rooms: String = "",
+    val parking: String = "",
+    val storage: String = "",
+    val elevator: String = "",
+    val wardrobe: String = "",
+    val vacant: String = "",
+    val twoCorner: String = "",
+    val twoAccess: String = "",
+    val yearMin: String = "",
+    val yearMax: String = "",
+    val floorMin: String = "",
+    val floorMax: String = "",
     val customerType: String = "",
     val region: String = "",
     val minBudget: String = "",
@@ -44,6 +55,17 @@ data class AgencySpaceFilters(
         if (minArea.isNotBlank()) count++
         if (maxArea.isNotBlank()) count++
         if (rooms.isNotBlank()) count++
+        if (parking.isNotBlank()) count++
+        if (storage.isNotBlank()) count++
+        if (elevator.isNotBlank()) count++
+        if (wardrobe.isNotBlank()) count++
+        if (vacant.isNotBlank()) count++
+        if (twoCorner.isNotBlank()) count++
+        if (twoAccess.isNotBlank()) count++
+        if (yearMin.isNotBlank()) count++
+        if (yearMax.isNotBlank()) count++
+        if (floorMin.isNotBlank()) count++
+        if (floorMax.isNotBlank()) count++
         if (customerType.isNotBlank()) count++
         if (region.isNotBlank()) count++
         if (minBudget.isNotBlank()) count++
@@ -76,6 +98,17 @@ data class AgencySpaceFilters(
         if (minArea.isNotBlank()) into["min_area"] = minArea.trim()
         if (maxArea.isNotBlank()) into["max_area"] = maxArea.trim()
         if (rooms.isNotBlank()) into["rooms"] = rooms.trim()
+        if (parking.isNotBlank()) into["parking"] = parking.trim()
+        if (storage.isNotBlank()) into["storage"] = storage.trim()
+        if (elevator.isNotBlank()) into["elevator"] = elevator.trim()
+        if (wardrobe.isNotBlank()) into["wardrobe"] = wardrobe.trim()
+        if (vacant.isNotBlank()) into["vacant"] = vacant.trim()
+        if (twoCorner.isNotBlank()) into["two_corner"] = twoCorner.trim()
+        if (twoAccess.isNotBlank()) into["two_access"] = twoAccess.trim()
+        if (yearMin.isNotBlank()) into["year_min"] = yearMin.trim()
+        if (yearMax.isNotBlank()) into["year_max"] = yearMax.trim()
+        if (floorMin.isNotBlank()) into["floor_min"] = floorMin.trim()
+        if (floorMax.isNotBlank()) into["floor_max"] = floorMax.trim()
         if (customerType.isNotBlank()) into["customer_type"] = customerType.trim()
         if (region.isNotBlank()) into["region"] = region.trim()
         if (minBudget.isNotBlank()) into["min_budget"] = minBudget.trim()
@@ -100,6 +133,17 @@ data class AgencySpaceFilters(
             into.remove("min_area")
             into.remove("max_area")
             into.remove("rooms")
+            into.remove("parking")
+            into.remove("storage")
+            into.remove("elevator")
+            into.remove("wardrobe")
+            into.remove("vacant")
+            into.remove("two_corner")
+            into.remove("two_access")
+            into.remove("year_min")
+            into.remove("year_max")
+            into.remove("floor_min")
+            into.remove("floor_max")
             into.remove("city")
             into.remove("district")
             into.remove("street")

@@ -578,10 +578,10 @@ fun AgencySpaceFilterSheet(
                     AgencyGeoField("شهر", "city", filters.city, true, locationOptions, locationLoading, onLocationSearch) {
                         onFiltersChange(filters.copy(city = it, district = "", street = ""))
                     }
-                    AgencyGeoField("محله / منطقه", "district", filters.district, filters.city.isNotBlank(), locationOptions, locationLoading, onLocationSearch) {
+                    AgencyGeoField("محله / منطقه (اختیاری)", "district", filters.district, filters.city.isNotBlank(), locationOptions, locationLoading, onLocationSearch) {
                         onFiltersChange(filters.copy(district = it, street = ""))
                     }
-                    AgencyGeoField("خیابان", "street", filters.street, filters.city.isNotBlank() && filters.district.isNotBlank(), locationOptions, locationLoading, onLocationSearch) {
+                    AgencyGeoField("خیابان", "street", filters.street, filters.city.isNotBlank(), locationOptions, locationLoading, onLocationSearch) {
                         onFiltersChange(filters.copy(street = it))
                     }
                     locationError?.let { Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary()) }
@@ -628,6 +628,24 @@ fun AgencySpaceFilterSheet(
                     AgencySpaceChoiceFilter("تعداد خواب", filters.rooms, listOf("0", "1", "2", "3", "4", "5")) {
                         onFiltersChange(filters.copy(rooms = it))
                     }
+                    Text("امکانات ملک", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    AgencyAmenityDropdown("پارکینگ", filters.parking) { onFiltersChange(filters.copy(parking = it)) }
+                    AgencyAmenityDropdown("انباری", filters.storage) { onFiltersChange(filters.copy(storage = it)) }
+                    AgencyAmenityDropdown("آسانسور", filters.elevator) { onFiltersChange(filters.copy(elevator = it)) }
+                    AgencyAmenityDropdown("کمد دیواری", filters.wardrobe) { onFiltersChange(filters.copy(wardrobe = it)) }
+                    AgencyAmenityDropdown("تخلیه", filters.vacant) { onFiltersChange(filters.copy(vacant = it)) }
+                    AgencyAmenityDropdown("دو نبش", filters.twoCorner) { onFiltersChange(filters.copy(twoCorner = it)) }
+                    AgencyAmenityDropdown("دو معبر", filters.twoAccess) { onFiltersChange(filters.copy(twoAccess = it)) }
+                    Text("سال ساخت و طبقه", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                        DfTextField(value = filters.yearMin, onValueChange = { onFiltersChange(filters.copy(yearMin = it.filter(Char::isDigit).take(4))) }, label = "سال ساخت از", singleLine = true, modifier = Modifier.weight(1f))
+                        DfTextField(value = filters.yearMax, onValueChange = { onFiltersChange(filters.copy(yearMax = it.filter(Char::isDigit).take(4))) }, label = "سال ساخت تا", singleLine = true, modifier = Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                        DfTextField(value = filters.floorMin, onValueChange = { onFiltersChange(filters.copy(floorMin = it.filter(Char::isDigit).take(4))) }, label = "طبقه از", singleLine = true, modifier = Modifier.weight(1f))
+                        DfTextField(value = filters.floorMax, onValueChange = { onFiltersChange(filters.copy(floorMax = it.filter(Char::isDigit).take(4))) }, label = "طبقه تا", singleLine = true, modifier = Modifier.weight(1f))
+                    }
+
                 }
                 if (showContact) {
                     Text("فیلتر مخاطب", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
@@ -818,15 +836,27 @@ private fun AgencySpaceChoiceFilter(label: String, value: String, options: List<
 
 
 @Composable
+private fun AgencyAmenityDropdown(label: String, value: String, onChange: (String) -> Unit) {
+    val labels = listOf("همه", "دارد", "ندارد")
+    Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+    ir.divarfiling.mobile.core.design.components.DfFilterDropdown(
+        label = when (value) { "1" -> "دارد"; "0" -> "ندارد"; else -> "همه" },
+        options = labels,
+        onSelect = { onChange(when (it) { "دارد" -> "1"; "ندارد" -> "0"; else -> "" }) },
+    )
+}
+
+@Composable
 private fun AgencyGeoField(
     label: String, level: String, value: String, enabled: Boolean,
     options: Map<String, List<String>>, loading: Set<String>,
     onSearch: (String, String) -> Unit, onChange: (String) -> Unit,
 ) {
     if (!enabled) {
-        Text("$label — ابتدا مرحله قبل را انتخاب کنید", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+        Text("$label — ابتدا شهر را انتخاب کنید", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         return
     }
+    val choices = options[level].orEmpty()
     androidx.compose.runtime.LaunchedEffect(level, value) {
         kotlinx.coroutines.delay(250)
         onSearch(level, value)
@@ -836,16 +866,15 @@ private fun AgencyGeoField(
     if (level in loading) {
         Text("در حال دریافت پیشنهادها…", style = AppTypography.labelSmall)
     } else {
-        val choices = options[level].orEmpty()
-        if (choices.isNotEmpty()) {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                items(choices, key = { it }) { choice ->
-                    DfSoftChip(text = choice, selected = value == choice, onClick = { onChange(choice) })
-                }
-            }
-        }
-        if (value.isNotBlank()) {
-            DfSoftChip(text = "پاک کردن $label", selected = false, onClick = { onChange("") })
+        val allLabel = when (level) { "district" -> "همه محله‌ها"; "street" -> "همه خیابان‌ها"; else -> "همه شهرها" }
+        ir.divarfiling.mobile.core.design.components.DfFilterDropdown(
+            label = value.ifBlank { allLabel },
+            options = (listOf(allLabel) + choices + listOf(value).filter { it.isNotBlank() }).distinct(),
+            onSelect = { onChange(if (it == allLabel) "" else it) },
+        )
+        if (choices.isEmpty() && level == "district") {
+            Text("انتخاب محله اختیاری است؛ می‌توانید خیابان را مستقیم انتخاب کنید.",
+                style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         }
     }
 }
