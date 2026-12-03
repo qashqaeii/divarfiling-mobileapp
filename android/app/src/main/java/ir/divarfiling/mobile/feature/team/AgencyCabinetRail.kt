@@ -46,7 +46,15 @@ internal fun AgencyCabinetRail(
                         }
                     }
                 }
-                FilingNavIconButton(DfIcons.Plus, "زونکن جدید", onCreate, primary = true)
+                Surface(onClick = onCreate, shape = AppShapes.CardSmall,
+                    color = DfThemeColors.primaryContainer(),
+                    border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = .22f))) {
+                    Row(Modifier.heightIn(min = 44.dp).padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Icon(DfIcons.Plus, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
+                        Text("زونکن جدید", style = AppTypography.labelSmall, fontWeight = FontWeight.Bold, color = DfThemeColors.primary())
+                    }
+                }
             }
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
