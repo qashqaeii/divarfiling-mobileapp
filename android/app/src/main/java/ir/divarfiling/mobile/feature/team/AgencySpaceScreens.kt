@@ -1326,18 +1326,13 @@ fun AgencySpaceListScreen(
                         contentPadding = teamListContentPadding(),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
                     ) {
-                item(key = "agency-shared-map") {
-                    AgencySharedMapEntry(onClick = { showSharedMap = true }, modifier = Modifier.padding(horizontal = pad))
-                }
-                item(key = "agency-smart-alerts") {
-                    AgencySmartAlertsEntry(onClick = { showSmartAlerts = true },
-                        modifier = Modifier.padding(horizontal = pad))
-                }
                 item(key = "agency-team-tools") {
                     AgencyTeamToolsRail(
                         onMatches = { showTeamMatches = true },
                         onUrgent = { showUrgentNeeds = true },
                         onCollaboration = { showCollaborations = true },
+                        onMap = { showSharedMap = true },
+                        onAlerts = { showSmartAlerts = true },
                         modifier = Modifier.padding(horizontal = pad),
                     )
                 }

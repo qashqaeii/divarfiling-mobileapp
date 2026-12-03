@@ -20,9 +20,20 @@ import ir.divarfiling.mobile.core.design.DfThemeColors
 
 @Composable
 internal fun AgencyTeamToolsRail(onMatches: () -> Unit, onUrgent: () -> Unit, onCollaboration: () -> Unit,
-    modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-        Text("ابزارهای تیم", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
+    modifier: Modifier = Modifier, onMap: (() -> Unit)? = null, onAlerts: (() -> Unit)? = null) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("ابزارهای تیم", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                Text("فرصت‌های معاملاتی و پیگیری‌ها", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+            }
+        }
+        if (onMap != null && onAlerts != null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AgencyToolTile(DfIcons.Layers, "نقشه مشترک", onMap, Modifier.weight(1f), "موقعیت فایل‌ها")
+                AgencyToolTile(DfIcons.Bell, "هشدارهای هوشمند", onAlerts, Modifier.weight(1f), "نیازمند اقدام")
+            }
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             AgencyToolTile(DfIcons.Sparkles,"تطبیق هوشمند",onMatches,Modifier.weight(1f))
             AgencyToolTile(DfIcons.Clock,"نیاز فوری",onUrgent,Modifier.weight(1f))
@@ -32,17 +43,18 @@ internal fun AgencyTeamToolsRail(onMatches: () -> Unit, onUrgent: () -> Unit, on
 }
 
 @Composable
-private fun AgencyToolTile(icon: ImageVector,title: String,onClick: () -> Unit,modifier: Modifier) {
-    Surface(onClick = onClick, modifier = modifier.heightIn(min = 88.dp), shape = AppShapes.CardSmall,
+private fun AgencyToolTile(icon: ImageVector,title: String,onClick: () -> Unit,modifier: Modifier,subtitle: String? = null) {
+    Surface(onClick = onClick, modifier = modifier.heightIn(min = 90.dp), shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),border = BorderStroke(1.dp,DfThemeColors.outlineSubtle())) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp),
+        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Surface(shape = AppShapes.CardSmall,color = DfThemeColors.primaryContainer()) {
-                Box(Modifier.size(34.dp),contentAlignment = Alignment.Center) {
-                    Icon(icon,null,tint = DfThemeColors.primary(),modifier = Modifier.size(19.dp))
+                Box(Modifier.size(38.dp),contentAlignment = Alignment.Center) {
+                    Icon(icon,null,tint = DfThemeColors.primary(),modifier = Modifier.size(21.dp))
                 }
             }
             Text(title,style = AppTypography.labelSmall,fontWeight = FontWeight.SemiBold,textAlign = TextAlign.Center)
+            subtitle?.let { Text(it,style = AppTypography.labelSmall,color = DfThemeColors.textSecondary(),textAlign = TextAlign.Center) }
         }
     }
 }

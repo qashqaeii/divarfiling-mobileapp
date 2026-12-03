@@ -1,6 +1,10 @@
 package ir.divarfiling.mobile.feature.team
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material3.*
@@ -172,7 +176,7 @@ internal fun AgencySharedMapSheet(onClose: () -> Unit, onOpen: (Long) -> Unit,
                         Spacer(Modifier.weight(1f))
                         TextButton(onClick = { zoomAction = zoomAction.first+1 to "fit" }) { Text("همه نقاط") }
                     }
-                    Box(Modifier.fillMaxWidth().height(400.dp)) {
+                    Box(Modifier.fillMaxWidth().height(420.dp).clip(RoundedCornerShape(16.dp))) {
                         key(applied) {
                             AgencyClusterMap(points = markers, density = density, selectedIds = selected.toSet(),
                                 zoomAction = zoomAction, onSelect = { rows -> selected = rows.map { it.itemId } },
@@ -182,19 +186,27 @@ internal fun AgencySharedMapSheet(onClose: () -> Unit, onOpen: (Long) -> Unit,
                             listOf("+" to "in", "−" to "out").forEach { (label, action) ->
                                 Surface(onClick = { zoomAction = zoomAction.first+1 to action }, shape = AppShapes.CardSmall,
                                     color = DfThemeColors.surface(), shadowElevation = 4.dp) {
-                                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Text(label, style = AppTypography.cardTitle) }
+                                    Box(Modifier.size(48.dp).semantics { contentDescription = if (action == "in") "بزرگ‌نمایی نقشه" else "کوچک‌نمایی نقشه" }, contentAlignment = Alignment.Center) { Text(label, style = AppTypography.cardTitle) }
                                 }
                             }
                         }
                     }
                     Text(if (density) "تراکم: زرد کم · قرمز زیاد" else "آبی: فروش · سبز: اجاره", style = AppTypography.labelSmall)
                     if (selectedPoints.isNotEmpty()) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(DateUtils.toPersianDigits(selectedPoints.size.toString()) + " فایل انتخاب‌شده", style = AppTypography.cardTitle)
-                            TextButton(onClick = { selected = emptyList() }) { Text("بستن") }
+                        Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surface(),
+                            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(if (selectedPoints.size == 1) "ملک انتخاب‌شده" else DateUtils.toPersianDigits(selectedPoints.size.toString()) + " فایل در این محدوده", style = AppTypography.cardTitle)
+                                        Text("برای جزئیات بیشتر پرونده را باز کنید", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                                    }
+                                    TextButton(onClick = { selected = emptyList() }) { Text("بستن") }
+                                }
+                                selectedPoints.take(30).forEach { point -> AgencyMapPointCard(point, onOpen = { onOpen(point.itemId) }) }
+                                if(selectedPoints.size>30) Text("برای مشاهده موارد بیشتر محدوده را فیلتر کنید.", style = AppTypography.labelSmall)
+                            }
                         }
-                        selectedPoints.take(30).forEach { point -> AgencyMapPointCard(point, onOpen = { onOpen(point.itemId) }) }
-                        if(selectedPoints.size>30) Text("برای مشاهده موارد بیشتر محدوده را فیلتر کنید.", style = AppTypography.labelSmall)
                     }
                 }
                 Text("موقعیت‌ها تقریبی هستند؛ نشانی دقیق در نقشه نمایش داده نمی‌شود.", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
