@@ -112,6 +112,12 @@ object NotificationCatalog {
             channelDescription = "تطبیق درخواست بازار با ملک", importance = NotificationCompat.PRIORITY_HIGH,
             groupKey = GROUP_MATCHES, headsUpInForeground = false, replaceable = false,
         ),
+        "agency_smart_digest" to NotificationSpec(
+            type = "agency_smart_digest", channelId = CHANNEL_MATCHES,
+            channelName = "فایل پیشنهادی", channelDescription = "فرصت‌های مرتبط آژانس",
+            importance = NotificationCompat.PRIORITY_DEFAULT, groupKey = GROUP_MATCHES,
+            headsUpInForeground = false, replaceable = true,
+        ),
         "customer_match" to NotificationSpec(
             type = "customer_match",
             channelId = CHANNEL_MATCHES,
@@ -227,6 +233,7 @@ object NotificationCatalog {
         "marketplace_lead" -> "درخواست بازار · فایلینگ دیوار"
         "license_expiry" -> "لایسنس · فایلینگ دیوار"
         "support_reply" -> "پشتیبانی · فایلینگ دیوار"
+        "agency_smart_digest" -> "هشدارهای آژانس · فایلینگ دیوار"
         "welcome" -> "فایلینگ دیوار"
         else -> "فایلینگ دیوار"
     }
@@ -243,6 +250,7 @@ object NotificationCatalog {
         "extract_complete", "customer_match", "marketplace_match" -> "مشاهده فایل"
         "support_reply" -> "مشاهده پاسخ"
         "license_expiry" -> "مدیریت اشتراک"
+        "agency_smart_digest" -> "بررسی هشدارهای آژانس"
         "app_update" -> "مشاهده نسخه جدید"
         else -> "مشاهده جزئیات"
     }

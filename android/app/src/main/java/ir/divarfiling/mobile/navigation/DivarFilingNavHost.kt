@@ -188,6 +188,7 @@ object Routes {
     const val TEAM_INVITE = "team/invite/{token}"
 
     fun agencyInvite(token: String) = "team/invite/${Uri.encode(token)}"
+    const val TEAM_SMART_ALERTS = "team/smart-alerts"
     const val TEAM_SPACE = "team/space"
     const val TEAM_SPACE_BROWSE = "team/space/browse/{tab}"
     const val TEAM_SPACE_DETAIL = "team/space/{itemId}"
@@ -1088,6 +1089,17 @@ fun DivarFilingNavHost(
                         TeamInboxScreen(
                             onBack = { navController.popBackStack() },
                             onOpenContact = { id -> navController.navigate(Routes.contactDetail(id)) },
+                        )
+                    }
+                    composable(Routes.TEAM_SMART_ALERTS) {
+                        ir.divarfiling.mobile.feature.team.AgencySmartAlertsSheet(
+                            onClose = { navController.popBackStack() },
+                            onOpen = { alert ->
+                                when (alert.target) {
+                                    "match", "urgent", "collaboration" -> navController.navigate(Routes.teamSpaceBrowse())
+                                    else -> alert.itemId?.let { navController.navigate(Routes.teamSpaceDetail(it)) }
+                                }
+                            },
                         )
                     }
                     composable(Routes.TEAM_SPACE) {

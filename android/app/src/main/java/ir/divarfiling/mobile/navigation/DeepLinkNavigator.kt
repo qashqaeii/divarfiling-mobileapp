@@ -4,6 +4,7 @@ import androidx.navigation.NavHostController
 
 fun NavHostController.navigateDeepLink(target: DeepLinkTarget) {
     when (target) {
+        DeepLinkTarget.AgencySmartAlerts -> navigate(Routes.TEAM_SMART_ALERTS) { launchSingleTop = true }
         DeepLinkTarget.Filing -> navigate(Routes.FILING)
         DeepLinkTarget.FilingRetentionWarnings -> navigate(Routes.filingRetentionWarnings())
         is DeepLinkTarget.FilingDataset -> navigate(Routes.listings(target.datasetId))

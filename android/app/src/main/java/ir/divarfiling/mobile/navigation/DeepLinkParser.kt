@@ -14,6 +14,7 @@ object DeepLinkParser {
         val segments = uri.pathSegments
         return when (host) {
             "team" -> when {
+                segments == listOf("space", "alerts") -> DeepLinkTarget.AgencySmartAlerts
                 segments.firstOrNull() == "invite" && segments.size >= 2 ->
                     DeepLinkTarget.AgencyInvite(segments[1])
                 else -> null
@@ -93,6 +94,7 @@ object DeepLinkParser {
 }
 
 sealed class DeepLinkTarget {
+    data object AgencySmartAlerts : DeepLinkTarget()
     data object Filing : DeepLinkTarget()
     data object FilingRetentionWarnings : DeepLinkTarget()
     data class FilingDataset(val datasetId: String) : DeepLinkTarget()
