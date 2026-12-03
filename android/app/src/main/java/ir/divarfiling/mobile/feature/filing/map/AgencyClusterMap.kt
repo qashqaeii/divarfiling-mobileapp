@@ -32,9 +32,10 @@ internal fun agencyMapClusters(points: List<AgencyMapPoint>, zoom: Double, cell:
 
 @Composable
 internal fun AgencyClusterMap(points: List<AgencyMapPoint>, density: Boolean, selectedIds: Set<Long>,
-    zoomAction: Pair<Int, String>, onSelect: (List<AgencyMapPoint>) -> Unit, modifier: Modifier = Modifier) {
+    zoomAction: Pair<Int, String>, onSelect: (List<AgencyMapPoint>) -> Unit, modifier: Modifier = Modifier, mode: String = "points") {
     val latestPoints by rememberUpdatedState(points)
     val latestDensity by rememberUpdatedState(density)
+    val latestMode by rememberUpdatedState(mode)
     val latestSelected by rememberUpdatedState(selectedIds)
     val latestSelect by rememberUpdatedState(onSelect)
     var fitted by remember { mutableStateOf<List<Long>?>(null) }
@@ -60,13 +61,16 @@ internal fun AgencyClusterMap(points: List<AgencyMapPoint>, density: Boolean, se
         val zoom = view.zoomLevelDouble
         val clusters = agencyMapClusters(latestPoints,zoom,if(latestDensity) 90.0 else 60.0)
         val maxCount = clusters.maxOfOrNull { it.size } ?: 1
+        val values = latestPoints.mapNotNull { it.metrics[latestMode]?.takeIf(Double::isFinite) }
+        val low = values.minOrNull() ?: 0.0
+        val high = values.maxOrNull() ?: 0.0
         val icons = mutableMapOf<String,BitmapDrawable>()
         clusters.forEach { rows ->
             val highlighted = rows.any { it.itemId in latestSelected }
             val color = if (latestDensity) {
                 val ratio = rows.size.toDouble()/maxCount
                 when { ratio > .66 -> 0xFFDC2626.toInt(); ratio > .33 -> 0xFFF59E0B.toInt(); else -> 0xFFFACC15.toInt() }
-            } else if (rows.size > 1) 0xFF334155.toInt() else if (rows.first().color == "#0d9488") 0xFF0D9488.toInt() else 0xFF2563EB.toInt()
+            } else if (rows.size > 1) 0xFF334155.toInt() else if (latestMode != "points") agencyMetricColor(rows.first(), latestMode, low, high) else if (rows.first().color == "#0d9488") 0xFF0D9488.toInt() else 0xFF2563EB.toInt()
             val key = "${rows.size}:$color:$highlighted:${latestDensity}"
             val marker = Marker(view).apply {
                 position = GeoPoint(rows.map { it.lat }.average(), rows.map { it.lng }.average())
@@ -135,4 +139,18 @@ internal fun AgencyClusterMap(points: List<AgencyMapPoint>, density: Boolean, se
             draw(view)
         }
     })
+}
+
+internal fun agencyMetricColor(p: AgencyMapPoint, mode: String, low: Double, high: Double): Int {
+    if (mode == "ownership") return if(p.mine) 0xFF7C3AED.toInt() else 0xFF0D9488.toInt()
+    if (mode == "availability") return when(p.availability) {
+        "available" -> 0xFF16A34A.toInt()
+        "unavailable" -> 0xFFDC2626.toInt()
+        "unknown" -> 0xFFD97706.toInt()
+        else -> 0xFF64748B.toInt()
+    }
+    val v = p.metrics[mode]?.takeIf { it.isFinite() } ?: return 0xFF94A3B8.toInt()
+    if(mode in setOf("parking","elevator","storage","fresh7")) return if(v>0) 0xFF16A34A.toInt() else 0xFF64748B.toInt()
+    val colors = listOf(0xFF2563EB,0xFF0D9488,0xFFEAB308,0xFFEA580C,0xFFDC2626)
+    return colors[if(high<=low) 2 else (((v-low)/(high-low)*5).toInt().coerceIn(0,4))].toInt()
 }

@@ -100,7 +100,9 @@ internal fun AgencySharedMapSheet(onClose: () -> Unit, onOpen: (Long) -> Unit,
     var showFilters by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<List<Long>>(emptyList()) }
     var showList by remember { mutableStateOf(false) }
-    var density by remember { mutableStateOf(false) }
+    var mode by remember { mutableStateOf("points") }
+    val density = mode == "density"
+    val layers = listOf("points" to "نقاط و خوشه‌ها", "density" to "تراکم", "availability" to "موجودی", "ownership" to "مالکیت", "sale_price" to "قیمت فروش", "pps" to "قیمت متر مربع", "deposit" to "رهن", "rent" to "اجاره", "area" to "متراژ", "rooms" to "خواب", "parking" to "پارکینگ", "elevator" to "آسانسور", "storage" to "انباری", "fresh7" to "انتشار اخیر")
     var zoomAction by remember { mutableStateOf(0 to "") }
     val p = state.payload
     val markers = p?.markers.orEmpty()
@@ -171,8 +173,13 @@ internal fun AgencySharedMapSheet(onClose: () -> Unit, onOpen: (Long) -> Unit,
                 if (markers.isEmpty()) AgencyToolEmpty(DfIcons.Layers, "فایل مکان‌دار پیدا نشد", "فیلترها را تغییر دهید.")
                 else {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        DfSoftChip(text = "فایل‌ها", selected = !density, onClick = { density = false; selected = emptyList() })
-                        DfSoftChip(text = "تراکم", selected = density, onClick = { density = true; selected = emptyList() })
+                        var expanded by remember { mutableStateOf(false) }
+                        Box {
+                            TextButton(onClick = { expanded = true }) { Text(layers.first { it.first == mode }.second + " ▾") }
+                            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                                layers.forEach { (key,label) -> DropdownMenuItem(text = { Text(label) }, onClick = { mode = key; selected = emptyList(); expanded = false }) }
+                            }
+                        }
                         Spacer(Modifier.weight(1f))
                         TextButton(onClick = { zoomAction = zoomAction.first+1 to "fit" }) { Text("همه نقاط") }
                     }
@@ -180,7 +187,7 @@ internal fun AgencySharedMapSheet(onClose: () -> Unit, onOpen: (Long) -> Unit,
                         key(applied) {
                             AgencyClusterMap(points = markers, density = density, selectedIds = selected.toSet(),
                                 zoomAction = zoomAction, onSelect = { rows -> selected = rows.map { it.itemId } },
-                                modifier = Modifier.fillMaxSize())
+                                modifier = Modifier.fillMaxSize(), mode = mode)
                         }
                         Column(Modifier.align(Alignment.TopEnd).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("+" to "in", "−" to "out").forEach { (label, action) ->
@@ -191,7 +198,16 @@ internal fun AgencySharedMapSheet(onClose: () -> Unit, onOpen: (Long) -> Unit,
                             }
                         }
                     }
-                    Text(if (density) "تراکم: زرد کم · قرمز زیاد" else "آبی: فروش · سبز: اجاره", style = AppTypography.labelSmall)
+                    val values = markers.mapNotNull { it.metrics[mode]?.takeIf { v -> v.isFinite() } }
+                    val legend = when(mode) {
+                        "points" -> "آبی: فروش · سبز: اجاره"
+                        "density" -> "تراکم نسبی: زرد کم · قرمز زیاد"
+                        "ownership" -> "بنفش: فایل من · سبز: همکاران"
+                        "availability" -> "سبز: موجود · قرمز: ناموجود · نارنجی: بررسی"
+                        "parking","elevator","storage","fresh7" -> "سبز: بله · خاکستری: خیر"
+                        else -> if(values.isEmpty()) "داده معتبر موجود نیست" else "آبی: کم · قرمز: زیاد | " + DateUtils.toPersianDigits(values.min().toLong().toString()) + " تا " + DateUtils.toPersianDigits(values.max().toLong().toString())
+                    }
+                    Text(legend, style = AppTypography.labelSmall)
                     if (selectedPoints.isNotEmpty()) {
                         Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surface(),
                             border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
@@ -223,6 +239,8 @@ internal fun AgencySharedMapSheet(onClose: () -> Unit, onOpen: (Long) -> Unit,
 private fun AgencyMapPointCard(point: AgencyMapPoint, onOpen: () -> Unit) {
     Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surface(), border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            DfListingImage(thumbnailUrl = point.thumbnailUrl, modifier = Modifier.fillMaxWidth().height(132.dp),
+                shape = RoundedCornerShape(12.dp), contentDescription = "تصویر ملک")
             Text(point.title, style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold)
             Text(listOf(point.city,point.neighborhood,point.dealMode).filter { it.isNotBlank() }.joinToString(" · "), style = AppTypography.labelSmall)
             Text(point.priceLabel, style = AppTypography.labelLarge, color = DfThemeColors.primary())

@@ -18,6 +18,8 @@ data class AgencyMapPoint(
     val availability: String = "",
     val mine: Boolean = false,
     val color: String = "#2563eb",
+    @SerialName("thumbnail_url") val thumbnailUrl: String = "",
+    val metrics: Map<String, Double?> = emptyMap(),
     val rooms: String = "",
     @SerialName("build_year") val buildYear: Int? = null,
     val floor: Int? = null,
