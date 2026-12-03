@@ -1078,11 +1078,6 @@ fun AgencySpaceListScreen(
                             fontWeight = FontWeight.Bold,
                             color = DfThemeColors.textPrimary(),
                         )
-                        Text(
-                            "عملیات گروهی فقط روی موارد مجاز شما اعمال می‌شود.",
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textSecondary(),
-                        )
                         if (state.canManageCabinets && state.selectedIds.all { id ->
                                 state.items.any { it.id == id && it.property != null && it.status == "active" }
                             }) {
@@ -1134,15 +1129,6 @@ fun AgencySpaceListScreen(
                         contentPadding = teamListContentPadding(),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
                     ) {
-                if (!state.isLoading) {
-                    item(key = "space-results") {
-                        TeamSectionLabel(
-                            title = "انتشارهای مشترک",
-                            subtitle = "${DateUtils.toPersianDigits(state.total.toString())} نتیجه با فیلترهای فعلی",
-                            modifier = Modifier.padding(horizontal = pad),
-                        )
-                    }
-                }
                 item(key = "space-tabs") {
                     AgencySpaceTabRow(
                         selectedTab = state.tab,
@@ -1154,13 +1140,13 @@ fun AgencySpaceListScreen(
                     item(key = "space-deal-quick-categories") {
                         Column(Modifier.fillMaxWidth().padding(horizontal = pad),
                             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                            Text("دسته‌بندی فایل‌ها", style = AppTypography.labelLarge,
+                            Text("نوع معامله", style = AppTypography.labelSmall,
                                 color = DfThemeColors.textSecondary())
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                                 items(listOf("") + ir.divarfiling.mobile.feature.crm.PropertyConstants.DEAL_MODES,
                                     key = { it }) { mode ->
                                     DfSoftChip(
-                                        text = mode.ifBlank { "همه فایل‌ها" },
+                                        text = mode.ifBlank { "همه معاملات" },
                                         selected = state.tab == AgencySpaceTab.PROPERTIES && state.filters.dealMode == mode,
                                         onClick = { viewModel.setQuickDealMode(mode) },
                                     )
@@ -1171,32 +1157,17 @@ fun AgencySpaceListScreen(
                 }
                 if (state.tab == AgencySpaceTab.PROPERTIES || state.tab == AgencySpaceTab.ALL) {
                     item(key = "agency-cabinets") {
-                        Column(Modifier.fillMaxWidth().padding(horizontal = pad),
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                            Text("زونکن‌های آژانس", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                                item { DfSoftChip(text = "همه فایل‌ها", selected = state.cabinetId == null,
-                                    onClick = { viewModel.selectCabinet(null) }) }
-                                items(state.cabinets, key = { it.id }) { cabinet ->
-                                    DfSoftChip(text = cabinet.name + " · " + DateUtils.toPersianDigits(cabinet.visibleCount.toString()),
-                                        selected = state.cabinetId == cabinet.id, onClick = { viewModel.selectCabinet(cabinet.id) })
-                                }
-                            }
-                            state.cabinetError?.let { Text(it, style = AppTypography.labelSmall) }
-                            if (state.canManageCabinets && !state.bulkSubmitting) {
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                                    item { DfSoftChip(text = "+ زونکن جدید", selected = false,
-                                        onClick = { cabinetName = ""; cabinetDialog = "create" }) }
-                                    if (state.cabinetId != null) {
-                                        item { DfSoftChip(text = "تغییر نام", selected = false, onClick = {
-                                            cabinetName = state.cabinets.find { it.id == state.cabinetId }?.name.orEmpty()
-                                            cabinetDialog = "rename"
-                                        }) }
-                                        item { DfSoftChip(text = "حذف زونکن", selected = false, onClick = { cabinetDialog = "delete" }) }
-                                    }
-                                }
-                            }
-                        }
+                        AgencyCabinetRail(
+                            state = state,
+                            onSelect = viewModel::selectCabinet,
+                            onCreate = { cabinetName = ""; cabinetDialog = "create" },
+                            onRename = {
+                                cabinetName = state.cabinets.find { it.id == state.cabinetId }?.name.orEmpty()
+                                cabinetDialog = "rename"
+                            },
+                            onDelete = { cabinetDialog = "delete" },
+                            modifier = Modifier.padding(horizontal = pad),
+                        )
                     }
                 }
                 item(key = "space-search-toolbar") {
@@ -1301,6 +1272,15 @@ fun AgencySpaceListScreen(
                         )
                     }
                 }
+                if (!state.isLoading) {
+                    item(key = "space-results") {
+                        TeamSectionLabel(
+                            title = "نتایج جستجو",
+                            subtitle = "${DateUtils.toPersianDigits(state.total.toString())} نتیجه",
+                            modifier = Modifier.padding(horizontal = pad),
+                        )
+                    }
+                }
                 state.error?.let { err ->
                     if (!state.isLoading) {
                         item(key = "space-load-error") {
@@ -1369,21 +1349,33 @@ fun AgencySpaceListScreen(
     }
 
     if (cabinetDialog == "create" || cabinetDialog == "rename") {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { cabinetDialog = null },
-            title = { Text(if (cabinetDialog == "create") "زونکن جدید" else "تغییر نام زونکن") },
-            text = {
+        DfModalBottomSheet(onDismissRequest = { if (!state.bulkSubmitting) cabinetDialog = null }) {
+            ir.divarfiling.mobile.core.design.components.DfSheetScaffold(
+                title = if (cabinetDialog == "create") "زونکن جدید" else "تغییر نام زونکن",
+                subtitle = "دسته‌بندی فایل‌های مشترک آژانس",
+                icon = DfIcons.FolderPlus,
+                sectionLabel = "آژانس",
+                onClose = { cabinetDialog = null },
+                bodyHeightFraction = 0.52f,
+                compactContent = true,
+                footer = {
+                    ir.divarfiling.mobile.core.design.components.DfSheetActions(
+                        primaryText = "ذخیره",
+                        primaryEnabled = cabinetName.isNotBlank() && !state.bulkSubmitting,
+                        onPrimary = {
+                            viewModel.mutateCabinet(cabinetDialog.orEmpty(), state.cabinetId, cabinetName.trim())
+                            cabinetDialog = null
+                        },
+                        onSecondary = { cabinetDialog = null },
+                    )
+                },
+            ) {
                 ir.divarfiling.mobile.core.design.components.DfTextField(
                     value = cabinetName, onValueChange = { cabinetName = it.take(100) },
                     label = "نام زونکن", singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
-            },
-            confirmButton = { androidx.compose.material3.TextButton(
-                enabled = cabinetName.isNotBlank() && !state.bulkSubmitting,
-                onClick = { viewModel.mutateCabinet(cabinetDialog.orEmpty(), state.cabinetId, cabinetName.trim()); cabinetDialog = null }
-            ) { Text("ذخیره") } },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = { cabinetDialog = null }) { Text("انصراف") } },
-        )
+            }
+        }
     }
     if (cabinetDialog == "delete") {
         DfConfirmBottomSheet(
@@ -1393,20 +1385,28 @@ fun AgencySpaceListScreen(
         )
     }
     if (cabinetDialog == "add") {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { cabinetDialog = null },
-            title = { Text("انتخاب زونکن مقصد") },
-            text = {
-                LazyColumn {
-                    items(state.cabinets, key = { it.id }) { cabinet ->
-                        androidx.compose.material3.TextButton(onClick = {
-                            viewModel.mutateCabinet("add", cabinet.id); cabinetDialog = null
-                        }) { Text(cabinet.name) }
+        DfModalBottomSheet(onDismissRequest = { cabinetDialog = null }) {
+            ir.divarfiling.mobile.core.design.components.DfSheetScaffold(
+                title = "انتخاب زونکن مقصد",
+                subtitle = "فایل‌های منتخب بدون تغییر مالکیت دسته‌بندی می‌شوند",
+                icon = DfIcons.Folder,
+                sectionLabel = "آژانس",
+                onClose = { cabinetDialog = null },
+                bodyHeightFraction = 0.65f,
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                    state.cabinets.forEach { cabinet ->
+                        AgencyCabinetTile(
+                            name = cabinet.name,
+                            detail = DateUtils.toPersianDigits(cabinet.visibleCount.toString()) + " فایل",
+                            selected = false,
+                            onClick = { viewModel.mutateCabinet("add", cabinet.id); cabinetDialog = null },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
-            },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = { cabinetDialog = null }) { Text("بستن") } },
-        )
+            }
+        }
     }
     if (state.showFilterSheet) {
         AgencySpaceFilterSheet(
