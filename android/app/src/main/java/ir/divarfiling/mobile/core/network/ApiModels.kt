@@ -4384,3 +4384,74 @@ data class AgencyTeamMatchesPayload(
     val scope: String = "mine",
     @SerialName("min_score") val minScore: Int = 0,
 )
+
+@Serializable
+data class AgencyUrgentChoice(
+    val id: Long,
+    val title: String = "",
+    val region: String = "",
+    val budget: String = "",
+    val area: String = "",
+    val rooms: String = "",
+    @SerialName("property_type") val propertyType: String = "",
+    val amenities: List<String> = emptyList(),
+    val score: Int = 0,
+)
+
+@Serializable
+data class AgencyUrgentOffer(
+    val id: Long,
+    @SerialName("property_item_id") val propertyItemId: Long,
+    val title: String = "",
+    val publisher: String = "",
+    val status: String = "",
+    @SerialName("status_label") val statusLabel: String = "",
+    val score: Int = 0,
+)
+
+@Serializable
+data class AgencyUrgentNeed(
+    val id: Long,
+    val title: String = "",
+    val region: String = "",
+    val budget: String = "",
+    val area: String = "",
+    val rooms: String = "",
+    @SerialName("property_type") val propertyType: String = "",
+    val amenities: List<String> = emptyList(),
+    val publisher: String = "",
+    val urgency: Int = 2,
+    @SerialName("urgency_label") val urgencyLabel: String = "",
+    @SerialName("expires_display") val expiresDisplay: String = "",
+    val status: String = "",
+    val mine: Boolean = false,
+    @SerialName("can_offer") val canOffer: Boolean = false,
+    @SerialName("can_close") val canClose: Boolean = false,
+    val offers: List<AgencyUrgentOffer> = emptyList(),
+)
+
+@Serializable
+data class AgencyUrgentBoard(
+    val needs: List<AgencyUrgentNeed> = emptyList(),
+    val total: Int = 0,
+    val page: Int = 1,
+    @SerialName("num_pages") val numPages: Int = 1,
+    val scope: String = "active",
+    @SerialName("can_create") val canCreate: Boolean = false,
+    val customers: List<AgencyUrgentChoice> = emptyList(),
+    val candidates: List<AgencyUrgentChoice> = emptyList(),
+)
+
+@Serializable
+data class AgencyUrgentMutation(
+    val action: String,
+    @SerialName("item_id") val itemId: Long? = null,
+    @SerialName("need_id") val needId: Long? = null,
+    @SerialName("property_item_id") val propertyItemId: Long? = null,
+    @SerialName("offer_id") val offerId: Long? = null,
+    val urgency: Int? = null,
+    val days: Int? = null,
+)
+
+@Serializable
+data class AgencyUrgentMutationResult(val id: Long)

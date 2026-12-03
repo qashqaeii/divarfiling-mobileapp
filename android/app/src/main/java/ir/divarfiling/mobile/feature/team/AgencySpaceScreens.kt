@@ -96,6 +96,12 @@ import javax.inject.Inject
 
 data class AgencySpaceListUiState(
     val tab: String = AgencySpaceTab.ALL,
+    val urgentBoard: ir.divarfiling.mobile.core.network.AgencyUrgentBoard? = null,
+    val urgentLoading: Boolean = false,
+    val urgentSaving: Boolean = false,
+    val urgentError: String? = null,
+    val urgentScope: String = "active",
+    val urgentOfferFor: Long? = null,
     val teamMatches: ir.divarfiling.mobile.core.network.AgencyTeamMatchesPayload? = null,
     val matchesLoading: Boolean = false,
     val matchesError: String? = null,
@@ -147,6 +153,38 @@ class AgencySpaceListViewModel @Inject constructor(
         ),
     )
     val uiState: StateFlow<AgencySpaceListUiState> = _uiState.asStateFlow()
+    private var urgentJob: Job? = null
+
+    fun loadUrgentNeeds(scope: String = _uiState.value.urgentScope, page: Int = 1, offerFor: Long? = null, query: String = "") {
+        if (_uiState.value.urgentSaving) return
+        urgentJob?.cancel()
+        _uiState.update { it.copy(urgentLoading = true, urgentError = null, urgentScope = scope, urgentOfferFor = offerFor) }
+        urgentJob = viewModelScope.launch {
+            val params = mutableMapOf("scope" to scope, "page" to page.toString(), "q" to query)
+            offerFor?.let { params["need_id"] = it.toString() }
+            when (val result = repository.getAgencyUrgentNeeds(params)) {
+                is ApiResult.Success -> _uiState.update { it.copy(urgentLoading = false, urgentBoard = result.data) }
+                is ApiResult.Error -> _uiState.update { it.copy(urgentLoading = false, urgentError = result.message) }
+            }
+        }
+    }
+
+    fun mutateUrgentNeed(request: ir.divarfiling.mobile.core.network.AgencyUrgentMutation, onSuccess: () -> Unit) {
+        if (_uiState.value.urgentSaving) return
+        urgentJob?.cancel()
+        _uiState.update { it.copy(urgentSaving = true, urgentLoading = false, urgentError = null) }
+        viewModelScope.launch {
+            when (val result = repository.mutateAgencyUrgentNeed(request)) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(urgentSaving = false, urgentOfferFor = null) }
+                    onSuccess()
+                    loadUrgentNeeds()
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(urgentSaving = false, urgentError = result.message) }
+            }
+        }
+    }
+
     private var matchesJob: Job? = null
     fun loadTeamMatches(scope: String = _uiState.value.matchScope, minScore: Int = _uiState.value.matchMinScore, page: Int = 1) {
         matchesJob?.cancel()
@@ -1060,6 +1098,8 @@ fun AgencySpaceListScreen(
     val pad = teamHorizontalPadding()
     var compactView by rememberSaveable { mutableStateOf(true) }
     var showKpis by rememberSaveable { mutableStateOf(false) }
+    var showUrgentNeeds by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(showUrgentNeeds) { if (showUrgentNeeds) viewModel.loadUrgentNeeds() }
     var showTeamMatches by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showTeamMatches) {
         if (showTeamMatches) viewModel.loadTeamMatches(page = state.matchPage)
@@ -1157,6 +1197,9 @@ fun AgencySpaceListScreen(
                         contentPadding = teamListContentPadding(),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
                     ) {
+                item(key = "urgent-needs-entry") {
+                    AgencyUrgentEntry(onClick = { showUrgentNeeds = true }, modifier = Modifier.padding(horizontal = pad))
+                }
                 item(key = "team-matches-entry") {
                     AgencyTeamMatchesEntry(
                         onClick = { showTeamMatches = true },
@@ -1387,6 +1430,12 @@ fun AgencySpaceListScreen(
         }
     }
 
+    if (showUrgentNeeds) {
+        AgencyUrgentSheet(state = state,
+            onClose = { if (!state.urgentSaving) showUrgentNeeds = false },
+            onLoad = viewModel::loadUrgentNeeds, onMutate = viewModel::mutateUrgentNeed,
+            onOpenItem = { showUrgentNeeds = false; onOpenItem(it) })
+    }
     if (showTeamMatches) {
         AgencyTeamMatchesSheet(state = state,
             onClose = { showTeamMatches = false },

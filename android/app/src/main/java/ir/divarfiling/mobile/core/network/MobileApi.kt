@@ -1231,6 +1231,12 @@ interface MobileApi {
     @POST("agency/space/folders/{id}/items")
     suspend fun changeAgencyCabinetItems(@Path("id") id: Long, @Body body: AgencyCabinetItemsRequest): ApiEnvelope
 
+    @GET("agency/space/urgent-needs")
+    suspend fun getAgencyUrgentNeeds(@QueryMap params: Map<String, String>): ApiEnvelope
+
+    @POST("agency/space/urgent-needs")
+    suspend fun mutateAgencyUrgentNeed(@Body request: AgencyUrgentMutation): ApiEnvelope
+
     @GET("agency/space/team-matches")
     suspend fun getAgencyTeamMatches(@QueryMap params: Map<String, String>): ApiEnvelope
 
