@@ -2059,59 +2059,30 @@ private fun AgencySpaceSearchToolbar(
     onReset: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = 1.dp,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
-            DfSearchField(
-                value = query,
-                onValueChange = onQueryChange,
-                placeholder = if (tab == AgencySpaceTab.PROPERTIES) "عنوان فایل، شهر یا محله..."
-                    else if (tab == AgencySpaceTab.CONTACTS) "نام یا نیاز مخاطب..."
-                    else "جست‌وجو در انتشارهای تیم...",
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                DfSecondaryButton(
-                    text = if (filterCount > 0) "فیلترها (${DateUtils.toPersianDigits(filterCount.toString())})"
-                        else "فیلتر پیشرفته",
-                    onClick = onOpenFilters,
-                    modifier = Modifier.weight(1f),
-                )
-                if (filterCount > 0 || query.isNotBlank()) {
-                    DfSecondaryButton(
-                        text = "پاک‌کردن فیلتر",
-                        onClick = onReset,
-                        modifier = Modifier.weight(1f),
-                    )
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
+            DfSearchField(value = query, onValueChange = onQueryChange,
+                placeholder = if (tab == AgencySpaceTab.PROPERTIES) "عنوان، شهر، محله…" else "جستجو در فضای آژانس…",
+                modifier = Modifier.weight(1f))
+            Surface(onClick = onOpenFilters, shape = AppShapes.CardSmall,
+                color = if (filterCount > 0) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
+                border = BorderStroke(1.dp, if (filterCount > 0) DfThemeColors.primary() else DfThemeColors.outlineSubtle())) {
+                Row(Modifier.padding(horizontal = 10.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(DfIcons.Filter, contentDescription = "فیلترهای پیشرفته", tint = DfThemeColors.primary(), modifier = Modifier.size(19.dp))
+                    if (filterCount > 0) Text(DateUtils.toPersianDigits(filterCount.toString()), style = AppTypography.labelSmall, color = DfThemeColors.primary())
                 }
             }
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                items(
-                    listOf(
-                        "newest" to "جدیدترین",
-                        "oldest" to "قدیمی‌ترین",
-                        "most_copied" to "بیشترین کپی",
-                    ),
-                    key = { it.first },
-                ) { (key, label) ->
-                    DfSoftChip(
-                        text = label,
-                        selected = ordering == key,
-                        onClick = { onOrderingChange(key) },
-                    )
-                }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+            val sorts = linkedMapOf("newest" to "جدیدترین", "oldest" to "قدیمی‌ترین",
+                "most_copied" to "بیشترین کپی", "price_asc" to "ارزان‌تر", "price_desc" to "گران‌تر",
+                "area_asc" to "کوچک‌تر", "area_desc" to "بزرگ‌تر")
+            ir.divarfiling.mobile.core.design.components.DfFilterDropdown(
+                label = sorts[ordering] ?: "جدیدترین", options = sorts.values.toList(),
+                onSelect = { label -> sorts.entries.firstOrNull { it.value == label }?.let { onOrderingChange(it.key) } })
+            if (filterCount > 0 || query.isNotBlank()) {
+                DfSoftChip(text = "بازنشانی", selected = false, onClick = onReset)
             }
         }
     }
