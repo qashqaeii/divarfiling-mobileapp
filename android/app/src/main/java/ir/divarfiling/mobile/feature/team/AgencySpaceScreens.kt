@@ -1700,6 +1700,7 @@ fun AgencySpaceDetailScreen(
     var showCollabRequest by remember(itemId) { mutableStateOf(false) }
     var showAvailability by remember(itemId) { mutableStateOf(false) }
     var showActivity by remember(itemId) { mutableStateOf(false) }
+    var showNotes by remember(itemId) { mutableStateOf(false) }
     var pendingManagementAction by remember(itemId) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(itemId) { viewModel.bind(itemId) }
@@ -1801,6 +1802,12 @@ fun AgencySpaceDetailScreen(
                                 }
                             }
                             if (current.property != null && current.visibility == "agency_public") {
+                                item(key = "property-notes") {
+                                    AgencyPropertyNotesEntry(
+                                        modifier = Modifier.padding(horizontal = pad),
+                                        onClick = { showNotes = true },
+                                    )
+                                }
                                 item(key = "property-activity") {
                                     AgencyPropertyActivityEntry(
                                         modifier = Modifier.padding(horizontal = pad),
@@ -1906,6 +1913,11 @@ fun AgencySpaceDetailScreen(
         AgencyAvailabilitySheet(availability = availability, isSubmitting = state.isSubmitting,
             onClose = { if (!state.isSubmitting) showAvailability = false },
             onSave = { status, days, note -> viewModel.confirmAvailability(status, days, note) { showAvailability = false } })
+    }
+
+    if (showNotes && state.item?.id == itemId && state.item?.property != null && state.item?.visibility == "agency_public") {
+        AgencyPropertyNotesSheet(itemId = itemId, onClose = { showNotes = false },
+            onChanged = { viewModel.loadActivity("", 1) })
     }
 
     if (showActivity && state.item?.property != null && state.item?.visibility == "agency_public") {

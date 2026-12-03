@@ -411,6 +411,12 @@ class TeamRepository @Inject constructor(
     suspend fun confirmAgencyPropertyAvailability(itemId: Long, request: ir.divarfiling.mobile.core.network.AgencyPropertyAvailabilityRequest): ApiResult<ir.divarfiling.mobile.core.network.AgencyPropertyAvailabilityResult> =
         single { api.confirmAgencyPropertyAvailability(itemId, request) }
 
+    suspend fun getAgencyPropertyNotes(itemId: Long, params: Map<String, String>): ApiResult<ir.divarfiling.mobile.core.network.AgencyNotesPayload> =
+        single { api.getAgencyPropertyNotes(itemId, params) }
+
+    suspend fun mutateAgencyPropertyNote(itemId: Long, request: ir.divarfiling.mobile.core.network.AgencyNoteRequest): ApiResult<ir.divarfiling.mobile.core.network.AgencyNotesPayload> =
+        single { api.mutateAgencyPropertyNote(itemId, request) }
+
     suspend fun getAgencyPropertyActivity(itemId: Long, params: Map<String, String>): ApiResult<ir.divarfiling.mobile.core.network.AgencyPropertyActivityPayload> =
         single { api.getAgencyPropertyActivity(itemId, params) }
 

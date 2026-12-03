@@ -1255,6 +1255,12 @@ interface MobileApi {
     @POST("agency/space/items/{id}/availability")
     suspend fun confirmAgencyPropertyAvailability(@Path("id") itemId: Long, @Body request: AgencyPropertyAvailabilityRequest): ApiEnvelope
 
+    @GET("agency/space/items/{id}/notes")
+    suspend fun getAgencyPropertyNotes(@Path("id") itemId: Long, @QueryMap params: Map<String, String>): ApiEnvelope
+
+    @POST("agency/space/items/{id}/notes")
+    suspend fun mutateAgencyPropertyNote(@Path("id") itemId: Long, @Body request: AgencyNoteRequest): ApiEnvelope
+
     @GET("agency/space/items/{id}/activity")
     suspend fun getAgencyPropertyActivity(@Path("id") itemId: Long, @QueryMap params: Map<String, String>): ApiEnvelope
 
