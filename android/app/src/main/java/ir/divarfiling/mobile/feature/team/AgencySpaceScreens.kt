@@ -1324,15 +1324,11 @@ fun AgencySpaceListScreen(
                         contentPadding = teamListContentPadding(),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
                     ) {
-                item(key = "collaboration-entry") {
-                    AgencyCollaborationEntry(onClick = { showCollaborations = true }, modifier = Modifier.padding(horizontal = pad))
-                }
-                item(key = "urgent-needs-entry") {
-                    AgencyUrgentEntry(onClick = { showUrgentNeeds = true }, modifier = Modifier.padding(horizontal = pad))
-                }
-                item(key = "team-matches-entry") {
-                    AgencyTeamMatchesEntry(
-                        onClick = { showTeamMatches = true },
+                item(key = "agency-team-tools") {
+                    AgencyTeamToolsRail(
+                        onMatches = { showTeamMatches = true },
+                        onUrgent = { showUrgentNeeds = true },
+                        onCollaboration = { showCollaborations = true },
                         modifier = Modifier.padding(horizontal = pad),
                     )
                 }

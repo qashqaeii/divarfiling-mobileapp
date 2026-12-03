@@ -84,7 +84,7 @@ internal fun AgencyPropertyActivitySheet(
             }
             if (result != null && result.kind == state.activityKind) {
                 Text(DateUtils.toPersianDigits(result.total.toString()) + " رویداد", style = AppTypography.labelLarge)
-                if (result.events.isEmpty() && enabled) Text("هنوز فعالیت مشترکی ثبت نشده است.", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                if (result.events.isEmpty() && enabled) AgencyToolEmpty(DfIcons.Clock, "هنوز فعالیتی ثبت نشده", "تماس‌ها، بازدیدها و مذاکرات مشترک اینجا نمایش داده می‌شوند.")
                 result.events.forEach { event ->
                     Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surface(),
                         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {

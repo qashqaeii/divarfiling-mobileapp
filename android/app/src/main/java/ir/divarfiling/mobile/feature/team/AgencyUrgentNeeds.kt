@@ -37,6 +37,7 @@ internal fun AgencyUrgentSheet(
 ) {
     var creating by remember { mutableStateOf(false) }
     var customer by remember { mutableStateOf<Long?>(null) }
+    var customerQuery by remember { mutableStateOf("") }
     var urgency by remember { mutableStateOf(2) }
     var days by remember { mutableStateOf(3) }
     var query by remember { mutableStateOf("") }
@@ -69,8 +70,11 @@ internal fun AgencyUrgentSheet(
                 }
                 if (creating) {
                     Text("مخاطب عمومی منتشرشده", style = AppTypography.labelLarge)
-                    if (board.customers.isEmpty()) Text("ابتدا یک مخاطب واجد شرایط را در فضای آژانس عمومی منتشر کنید.", style = AppTypography.labelSmall)
-                    board.customers.forEach { c ->
+                    if (board.customers.isEmpty()) AgencyToolEmpty(DfIcons.Users, "مخاطب قابل انتخاب نیست", "ابتدا یک مخاطب واجد شرایط را در فضای آژانس عمومی منتشر کنید.")
+                    DfTextField(value = customerQuery, onValueChange = { customerQuery = it }, label = "جستجوی مخاطب", singleLine = true, modifier = Modifier.fillMaxWidth())
+                    val visibleCustomers = board.customers.filter { listOf(it.title, it.region, it.budget).joinToString(" ").contains(customerQuery.trim(), ignoreCase = true) }
+                    if (visibleCustomers.isEmpty() && board.customers.isNotEmpty()) AgencyToolEmpty(DfIcons.Users, "نتیجه‌ای پیدا نشد", "عبارت جستجو را تغییر دهید.")
+                    visibleCustomers.forEach { c ->
                         UrgentSelectRow(c.title, listOf(c.region, c.budget).filter { it.isNotBlank() }.joinToString(" · "), customer == c.id) {
                             if (enabled) customer = c.id
                         }
@@ -82,9 +86,9 @@ internal fun AgencyUrgentSheet(
                         }
                     }
                     Text("اعتبار درخواست", style = AppTypography.labelLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(1, 3, 7, 14).forEach { d ->
-                            DfSoftChip(text = DateUtils.toPersianDigits(d.toString()) + " روز", selected = days == d, onClick = { if (enabled) days = d })
+                            item(key = d) { DfSoftChip(text = DateUtils.toPersianDigits(d.toString()) + " روز", selected = days == d, onClick = { if (enabled) days = d }) }
                         }
                     }
                     Text("شماره تماس و یادداشت خصوصی در تابلو نمایش داده نمی‌شود.", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
@@ -122,7 +126,7 @@ internal fun AgencyUrgentSheet(
                     HorizontalDivider(color = DfThemeColors.outlineSubtle())
                 }
                 Text(DateUtils.toPersianDigits(board.total.toString()) + " درخواست", style = AppTypography.labelLarge)
-                if (board.needs.isEmpty() && !state.urgentLoading) Text("درخواستی در این بخش وجود ندارد.", style = AppTypography.labelSmall)
+                if (board.needs.isEmpty() && !state.urgentLoading) AgencyToolEmpty(DfIcons.Clock, "درخواست فوری ثبت نشده", "نیاز مشتری را منتشر کنید تا تیم فایل مناسب پیشنهاد دهد.")
                 board.needs.forEach { n ->
                     Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surface(),
                         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {

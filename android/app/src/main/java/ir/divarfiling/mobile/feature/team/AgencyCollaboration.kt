@@ -77,8 +77,7 @@ internal fun AgencyCollaborationSheet(state: AgencySpaceListUiState, onClose: ()
             }
             if (board != null && board.scope == state.collabScope) {
                 Text(DateUtils.toPersianDigits(board.total.toString()) + " درخواست", style = AppTypography.labelLarge)
-                if (board.rows.isEmpty() && enabled) Text("درخواستی وجود ندارد. از صفحه فایل عمومی درخواست همکاری ارسال کنید.",
-                    style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                if (board.rows.isEmpty() && enabled) AgencyToolEmpty(DfIcons.Users, "درخواستی در این بخش نیست", "از صفحه فایل عمومی درخواست همکاری ارسال کنید.")
                 board.rows.forEach { row ->
                     Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surface(),
                         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
@@ -92,10 +91,12 @@ internal fun AgencyCollaborationSheet(state: AgencySpaceListUiState, onClose: ()
                             Text("مشاور فایل: " + row.publisher, style = AppTypography.labelSmall)
                             if (row.message.isNotBlank()) Text(row.message, style = AppTypography.labelLarge)
                             DfSecondaryButton(text = "مشاهده فایل", enabled = enabled, onClick = { onOpenItem(row.itemId) }, modifier = Modifier.fillMaxWidth())
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             row.actions.forEach { action ->
                                 val label = when(action) { "accept" -> "پذیرش"; "reject" -> "رد درخواست"; "cancel" -> "لغو درخواست"; else -> "پایان همکاری" }
-                                if (action == "accept") DfPrimaryButton(text = label, enabled = enabled, modifier = Modifier.fillMaxWidth(), onClick = { pending = action to row.id })
-                                else DfSecondaryButton(text = label, enabled = enabled, modifier = Modifier.fillMaxWidth(), onClick = { pending = action to row.id })
+                                if (action == "accept") DfPrimaryButton(text = label, enabled = enabled, modifier = Modifier.weight(1f), onClick = { pending = action to row.id })
+                                else DfSecondaryButton(text = label, enabled = enabled, modifier = Modifier.weight(1f), onClick = { pending = action to row.id })
+                            }
                             }
                         }
                     }

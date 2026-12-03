@@ -425,7 +425,7 @@ fun AgencySpacePublishSheet(
                         modifier = Modifier.fillMaxWidth(),
                         shape = ir.divarfiling.mobile.core.design.AppShapes.CardSmall,
                         color = DfThemeColors.surface(),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, if (candidate.exact) DfThemeColors.warning() else DfThemeColors.outlineSubtle()),
                     ) {
                         Column(Modifier.fillMaxWidth().padding(AppSpacing.sm),
                             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
