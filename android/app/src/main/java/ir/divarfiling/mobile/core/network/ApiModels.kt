@@ -3985,6 +3985,7 @@ data class AgencySpaceCustomerPreviewDto(
 @Serializable
 data class AgencySpaceItemDto(
     val id: Long,
+    @SerialName("can_request_collaboration") val canRequestCollaboration: Boolean = false,
     @SerialName("source_kind") val sourceKind: String = "",
     val visibility: String = "",
     @SerialName("visibility_label") val visibilityLabel: String = "",
@@ -4466,3 +4467,38 @@ data class AgencyUrgentMutation(
 
 @Serializable
 data class AgencyUrgentMutationResult(val id: Long)
+
+@Serializable
+data class AgencyCollaborationRow(
+    val id: Long,
+    @SerialName("item_id") val itemId: Long,
+    val title: String = "",
+    val requester: String = "",
+    val publisher: String = "",
+    val message: String = "",
+    val status: String = "",
+    @SerialName("status_label") val statusLabel: String = "",
+    val date: String = "",
+    val actions: List<String> = emptyList(),
+    val sent: Boolean = false,
+)
+
+@Serializable
+data class AgencyCollaborationBoard(
+    val rows: List<AgencyCollaborationRow> = emptyList(),
+    val total: Int = 0,
+    val page: Int = 1,
+    @SerialName("num_pages") val numPages: Int = 1,
+    val scope: String = "received",
+)
+
+@Serializable
+data class AgencyCollaborationMutation(
+    val action: String,
+    val id: Long? = null,
+    @SerialName("item_id") val itemId: Long? = null,
+    val message: String = "",
+)
+
+@Serializable
+data class AgencyCollaborationResult(val id: Long)

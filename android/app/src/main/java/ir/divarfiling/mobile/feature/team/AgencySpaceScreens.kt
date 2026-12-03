@@ -96,6 +96,11 @@ import javax.inject.Inject
 
 data class AgencySpaceListUiState(
     val tab: String = AgencySpaceTab.ALL,
+    val collaborations: ir.divarfiling.mobile.core.network.AgencyCollaborationBoard? = null,
+    val collabLoading: Boolean = false,
+    val collabSaving: Boolean = false,
+    val collabError: String? = null,
+    val collabScope: String = "received",
     val urgentBoard: ir.divarfiling.mobile.core.network.AgencyUrgentBoard? = null,
     val urgentLoading: Boolean = false,
     val urgentSaving: Boolean = false,
@@ -153,6 +158,34 @@ class AgencySpaceListViewModel @Inject constructor(
         ),
     )
     val uiState: StateFlow<AgencySpaceListUiState> = _uiState.asStateFlow()
+    private var collaborationJob: Job? = null
+
+    fun loadCollaborations(scope: String = _uiState.value.collabScope, page: Int = 1) {
+        if (_uiState.value.collabSaving) return
+        collaborationJob?.cancel()
+        _uiState.update { it.copy(collabLoading = true, collabError = null, collabScope = scope) }
+        collaborationJob = viewModelScope.launch {
+            when (val result = repository.getAgencyCollaborations(mapOf("scope" to scope, "page" to page.toString()))) {
+                is ApiResult.Success -> _uiState.update { it.copy(collabLoading = false, collaborations = result.data) }
+                is ApiResult.Error -> _uiState.update { it.copy(collabLoading = false, collabError = result.message) }
+            }
+        }
+    }
+
+    fun mutateCollaboration(action: String, id: Long) {
+        if (_uiState.value.collabSaving || _uiState.value.collabLoading) return
+        _uiState.update { it.copy(collabSaving = true, collabError = null) }
+        viewModelScope.launch {
+            when (val result = repository.mutateAgencyCollaboration(ir.divarfiling.mobile.core.network.AgencyCollaborationMutation(action, id = id))) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(collabSaving = false) }
+                    loadCollaborations()
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(collabSaving = false, collabError = result.message) }
+            }
+        }
+    }
+
     private var urgentJob: Job? = null
 
     fun loadUrgentNeeds(scope: String = _uiState.value.urgentScope, page: Int = 1, offerFor: Long? = null, query: String = "") {
@@ -969,6 +1002,28 @@ class AgencySpaceDetailViewModel @Inject constructor(
         }
     }
 
+    fun requestCollaboration(message: String, onSuccess: () -> Unit) {
+        val state = _uiState.value
+        val current = state.item ?: return
+        if (itemId != current.id || state.isSubmitting || !current.canRequestCollaboration) return
+        val targetId = current.id
+        _uiState.update { it.copy(isSubmitting = true, error = null) }
+        viewModelScope.launch {
+            val request = ir.divarfiling.mobile.core.network.AgencyCollaborationMutation("create", itemId = targetId, message = message)
+            when (val result = repository.mutateAgencyCollaboration(request)) {
+                is ApiResult.Success -> {
+                    if (itemId != targetId) return@launch
+                    _uiState.update { it.copy(isSubmitting = false, successMessage = "درخواست همکاری ارسال شد") }
+                    onSuccess()
+                    load()
+                }
+                is ApiResult.Error -> _uiState.update {
+                    if (itemId != targetId) it else it.copy(isSubmitting = false, error = result.message)
+                }
+            }
+        }
+    }
+
     fun copy(onCopied: (kind: String, targetId: Long) -> Unit) {
         val state = _uiState.value
         val current = state.item ?: return
@@ -1098,6 +1153,8 @@ fun AgencySpaceListScreen(
     val pad = teamHorizontalPadding()
     var compactView by rememberSaveable { mutableStateOf(true) }
     var showKpis by rememberSaveable { mutableStateOf(false) }
+    var showCollaborations by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(showCollaborations) { if (showCollaborations) viewModel.loadCollaborations() }
     var showUrgentNeeds by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showUrgentNeeds) { if (showUrgentNeeds) viewModel.loadUrgentNeeds() }
     var showTeamMatches by rememberSaveable { mutableStateOf(false) }
@@ -1197,6 +1254,9 @@ fun AgencySpaceListScreen(
                         contentPadding = teamListContentPadding(),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
                     ) {
+                item(key = "collaboration-entry") {
+                    AgencyCollaborationEntry(onClick = { showCollaborations = true }, modifier = Modifier.padding(horizontal = pad))
+                }
                 item(key = "urgent-needs-entry") {
                     AgencyUrgentEntry(onClick = { showUrgentNeeds = true }, modifier = Modifier.padding(horizontal = pad))
                 }
@@ -1430,6 +1490,12 @@ fun AgencySpaceListScreen(
         }
     }
 
+    if (showCollaborations) {
+        AgencyCollaborationSheet(state = state,
+            onClose = { if (!state.collabSaving) showCollaborations = false },
+            onLoad = viewModel::loadCollaborations, onAction = viewModel::mutateCollaboration,
+            onOpenItem = { showCollaborations = false; onOpenItem(it) })
+    }
     if (showUrgentNeeds) {
         AgencyUrgentSheet(state = state,
             onClose = { if (!state.urgentSaving) showUrgentNeeds = false },
@@ -1565,6 +1631,7 @@ fun AgencySpaceDetailScreen(
     val snackbar = remember { SnackbarHostState() }
     val pad = teamHorizontalPadding()
     var firstResumeHandled by remember(itemId) { mutableStateOf(false) }
+    var showCollabRequest by remember(itemId) { mutableStateOf(false) }
     var pendingManagementAction by remember(itemId) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(itemId) { viewModel.bind(itemId) }
@@ -1649,6 +1716,13 @@ fun AgencySpaceDetailScreen(
                                             heroHeight = 224.dp,
                                         )
                                     }
+                                }
+                            }
+                            if (current.canRequestCollaboration) {
+                                item(key = "request-collaboration") {
+                                    DfSecondaryButton(text = "درخواست همکاری روی فایل",
+                                        enabled = !state.isSubmitting, modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
+                                        onClick = { showCollabRequest = true })
                                 }
                             }
                             item(key = "space-source-specs") {
@@ -1736,6 +1810,12 @@ fun AgencySpaceDetailScreen(
                 }
             }
         }
+    }
+
+    if (showCollabRequest && state.item?.canRequestCollaboration == true) {
+        AgencyCollaborationRequestSheet(isSubmitting = state.isSubmitting,
+            onClose = { if (!state.isSubmitting) showCollabRequest = false },
+            onSend = { message -> viewModel.requestCollaboration(message) { showCollabRequest = false } })
     }
 
     pendingManagementAction?.let { action ->

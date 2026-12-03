@@ -384,6 +384,12 @@ class TeamRepository @Inject constructor(
         ApiResult.Error(e.toUserMessage("خطای شبکه"))
     }
 
+    suspend fun getAgencyCollaborations(params: Map<String, String>): ApiResult<ir.divarfiling.mobile.core.network.AgencyCollaborationBoard> =
+        single { api.getAgencyCollaborations(params) }
+
+    suspend fun mutateAgencyCollaboration(request: ir.divarfiling.mobile.core.network.AgencyCollaborationMutation): ApiResult<ir.divarfiling.mobile.core.network.AgencyCollaborationResult> =
+        single { api.mutateAgencyCollaboration(request) }
+
     suspend fun getAgencyUrgentNeeds(params: Map<String, String>): ApiResult<ir.divarfiling.mobile.core.network.AgencyUrgentBoard> =
         single { api.getAgencyUrgentNeeds(params) }
 
