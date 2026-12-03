@@ -396,6 +396,12 @@ class TeamRepository @Inject constructor(
     suspend fun mutateAgencyUrgentNeed(request: ir.divarfiling.mobile.core.network.AgencyUrgentMutation): ApiResult<ir.divarfiling.mobile.core.network.AgencyUrgentMutationResult> =
         single { api.mutateAgencyUrgentNeed(request) }
 
+    suspend fun getAgencySmartAlerts(params: Map<String, String>): ApiResult<ir.divarfiling.mobile.core.network.AgencySmartAlertsPayload> =
+        single { api.getAgencySmartAlerts(params) }
+
+    suspend fun markAgencySmartAlerts(request: ir.divarfiling.mobile.core.network.AgencySmartAlertRequest): ApiResult<ir.divarfiling.mobile.core.network.AgencySmartAlertsPayload> =
+        single { api.markAgencySmartAlerts(request) }
+
     suspend fun getAgencyTeamMatches(params: Map<String, String>): ApiResult<ir.divarfiling.mobile.core.network.AgencyTeamMatchesPayload> =
         single { api.getAgencyTeamMatches(params) }
 

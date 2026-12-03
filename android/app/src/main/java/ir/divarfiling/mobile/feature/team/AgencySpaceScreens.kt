@@ -1227,6 +1227,7 @@ fun AgencySpaceListScreen(
     LaunchedEffect(showCollaborations) { if (showCollaborations) viewModel.loadCollaborations() }
     var showUrgentNeeds by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showUrgentNeeds) { if (showUrgentNeeds) viewModel.loadUrgentNeeds() }
+    var showSmartAlerts by rememberSaveable { mutableStateOf(false) }
     var showTeamMatches by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showTeamMatches) {
         if (showTeamMatches) viewModel.loadTeamMatches(page = state.matchPage)
@@ -1324,6 +1325,10 @@ fun AgencySpaceListScreen(
                         contentPadding = teamListContentPadding(),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
                     ) {
+                item(key = "agency-smart-alerts") {
+                    AgencySmartAlertsEntry(onClick = { showSmartAlerts = true },
+                        modifier = Modifier.padding(horizontal = pad))
+                }
                 item(key = "agency-team-tools") {
                     AgencyTeamToolsRail(
                         onMatches = { showTeamMatches = true },
@@ -1567,6 +1572,17 @@ fun AgencySpaceListScreen(
             onClose = { if (!state.urgentSaving) showUrgentNeeds = false },
             onLoad = viewModel::loadUrgentNeeds, onMutate = viewModel::mutateUrgentNeed,
             onOpenItem = { showUrgentNeeds = false; onOpenItem(it) })
+    }
+    if (showSmartAlerts) {
+        AgencySmartAlertsSheet(onClose = { showSmartAlerts = false }, onOpen = { alert ->
+            showSmartAlerts = false
+            when (alert.target) {
+                "match" -> showTeamMatches = true
+                "urgent" -> showUrgentNeeds = true
+                "collaboration" -> showCollaborations = true
+                else -> alert.itemId?.let(onOpenItem)
+            }
+        })
     }
     if (showTeamMatches) {
         AgencyTeamMatchesSheet(state = state,
