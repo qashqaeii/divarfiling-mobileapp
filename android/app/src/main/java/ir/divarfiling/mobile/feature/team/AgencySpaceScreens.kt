@@ -955,6 +955,11 @@ private fun AgencySpaceAccessStrip(
 
 data class AgencySpaceDetailUiState(
     val item: AgencySpaceItemDto? = null,
+    val activity: ir.divarfiling.mobile.core.network.AgencyPropertyActivityPayload? = null,
+    val activityLoading: Boolean = false,
+    val activitySaving: Boolean = false,
+    val activityError: String? = null,
+    val activityKind: String = "",
     val isLoading: Boolean = true,
     val isSubmitting: Boolean = false,
     val showEditSheet: Boolean = false,
@@ -970,12 +975,54 @@ class AgencySpaceDetailViewModel @Inject constructor(
     val uiState: StateFlow<AgencySpaceDetailUiState> = _uiState.asStateFlow()
     private var itemId: Long = 0
     private var detailJob: Job? = null
+    private var activityJob: Job? = null
+
+    fun loadActivity(kind: String = _uiState.value.activityKind, page: Int = 1) {
+        val current = _uiState.value.item ?: return
+        if (itemId != current.id || current.property == null || current.visibility != "agency_public" || _uiState.value.activitySaving) return
+        activityJob?.cancel()
+        val targetId = current.id
+        _uiState.update { it.copy(activityLoading = true, activityError = null, activityKind = kind) }
+        activityJob = viewModelScope.launch {
+            when (val result = repository.getAgencyPropertyActivity(targetId, mapOf("kind" to kind, "page" to page.toString()))) {
+                is ApiResult.Success -> _uiState.update {
+                    if (itemId != targetId) it else it.copy(activityLoading = false, activity = result.data)
+                }
+                is ApiResult.Error -> _uiState.update {
+                    if (itemId != targetId) it else it.copy(activityLoading = false, activityError = result.message, activity = null)
+                }
+            }
+        }
+    }
+
+    fun addActivity(kind: String, description: String, onSaved: () -> Unit) {
+        val state = _uiState.value
+        val current = state.item ?: return
+        if (itemId != current.id || state.activitySaving || state.activityLoading || state.activity?.canRecord != true) return
+        val targetId = current.id
+        _uiState.update { it.copy(activitySaving = true, activityError = null) }
+        viewModelScope.launch {
+            val request = ir.divarfiling.mobile.core.network.AgencyPropertyActivityRequest(kind, description)
+            when (val result = repository.addAgencyPropertyActivity(targetId, request)) {
+                is ApiResult.Success -> {
+                    if (itemId != targetId) return@launch
+                    _uiState.update { it.copy(activitySaving = false, successMessage = "فعالیت ثبت شد") }
+                    onSaved()
+                    loadActivity("", 1)
+                }
+                is ApiResult.Error -> _uiState.update {
+                    if (itemId != targetId) it else it.copy(activitySaving = false, activityError = result.message)
+                }
+            }
+        }
+    }
 
     fun bind(itemId: Long) {
         if (itemId <= 0L) return
         if (this.itemId == itemId && _uiState.value.item != null) return
         if (this.itemId != itemId) {
             detailJob?.cancel()
+            activityJob?.cancel()
             // Never show the previous shared contact/property while navigating to a new one.
             _uiState.value = AgencySpaceDetailUiState()
         }
@@ -1632,6 +1679,7 @@ fun AgencySpaceDetailScreen(
     val pad = teamHorizontalPadding()
     var firstResumeHandled by remember(itemId) { mutableStateOf(false) }
     var showCollabRequest by remember(itemId) { mutableStateOf(false) }
+    var showActivity by remember(itemId) { mutableStateOf(false) }
     var pendingManagementAction by remember(itemId) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(itemId) { viewModel.bind(itemId) }
@@ -1725,6 +1773,14 @@ fun AgencySpaceDetailScreen(
                                         onClick = { showCollabRequest = true })
                                 }
                             }
+                            if (current.property != null && current.visibility == "agency_public") {
+                                item(key = "property-activity") {
+                                    AgencyPropertyActivityEntry(
+                                        modifier = Modifier.padding(horizontal = pad),
+                                        onClick = { showActivity = true; viewModel.loadActivity("", 1) },
+                                    )
+                                }
+                            }
                             item(key = "space-source-specs") {
                                 AgencySpaceDetailSection(
                                     title = if (current.property != null) "مشخصات و امکانات ملک"
@@ -1816,6 +1872,12 @@ fun AgencySpaceDetailScreen(
         AgencyCollaborationRequestSheet(isSubmitting = state.isSubmitting,
             onClose = { if (!state.isSubmitting) showCollabRequest = false },
             onSend = { message -> viewModel.requestCollaboration(message) { showCollabRequest = false } })
+    }
+
+    if (showActivity && state.item?.property != null && state.item?.visibility == "agency_public") {
+        AgencyPropertyActivitySheet(state = state,
+            onClose = { if (!state.activitySaving) showActivity = false },
+            onLoad = viewModel::loadActivity, onAdd = viewModel::addActivity)
     }
 
     pendingManagementAction?.let { action ->

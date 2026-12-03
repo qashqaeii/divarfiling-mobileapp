@@ -4502,3 +4502,32 @@ data class AgencyCollaborationMutation(
 
 @Serializable
 data class AgencyCollaborationResult(val id: Long)
+
+@Serializable
+data class AgencyPropertyActivityDto(
+    val id: Long,
+    val kind: String = "",
+    @SerialName("kind_label") val kindLabel: String = "",
+    val description: String = "",
+    val actor: String = "",
+    val date: String = "",
+)
+
+@Serializable
+data class AgencyPropertyActivityPayload(
+    val events: List<AgencyPropertyActivityDto> = emptyList(),
+    val kind: String = "",
+    val total: Int = 0,
+    val page: Int = 1,
+    @SerialName("num_pages") val numPages: Int = 1,
+    @SerialName("can_record") val canRecord: Boolean = false,
+)
+
+@Serializable
+data class AgencyPropertyActivityRequest(
+    val kind: String,
+    val description: String,
+)
+
+@Serializable
+data class AgencyPropertyActivityResult(val id: Long)
