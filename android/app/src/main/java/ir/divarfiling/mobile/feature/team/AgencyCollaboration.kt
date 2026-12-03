@@ -87,9 +87,9 @@ internal fun AgencyCollaborationSheet(state: AgencySpaceListUiState, onClose: ()
                                 Text(row.date, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                             }
                             Text(row.title, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-                            Text("درخواست‌کننده: " + row.requester, style = AppTypography.labelSmall)
-                            Text("مشاور فایل: " + row.publisher, style = AppTypography.labelSmall)
-                            if (row.message.isNotBlank()) Text(row.message, style = AppTypography.labelLarge)
+                            AgencyToolFact("درخواست‌کننده", row.requester)
+                            AgencyToolFact("مشاور فایل", row.publisher)
+                            if (row.message.isNotBlank()) Surface(shape = AppShapes.CardSmall, color = DfThemeColors.primaryContainer().copy(alpha = .4f)) { Text(row.message, modifier = Modifier.fillMaxWidth().padding(10.dp), style = AppTypography.labelLarge) }
                             DfSecondaryButton(text = "مشاهده فایل", enabled = enabled, onClick = { onOpenItem(row.itemId) }, modifier = Modifier.fillMaxWidth())
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             row.actions.forEach { action ->

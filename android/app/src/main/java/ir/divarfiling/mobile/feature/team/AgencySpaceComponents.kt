@@ -441,7 +441,7 @@ fun AgencySpacePublishSheet(
                             }
                             Text(candidate.publisher, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                             if (candidate.reasons.isNotEmpty()) Text(candidate.reasons.joinToString(" · "),
-                                style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                                style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                             DfSecondaryButton(text = "مشاهده فایل موجود", enabled = !isSubmitting,
                                 modifier = Modifier.fillMaxWidth(), onClick = { onManageExisting(candidate.itemId) })
                         }

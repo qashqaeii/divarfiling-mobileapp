@@ -82,11 +82,10 @@ private fun AgencyTeamMatchCard(match: AgencyTeamMatchDto, onOpenItem: (Long) ->
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("امتیاز تطابق", style = AppTypography.labelSmall)
-                Text(DateUtils.toPersianDigits(match.score.toString()) + " از ۱۰۰", color = DfThemeColors.primary(), fontWeight = FontWeight.Bold)
+                Text(DateUtils.toPersianDigits(match.score.toString()) + "٪", color = DfThemeColors.primary(), fontWeight = FontWeight.Bold)
             }
             LinearProgressIndicator(progress = { match.score.coerceIn(0,100) / 100f }, modifier = Modifier.fillMaxWidth(), color = DfThemeColors.primary())
             AgencyMatchParty("فایل", match.propertyTitle, match.propertyPublisher) { onOpenItem(match.propertyItemId) }
-            HorizontalDivider(color = DfThemeColors.outlineSubtle())
             AgencyMatchParty("متقاضی", match.contactTitle, match.contactPublisher) { onOpenItem(match.contactItemId) }
             match.reasons.forEach { reason -> Text("• " + reason, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary()) }
         }
@@ -95,8 +94,9 @@ private fun AgencyTeamMatchCard(match: AgencyTeamMatchDto, onOpenItem: (Long) ->
 
 @Composable
 private fun AgencyMatchParty(kind: String, title: String, publisher: String, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = AppShapes.CardSmall, color = DfThemeColors.surface()) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Surface(onClick = onClick, shape = AppShapes.CardSmall, color = DfThemeColors.surface(), border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
+        Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            AgencyToolIcon(if (kind == "فایل") DfIcons.Layers else DfIcons.Users)
             Column(Modifier.weight(1f)) {
                 Text("$kind · $publisher", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                 Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)

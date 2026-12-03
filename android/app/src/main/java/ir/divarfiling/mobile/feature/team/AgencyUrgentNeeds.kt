@@ -37,6 +37,7 @@ internal fun AgencyUrgentSheet(
 ) {
     var creating by remember { mutableStateOf(false) }
     var customer by remember { mutableStateOf<Long?>(null) }
+    var closeTarget by remember { mutableStateOf<Long?>(null) }
     var customerQuery by remember { mutableStateOf("") }
     var urgency by remember { mutableStateOf(2) }
     var days by remember { mutableStateOf(3) }
@@ -132,14 +133,24 @@ internal fun AgencyUrgentSheet(
                         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(n.urgencyLabel, color = if (n.urgency == 3) DfThemeColors.error() else DfThemeColors.primary(), fontWeight = FontWeight.Bold, style = AppTypography.labelLarge)
+                                val tint = if (n.urgency == 3) DfThemeColors.warning() else DfThemeColors.primary()
+                                DfBadge(text = n.urgencyLabel, color = tint.copy(alpha = .12f), textColor = tint)
                                 Text(when(n.status) { "closed" -> "بسته شده"; "expired" -> "منقضی"; else -> "تا " + n.expiresDisplay }, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                             }
-                            Text(listOf(n.title, n.propertyType).filter { it.isNotBlank() }.joinToString(" · "), style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-                            Text(n.publisher, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                            listOf("منطقه" to n.region, "بودجه" to n.budget, "متراژ" to n.area, "خواب" to n.rooms).filter { it.second.isNotBlank() }.forEach { (label, value) ->
-                                Text("$label: $value", style = AppTypography.labelLarge)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                AgencyToolIcon(DfIcons.Layers)
+                                Column(Modifier.weight(1f)) {
+                                    Text(listOf(n.title, n.propertyType).filter { it.isNotBlank() }.joinToString(" · "), style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                                    Text(n.publisher, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                                }
                             }
+                            Surface(shape = AppShapes.CardSmall, color = DfThemeColors.primaryContainer()) {
+                                Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text("بودجه مشتری", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                                    Text(n.budget.ifBlank { "تعیین نشده" }, style = AppTypography.cardTitle, color = DfThemeColors.primary(), fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            listOf("منطقه" to n.region, "متراژ" to n.area, "خواب" to n.rooms).filter { it.second.isNotBlank() }.forEach { (label, value) -> AgencyToolFact(label, value) }
                             if (n.amenities.isNotEmpty()) Text(n.amenities.joinToString(" · "), style = AppTypography.labelSmall)
                             if (n.canOffer) DfPrimaryButton(text = "پیشنهاد فایل", enabled = enabled,
                                 modifier = Modifier.fillMaxWidth(), onClick = { creating = false; selectedProperty = null; query = ""; onLoad(state.urgentScope, board.page, n.id, "") })
@@ -158,7 +169,7 @@ internal fun AgencyUrgentSheet(
                                 }
                             }
                             if (n.canClose) DfSecondaryButton(text = "بستن درخواست", enabled = enabled, modifier = Modifier.fillMaxWidth(),
-                                onClick = { onMutate(AgencyUrgentMutation("close", needId = n.id)) {} })
+                                onClick = { closeTarget = n.id })
                         }
                     }
                 }
@@ -169,6 +180,9 @@ internal fun AgencyUrgentSheet(
                 }
             }
         }
+    }
+    closeTarget?.let { id ->
+        AlertDialog(onDismissRequest = { closeTarget = null }, title = { Text("بستن درخواست") }, text = { Text("این نیاز از فهرست درخواست‌های فعال خارج شود؟") }, confirmButton = { TextButton(onClick = { closeTarget = null; onMutate(AgencyUrgentMutation("close", needId = id)) {} }) { Text("تأیید") } }, dismissButton = { TextButton(onClick = { closeTarget = null }) { Text("انصراف") } })
     }
 }
 

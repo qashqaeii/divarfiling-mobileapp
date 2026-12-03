@@ -37,13 +37,17 @@ internal fun AgencyAvailabilityCard(availability: AgencyPropertyAvailabilityDto,
         color = DfThemeColors.surface(), border = BorderStroke(1.dp,DfThemeColors.outlineSubtle())) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("موجودی فایل",style = AppTypography.cardTitle,fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AgencyToolIcon(DfIcons.Clock)
+                    Text("موجودی فایل",style = AppTypography.cardTitle,fontWeight = FontWeight.Bold)
+                }
                 AgencyAvailabilityBadge(availability)
             }
             AgencyToolFact("آخرین تأیید", availability.confirmedAt.ifBlank { "هنوز تأیید نشده" })
             if (availability.confirmedBy.isNotBlank()) AgencyToolFact("مشاور", availability.confirmedBy)
             if (availability.reviewAt.isNotBlank()) AgencyToolFact("استعلام مجدد", availability.reviewAt)
             if (availability.note.isNotBlank()) Text(availability.note,style = AppTypography.labelLarge)
+            if (availability.canConfirm) HorizontalDivider(color = DfThemeColors.outlineSubtle())
             if (availability.canConfirm) DfSecondaryButton(text = "به‌روزرسانی موجودی", enabled = enabled,
                 modifier = Modifier.fillMaxWidth(),onClick = onEdit)
         }

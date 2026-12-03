@@ -71,3 +71,12 @@ internal fun AgencyToolFact(label: String,value: String) {
         Text(value,style = AppTypography.labelLarge,fontWeight = FontWeight.Medium,textAlign = TextAlign.End,modifier = Modifier.weight(1.5f))
     }
 }
+
+@Composable
+internal fun AgencyToolIcon(icon: ImageVector) {
+    Surface(shape = AppShapes.CardSmall, color = DfThemeColors.primaryContainer()) {
+        Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(18.dp))
+        }
+    }
+}

@@ -89,14 +89,14 @@ internal fun AgencyPropertyActivitySheet(
                     Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surface(),
                         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Icon(DfIcons.Clock, null, tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
+                            AgencyToolIcon(when (event.kind) { "collaboration" -> DfIcons.Users; "publication" -> DfIcons.Layers; else -> DfIcons.Clock })
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     DfBadge(text = event.kindLabel, color = DfThemeColors.primaryContainer(), textColor = DfThemeColors.primary())
                                     Text(event.date, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                                 }
                                 Text(event.description, style = AppTypography.labelLarge)
-                                Text(event.actor, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                                AgencyToolFact("مشاور", event.actor)
                             }
                         }
                     }
