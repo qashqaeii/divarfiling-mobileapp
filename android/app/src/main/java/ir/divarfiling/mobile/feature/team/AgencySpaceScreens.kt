@@ -1061,6 +1061,9 @@ fun AgencySpaceListScreen(
     var compactView by rememberSaveable { mutableStateOf(true) }
     var showKpis by rememberSaveable { mutableStateOf(false) }
     var showTeamMatches by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(showTeamMatches) {
+        if (showTeamMatches) viewModel.loadTeamMatches(page = state.matchPage)
+    }
     var cabinetDialog by remember { mutableStateOf<String?>(null) }
     var cabinetName by remember { mutableStateOf("") }
     var cabinetDescription by remember { mutableStateOf("") }
@@ -1156,7 +1159,7 @@ fun AgencySpaceListScreen(
                     ) {
                 item(key = "team-matches-entry") {
                     AgencyTeamMatchesEntry(
-                        onClick = { showTeamMatches = true; viewModel.loadTeamMatches() },
+                        onClick = { showTeamMatches = true },
                         modifier = Modifier.padding(horizontal = pad),
                     )
                 }

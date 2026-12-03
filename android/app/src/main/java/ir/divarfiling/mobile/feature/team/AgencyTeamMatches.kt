@@ -28,6 +28,7 @@ internal fun AgencyTeamMatchesEntry(onClick: () -> Unit, modifier: Modifier = Mo
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AgencyTeamMatchesSheet(state: AgencySpaceListUiState, onClose: () -> Unit,
     onLoad: (String, Int, Int) -> Unit, onOpenItem: (Long) -> Unit) {
@@ -57,7 +58,7 @@ internal fun AgencyTeamMatchesSheet(state: AgencySpaceListUiState, onClose: () -
                 }
                 result != null -> {
                     Text(DateUtils.toPersianDigits(result.total.toString()) + " فرصت منطبق", style = AppTypography.labelLarge)
-                    if (result.truncated) Text("نتایج فعلاً محدود به ۸۰ فایل و ۸۰ مخاطب عمومی اخیر است.", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                    if (result.truncated) Text("نتایج بخشی از انتشارهای عمومی را پوشش می‌دهد.", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                     if (result.matches.isEmpty()) Text("فرصتی یافت نشد. فایل و نیاز مشتری باید به صورت عمومی توسط دو مشاور متفاوت منتشر شوند.", style = AppTypography.labelLarge)
                     result.matches.forEach { match -> AgencyTeamMatchCard(match, onOpenItem) }
                     if (result.numPages > 1) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
