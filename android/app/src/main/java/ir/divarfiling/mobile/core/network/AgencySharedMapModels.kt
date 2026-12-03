@@ -18,6 +18,9 @@ data class AgencyMapPoint(
     val availability: String = "",
     val mine: Boolean = false,
     val color: String = "#2563eb",
+    val rooms: String = "",
+    @SerialName("build_year") val buildYear: Int? = null,
+    val floor: Int? = null,
 )
 
 @Serializable

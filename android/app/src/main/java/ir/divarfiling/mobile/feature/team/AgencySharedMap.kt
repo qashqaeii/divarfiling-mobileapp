@@ -20,7 +20,7 @@ import ir.divarfiling.mobile.core.design.components.*
 import ir.divarfiling.mobile.core.network.*
 import ir.divarfiling.mobile.data.repository.ApiResult
 import ir.divarfiling.mobile.data.repository.TeamRepository
-import ir.divarfiling.mobile.feature.filing.map.FilingOsmdroidMap
+import ir.divarfiling.mobile.feature.filing.map.AgencyClusterMap
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,6 +33,10 @@ data class AgencyMapFilters(
     val dealMode: String = "",
     val minPrice: String = "",
     val maxPrice: String = "",
+    val minDeposit: String = "",
+    val maxDeposit: String = "",
+    val minRent: String = "",
+    val maxRent: String = "",
     val minArea: String = "",
     val maxArea: String = "",
     val availability: String = "",
@@ -42,6 +46,7 @@ data class AgencyMapFilters(
         "property_type" to propertyType.trim(), "deal_mode" to dealMode,
         "min_price" to minPrice, "max_price" to maxPrice, "min_area" to minArea,
         "max_area" to maxArea, "availability" to availability,
+        "min_deposit" to minDeposit, "max_deposit" to maxDeposit, "min_rent" to minRent, "max_rent" to maxRent,
         "scope" to if (ownership == "mine") "published_by_me" else "all",
         "ownership" to if (ownership == "others") "others" else "").filterValues { it.isNotBlank() }
 }
@@ -89,19 +94,17 @@ internal fun AgencySharedMapSheet(onClose: () -> Unit, onOpen: (Long) -> Unit,
     var filters by remember { mutableStateOf(AgencyMapFilters()) }
     var applied by remember { mutableStateOf(AgencyMapFilters()) }
     var showFilters by remember { mutableStateOf(false) }
-    var selected by remember { mutableStateOf<Long?>(null) }
+    var selected by remember { mutableStateOf<List<Long>>(emptyList()) }
     var showList by remember { mutableStateOf(false) }
+    var density by remember { mutableStateOf(false) }
+    var zoomAction by remember { mutableStateOf(0 to "") }
     val p = state.payload
-    val markers = remember(p) { p?.markers.orEmpty().filter { it.lat.isFinite() && it.lng.isFinite() }.map {
-        DatasetMapMarkerDto(lat = it.lat, lng = it.lng, token = it.itemId.toString(),
-            propertyId = it.itemId, title = it.title, priceLabel = it.priceLabel, city = it.city,
-            neighborhood = it.neighborhood, area = it.area, transactionStatus = it.dealMode, color = it.color)
-    } }
-    val selectedPoint = p?.markers?.firstOrNull { it.itemId == selected }
+    val markers = p?.markers.orEmpty()
+    val selectedPoints = markers.filter { it.itemId in selected }
     LaunchedEffect(Unit) { viewModel.load(applied) }
     DfModalBottomSheet(onDismissRequest = onClose) {
         DfSheetScaffold(title = "نقشه مشترک آژانس", subtitle = "فایل‌های عمومی تیم · موقعیت تقریبی",
-            icon = DfIcons.Layers, onClose = onClose, bodyHeightFraction = .88f, compactContent = true) {
+            icon = DfIcons.Layers, onClose = onClose, bodyHeightFraction = .95f, compactContent = true) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DfSecondaryButton(text = if (showFilters) "بستن فیلتر" else "فیلترهای نقشه",
                     modifier = Modifier.weight(1f), onClick = { showFilters = !showFilters })
@@ -125,6 +128,14 @@ internal fun AgencySharedMapSheet(onClose: () -> Unit, onOpen: (Long) -> Unit,
                         OutlinedTextField(filters.maxPrice, { filters = filters.copy(maxPrice = it.filter(Char::isDigit).take(16)) }, label = { Text("حداکثر قیمت") }, singleLine = true, modifier = Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(filters.minDeposit, { filters = filters.copy(minDeposit = it.filter(Char::isDigit).take(16)) }, label = { Text("حداقل رهن") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(filters.maxDeposit, { filters = filters.copy(maxDeposit = it.filter(Char::isDigit).take(16)) }, label = { Text("حداکثر رهن") }, singleLine = true, modifier = Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(filters.minRent, { filters = filters.copy(minRent = it.filter(Char::isDigit).take(16)) }, label = { Text("حداقل اجاره") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(filters.maxRent, { filters = filters.copy(maxRent = it.filter(Char::isDigit).take(16)) }, label = { Text("حداکثر اجاره") }, singleLine = true, modifier = Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(filters.minArea, { filters = filters.copy(minArea = it.filter(Char::isDigit).take(6)) }, label = { Text("حداقل متراژ") }, singleLine = true, modifier = Modifier.weight(1f))
                         OutlinedTextField(filters.maxArea, { filters = filters.copy(maxArea = it.filter(Char::isDigit).take(6)) }, label = { Text("حداکثر متراژ") }, singleLine = true, modifier = Modifier.weight(1f))
                     }
@@ -139,9 +150,9 @@ internal fun AgencySharedMapSheet(onClose: () -> Unit, onOpen: (Long) -> Unit,
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        DfSecondaryButton(text = "پاک کردن", modifier = Modifier.weight(1f), onClick = { filters = AgencyMapFilters(); applied = filters; selected = null; viewModel.load(applied) })
+                        DfSecondaryButton(text = "پاک کردن", modifier = Modifier.weight(1f), onClick = { filters = AgencyMapFilters(); applied = filters; selected = emptyList(); viewModel.load(applied) })
                         DfPrimaryButton(text = "اعمال فیلتر", modifier = Modifier.weight(1f), enabled = !state.loading,
-                            onClick = { applied = filters; selected = null; showFilters = false; viewModel.load(applied) })
+                            onClick = { applied = filters; selected = emptyList(); showFilters = false; viewModel.load(applied) })
                     }
                 }
             }
@@ -155,12 +166,36 @@ internal fun AgencySharedMapSheet(onClose: () -> Unit, onOpen: (Long) -> Unit,
                 if (p.truncated) Text("برای نمایش دقیق‌تر، شهر یا محله را محدود کنید.", color = DfThemeColors.warning(), style = AppTypography.labelSmall)
                 if (markers.isEmpty()) AgencyToolEmpty(DfIcons.Layers, "فایل مکان‌دار پیدا نشد", "فیلترها را تغییر دهید.")
                 else {
-                    key(applied) {
-                        FilingOsmdroidMap(markers = markers, selectedToken = selected?.toString(),
-                            onMarkerClick = { selected = it.toLongOrNull() },
-                            modifier = Modifier.fillMaxWidth().height(350.dp), fallbackToIran = true)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        DfSoftChip(text = "فایل‌ها", selected = !density, onClick = { density = false; selected = emptyList() })
+                        DfSoftChip(text = "تراکم", selected = density, onClick = { density = true; selected = emptyList() })
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick = { zoomAction = zoomAction.first+1 to "fit" }) { Text("همه نقاط") }
                     }
-                    selectedPoint?.let { point -> AgencyMapPointCard(point, onOpen = { onOpen(point.itemId) }) }
+                    Box(Modifier.fillMaxWidth().height(400.dp)) {
+                        key(applied) {
+                            AgencyClusterMap(points = markers, density = density, selectedIds = selected.toSet(),
+                                zoomAction = zoomAction, onSelect = { rows -> selected = rows.map { it.itemId } },
+                                modifier = Modifier.fillMaxSize())
+                        }
+                        Column(Modifier.align(Alignment.TopEnd).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("+" to "in", "−" to "out").forEach { (label, action) ->
+                                Surface(onClick = { zoomAction = zoomAction.first+1 to action }, shape = AppShapes.CardSmall,
+                                    color = DfThemeColors.surface(), shadowElevation = 4.dp) {
+                                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Text(label, style = AppTypography.cardTitle) }
+                                }
+                            }
+                        }
+                    }
+                    Text(if (density) "تراکم: زرد کم · قرمز زیاد" else "آبی: فروش · سبز: اجاره", style = AppTypography.labelSmall)
+                    if (selectedPoints.isNotEmpty()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(DateUtils.toPersianDigits(selectedPoints.size.toString()) + " فایل انتخاب‌شده", style = AppTypography.cardTitle)
+                            TextButton(onClick = { selected = emptyList() }) { Text("بستن") }
+                        }
+                        selectedPoints.take(30).forEach { point -> AgencyMapPointCard(point, onOpen = { onOpen(point.itemId) }) }
+                        if(selectedPoints.size>30) Text("برای مشاهده موارد بیشتر محدوده را فیلتر کنید.", style = AppTypography.labelSmall)
+                    }
                 }
                 Text("موقعیت‌ها تقریبی هستند؛ نشانی دقیق در نقشه نمایش داده نمی‌شود.", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                 if (showList) {
@@ -180,6 +215,8 @@ private fun AgencyMapPointCard(point: AgencyMapPoint, onOpen: () -> Unit) {
             Text(listOf(point.city,point.neighborhood,point.dealMode).filter { it.isNotBlank() }.joinToString(" · "), style = AppTypography.labelSmall)
             Text(point.priceLabel, style = AppTypography.labelLarge, color = DfThemeColors.primary())
             point.area?.let { Text(DateUtils.toPersianDigits(it.toString()) + " متر مربع", style = AppTypography.labelSmall) }
+            Text(listOf(point.propertyType, point.rooms.takeIf { it.isNotBlank() }?.let { "$it خواب" }.orEmpty(), point.buildYear?.let { "ساخت $it" }.orEmpty(), point.floor?.let { "طبقه $it" }.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "), style = AppTypography.labelSmall)
+            Text((if(point.mine) "فایل من" else "فایل همکار") + " · " + when(point.availability) { "available" -> "موجود"; "unavailable" -> "ناموجود"; "transacted" -> "معامله‌شده"; else -> "نیازمند بررسی" }, style = AppTypography.labelSmall)
             DfPrimaryButton(text = "مشاهده پرونده", modifier = Modifier.fillMaxWidth(), onClick = onOpen)
         }
     }
