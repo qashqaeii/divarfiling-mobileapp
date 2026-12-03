@@ -206,7 +206,7 @@ class AgencySpaceListViewModel @Inject constructor(
         refresh(true)
     }
 
-    fun mutateCabinet(action: String, id: Long?, name: String = "") {
+    fun mutateCabinet(action: String, id: Long?, name: String = "", appearance: ir.divarfiling.mobile.core.network.AgencyCabinetNameRequest = ir.divarfiling.mobile.core.network.AgencyCabinetNameRequest(name)) {
         val state = _uiState.value
         if (!state.canManageCabinets || state.bulkSubmitting || state.isSubmitting) return
         val ids = state.selectedIds.toList()
@@ -219,7 +219,7 @@ class AgencySpaceListViewModel @Inject constructor(
         }
         _uiState.update { it.copy(bulkSubmitting = true) }
         viewModelScope.launch {
-            when (val result = repository.mutateAgencyCabinet(action, id, name, ids)) {
+            when (val result = repository.mutateAgencyCabinet(action, id, name, ids, appearance)) {
                 is ApiResult.Success -> {
                     _uiState.update {
                         it.copy(bulkSubmitting = false, selectedIds = emptySet(), selectMode = false,
@@ -1042,6 +1042,10 @@ fun AgencySpaceListScreen(
     var showKpis by rememberSaveable { mutableStateOf(false) }
     var cabinetDialog by remember { mutableStateOf<String?>(null) }
     var cabinetName by remember { mutableStateOf("") }
+    var cabinetDescription by remember { mutableStateOf("") }
+    var cabinetColor by remember { mutableStateOf("#6366f1") }
+    var cabinetIcon by remember { mutableStateOf("fa-folder") }
+    var cabinetPinned by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.successMessage, state.error) {
         state.successMessage?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
@@ -1160,9 +1164,14 @@ fun AgencySpaceListScreen(
                         AgencyCabinetRail(
                             state = state,
                             onSelect = viewModel::selectCabinet,
-                            onCreate = { cabinetName = ""; cabinetDialog = "create" },
+                            onCreate = { cabinetName = ""; cabinetDescription = ""; cabinetColor = "#6366f1"; cabinetIcon = "fa-folder"; cabinetPinned = false; cabinetDialog = "create" },
                             onRename = {
-                                cabinetName = state.cabinets.find { it.id == state.cabinetId }?.name.orEmpty()
+                                val folder = state.cabinets.find { it.id == state.cabinetId }
+                                cabinetName = folder?.name.orEmpty()
+                                cabinetDescription = folder?.description.orEmpty()
+                                cabinetColor = folder?.color ?: "#6366f1"
+                                cabinetIcon = folder?.icon ?: "fa-folder"
+                                cabinetPinned = folder?.isPinned ?: false
                                 cabinetDialog = "rename"
                             },
                             onDelete = { cabinetDialog = "delete" },
@@ -1350,31 +1359,23 @@ fun AgencySpaceListScreen(
 
     if (cabinetDialog == "create" || cabinetDialog == "rename") {
         DfModalBottomSheet(onDismissRequest = { if (!state.bulkSubmitting) cabinetDialog = null }) {
-            ir.divarfiling.mobile.core.design.components.DfSheetScaffold(
-                title = if (cabinetDialog == "create") "زونکن جدید" else "تغییر نام زونکن",
-                subtitle = "دسته‌بندی فایل‌های مشترک آژانس",
-                icon = DfIcons.FolderPlus,
-                sectionLabel = "آژانس",
-                onClose = { cabinetDialog = null },
-                bodyHeightFraction = 0.52f,
-                compactContent = true,
-                footer = {
-                    ir.divarfiling.mobile.core.design.components.DfSheetActions(
-                        primaryText = "ذخیره",
-                        primaryEnabled = cabinetName.isNotBlank() && !state.bulkSubmitting,
-                        onPrimary = {
-                            viewModel.mutateCabinet(cabinetDialog.orEmpty(), state.cabinetId, cabinetName.trim())
-                            cabinetDialog = null
-                        },
-                        onSecondary = { cabinetDialog = null },
-                    )
+            ir.divarfiling.mobile.feature.crm.components.PropertyFolderFormSheet(
+                title = if (cabinetDialog == "create") "زونکن جدید آژانس" else "ویرایش زونکن آژانس",
+                name = cabinetName, description = cabinetDescription,
+                selectedColor = cabinetColor, selectedIcon = cabinetIcon, isPinned = cabinetPinned,
+                isSubmitting = state.bulkSubmitting, showDelete = cabinetDialog == "rename",
+                onNameChange = { cabinetName = it.take(100) },
+                onDescriptionChange = { cabinetDescription = it.take(240) },
+                onColorChange = { cabinetColor = it }, onIconChange = { cabinetIcon = it },
+                onPinnedChange = { cabinetPinned = it },
+                onSubmit = {
+                    viewModel.mutateCabinet(cabinetDialog.orEmpty(), state.cabinetId, cabinetName.trim(),
+                        ir.divarfiling.mobile.core.network.AgencyCabinetNameRequest(
+                            cabinetName.trim(), cabinetDescription.trim(), cabinetColor, cabinetIcon, cabinetPinned))
+                    cabinetDialog = null
                 },
-            ) {
-                ir.divarfiling.mobile.core.design.components.DfTextField(
-                    value = cabinetName, onValueChange = { cabinetName = it.take(100) },
-                    label = "نام زونکن", singleLine = true, modifier = Modifier.fillMaxWidth(),
-                )
-            }
+                onDelete = { cabinetDialog = "delete" },
+            )
         }
     }
     if (cabinetDialog == "delete") {

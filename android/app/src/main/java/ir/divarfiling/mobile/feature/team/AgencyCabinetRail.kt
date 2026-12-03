@@ -15,6 +15,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.*
 import ir.divarfiling.mobile.core.design.components.DfSoftChip
+import ir.divarfiling.mobile.feature.crm.components.PropertyFilingNavSurface
+import ir.divarfiling.mobile.feature.crm.components.ZonkanCompactFolderCard
+import ir.divarfiling.mobile.feature.crm.components.ZonkanCompactCreateCard
+import ir.divarfiling.mobile.feature.crm.components.FilingNavIconButton
+import ir.divarfiling.mobile.feature.crm.components.parseFolderColor
 
 @Composable
 internal fun AgencyCabinetRail(
@@ -26,44 +31,39 @@ internal fun AgencyCabinetRail(
     modifier: Modifier = Modifier,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-    ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(DfIcons.Folder, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
-                Text("زونکن‌های آژانس", modifier = Modifier.weight(1f), style = AppTypography.labelLarge,
-                    color = DfThemeColors.textPrimary(), fontWeight = FontWeight.Bold)
-                if (state.canManageCabinets && !state.bulkSubmitting) {
-                    if (state.cabinetId != null) {
-                        Box {
-                            IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(40.dp)) {
-                                Text("⋯", color = DfThemeColors.textPrimary(), style = AppTypography.cardTitle)
-                            }
-                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                DropdownMenuItem(text = { Text("تغییر نام زونکن") }, onClick = { menuOpen = false; onRename() })
-                                DropdownMenuItem(text = { Text("حذف زونکن", color = DfThemeColors.error()) }, onClick = { menuOpen = false; onDelete() })
-                            }
+    PropertyFilingNavSurface(modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(DfIcons.Folder, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(18.dp))
+            Text("زونکن آژانس", modifier = Modifier.weight(1f), style = AppTypography.labelSmall,
+                color = DfThemeColors.textSecondary(), fontWeight = FontWeight.Bold)
+            if (state.canManageCabinets && !state.bulkSubmitting) {
+                if (state.cabinetId != null) {
+                    Box {
+                        FilingNavIconButton(DfIcons.SlidersHorizontal, "مدیریت زونکن", { menuOpen = true })
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(text = { Text("ویرایش زونکن") }, onClick = { menuOpen = false; onRename() })
+                            DropdownMenuItem(text = { Text("حذف زونکن", color = DfThemeColors.error()) }, onClick = { menuOpen = false; onDelete() })
                         }
                     }
-                    DfSoftChip(text = "+ جدید", selected = false, onClick = onCreate)
                 }
+                FilingNavIconButton(DfIcons.Plus, "زونکن جدید", onCreate, primary = true)
             }
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item {
-                    AgencyCabinetTile("همه فایل‌ها", "فضای مشترک", state.cabinetId == null,
-                        onClick = { onSelect(null) }, all = true)
-                }
-                items(state.cabinets, key = { it.id }) { cabinet ->
-                    AgencyCabinetTile(cabinet.name, DateUtils.toPersianDigits(cabinet.visibleCount.toString()) + " فایل",
-                        selected = state.cabinetId == cabinet.id, onClick = { onSelect(cabinet.id) })
-                }
-            }
-            state.cabinetError?.let { Text(it, style = AppTypography.labelSmall, color = DfThemeColors.error()) }
         }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+            item {
+                ZonkanCompactFolderCard("همه", "همه فایل‌ها", androidx.compose.ui.graphics.Color(0xFF64748B),
+                    "fa-layer-group", state.cabinetId == null, false, { onSelect(null) })
+            }
+            items(state.cabinets, key = { it.id }) { cabinet ->
+                ZonkanCompactFolderCard(cabinet.name, DateUtils.toPersianDigits(cabinet.visibleCount.toString()) + " فایل",
+                    parseFolderColor(cabinet.color), cabinet.icon, state.cabinetId == cabinet.id, cabinet.isPinned,
+                    { onSelect(cabinet.id) })
+            }
+            if (state.cabinets.isEmpty() && state.canManageCabinets) item {
+                ZonkanCompactCreateCard("زونکن جدید", "مجتمع، پروژه…", onCreate)
+            }
+        }
+        state.cabinetError?.let { Text(it, style = AppTypography.labelSmall, color = DfThemeColors.error()) }
     }
 }
 

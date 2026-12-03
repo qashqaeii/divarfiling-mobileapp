@@ -4336,6 +4336,10 @@ data class DivarFetchPhoneResult(
 data class AgencyCabinetDto(
     val id: Long,
     val name: String = "",
+    val description: String = "",
+    val color: String = "#6366f1",
+    val icon: String = "fa-folder",
+    @SerialName("is_pinned") val isPinned: Boolean = false,
     @SerialName("visible_count") val visibleCount: Int = 0,
 )
 
@@ -4346,7 +4350,7 @@ data class AgencyCabinetsPayload(
 )
 
 @Serializable
-data class AgencyCabinetNameRequest(val name: String)
+data class AgencyCabinetNameRequest(val name: String, val description: String = "", val color: String = "#6366f1", val icon: String = "fa-folder", @SerialName("is_pinned") val isPinned: Boolean = false)
 
 @Serializable
 data class AgencyCabinetItemsRequest(

@@ -369,10 +369,10 @@ class TeamRepository @Inject constructor(
         ApiResult<ir.divarfiling.mobile.core.network.AgencySpaceListPayload> =
         single { api.getAgencyCabinetItems(id, params) }
 
-    suspend fun mutateAgencyCabinet(action: String, id: Long?, name: String = "", ids: List<Long> = emptyList()): ApiResult<Unit> = try {
+    suspend fun mutateAgencyCabinet(action: String, id: Long?, name: String = "", ids: List<Long> = emptyList(), appearance: ir.divarfiling.mobile.core.network.AgencyCabinetNameRequest = ir.divarfiling.mobile.core.network.AgencyCabinetNameRequest(name)): ApiResult<Unit> = try {
         val response = when (action) {
-            "create" -> api.createAgencyCabinet(ir.divarfiling.mobile.core.network.AgencyCabinetNameRequest(name))
-            "rename" -> api.renameAgencyCabinet(requireNotNull(id), ir.divarfiling.mobile.core.network.AgencyCabinetNameRequest(name))
+            "create" -> api.createAgencyCabinet(appearance)
+            "rename" -> api.renameAgencyCabinet(requireNotNull(id), appearance)
             "delete" -> api.deleteAgencyCabinet(requireNotNull(id))
             "add", "remove" -> api.changeAgencyCabinetItems(requireNotNull(id), ir.divarfiling.mobile.core.network.AgencyCabinetItemsRequest(action, ids))
             else -> error("Invalid cabinet action")

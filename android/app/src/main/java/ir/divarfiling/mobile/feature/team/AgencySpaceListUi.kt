@@ -28,6 +28,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -837,13 +840,13 @@ private fun AgencySpaceChoiceFilter(label: String, value: String, options: List<
 
 @Composable
 private fun AgencyAmenityDropdown(label: String, value: String, onChange: (String) -> Unit) {
-    val labels = listOf("همه", "دارد", "ندارد")
-    Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-    ir.divarfiling.mobile.core.design.components.DfFilterDropdown(
-        label = when (value) { "1" -> "دارد"; "0" -> "ندارد"; else -> "همه" },
-        options = labels,
-        onSelect = { onChange(when (it) { "دارد" -> "1"; "ندارد" -> "0"; else -> "" }) },
-    )
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+        Text(label, modifier = Modifier.weight(1f), style = AppTypography.labelLarge, color = DfThemeColors.textSecondary())
+        listOf("" to "همه", "1" to "دارد", "0" to "ندارد").forEach { (key, title) ->
+            DfSoftChip(text = title, selected = value == key, onClick = { onChange(key) })
+        }
+    }
 }
 
 @Composable
@@ -852,29 +855,43 @@ private fun AgencyGeoField(
     options: Map<String, List<String>>, loading: Set<String>,
     onSearch: (String, String) -> Unit, onChange: (String) -> Unit,
 ) {
-    if (!enabled) {
-        Text("$label — ابتدا شهر را انتخاب کنید", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-        return
-    }
-    val choices = options[level].orEmpty()
-    androidx.compose.runtime.LaunchedEffect(level, value) {
-        kotlinx.coroutines.delay(250)
-        onSearch(level, value)
-    }
-    DfTextField(value = value, onValueChange = onChange, label = "جست‌وجوی $label",
-        singleLine = true, modifier = Modifier.fillMaxWidth())
-    if (level in loading) {
-        Text("در حال دریافت پیشنهادها…", style = AppTypography.labelSmall)
-    } else {
-        val allLabel = when (level) { "district" -> "همه محله‌ها"; "street" -> "همه خیابان‌ها"; else -> "همه شهرها" }
-        ir.divarfiling.mobile.core.design.components.DfFilterDropdown(
-            label = value.ifBlank { allLabel },
-            options = (listOf(allLabel) + choices + listOf(value).filter { it.isNotBlank() }).distinct(),
-            onSelect = { onChange(if (it == allLabel) "" else it) },
-        )
-        if (choices.isEmpty() && level == "district") {
-            Text("انتخاب محله اختیاری است؛ می‌توانید خیابان را مستقیم انتخاب کنید.",
-                style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+    var expanded by remember(level, enabled) { mutableStateOf(false) }
+    var query by remember(level, enabled) { mutableStateOf("") }
+    val allLabel = when (level) { "district" -> "همه محله‌ها"; "street" -> "همه خیابان‌ها"; else -> "همه شهرها" }
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+        Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+        Surface(onClick = { query = ""; expanded = !expanded }, enabled = enabled,
+            shape = AppShapes.CardSmall, color = DfThemeColors.surface(),
+            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
+            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (enabled) value.ifBlank { allLabel } else "ابتدا شهر را انتخاب کنید",
+                    modifier = Modifier.weight(1f), style = AppTypography.labelLarge,
+                    color = if (enabled && value.isNotBlank()) DfThemeColors.textPrimary() else DfThemeColors.textMuted())
+                Text(if (expanded) "⌃" else "⌄", color = DfThemeColors.textSecondary())
+            }
+        }
+        if (expanded && enabled) {
+            androidx.compose.runtime.LaunchedEffect(level, query) {
+                kotlinx.coroutines.delay(250)
+                onSearch(level, query)
+            }
+            DfTextField(value = query, onValueChange = { query = it }, label = "جستجو",
+                singleLine = true, modifier = Modifier.fillMaxWidth())
+            DfSoftChip(text = allLabel, selected = value.isBlank(), onClick = { expanded = false; onChange("") })
+            if (level in loading) Text("در حال دریافت…", style = AppTypography.labelSmall)
+            else {
+                val choices = options[level].orEmpty()
+                choices.take(8).forEach { choice ->
+                    Surface(onClick = { expanded = false; onChange(choice) }, shape = AppShapes.CardSmall,
+                        color = if (choice == value) DfThemeColors.primaryContainer() else DfThemeColors.surface()) {
+                        Text(choice, modifier = Modifier.fillMaxWidth().padding(10.dp), style = AppTypography.labelLarge)
+                    }
+                }
+                if (query.isNotBlank() && query !in choices) DfSoftChip(text = "انتخاب: " + query,
+                    selected = false, onClick = { expanded = false; onChange(query.trim()) })
+                if (choices.isEmpty() && level == "district") Text("محله اختیاری است؛ خیابان را مستقیم انتخاب کنید.",
+                    style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+            }
         }
     }
 }
