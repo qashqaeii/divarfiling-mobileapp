@@ -224,7 +224,7 @@ interface MobileApi {
     suspend fun importDeviceContacts(@Body body: kotlinx.serialization.json.JsonObject): ApiEnvelope
 
     @GET("crm/contacts/device-catalog")
-    suspend fun getDeviceContactCatalog(@Header("X-Export-Token") token: String, @Query("page") page: Int, @Query("page_size") pageSize: Int = 200): ApiEnvelope
+    suspend fun getDeviceContactCatalog(@Query("page") page: Int, @Query("page_size") pageSize: Int = 200): ApiEnvelope
 
     @GET("crm/contacts")
     suspend fun getContacts(

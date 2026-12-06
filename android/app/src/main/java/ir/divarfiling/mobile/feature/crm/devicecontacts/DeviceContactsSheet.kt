@@ -26,12 +26,12 @@ import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfTextField
-import ir.divarfiling.mobile.feature.export.ExportSecurityGate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DeviceContactsSheet(onDismiss: () -> Unit, initialCrmId: Long? = null, viewModel: DeviceContactsViewModel = hiltViewModel()) {
     val context = LocalContext.current
+    var pendingIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     var conflict by remember { mutableStateOf<ContactConflict?>(null) }
     var pendingCompletion by remember { mutableStateOf<ContactConflict?>(null) }
@@ -39,7 +39,6 @@ internal fun DeviceContactsSheet(onDismiss: () -> Unit, initialCrmId: Long? = nu
     var kind by remember { mutableStateOf("سرنخ") }
     var confirm by remember { mutableStateOf(false) }
     var writeDenied by remember { mutableStateOf(false) }
-    var verify by remember { mutableStateOf(false) }
     var denied by remember { mutableStateOf(false) }
     var fromPhone by remember(initialCrmId) { mutableStateOf(initialCrmId == null) }
     var query by remember { mutableStateOf("") }
@@ -47,15 +46,21 @@ internal fun DeviceContactsSheet(onDismiss: () -> Unit, initialCrmId: Long? = nu
     var selected by remember { mutableStateOf(setOf<Long>()) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         denied = !granted
-        if (granted) verify = true
+        if (granted) viewModel.load()
     }
     val writePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         writeDenied = !granted
         val pending = pendingCompletion
         pendingCompletion = null
-        if (granted) { if (pending != null) viewModel.complete(pending, false) else viewModel.transfer(false, selected, kind) }
+        val ids = pendingIds
+        pendingIds = emptySet()
+        if (granted) { if (pending != null) viewModel.complete(pending, false) else viewModel.transfer(false, ids, kind) }
     }
     DisposableEffect(Unit) { onDispose { viewModel.clear() } }
+    LaunchedEffect(Unit) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) viewModel.load()
+    }
+    LaunchedEffect(state.report) { if (state.report != null) selected = emptySet() }
     val rows = if (fromPhone) state.phone else state.crm.filter { initialCrmId == null || it.id == initialCrmId }
     LaunchedEffect(state.ready, initialCrmId) {
         if (state.ready && initialCrmId != null) selected = rows.filter { it.state == ContactMatchState.New }.map { it.id }.toSet()
@@ -68,20 +73,25 @@ internal fun DeviceContactsSheet(onDismiss: () -> Unit, initialCrmId: Long? = nu
     val eligible = visible.filter { it.state == ContactMatchState.New && (!fromPhone || it.phones.size in 1..2) }.map { it.id }.toSet()
     val allSelected = eligible.isNotEmpty() && selected.containsAll(eligible)
     val counts = remember(rows) { rows.groupingBy { it.state }.eachCount() }
-    if (!verify) DfModalBottomSheet(onDismissRequest = { if (!state.transferring) onDismiss() }) {
+    val busy = state.transferring || state.needsRefresh
+    DfModalBottomSheet(onDismissRequest = { if (!state.transferring) onDismiss() }) {
         DfSheetScaffold(
             title = if (initialCrmId != null) "ذخیره در مخاطبین گوشی" else "مخاطبین گوشی",
             subtitle = if (state.ready) null else "انتقال امن و انتخابی",
             onClose = if (state.transferring) null else onDismiss,
-            scrollable = false, bodyHeightFraction = .92f, compactContent = true,
+            scrollable = !state.ready || (!state.transferring && (initialCrmId != null || state.report != null)), bodyHeightFraction = .92f, compactContent = true,
             footer = {
                 if (state.ready) {
                     if (state.transferring) TransferProgress(state, viewModel::stopTransfer)
-                    else Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    else if (state.report != null) {
+                        DfPrimaryButton(text = if (initialCrmId != null) "بستن" else "ادامه و بررسی مجدد", onClick = { if (initialCrmId != null) onDismiss() else { selected = emptySet(); viewModel.load() } }, modifier = Modifier.fillMaxWidth())
+                    } else if (initialCrmId != null && selectedNew.isEmpty()) {
+                        DfPrimaryButton(text = "بستن", onClick = onDismiss, modifier = Modifier.fillMaxWidth())
+                    } else Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text("${faCount(selectedNew.size)} مخاطب انتخاب‌شده", Modifier.weight(1f),
                                 style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                            if (selected.isNotEmpty()) TextButton(onClick = { selected = emptySet() }) { Text("لغو انتخاب") }
+                            if (selectedNew.isNotEmpty()) TextButton(onClick = { selected = emptySet() }) { Text("لغو انتخاب") }
                         }
                         DfPrimaryButton(
                             text = if (selectedNew.isEmpty()) "ابتدا مخاطب انتخاب کنید" else if (fromPhone) "ورود ${faCount(selectedNew.size)} مخاطب به CRM" else "ذخیره ${faCount(selectedNew.size)} مخاطب در گوشی",
@@ -96,7 +106,7 @@ internal fun DeviceContactsSheet(onDismiss: () -> Unit, initialCrmId: Long? = nu
                 !state.ready -> TransferIntro(
                     loading = false, denied = denied, error = state.error,
                     onStart = {
-                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) verify = true
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) viewModel.load()
                         else permission.launch(Manifest.permission.READ_CONTACTS)
                     },
                     onSettings = {
@@ -105,30 +115,38 @@ internal fun DeviceContactsSheet(onDismiss: () -> Unit, initialCrmId: Long? = nu
                     },
                 )
                 else -> {
-                    LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    if (state.report != null && !state.transferring) {
+                        TransferReportCard(requireNotNull(state.report))
+                    } else if (initialCrmId != null && !state.transferring) {
+                        val row = rows.firstOrNull()
+                        if (row == null) TransferEmpty("مخاطب شخصی قابل انتقال یافت نشد.", null)
+                        else {
+                            TransferContactCard(row, selected = row.id in selectedNew, enabled = !busy, tooManyPhones = false,
+                                onSelect = { selected = if (row.id in selected) emptySet() else setOf(row.id) },
+                                onReview = { conflict = conflictFor(row, false, state.phone, state.crm); ambiguous = conflict == null })
+                            if (row.state == ContactMatchState.Shared) TransferNotice("این مخاطب از قبل در دفترچه تلفن گوشی شما وجود دارد.", DfThemeColors.success())
+                            if (writeDenied) TransferNotice("مجوز نوشتن مخاطبین داده نشده است.", DfThemeColors.warning())
+                        }
+                    } else LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         if (initialCrmId == null) item(key = "direction") {
-                            TransferDirection(fromPhone, !state.transferring, state.phone.size, state.crm.size) { next ->
+                            TransferDirection(fromPhone, !busy, state.phone.size, state.crm.size) { next ->
                                 fromPhone = next; selected = emptySet(); query = ""; filter = ContactMatchState.New
                             }
                         }
                         if (writeDenied) item(key = "permission") {
                             TransferNotice("دسترسی نوشتن مخاطبین داده نشده است.", DfThemeColors.warning())
                         }
-                        state.report?.let { report -> item(key = "report") {
-                            TransferReportCard(report, enabled = !state.transferring,
-                                onRefresh = { selected = emptySet(); verify = true })
-                        } }
                         if (initialCrmId == null) {
                             item(key = "search") {
                                 DfTextField(value = query, onValueChange = { query = it }, placeholder = "نام یا شماره تماس",
-                                    enabled = !state.transferring,
+                                    enabled = !busy,
                                     leadingIcon = { Icon(DfIcons.Search, null) },
                                     trailingIcon = if (query.isNotEmpty()) {{ IconButton(onClick = { query = "" }) { Icon(DfIcons.X, "پاک کردن جستجو") } }} else null)
                             }
                             item(key = "filters") {
                                 androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     items(listOf(null to "همه", ContactMatchState.New to "جدید", ContactMatchState.Shared to "مشترک", ContactMatchState.Conflict to "اختلاف", ContactMatchState.Invalid to "نامعتبر")) { (key, label) ->
-                                        FilterChip(enabled = !state.transferring, selected = filter == key, onClick = { filter = key },
+                                        FilterChip(enabled = !busy, selected = filter == key, onClick = { filter = key },
                                             label = { Text("$label ${faCount(if (key == null) rows.size else counts[key] ?: 0)}") })
                                     }
                                 }
@@ -136,7 +154,7 @@ internal fun DeviceContactsSheet(onDismiss: () -> Unit, initialCrmId: Long? = nu
                             item(key = "selection") {
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Text("${faCount(visible.size)} مخاطب", Modifier.weight(1f), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                                    TextButton(enabled = !state.transferring && eligible.isNotEmpty(),
+                                    TextButton(enabled = !busy && eligible.isNotEmpty(),
                                         onClick = { selected = if (allSelected) selected - eligible else selected + eligible }) {
                                         Text(if (allSelected) "لغو انتخاب نتایج" else "انتخاب جدیدهای این فهرست", style = AppTypography.labelSmall)
                                     }
@@ -149,7 +167,7 @@ internal fun DeviceContactsSheet(onDismiss: () -> Unit, initialCrmId: Long? = nu
                         }
                         items(visible, key = { "contact-${it.id}" }) { row ->
                             TransferContactCard(row, selected = row.id in selectedNew,
-                                enabled = !state.transferring, tooManyPhones = fromPhone && row.phones.size > 2,
+                                enabled = !busy, tooManyPhones = fromPhone && row.phones.size > 2,
                                 onSelect = { selected = if (row.id in selected) selected - row.id else selected + row.id },
                                 onReview = {
                                     conflict = conflictFor(row, fromPhone, state.phone, state.crm)
@@ -161,11 +179,11 @@ internal fun DeviceContactsSheet(onDismiss: () -> Unit, initialCrmId: Long? = nu
             }
         }
     }
-    if (ambiguous) AlertDialog(onDismissRequest = { ambiguous = false },
+    if (ambiguous) AlertDialog(containerColor = MaterialTheme.colorScheme.surface, onDismissRequest = { ambiguous = false },
         title = { Text("تطبیق مبهم") }, text = { Text("شماره به چند مخاطب مرتبط است یا تطبیق یکتا نیست. برای حفظ اطلاعات، تکمیل خودکار مجاز نیست.") },
         confirmButton = { TextButton(onClick = { ambiguous = false }) { Text("متوجه شدم") } })
     conflict?.let { item ->
-        AlertDialog(onDismissRequest = { conflict = null }, title = { Text("بررسی اختلاف اطلاعات") },
+        AlertDialog(containerColor = MaterialTheme.colorScheme.surface, onDismissRequest = { conflict = null }, title = { Text("بررسی اختلاف اطلاعات") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     ConflictSide("دفترچه تلفن", item.phone, item.toCrm)
@@ -181,29 +199,13 @@ internal fun DeviceContactsSheet(onDismiss: () -> Unit, initialCrmId: Long? = nu
                 }
             }, confirmButton = { TextButton(onClick = { conflict = null }) { Text("حفظ اطلاعات فعلی") } })
     }
-    if (confirm) AlertDialog(
-        onDismissRequest = { confirm = false },
-        title = { Text("تأیید انتقال مخاطبین") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("${faCount(selectedNew.size)} مخاطب انتخاب شده", style = AppTypography.cardTitle)
-                Text(if (fromPhone) "نام و شماره‌ها به CRM منتقل می‌شوند؛ اطلاعات قبلی محفوظ است." else "نام و شماره‌ها در دفترچه تلفن دستگاه ذخیره می‌شوند؛ اطلاعات قبلی محفوظ است.")
-                if (fromPhone) ir.divarfiling.mobile.core.design.components.DfDropdown(
-                    label = "نوع مخاطب", value = kind,
-                    options = ir.divarfiling.mobile.feature.crm.CrmConstants.CUSTOMER_TYPES,
-                    enabled = true, onSelect = { kind = it })
-            }
-        },
-        confirmButton = { TextButton(onClick = {
+    if (confirm) TransferConfirmDialog(
+        count = selectedNew.size, fromPhone = fromPhone, kind = kind, onKind = { kind = it },
+        onDismiss = { confirm = false }, onConfirm = {
             confirm = false
             if (fromPhone) viewModel.transfer(true, selectedNew, kind)
             else if (ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CONTACTS) == PackageManager.PERMISSION_GRANTED)
                 viewModel.transfer(false, selectedNew, kind)
-            else writePermission.launch(Manifest.permission.WRITE_CONTACTS)
-        }) { Text("تأیید انتقال") } },
-        dismissButton = { TextButton(onClick = { confirm = false }) { Text("انصراف") } },
-    )
-    ExportSecurityGate(visible = verify, exportLabel = "بررسی مخاطبین گوشی",
-        onVerified = { verify = false; viewModel.load() },
-        onDismiss = { verify = false })
+            else { pendingIds = selectedNew; writePermission.launch(Manifest.permission.WRITE_CONTACTS) }
+        })
 }

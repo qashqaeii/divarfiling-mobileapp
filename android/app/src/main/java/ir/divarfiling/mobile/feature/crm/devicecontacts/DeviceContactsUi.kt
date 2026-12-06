@@ -62,7 +62,7 @@ internal fun TransferIntro(loading: Boolean, denied: Boolean, error: String?, on
         Text(if (loading) "در حال مقایسه مخاطبین" else "دفترچه تلفن، در کنار CRM", style = AppTypography.cardTitle)
         Text(if (loading) "شماره‌ها بررسی می‌شوند؛ هیچ اطلاعاتی تغییر نمی‌کند." else "مخاطبین جدید و مشترک را پیدا کنید و فقط موارد انتخابی را انتقال دهید.", style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth()) else {
-            TransferNotice("دسترسی خواندن گوشی و تأیید امنیتی CRM فقط برای بررسی لازم است.", DfThemeColors.primary())
+            TransferNotice("فقط با اجازه شما به مخاطبین گوشی دسترسی داریم. هیچ اطلاعاتی بدون انتخاب و تأیید منتقل نمی‌شود.", DfThemeColors.primary())
             if (denied) TransferNotice("دسترسی خواندن داده نشده است.", DfThemeColors.warning())
             error?.let { TransferNotice(it, DfThemeColors.error()) }
             DfPrimaryButton(text = if (error == null) "شروع بررسی مخاطبین" else "تلاش مجدد", onClick = onStart, modifier = Modifier.fillMaxWidth())
@@ -133,20 +133,80 @@ internal fun TransferProgress(state: DeviceTransferState, onStop: () -> Unit) {
 }
 
 @Composable
-internal fun TransferReportCard(report: TransferReport, enabled: Boolean, onRefresh: () -> Unit) {
-    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = DfThemeColors.surfaceVariant()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(if (report.stopped) "انتقال متوقف شد" else "نتیجه انتقال", style = AppTypography.cardTitle)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("موفق" to report.created, "تکراری" to report.duplicate, "ناموفق" to report.failed).forEach { (label, count) ->
-                    Column(Modifier.weight(1f)) {
-                        Text(faCount(count), style = AppTypography.cardTitle, color = if (label == "موفق") DfThemeColors.success() else DfThemeColors.textPrimary())
-                        Text(label, style = AppTypography.labelSmall)
+internal fun TransferReportCard(report: TransferReport) {
+    val target = if (report.toCrm) "مخاطبین CRM" else "دفترچه تلفن گوشی"
+    val allGood = report.created > 0 && !report.stopped && report.failed + report.invalid + report.unprocessed == 0
+    val tone = if (allGood) DfThemeColors.success() else DfThemeColors.warning()
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(shape = CircleShape, color = tone.copy(alpha = .12f)) {
+            Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                Icon(if (allGood) DfIcons.Check else DfIcons.Phone, null, tint = tone, modifier = Modifier.size(32.dp))
+            }
+        }
+        Text(when {
+            report.stopped -> "انتقال متوقف شد"
+            report.created == 0 -> "مخاطب جدیدی ثبت نشد"
+            report.completion -> "شماره مخاطب تکمیل شد"
+            allGood -> if (report.toCrm) "مخاطبین در CRM ثبت شدند" else "مخاطبین در گوشی ذخیره شدند"
+            else -> "انتقال با برخی موارد ناموفق پایان یافت"
+        }, style = AppTypography.cardTitle, color = DfThemeColors.textPrimary(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(if (report.created > 0) "${faCount(report.created)} مخاطب در $target ${if (report.completion) "تکمیل" else "ثبت"} شد." else "نتیجه عملیات را در ادامه بررسی کنید.",
+            style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        if (report.savedNames.isNotEmpty()) Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                report.savedNames.take(3).forEach { name ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(DfIcons.Check, null, tint = DfThemeColors.success(), modifier = Modifier.size(18.dp))
+                        Text(name, Modifier.weight(1f), style = AppTypography.cardTitle)
+                        Text(if (report.completion) "تکمیل شد" else "ذخیره شد", style = AppTypography.labelSmall, color = DfThemeColors.success())
                     }
                 }
+                if (report.savedNames.size > 3) Text("و ${faCount(report.savedNames.size - 3)} مخاطب دیگر", style = AppTypography.labelSmall)
             }
-            if (report.invalid + report.unprocessed > 0) Text("نامعتبر: ${faCount(report.invalid)} · پردازش‌نشده: ${faCount(report.unprocessed)}", style = AppTypography.labelSmall)
-            TextButton(enabled = enabled, onClick = onRefresh) { Text("بررسی مجدد مخاطبین") }
+        }
+        listOf("از قبل موجود" to report.duplicate, "نامعتبر" to report.invalid, "ناموفق یا نیازمند بررسی مجدد" to report.failed, "پردازش‌نشده یا تأییدنشده" to report.unprocessed)
+            .filter { it.second > 0 }.forEach { (label, count) ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(label, style = AppTypography.bodyDescription)
+                    Text(faCount(count), style = AppTypography.cardTitle)
+                }
+            }
+        Text("اطلاعات قبلی حذف یا بازنویسی نشده‌اند.", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun TransferConfirmDialog(count: Int, fromPhone: Boolean, kind: String, onKind: (String) -> Unit,
+    onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(shape = CircleShape, color = DfThemeColors.primaryContainer()) {
+                        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                            Icon(if (fromPhone) DfIcons.Users else DfIcons.Smartphone, null, tint = DfThemeColors.primary())
+                        }
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(if (fromPhone) "ثبت مخاطبین در CRM" else "ذخیره در گوشی", style = AppTypography.cardTitle)
+                        Text("${faCount(count)} مخاطب انتخاب‌شده", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                    }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Text(if (fromPhone) "نام و شماره مخاطبین انتخابی در CRM ثبت می‌شود." else "نام و شماره مخاطبین انتخابی به دفترچه تلفن اضافه می‌شود.", style = AppTypography.bodyDescription)
+                if (fromPhone) ir.divarfiling.mobile.core.design.components.DfDropdown(
+                    label = "نوع مخاطب", value = kind, options = ir.divarfiling.mobile.feature.crm.CrmConstants.CUSTOMER_TYPES,
+                    enabled = true, onSelect = onKind)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(DfIcons.Check, null, tint = DfThemeColors.success(), modifier = Modifier.size(16.dp))
+                    Text("اطلاعات موجود محفوظ می‌ماند.", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                }
+                DfPrimaryButton(text = if (fromPhone) "ثبت در CRM" else "ذخیره در گوشی", enabled = count > 0, onClick = onConfirm, modifier = Modifier.fillMaxWidth())
+                TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text("انصراف") }
+            }
         }
     }
 }

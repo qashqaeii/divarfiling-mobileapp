@@ -22,6 +22,7 @@ internal data class DeviceTransferState(
     val progress: Int = 0,
     val total: Int = 0,
     val report: TransferReport? = null,
+    val needsRefresh: Boolean = false,
 )
 
 @HiltViewModel
@@ -43,7 +44,7 @@ internal class DeviceContactsViewModel @Inject constructor(
 
     fun transfer(fromPhone: Boolean, ids: Set<Long>, kind: String) {
         val snapshot = mutable.value
-        if (!snapshot.ready || snapshot.transferring) return
+        if (!snapshot.ready || snapshot.transferring || snapshot.needsRefresh) return
         val rows = (if (fromPhone) snapshot.phone else snapshot.crm).filter { it.id in ids && it.state == ContactMatchState.New }
         if (rows.isEmpty()) return
         var created = 0
@@ -52,6 +53,7 @@ internal class DeviceContactsViewModel @Inject constructor(
         var failed = 0
         var processed = 0
         val completed = mutableSetOf<Long>()
+        val saved = mutableListOf<String>()
         mutable.value = snapshot.copy(transferring = true, progress = 0, total = rows.size, report = null)
         job = viewModelScope.launch {
             var stopped = false
@@ -60,14 +62,14 @@ internal class DeviceContactsViewModel @Inject constructor(
                     // CRM supports two phone fields. Do not silently drop extra numbers.
                     rows.chunked(100).forEach { batch ->
                         val valid = batch.filter { it.phones.size in 1..2 }
-                        invalid += batch.size - valid.size
+                        val skipped = batch.size - valid.size
                         if (valid.isNotEmpty()) {
                             try {
                                 val response = catalog.importBatch(valid, kind)
                                 val byIndex = response.results.associateBy { it.index }
                                 valid.forEachIndexed { index, row ->
                                     when (byIndex[index]?.status) {
-                                        "created" -> { created++; completed.add(row.id) }
+                                        "created" -> { created++; completed.add(row.id); saved.add(row.name) }
                                         "duplicate" -> { duplicate++; completed.add(row.id) }
                                         "invalid" -> invalid++
                                         else -> failed++
@@ -76,6 +78,7 @@ internal class DeviceContactsViewModel @Inject constructor(
                             } catch (e: CancellationException) { throw e }
                             catch (e: Exception) { failed += valid.size }
                         }
+                        invalid += skipped
                         processed += batch.size
                         mutable.value = mutable.value.copy(progress = processed)
                     }
@@ -83,7 +86,7 @@ internal class DeviceContactsViewModel @Inject constructor(
                     rows.forEach { row ->
                         try {
                             when (device.insertIfMissing(row.name, row.phones)) {
-                                DeviceContactWriteResult.Created -> { created++; completed.add(row.id) }
+                                DeviceContactWriteResult.Created -> { created++; completed.add(row.id); saved.add(row.name) }
                                 DeviceContactWriteResult.AlreadyExists -> { duplicate++; completed.add(row.id) }
                                 DeviceContactWriteResult.Invalid -> invalid++
                             }
@@ -104,7 +107,8 @@ internal class DeviceContactsViewModel @Inject constructor(
                         transferring = false,
                         phone = if (fromPhone) mark(current.phone) else current.phone,
                         crm = if (fromPhone) current.crm else mark(current.crm),
-                        report = TransferReport(created, duplicate, invalid, failed, rows.size - processed, stopped),
+                        needsRefresh = true,
+                        report = TransferReport(created, duplicate, invalid, failed, rows.size - processed, stopped, fromPhone, savedNames = saved.toList()),
                     )
                 }
             }
@@ -113,7 +117,7 @@ internal class DeviceContactsViewModel @Inject constructor(
 
     fun complete(conflict: ContactConflict, toCrm: Boolean) {
         val snapshot = mutable.value
-        if (!snapshot.ready || snapshot.transferring) return
+        if (!snapshot.ready || snapshot.transferring || snapshot.needsRefresh) return
         val additions = if (toCrm) conflict.toCrm else conflict.toPhone
         if (additions.isEmpty()) return
         mutable.value = snapshot.copy(transferring = true, total = 1, progress = 0, error = null)
@@ -123,7 +127,7 @@ internal class DeviceContactsViewModel @Inject constructor(
                 val phone = device.read().map { TransferCandidate(it.id, it.name, it.phones, ContactMatchState.New) }
                 val crm = catalog.read().map { TransferCandidate(it.id, it.name, it.phones, ContactMatchState.New) }
                 mutable.value = DeviceTransferState(ready = true, phone = compareContacts(phone, crm), crm = compareContacts(crm, phone),
-                    report = TransferReport(1, 0, 0, 0, 0, false))
+                    report = TransferReport(1, 0, 0, 0, 0, false, toCrm, true, listOf(if (toCrm) conflict.crm.name else conflict.phone.name)))
             } catch (e: CancellationException) {
                 if (mutable.value.transferring) mutable.value = DeviceTransferState(error = "عملیات متوقف شد؛ پیش از تلاش مجدد مقایسه کنید.")
                 throw e
@@ -142,9 +146,9 @@ internal class DeviceContactsViewModel @Inject constructor(
                 val crm = catalog.read().map { TransferCandidate(it.id, it.name, it.phones, ContactMatchState.New) }
                 mutable.value = DeviceTransferState(ready = true, phone = compareContacts(phone, crm), crm = compareContacts(crm, phone))
             } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { mutable.value = DeviceTransferState(error = "دریافت مخاطبین ناموفق بود. دسترسی، اتصال و تأیید هویت را بررسی کنید.") }
+            catch (e: Exception) { mutable.value = DeviceTransferState(error = "دریافت مخاطبین ناموفق بود. دسترسی مخاطبین و اتصال اینترنت را بررسی کنید.") }
         }
     }
 }
 
-internal data class TransferReport(val created: Int, val duplicate: Int, val invalid: Int, val failed: Int, val unprocessed: Int, val stopped: Boolean)
+internal data class TransferReport(val created: Int, val duplicate: Int, val invalid: Int, val failed: Int, val unprocessed: Int, val stopped: Boolean, val toCrm: Boolean, val completion: Boolean = false, val savedNames: List<String> = emptyList())

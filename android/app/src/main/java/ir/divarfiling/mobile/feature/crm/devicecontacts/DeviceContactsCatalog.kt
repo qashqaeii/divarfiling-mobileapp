@@ -2,7 +2,6 @@ package ir.divarfiling.mobile.feature.crm.devicecontacts
 
 import ir.divarfiling.mobile.core.network.MobileApi
 import ir.divarfiling.mobile.core.network.requireData
-import ir.divarfiling.mobile.data.repository.ExportSecurityRepository
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -19,7 +18,6 @@ internal data class CrmDeviceContact(
 
 internal class DeviceContactsCatalog @Inject constructor(
     private val api: MobileApi,
-    private val security: ExportSecurityRepository,
     private val json: Json,
 ) {
     suspend fun importBatch(rows: List<TransferCandidate>, kind: String): ImportBatchResult {
@@ -47,11 +45,10 @@ internal class DeviceContactsCatalog @Inject constructor(
     }
 
     suspend fun read(): List<CrmDeviceContact> {
-        val token = security.getToken() ?: error("تأیید هویت لازم است.")
         val result = mutableListOf<CrmDeviceContact>()
         var page = 1
         while (true) {
-            val response = api.getDeviceContactCatalog(token, page)
+            val response = api.getDeviceContactCatalog(page)
             check(response.ok) { response.error ?: "دریافت مخاطبین CRM ناموفق بود." }
             val rows = response.requireData<List<CrmDeviceContact>>(json)
             result.addAll(rows)
