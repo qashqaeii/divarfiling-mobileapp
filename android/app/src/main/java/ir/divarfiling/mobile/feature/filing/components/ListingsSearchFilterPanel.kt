@@ -50,6 +50,7 @@ import ir.divarfiling.mobile.core.design.components.rememberDfReveal
 import ir.divarfiling.mobile.core.network.SavedFilterDto
 import ir.divarfiling.mobile.feature.filing.ListingFilterState
 import ir.divarfiling.mobile.feature.filing.ListingSortOptions
+import ir.divarfiling.mobile.feature.filing.ListingQuickFilter
 
 @Composable
 fun ListingsSearchFilterPanel(
@@ -338,9 +339,7 @@ fun ListingsActiveFilterChips(
                 "fair" -> ActiveFilterChip("منصفانه")
                 "above" -> ActiveFilterChip("بالای ارزش")
             }
-            if (filters.unique) ActiveFilterChip("بدون تکرار")
-            if (filters.newOnly) ActiveFilterChip("فقط جدید")
-            if (filters.retentionWarning) ActiveFilterChip("آستانه پاک‌سازی")
+            ListingQuickFilter.values().filter { it.isSelected(filters) }.forEach { ActiveFilterChip(it.label) }
             if (filters.sort.isNotBlank()) {
                 val label = ListingSortOptions.firstOrNull { it.first == filters.sort }?.second ?: filters.sort
                 ActiveFilterChip("مرتب: $label")

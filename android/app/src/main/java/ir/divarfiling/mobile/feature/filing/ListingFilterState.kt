@@ -23,6 +23,9 @@ data class ListingFilterState(
     val sort: String = "",
     val sourceStatus: String = "",
     val street: String = "",
+    val favoritesOnly: Boolean = false,
+    val duplicatesOnly: Boolean = false,
+    val hasGeo: Boolean = false,
 ) {
     fun activeCount(includeSort: Boolean = false): Int {
         var n = 0
@@ -43,6 +46,9 @@ data class ListingFilterState(
         if (unique) n++
         if (newOnly) n++
         if (retentionWarning) n++
+        if (favoritesOnly) n++
+        if (duplicatesOnly) n++
+        if (hasGeo) n++
         if (sourceStatus.isNotBlank()) n++
         if (includeSort && sort.isNotBlank()) n++
         return n
@@ -67,6 +73,9 @@ data class ListingFilterState(
         if (unique) out["unique"] = "1"
         if (newOnly) out["new_only"] = "1"
         if (retentionWarning) out["retention_warning"] = "1"
+        if (favoritesOnly) out["favorites"] = "1"
+        if (duplicatesOnly) out["duplicates"] = "1"
+        if (hasGeo) out["has_geo"] = "1"
         if (sort.isNotBlank()) out["sort"] = sort
         if (sourceStatus.isNotBlank()) out["source_status"] = sourceStatus
         if (!datasetId.isNullOrBlank()) out["dataset_id"] = datasetId
@@ -92,7 +101,10 @@ data class ListingFilterState(
                 else -> raw
             },
             value = params["value"].orEmpty(),
-            unique = params["unique"] == "1",
+            unique = params["unique"] == "1" && params["duplicates"] != "1",
+            favoritesOnly = params["favorites"] == "1",
+            duplicatesOnly = params["duplicates"] == "1",
+            hasGeo = params["has_geo"] == "1",
             newOnly = params["new_only"] == "1",
             retentionWarning = params["retention_warning"] == "1",
             sort = params["sort"].orEmpty(),
@@ -103,14 +115,20 @@ data class ListingFilterState(
 
 val ListingSortOptions = listOf(
     "" to "پیش‌فرض",
+    "-created_at" to "جدیدترین فایل ثبت‌شده",
+    "created_at" to "قدیمی‌ترین فایل ثبت‌شده",
+    "-published_at" to "جدیدترین زمان انتشار آگهی",
+    "published_at" to "قدیمی‌ترین زمان انتشار آگهی",
     "-price" to "گران‌ترین",
     "price" to "ارزان‌ترین",
-    "-area" to "بزرگ‌ترین",
-    "area" to "کوچک‌ترین",
-    "-created_at" to "جدیدترین",
-    "created_at" to "قدیمی‌ترین",
     "-deposit" to "ودیعه بیشتر",
     "deposit" to "ودیعه کمتر",
+    "-rent" to "اجاره ماهانه بیشتر",
+    "rent" to "اجاره ماهانه کمتر",
+    "-area" to "بزرگ‌ترین متراژ",
+    "area" to "کوچک‌ترین متراژ",
+    "neighborhood" to "محله (الفبایی)",
+    "-neighborhood" to "محله (معکوس الفبایی)",
 )
 
 val ListingAdvertiserOptions = listOf(
@@ -133,3 +151,31 @@ val ListingTriStateOptions = listOf(
     "1" to "دارد",
     "0" to "ندارد",
 )
+
+/** Each quick choice maps to an existing server-side query parameter. */
+internal enum class ListingQuickFilter(val label: String, val description: String) {
+    UNIQUE("بدون تکرار", "از هر آگهی تکراری فقط یک مورد"),
+    NEW_ONLY("فقط جدید", "فایل‌های تازه اضافه‌شده"),
+    FAVORITES("فقط علاقه‌مندی‌ها", "آگهی‌هایی که نشان کرده‌اید"),
+    HAS_GEO("دارای موقعیت روی نقشه", "فایل‌هایی که مختصات دارند"),
+    DUPLICATES("فقط فایل‌های تکراری", "آگهی‌های دارای نسخه تکراری"),
+    RETENTION_WARNING("در آستانه پاک‌سازی", "آگهی‌های نزدیک به پایان مهلت نگهداری");
+
+    fun isSelected(state: ListingFilterState): Boolean = when (this) {
+        UNIQUE -> state.unique
+        NEW_ONLY -> state.newOnly
+        FAVORITES -> state.favoritesOnly
+        HAS_GEO -> state.hasGeo
+        DUPLICATES -> state.duplicatesOnly
+        RETENTION_WARNING -> state.retentionWarning
+    }
+
+    fun toggle(state: ListingFilterState): ListingFilterState = when (this) {
+        UNIQUE -> state.copy(unique = !state.unique, duplicatesOnly = if (state.unique) state.duplicatesOnly else false)
+        NEW_ONLY -> state.copy(newOnly = !state.newOnly)
+        FAVORITES -> state.copy(favoritesOnly = !state.favoritesOnly)
+        HAS_GEO -> state.copy(hasGeo = !state.hasGeo)
+        DUPLICATES -> state.copy(duplicatesOnly = !state.duplicatesOnly, unique = if (state.duplicatesOnly) state.unique else false)
+        RETENTION_WARNING -> state.copy(retentionWarning = !state.retentionWarning)
+    }
+}

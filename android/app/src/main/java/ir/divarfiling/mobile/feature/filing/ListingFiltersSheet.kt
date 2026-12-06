@@ -2,8 +2,6 @@ package ir.divarfiling.mobile.feature.filing
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -35,13 +33,12 @@ import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
-import ir.divarfiling.mobile.core.design.components.DfSoftChip
 import ir.divarfiling.mobile.core.design.components.DfGlassTextButton
 import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.design.components.DfMoneyField
 import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ListingFiltersSheet(
     visible: Boolean,
@@ -58,7 +55,7 @@ fun ListingFiltersSheet(
     if (!visible) return
 
     var draft by remember(visible, state) { mutableStateOf(state) }
-    var expandedLocation by remember(visible) { mutableStateOf<String?>(null) }
+    var expandedSection by remember(visible) { mutableStateOf<String?>(null) }
     var priceMinText by remember(visible, state.priceMin) {
         mutableStateOf(state.priceMin?.toString().orEmpty())
     }
@@ -134,7 +131,7 @@ fun ListingFiltersSheet(
                             text = "پاک کردن",
                             onClick = {
                                 draft = ListingFilterState()
-                                expandedLocation = null
+                                expandedSection = null
                                 priceMinText = ""
                                 priceMaxText = ""
                                 areaMinText = ""
@@ -184,7 +181,7 @@ fun ListingFiltersSheet(
                     count = draftActiveCount,
                     onClear = {
                         draft = ListingFilterState()
-                        expandedLocation = null
+                        expandedSection = null
                         priceMinText = ""
                         priceMaxText = ""
                         areaMinText = ""
@@ -199,38 +196,28 @@ fun ListingFiltersSheet(
                 title = "مرتب‌سازی",
                 subtitle = "ترتیب نمایش نتایج در لیست",
             ) {
-                DfFilterChipRow(
-                    options = ListingSortOptions.map { DfFilterOption(it.first, it.second) },
+                ListingSortDropdown(
                     selected = draft.sort,
-                    onSelect = { draft = draft.copy(sort = it) },
+                    expanded = expandedSection == "sort",
+                    onToggle = { expandedSection = if (expandedSection == "sort") null else "sort" },
+                    onSelect = {
+                        draft = draft.copy(sort = it)
+                        expandedSection = null
+                    },
                 )
             }
 
             FilterPremiumSection(
                 title = "فیلترهای سریع",
-                subtitle = "میانبرهای پرکاربرد مشاور",
+                subtitle = "امکان انتخاب هم‌زمان چند معیار",
             ) {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    DfSoftChip(
-                        text = "بدون تکرار",
-                        selected = draft.unique,
-                        onClick = { draft = draft.copy(unique = !draft.unique) },
-                    )
-                    DfSoftChip(
-                        text = "فقط جدید",
-                        selected = draft.newOnly,
-                        onClick = { draft = draft.copy(newOnly = !draft.newOnly) },
-                    )
-                    DfSoftChip(
-                        text = "در آستانه پاک‌سازی",
-                        selected = draft.retentionWarning,
-                        onClick = { draft = draft.copy(retentionWarning = !draft.retentionWarning) },
-                    )
-                }
+                ListingQuickFiltersDropdown(
+                    state = draft,
+                    expanded = expandedSection == "quick",
+                    onToggle = { expandedSection = if (expandedSection == "quick") null else "quick" },
+                    onChange = { draft = it },
+                    onDone = { expandedSection = null },
+                )
             }
 
             FilterPremiumSection(
@@ -241,11 +228,11 @@ fun ListingFiltersSheet(
                     label = "محله",
                     value = draft.neighborhood,
                     options = neighborhoods,
-                    expanded = expandedLocation == "neighborhood",
-                    onToggle = { expandedLocation = if (expandedLocation == "neighborhood") null else "neighborhood" },
+                    expanded = expandedSection == "neighborhood",
+                    onToggle = { expandedSection = if (expandedSection == "neighborhood") null else "neighborhood" },
                     onSelect = {
                         draft = draft.copy(neighborhood = it)
-                        expandedLocation = null
+                        expandedSection = null
                     },
                     allowCustom = true,
                 )
@@ -254,11 +241,11 @@ fun ListingFiltersSheet(
                         label = "خیابان",
                         value = draft.street,
                         options = streets.orEmpty(),
-                        expanded = expandedLocation == "street",
-                        onToggle = { expandedLocation = if (expandedLocation == "street") null else "street" },
+                        expanded = expandedSection == "street",
+                        onToggle = { expandedSection = if (expandedSection == "street") null else "street" },
                         onSelect = {
                             draft = draft.copy(street = it)
-                            expandedLocation = null
+                            expandedSection = null
                         },
                         allowCustom = !showStreetFilter,
                         emptyMessage = if (streets == null && showStreetFilter) {
