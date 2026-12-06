@@ -37,6 +37,15 @@ internal class DeviceContactsCatalog @Inject constructor(
         return response.requireData(json)
     }
 
+    suspend fun complete(target: TransferCandidate, additions: List<String>) {
+        val body = kotlinx.serialization.json.buildJsonObject {
+            put("expected_phones", kotlinx.serialization.json.JsonArray(target.phones.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+            put("add_phones", kotlinx.serialization.json.JsonArray(additions.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+        }
+        val response = api.completeDeviceContact(target.id, body)
+        check(response.ok) { response.error ?: "تکمیل شماره ناموفق بود." }
+    }
+
     suspend fun read(): List<CrmDeviceContact> {
         val token = security.getToken() ?: error("تأیید هویت لازم است.")
         val result = mutableListOf<CrmDeviceContact>()
@@ -64,12 +73,11 @@ internal fun compareContacts(source: List<TransferCandidate>, destination: List<
     destination.forEach { row ->
         row.phones.mapNotNull(::contactPhoneKey).distinct().forEach { key -> index.getOrPut(key) { mutableListOf() }.add(row) }
     }
-    val seen = mutableSetOf<String>()
+    val frequencies = source.flatMap { it.phones.mapNotNull(::contactPhoneKey).distinct() }.groupingBy { it }.eachCount()
     return source.map { row ->
         val keys = row.phones.mapNotNull(::contactPhoneKey).toSet()
         val matches = keys.flatMap { index[it].orEmpty() }.distinctBy { it.id }
-        val repeated = keys.any { it in seen }
-        seen.addAll(keys)
+        val repeated = keys.any { (frequencies[it] ?: 0) > 1 }
         val state = when {
             keys.isEmpty() -> ContactMatchState.Invalid
             repeated || matches.size > 1 -> ContactMatchState.Conflict
@@ -87,3 +95,21 @@ internal data class ImportBatchResult(val results: List<ImportRowResult> = empty
 
 @Serializable
 internal data class ImportRowResult(val index: Int, val status: String)
+
+internal data class ContactConflict(val phone: TransferCandidate, val crm: TransferCandidate,
+    val toCrm: List<String>, val toPhone: List<String>)
+
+internal fun conflictFor(row: TransferCandidate, fromPhone: Boolean,
+    phone: List<TransferCandidate>, crm: List<TransferCandidate>): ContactConflict? {
+    fun keys(row: TransferCandidate) = row.phones.mapNotNull(::contactPhoneKey).toSet()
+    val own = if (fromPhone) phone else crm
+    val other = if (fromPhone) crm else phone
+    val match = other.filter { keys(it).intersect(keys(row)).isNotEmpty() }.singleOrNull() ?: return null
+    if (own.count { keys(it).intersect(keys(row) + keys(match)).isNotEmpty() } != 1) return null
+    val p = if (fromPhone) row else match
+    val c = if (fromPhone) match else row
+    if (other.count { keys(it).intersect(keys(p) + keys(c)).isNotEmpty() } != 1) return null
+    return ContactConflict(p, c,
+        p.phones.filter { contactPhoneKey(it) !in keys(c) }.takeIf { it.size + c.phones.size <= 2 }.orEmpty(),
+        c.phones.filter { contactPhoneKey(it) !in keys(p) })
+}

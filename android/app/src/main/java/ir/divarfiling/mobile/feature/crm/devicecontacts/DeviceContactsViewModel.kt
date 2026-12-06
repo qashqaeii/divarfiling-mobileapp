@@ -111,6 +111,28 @@ internal class DeviceContactsViewModel @Inject constructor(
         }
     }
 
+    fun complete(conflict: ContactConflict, toCrm: Boolean) {
+        val snapshot = mutable.value
+        if (!snapshot.ready || snapshot.transferring) return
+        val additions = if (toCrm) conflict.toCrm else conflict.toPhone
+        if (additions.isEmpty()) return
+        mutable.value = snapshot.copy(transferring = true, total = 1, progress = 0, error = null)
+        job = viewModelScope.launch {
+            try {
+                if (toCrm) catalog.complete(conflict.crm, additions) else device.complete(conflict.phone, additions)
+                val phone = device.read().map { TransferCandidate(it.id, it.name, it.phones, ContactMatchState.New) }
+                val crm = catalog.read().map { TransferCandidate(it.id, it.name, it.phones, ContactMatchState.New) }
+                mutable.value = DeviceTransferState(ready = true, phone = compareContacts(phone, crm), crm = compareContacts(crm, phone),
+                    report = TransferReport(1, 0, 0, 0, 0, false))
+            } catch (e: CancellationException) {
+                if (mutable.value.transferring) mutable.value = DeviceTransferState(error = "عملیات متوقف شد؛ پیش از تلاش مجدد مقایسه کنید.")
+                throw e
+            } catch (e: Exception) {
+                mutable.value = DeviceTransferState(error = "تکمیل اطلاعات یا بررسی مجدد ناموفق بود؛ قبل از تلاش دوباره مخاطبین را بررسی کنید.")
+            }
+        }
+    }
+
     fun load() {
         job?.cancel()
         mutable.value = DeviceTransferState(loading = true)

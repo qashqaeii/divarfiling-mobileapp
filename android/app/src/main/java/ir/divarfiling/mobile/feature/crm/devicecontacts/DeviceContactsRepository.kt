@@ -58,6 +58,30 @@ internal class DeviceContactsRepository(context: Context) {
         }.sortedBy { it.name }
     }
 
+    suspend fun complete(target: TransferCandidate, additions: List<String>) = withContext(Dispatchers.IO) {
+        requirePermission(Manifest.permission.WRITE_CONTACTS)
+        val all = readInternal()
+        val current = all.singleOrNull { it.id == target.id } ?: error("مخاطب تغییر کرده است.")
+        check(current.phoneKeys == target.phones.mapNotNull(::contactPhoneKey).toSet()) { "دوباره مقایسه کنید." }
+        val valid = additions.filter { contactPhoneKey(it) != null && contactPhoneKey(it) !in current.phoneKeys }.distinctBy(::contactPhoneKey)
+        val keys = valid.mapNotNull(::contactPhoneKey).toSet()
+        check(all.none { it.id != current.id && it.phoneKeys.any((keys + current.phoneKeys)::contains) }) { "شماره با مخاطب دیگری مشترک است." }
+        if (valid.isEmpty()) return@withContext
+        val candidates = mutableListOf<Long>()
+        resolver.query(ContactsContract.RawContacts.CONTENT_URI, arrayOf(ContactsContract.RawContacts._ID), "${ContactsContract.RawContacts.CONTACT_ID}=? AND ${ContactsContract.RawContacts.DELETED}=0 AND ${ContactsContract.RawContacts.ACCOUNT_TYPE} IS NULL",
+            arrayOf(current.id.toString()), null)?.use { while (it.moveToNext()) candidates.add(it.getLong(0)) }
+        val rawId = candidates.singleOrNull() ?: error("برای جلوگیری از تغییر حساب همگام‌شده، فقط مخاطب محلی یکتا قابل تکمیل است.")
+        val ops = ArrayList(valid.map { number ->
+            ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
+                .withValue(ContactsContract.Data.RAW_CONTACT_ID, rawId)
+                .withValue(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE)
+                .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, number)
+                .withValue(ContactsContract.CommonDataKinds.Phone.TYPE, ContactsContract.CommonDataKinds.Phone.TYPE_OTHER).build()
+        })
+        resolver.applyBatch(ContactsContract.AUTHORITY, ops)
+        Unit
+    }
+
     suspend fun insertIfMissing(name: String, phones: List<String>): DeviceContactWriteResult = withContext(Dispatchers.IO) {
         requirePermission(Manifest.permission.WRITE_CONTACTS)
         val valid = phones.filter { contactPhoneKey(it) != null }.distinctBy(::contactPhoneKey)

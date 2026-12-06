@@ -30,6 +30,9 @@ import ir.divarfiling.mobile.feature.export.ExportSecurityGate
 internal fun DeviceContactsSheet(onDismiss: () -> Unit, viewModel: DeviceContactsViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var conflict by remember { mutableStateOf<ContactConflict?>(null) }
+    var pendingCompletion by remember { mutableStateOf<ContactConflict?>(null) }
+    var ambiguous by remember { mutableStateOf(false) }
     var kind by remember { mutableStateOf("سرنخ") }
     var confirm by remember { mutableStateOf(false) }
     var writeDenied by remember { mutableStateOf(false) }
@@ -45,7 +48,9 @@ internal fun DeviceContactsSheet(onDismiss: () -> Unit, viewModel: DeviceContact
     }
     val writePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         writeDenied = !granted
-        if (granted) viewModel.transfer(false, selected, kind)
+        val pending = pendingCompletion
+        pendingCompletion = null
+        if (granted) { if (pending != null) viewModel.complete(pending, false) else viewModel.transfer(false, selected, kind) }
     }
     DisposableEffect(Unit) { onDispose { viewModel.clear() } }
     val rows = if (fromPhone) state.phone else state.crm
@@ -119,7 +124,10 @@ internal fun DeviceContactsSheet(onDismiss: () -> Unit, viewModel: DeviceContact
                                         Text(row.name, style = AppTypography.cardTitle)
                                         Text(row.phones.joinToString(" · "), style = AppTypography.labelSmall)
                                     }
-                                    Text(when(row.state) {
+                                    if (row.state == ContactMatchState.Conflict) TextButton(enabled = !state.transferring, onClick = {
+                                        conflict = conflictFor(row, fromPhone, state.phone, state.crm)
+                                        ambiguous = conflict == null
+                                    }) { Text("بررسی") } else Text(when(row.state) {
                                         ContactMatchState.New -> "جدید"
                                         ContactMatchState.Shared -> "مشترک"
                                         ContactMatchState.Conflict -> "اختلاف"
@@ -132,6 +140,29 @@ internal fun DeviceContactsSheet(onDismiss: () -> Unit, viewModel: DeviceContact
                 }
             }
         }
+    }
+    if (ambiguous) AlertDialog(onDismissRequest = { ambiguous = false },
+        title = { Text("تطبیق مبهم") }, text = { Text("شماره به چند مخاطب مرتبط است یا تطبیق یکتا نیست. برای حفظ اطلاعات، تکمیل خودکار مجاز نیست.") },
+        confirmButton = { TextButton(onClick = { ambiguous = false }) { Text("متوجه شدم") } })
+    conflict?.let { item ->
+        AlertDialog(onDismissRequest = { conflict = null }, title = { Text("بررسی اختلاف اطلاعات") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("گوشی: ${item.phone.name}", style = AppTypography.cardTitle)
+                    Text(item.phone.phones.joinToString(" · "))
+                    HorizontalDivider()
+                    Text("CRM: ${item.crm.name}", style = AppTypography.cardTitle)
+                    Text(item.crm.phones.joinToString(" · "))
+                    Text("نام و شماره‌های موجود حفظ می‌شوند. فقط شماره‌های مفقود با تأیید شما اضافه می‌شوند.", style = AppTypography.labelSmall)
+                    if (item.toCrm.isNotEmpty()) TextButton(onClick = { conflict = null; viewModel.complete(item, true) }) { Text("افزودن ${item.toCrm.joinToString("، ")} به CRM") }
+                    if (item.toPhone.isNotEmpty()) TextButton(onClick = {
+                        conflict = null
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CONTACTS) == PackageManager.PERMISSION_GRANTED) viewModel.complete(item, false)
+                        else { pendingCompletion = item; writePermission.launch(Manifest.permission.WRITE_CONTACTS) }
+                    }) { Text("افزودن ${item.toPhone.joinToString("، ")} به گوشی") }
+                    if (item.toCrm.isEmpty() && item.toPhone.isEmpty()) Text("شماره قابل افزودن وجود ندارد یا ظرفیت CRM کافی نیست.")
+                }
+            }, confirmButton = { TextButton(onClick = { conflict = null }) { Text("حفظ اطلاعات فعلی") } })
     }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
