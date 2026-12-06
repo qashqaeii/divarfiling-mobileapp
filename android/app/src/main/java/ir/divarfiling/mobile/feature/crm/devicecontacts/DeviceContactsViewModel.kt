@@ -52,6 +52,8 @@ internal class DeviceContactsViewModel @Inject constructor(
         var invalid = 0
         var failed = 0
         var processed = 0
+        var uncertain = 0
+        var localError: String? = null
         val completed = mutableSetOf<Long>()
         val saved = mutableListOf<String>()
         mutable.value = snapshot.copy(transferring = true, progress = 0, total = rows.size, report = null)
@@ -89,9 +91,24 @@ internal class DeviceContactsViewModel @Inject constructor(
                                 DeviceContactWriteResult.Created -> { created++; completed.add(row.id); saved.add(row.name) }
                                 DeviceContactWriteResult.AlreadyExists -> { duplicate++; completed.add(row.id) }
                                 DeviceContactWriteResult.Invalid -> invalid++
+                                DeviceContactWriteResult.Unconfirmed -> throw DeviceContactWriteUnconfirmed()
                             }
                         } catch (e: CancellationException) { throw e }
-                        catch (e: Exception) { failed++ }
+                        catch (e: DeviceContactWriteUnconfirmed) {
+                            uncertain++; processed++
+                            localError = "پاسخ دفترچه تلفن به‌موقع دریافت نشد. ممکن است مخاطب ذخیره شده باشد؛ قبل از تلاش دوباره بررسی کنید."
+                            return@launch
+                        }
+                        catch (e: SecurityException) {
+                            failed++; processed++
+                            localError = "مجوز نوشتن مخاطبین را در تنظیمات گوشی بررسی کنید."
+                            return@launch
+                        }
+                        catch (e: Exception) {
+                            android.util.Log.w("DeviceContacts", "Local write failed: " + e.javaClass.simpleName)
+                            failed++
+                            localError = "ذخیره در دفترچه تلفن ناموفق بود. دسترسی و برنامه مخاطبین گوشی را بررسی کنید."
+                        }
                         processed++
                         mutable.value = mutable.value.copy(progress = processed)
                     }
@@ -108,7 +125,7 @@ internal class DeviceContactsViewModel @Inject constructor(
                         phone = if (fromPhone) mark(current.phone) else current.phone,
                         crm = if (fromPhone) current.crm else mark(current.crm),
                         needsRefresh = true,
-                        report = TransferReport(created, duplicate, invalid, failed, rows.size - processed, stopped, fromPhone, savedNames = saved.toList()),
+                        report = TransferReport(created, duplicate, invalid, failed, rows.size - processed, stopped, fromPhone, savedNames = saved.toList(), uncertain = uncertain, detail = localError),
                     )
                 }
             }
@@ -131,6 +148,9 @@ internal class DeviceContactsViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 if (mutable.value.transferring) mutable.value = DeviceTransferState(error = "عملیات متوقف شد؛ پیش از تلاش مجدد مقایسه کنید.")
                 throw e
+            } catch (e: DeviceContactWriteUnconfirmed) {
+                mutable.value = snapshot.copy(transferring = false, needsRefresh = true,
+                    report = TransferReport(0, 0, 0, 0, 0, false, toCrm, completion = true, uncertain = 1, detail = e.message))
             } catch (e: Exception) {
                 mutable.value = DeviceTransferState(error = "تکمیل اطلاعات یا بررسی مجدد ناموفق بود؛ قبل از تلاش دوباره مخاطبین را بررسی کنید.")
             }
@@ -151,4 +171,4 @@ internal class DeviceContactsViewModel @Inject constructor(
     }
 }
 
-internal data class TransferReport(val created: Int, val duplicate: Int, val invalid: Int, val failed: Int, val unprocessed: Int, val stopped: Boolean, val toCrm: Boolean, val completion: Boolean = false, val savedNames: List<String> = emptyList())
+internal data class TransferReport(val created: Int, val duplicate: Int, val invalid: Int, val failed: Int, val unprocessed: Int, val stopped: Boolean, val toCrm: Boolean, val completion: Boolean = false, val savedNames: List<String> = emptyList(), val uncertain: Int = 0, val detail: String? = null)

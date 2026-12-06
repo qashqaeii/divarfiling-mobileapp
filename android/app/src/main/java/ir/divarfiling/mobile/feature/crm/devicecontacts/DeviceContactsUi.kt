@@ -135,7 +135,7 @@ internal fun TransferProgress(state: DeviceTransferState, onStop: () -> Unit) {
 @Composable
 internal fun TransferReportCard(report: TransferReport) {
     val target = if (report.toCrm) "مخاطبین CRM" else "دفترچه تلفن گوشی"
-    val allGood = report.created > 0 && !report.stopped && report.failed + report.invalid + report.unprocessed == 0
+    val allGood = report.created > 0 && !report.stopped && report.failed + report.invalid + report.unprocessed + report.uncertain == 0
     val tone = if (allGood) DfThemeColors.success() else DfThemeColors.warning()
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -145,6 +145,7 @@ internal fun TransferReportCard(report: TransferReport) {
             }
         }
         Text(when {
+            report.uncertain > 0 -> "نتیجه ذخیره نیازمند بررسی است"
             report.stopped -> "انتقال متوقف شد"
             report.created == 0 -> "مخاطب جدیدی ثبت نشد"
             report.completion -> "شماره مخاطب تکمیل شد"
@@ -166,7 +167,8 @@ internal fun TransferReportCard(report: TransferReport) {
                 if (report.savedNames.size > 3) Text("و ${faCount(report.savedNames.size - 3)} مخاطب دیگر", style = AppTypography.labelSmall)
             }
         }
-        listOf("از قبل موجود" to report.duplicate, "نامعتبر" to report.invalid, "ناموفق یا نیازمند بررسی مجدد" to report.failed, "پردازش‌نشده یا تأییدنشده" to report.unprocessed)
+        report.detail?.let { TransferNotice(it, DfThemeColors.warning()) }
+        listOf("نتیجه تأییدنشده" to report.uncertain, "از قبل موجود" to report.duplicate, "نامعتبر" to report.invalid, "ناموفق یا نیازمند بررسی مجدد" to report.failed, "پردازش‌نشده یا تأییدنشده" to report.unprocessed)
             .filter { it.second > 0 }.forEach { (label, count) ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(label, style = AppTypography.bodyDescription)

@@ -32,6 +32,7 @@ import ir.divarfiling.mobile.core.design.components.DfTextField
 internal fun DeviceContactsSheet(onDismiss: () -> Unit, initialCrmId: Long? = null, viewModel: DeviceContactsViewModel = hiltViewModel()) {
     val context = LocalContext.current
     var pendingIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var requestWrite by remember { mutableStateOf(false) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     var conflict by remember { mutableStateOf<ContactConflict?>(null) }
     var pendingCompletion by remember { mutableStateOf<ContactConflict?>(null) }
@@ -56,6 +57,14 @@ internal fun DeviceContactsSheet(onDismiss: () -> Unit, initialCrmId: Long? = nu
         pendingIds = emptySet()
         if (granted) { if (pending != null) viewModel.complete(pending, false) else viewModel.transfer(false, ids, kind) }
     }
+    LaunchedEffect(requestWrite) {
+        if (requestWrite) {
+            // Launch from the host only after the confirmation has left composition.
+            withFrameNanos { }
+            requestWrite = false
+            writePermission.launch(Manifest.permission.WRITE_CONTACTS)
+        }
+    }
     DisposableEffect(Unit) { onDispose { viewModel.clear() } }
     LaunchedEffect(Unit) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) viewModel.load()
@@ -74,16 +83,26 @@ internal fun DeviceContactsSheet(onDismiss: () -> Unit, initialCrmId: Long? = nu
     val allSelected = eligible.isNotEmpty() && selected.containsAll(eligible)
     val counts = remember(rows) { rows.groupingBy { it.state }.eachCount() }
     val busy = state.transferring || state.needsRefresh
-    DfModalBottomSheet(onDismissRequest = { if (!state.transferring) onDismiss() }) {
+    DfModalBottomSheet(onDismissRequest = onDismiss, dismissOnScrimOrSwipe = false) {
         DfSheetScaffold(
             title = if (initialCrmId != null) "ذخیره در مخاطبین گوشی" else "مخاطبین گوشی",
             subtitle = if (state.ready) null else "انتقال امن و انتخابی",
             onClose = if (state.transferring) null else onDismiss,
-            scrollable = !state.ready || (!state.transferring && (initialCrmId != null || state.report != null)), bodyHeightFraction = .92f, compactContent = true,
+            scrollable = !state.ready || (!state.transferring && (initialCrmId != null || state.report != null || (confirm && !fromPhone))), bodyHeightFraction = .92f, compactContent = true,
             footer = {
                 if (state.ready) {
                     if (state.transferring) TransferProgress(state, viewModel::stopTransfer)
-                    else if (state.report != null) {
+                    else if (confirm && !fromPhone) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            DfPrimaryButton(text = "ذخیره در گوشی", enabled = selectedNew.isNotEmpty(), onClick = {
+                                confirm = false
+                                if (ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CONTACTS) == PackageManager.PERMISSION_GRANTED)
+                                    viewModel.transfer(false, selectedNew, kind)
+                                else { pendingIds = selectedNew; requestWrite = true }
+                            }, modifier = Modifier.fillMaxWidth())
+                            TextButton(onClick = { confirm = false }, modifier = Modifier.fillMaxWidth()) { Text("انصراف") }
+                        }
+                    } else if (state.report != null) {
                         DfPrimaryButton(text = if (initialCrmId != null) "بستن" else "ادامه و بررسی مجدد", onClick = { if (initialCrmId != null) onDismiss() else { selected = emptySet(); viewModel.load() } }, modifier = Modifier.fillMaxWidth())
                     } else if (initialCrmId != null && selectedNew.isEmpty()) {
                         DfPrimaryButton(text = "بستن", onClick = onDismiss, modifier = Modifier.fillMaxWidth())
@@ -115,7 +134,14 @@ internal fun DeviceContactsSheet(onDismiss: () -> Unit, initialCrmId: Long? = nu
                     },
                 )
                 else -> {
-                    if (state.report != null && !state.transferring) {
+                    if (confirm && !fromPhone && !state.transferring) {
+                        Text("ذخیره در دفترچه تلفن", style = AppTypography.cardTitle)
+                        Text("${faCount(selectedNew.size)} مخاطب انتخاب شده است. فقط نام و شماره‌ها ذخیره می‌شوند.", style = AppTypography.bodyDescription)
+                        rows.filter { it.id in selectedNew }.take(3).forEach { row ->
+                            Text(row.name, style = AppTypography.cardTitle)
+                        }
+                        TransferNotice("اطلاعات موجود در گوشی تغییر نمی‌کند.", DfThemeColors.primary())
+                    } else if (state.report != null && !state.transferring) {
                         TransferReportCard(requireNotNull(state.report))
                     } else if (initialCrmId != null && !state.transferring) {
                         val row = rows.firstOrNull()
@@ -193,19 +219,16 @@ internal fun DeviceContactsSheet(onDismiss: () -> Unit, initialCrmId: Long? = nu
                     if (item.toPhone.isNotEmpty()) TextButton(onClick = {
                         conflict = null
                         if (ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CONTACTS) == PackageManager.PERMISSION_GRANTED) viewModel.complete(item, false)
-                        else { pendingCompletion = item; writePermission.launch(Manifest.permission.WRITE_CONTACTS) }
+                        else { pendingCompletion = item; requestWrite = true }
                     }) { Text("افزودن ${item.toPhone.joinToString("، ")} به گوشی") }
                     if (item.toCrm.isEmpty() && item.toPhone.isEmpty()) Text("شماره قابل افزودن وجود ندارد یا ظرفیت CRM کافی نیست.")
                 }
             }, confirmButton = { TextButton(onClick = { conflict = null }) { Text("حفظ اطلاعات فعلی") } })
     }
-    if (confirm) TransferConfirmDialog(
+    if (confirm && fromPhone) TransferConfirmDialog(
         count = selectedNew.size, fromPhone = fromPhone, kind = kind, onKind = { kind = it },
         onDismiss = { confirm = false }, onConfirm = {
             confirm = false
-            if (fromPhone) viewModel.transfer(true, selectedNew, kind)
-            else if (ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CONTACTS) == PackageManager.PERMISSION_GRANTED)
-                viewModel.transfer(false, selectedNew, kind)
-            else { pendingIds = selectedNew; writePermission.launch(Manifest.permission.WRITE_CONTACTS) }
+            viewModel.transfer(true, selectedNew, kind)
         })
 }
