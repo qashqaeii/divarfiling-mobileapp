@@ -22,6 +22,7 @@ data class ListingFilterState(
     val retentionWarning: Boolean = false,
     val sort: String = "",
     val sourceStatus: String = "",
+    val street: String = "",
 ) {
     fun activeCount(includeSort: Boolean = false): Int {
         var n = 0
@@ -31,6 +32,7 @@ data class ListingFilterState(
         if (areaMax != null) n++
         if (rooms.isNotBlank()) n++
         if (neighborhood.isNotBlank()) n++
+        if (street.isNotBlank()) n++
         if (yearMin != null) n++
         if (yearMax != null) n++
         if (parking.isNotBlank()) n++
@@ -54,6 +56,7 @@ data class ListingFilterState(
         areaMax?.let { out["area_max"] = it.toString() }
         if (rooms.isNotBlank()) out["rooms"] = rooms.trim()
         if (neighborhood.isNotBlank()) out["neighborhood"] = neighborhood.trim()
+        if (street.isNotBlank()) out["street"] = street.trim()
         yearMin?.let { out["year_min"] = it.toString() }
         yearMax?.let { out["year_max"] = it.toString() }
         if (parking.isNotBlank()) out["parking"] = parking
@@ -78,6 +81,7 @@ data class ListingFilterState(
             areaMax = params["area_max"]?.toIntOrNull(),
             rooms = params["rooms"].orEmpty(),
             neighborhood = params["neighborhood"].orEmpty(),
+            street = params["street"].orEmpty(),
             yearMin = params["year_min"]?.toIntOrNull(),
             yearMax = params["year_max"]?.toIntOrNull(),
             parking = params["parking"].orEmpty(),

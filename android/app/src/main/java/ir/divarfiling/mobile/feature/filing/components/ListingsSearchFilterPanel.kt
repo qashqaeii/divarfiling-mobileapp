@@ -68,7 +68,7 @@ fun ListingsSearchFilterPanel(
     val focus = LocalFocusManager.current
     if(compact) {
         Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            ir.divarfiling.mobile.core.design.components.DfPanelSearchField(query, onQueryChange, "عنوان، محله، کد آگهی…", onSearch = onSearch, modifier = Modifier.weight(1f))
+            ir.divarfiling.mobile.core.design.components.DfPanelSearchField(query, onQueryChange, "عنوان، محله، خیابان…", onSearch = onSearch, modifier = Modifier.weight(1f))
             ListingsFilterCta(activeFilterCount) { focus.clearFocus(); onOpenFilters() }
         }
         return
@@ -136,7 +136,7 @@ fun ListingsSearchFilterPanel(
                 ListingsSearchField(
                     query = query,
                     onQueryChange = onQueryChange,
-                    placeholder = "عنوان، محله، کد آگهی…",
+                    placeholder = "عنوان، محله، خیابان…",
                     onSearch = onSearch,
                     modifier = Modifier.weight(1f),
                 )
@@ -320,7 +320,8 @@ fun ListingsActiveFilterChips(
             if (filters.rooms.isNotBlank()) {
                 ActiveFilterChip("${DateUtils.toPersianDigits(filters.rooms)} اتاق")
             }
-            if (filters.neighborhood.isNotBlank()) ActiveFilterChip(filters.neighborhood)
+            if (filters.neighborhood.isNotBlank()) ActiveFilterChip("محله: ${filters.neighborhood}")
+            if (filters.street.isNotBlank()) ActiveFilterChip("خیابان: ${filters.street}")
             filters.yearMin?.let { ActiveFilterChip("سال از ${DateUtils.toPersianDigits(it.toString())}") }
             filters.yearMax?.let { ActiveFilterChip("سال تا ${DateUtils.toPersianDigits(it.toString())}") }
             if (filters.parking == "1") ActiveFilterChip("پارکینگ")

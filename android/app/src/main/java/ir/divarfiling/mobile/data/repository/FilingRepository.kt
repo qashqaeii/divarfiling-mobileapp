@@ -158,6 +158,7 @@ class FilingRepository @Inject constructor(
                     hasMore = page * pageSize < total,
                     neighborhoods = response.meta?.neighborhoods.orEmpty(),
                     sort = response.meta?.sort,
+                    streets = response.meta?.streets,
                 ),
             )
         } catch (e: Exception) {

@@ -52,10 +52,13 @@ fun ListingFiltersSheet(
     onClear: () -> Unit,
     onSaveFilter: ((ListingFilterState) -> Unit)? = null,
     savedFiltersContent: (@Composable () -> Unit)? = null,
+    showStreetFilter: Boolean = false,
+    streets: List<String>? = null,
 ) {
     if (!visible) return
 
     var draft by remember(visible, state) { mutableStateOf(state) }
+    var expandedLocation by remember(visible) { mutableStateOf<String?>(null) }
     var priceMinText by remember(visible, state.priceMin) {
         mutableStateOf(state.priceMin?.toString().orEmpty())
     }
@@ -107,9 +110,9 @@ fun ListingFiltersSheet(
         DfSheetScaffold(
             title = "فیلتر حرفه‌ای",
             subtitle = if (draftActiveCount > 0) {
-                "${DateUtils.toPersianDigits(draftActiveCount.toString())} معیار فعال · محله، امکانات، آگهی‌دهنده و ارزش"
+                "${DateUtils.toPersianDigits(draftActiveCount.toString())} معیار فعال · موقعیت، امکانات، آگهی‌دهنده و ارزش"
             } else {
-                "محله، امکانات، آگهی‌دهنده، ارزش و مرتب‌سازی"
+                "موقعیت، امکانات، آگهی‌دهنده، ارزش و مرتب‌سازی"
             },
             sectionLabel = "فایلینگ",
             icon = DfIcons.SlidersHorizontal,
@@ -131,6 +134,7 @@ fun ListingFiltersSheet(
                             text = "پاک کردن",
                             onClick = {
                                 draft = ListingFilterState()
+                                expandedLocation = null
                                 priceMinText = ""
                                 priceMaxText = ""
                                 areaMinText = ""
@@ -180,6 +184,7 @@ fun ListingFiltersSheet(
                     count = draftActiveCount,
                     onClear = {
                         draft = ListingFilterState()
+                        expandedLocation = null
                         priceMinText = ""
                         priceMaxText = ""
                         areaMinText = ""
@@ -229,37 +234,39 @@ fun ListingFiltersSheet(
             }
 
             FilterPremiumSection(
-                title = "محله",
-                subtitle = if (neighborhoods.isNotEmpty()) {
-                    "انتخاب از ${DateUtils.toPersianDigits(neighborhoods.size.coerceAtMost(24).toString())} محله پرتکرار"
-                } else {
-                    "جستجو یا وارد کردن نام محله"
-                },
+                title = "موقعیت ملک",
+                subtitle = if (showStreetFilter) "محله و خیابان را جداگانه یا هم‌زمان انتخاب کنید" else "محله مورد نظر را انتخاب کنید",
             ) {
-                DfTextField(
+                ListingLocationDropdown(
+                    label = "محله",
                     value = draft.neighborhood,
-                    onValueChange = { draft = draft.copy(neighborhood = it) },
-                    label = "نام محله",
-                    placeholder = "مثلاً سعادت‌آباد",
+                    options = neighborhoods,
+                    expanded = expandedLocation == "neighborhood",
+                    onToggle = { expandedLocation = if (expandedLocation == "neighborhood") null else "neighborhood" },
+                    onSelect = {
+                        draft = draft.copy(neighborhood = it)
+                        expandedLocation = null
+                    },
+                    allowCustom = true,
                 )
-                if (neighborhoods.isNotEmpty()) {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        neighborhoods.take(24).forEach { name ->
-                            DfSoftChip(
-                                text = name,
-                                selected = draft.neighborhood == name,
-                                onClick = {
-                                    draft = draft.copy(
-                                        neighborhood = if (draft.neighborhood == name) "" else name,
-                                    )
-                                },
-                            )
-                        }
-                    }
+                if (showStreetFilter || draft.street.isNotBlank()) {
+                    ListingLocationDropdown(
+                        label = "خیابان",
+                        value = draft.street,
+                        options = streets.orEmpty(),
+                        expanded = expandedLocation == "street",
+                        onToggle = { expandedLocation = if (expandedLocation == "street") null else "street" },
+                        onSelect = {
+                            draft = draft.copy(street = it)
+                            expandedLocation = null
+                        },
+                        allowCustom = !showStreetFilter,
+                        emptyMessage = if (streets == null && showStreetFilter) {
+                            "فهرست خیابان‌ها در دسترس نیست؛ فایل را تازه‌سازی کنید."
+                        } else {
+                            "خیابانی در اطلاعات این فایل ثبت نشده است."
+                        },
+                    )
                 }
             }
 

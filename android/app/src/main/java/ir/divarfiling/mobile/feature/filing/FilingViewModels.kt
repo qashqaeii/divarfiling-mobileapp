@@ -242,6 +242,7 @@ data class ListingsUiState(
     val query: String = "",
     val filters: ListingFilterState = ListingFilterState(),
     val neighborhoods: List<String> = emptyList(),
+    val streets: List<String>? = null,
     val savedFilters: List<SavedFilterDto> = emptyList(),
     val activeSavedFilterId: Long? = null,
     val showSaveFilterDialog: Boolean = false,
@@ -305,7 +306,9 @@ class ListingsViewModel @Inject constructor(
                     error = null,
                 )
             }
-            val filterMap = state.filters.toQueryMap(datasetId = datasetId)
+            val filterMap = state.filters.toQueryMap(datasetId = datasetId).toMutableMap().apply {
+                if (reset) put("location_options", "1")
+            }
             when (val result = filingRepository.getListings(
                 datasetId,
                 query = state.query,
@@ -325,7 +328,8 @@ class ListingsViewModel @Inject constructor(
                             page = page,
                             hasMore = result.data.hasMore,
                             filteredTotal = result.data.total,
-                            neighborhoods = result.data.neighborhoods.ifEmpty { it.neighborhoods },
+                            neighborhoods = if (reset) result.data.neighborhoods else it.neighborhoods,
+                            streets = if (reset) result.data.streets else it.streets,
                             isLoading = false,
                             isRefreshing = false,
                             isLoadingMore = false,

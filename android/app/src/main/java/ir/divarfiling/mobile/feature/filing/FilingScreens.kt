@@ -483,6 +483,8 @@ fun ListingsScreen(
         visible = showFilters,
         state = state.filters,
         neighborhoods = state.neighborhoods,
+        showStreetFilter = true,
+        streets = state.streets,
         onDismiss = { showFilters = false },
         onApply = { viewModel.applyFilters(datasetId, it) },
         onClear = { viewModel.clearFilters(datasetId) },
