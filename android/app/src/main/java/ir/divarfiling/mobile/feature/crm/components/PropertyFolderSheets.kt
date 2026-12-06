@@ -67,145 +67,35 @@ fun PropertyFoldersManageSheet(
     onSaveOrder: () -> Unit,
     onCreateNew: () -> Unit,
     modifier: Modifier = Modifier,
+    onClose: (() -> Unit)? = null,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+    PropertyStorageManageScaffold(
+        title = "مدیریت زونکنها",
+        itemLabel = "زونکن",
+        count = folders.size,
+        isSavingOrder = isSavingOrder,
+        onSaveOrder = onSaveOrder,
+        onCreateNew = onCreateNew,
+        onClose = onClose,
+        modifier = modifier,
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ZonkanBrandIcon(size = 36.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "مدیریت زونکن‌ها",
-                    style = AppTypography.cardTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfColors.TextPrimary,
-                )
-                Text(
-                    text = "ترتیب، سنجاق، ویرایش یا حذف",
-                    style = AppTypography.labelSmall,
-                    color = DfColors.TextMuted,
-                )
-            }
-        }
-
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f, fill = false),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
-            itemsIndexed(folders, key = { _, item -> item.id }) { index, folder ->
-                ManageFolderRow(
-                    folder = folder,
-                    canMoveUp = index > 0,
-                    canMoveDown = index < folders.lastIndex,
-                    onMoveUp = { onMoveUp(folder.id) },
-                    onMoveDown = { onMoveDown(folder.id) },
-                    onPin = { onPin(folder) },
-                    onEdit = { onEdit(folder) },
-                    onDelete = { onDelete(folder) },
-                )
-            }
-        }
-
-        DfSecondaryButton(
-            text = "زونکن جدید",
-            onClick = onCreateNew,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        DfPrimaryButton(
-            text = if (isSavingOrder) "در حال ذخیره…" else "ذخیره ترتیب",
-            onClick = onSaveOrder,
-            enabled = !isSavingOrder && folders.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
-private fun ManageFolderRow(
-    folder: PropertyFolderDto,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
-    onPin: () -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    val color = parseFolderColor(folder.color)
-    Surface(
-        shape = AppShapes.CardSmall,
-        color = if (folder.isPinned) color.copy(alpha = 0.08f) else DfColors.SurfaceVariant.copy(alpha = 0.55f),
-        border = BorderStroke(
-            1.dp,
-            if (folder.isPinned) color.copy(alpha = 0.35f) else DfColors.OutlineSubtle,
-        ),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
-            Icon(
-                DfIcons.GripVertical,
-                contentDescription = null,
-                tint = DfColors.TextMuted,
-                modifier = Modifier.size(16.dp),
+        itemsIndexed(folders, key = { _, item -> item.id }) { index, folder ->
+            PropertyStorageManageCard(
+                name = folder.name,
+                description = folder.description,
+                meta = "${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(folder.propertyCount.toString())} فایل",
+                icon = folder.icon,
+                color = parseFolderColor(folder.color),
+                pinned = folder.isPinned,
+                canMoveUp = index > 0,
+                canMoveDown = index < folders.lastIndex,
+                enabled = !isSavingOrder,
+                onMoveUp = { onMoveUp(folder.id) },
+                onMoveDown = { onMoveDown(folder.id) },
+                onPin = { onPin(folder) },
+                onEdit = { onEdit(folder) },
+                onDelete = { onDelete(folder) },
             )
-            Column {
-                IconButton(onClick = onMoveUp, enabled = canMoveUp, modifier = Modifier.size(28.dp)) {
-                    Icon(DfIcons.ChevronUp, contentDescription = "بالا", modifier = Modifier.size(16.dp))
-                }
-                IconButton(onClick = onMoveDown, enabled = canMoveDown, modifier = Modifier.size(28.dp)) {
-                    Icon(DfIcons.ChevronDown, contentDescription = "پایین", modifier = Modifier.size(16.dp))
-                }
-            }
-            PropertyFolderIconBadge(faIcon = folder.icon, color = color, size = 36.dp, iconSize = 16.dp)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = folder.name,
-                    style = AppTypography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = buildString {
-                        append("${folder.propertyCount} فایل")
-                        if (folder.description.isNotBlank()) {
-                            append(" · ")
-                            append(folder.description)
-                        }
-                    },
-                    style = AppTypography.labelSmall,
-                    color = DfColors.TextMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            IconButton(onClick = onPin) {
-                Icon(
-                    DfIcons.Pin,
-                    contentDescription = "سنجاق",
-                    tint = if (folder.isPinned) color else DfColors.TextMuted,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            IconButton(onClick = onEdit) {
-                Icon(DfIcons.Pencil, contentDescription = "ویرایش", tint = DfColors.TextSecondary, modifier = Modifier.size(18.dp))
-            }
-            IconButton(onClick = onDelete) {
-                Icon(DfIcons.Trash, contentDescription = "حذف", tint = DfColors.OverdueAccent, modifier = Modifier.size(18.dp))
-            }
         }
     }
 }

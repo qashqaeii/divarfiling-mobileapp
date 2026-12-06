@@ -49,130 +49,35 @@ fun PropertyCabinetsManageSheet(
     onSaveOrder: () -> Unit,
     onCreateNew: () -> Unit,
     modifier: Modifier = Modifier,
+    onClose: (() -> Unit)? = null,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+    PropertyStorageManageScaffold(
+        title = "مدیریت کمدها",
+        itemLabel = "کمد",
+        count = cabinets.size,
+        isSavingOrder = isSavingOrder,
+        onSaveOrder = onSaveOrder,
+        onCreateNew = onCreateNew,
+        onClose = onClose,
+        modifier = modifier,
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ZonkanBrandIcon(size = 36.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "مدیریت کمدها",
-                    style = AppTypography.cardTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
-                )
-                Text(
-                    text = "ترتیب، سنجاق، ویرایش یا حذف",
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
-                )
-            }
-        }
-
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f, fill = false),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
-            itemsIndexed(cabinets, key = { _, item -> item.id }) { index, cabinet ->
-                ManageCabinetRow(
-                    cabinet = cabinet,
-                    canMoveUp = index > 0,
-                    canMoveDown = index < cabinets.lastIndex,
-                    onMoveUp = { onMoveUp(cabinet.id) },
-                    onMoveDown = { onMoveDown(cabinet.id) },
-                    onPin = { onPin(cabinet) },
-                    onEdit = { onEdit(cabinet) },
-                    onDelete = { onDelete(cabinet) },
-                )
-            }
-        }
-
-        DfSecondaryButton(text = "کمد جدید", onClick = onCreateNew, modifier = Modifier.fillMaxWidth())
-        DfPrimaryButton(
-            text = if (isSavingOrder) "در حال ذخیره…" else "ذخیره ترتیب",
-            onClick = onSaveOrder,
-            enabled = !isSavingOrder && cabinets.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
-private fun ManageCabinetRow(
-    cabinet: PropertyCabinetDto,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
-    onPin: () -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    val color = parseFolderColor(cabinet.color)
-    Surface(
-        shape = AppShapes.CardSmall,
-        color = if (cabinet.isPinned) color.copy(alpha = 0.08f) else DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
-        border = BorderStroke(
-            1.dp,
-            if (cabinet.isPinned) color.copy(alpha = 0.35f) else DfThemeColors.outlineSubtle(),
-        ),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
-            Icon(DfIcons.GripVertical, contentDescription = null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(16.dp))
-            Column {
-                IconButton(onClick = onMoveUp, enabled = canMoveUp, modifier = Modifier.size(40.dp)) {
-                    Icon(DfIcons.ChevronUp, contentDescription = "بالا", modifier = Modifier.size(16.dp))
-                }
-                IconButton(onClick = onMoveDown, enabled = canMoveDown, modifier = Modifier.size(40.dp)) {
-                    Icon(DfIcons.ChevronDown, contentDescription = "پایین", modifier = Modifier.size(16.dp))
-                }
-            }
-            PropertyFolderIconBadge(faIcon = cabinet.icon, color = color, size = 36.dp, iconSize = 16.dp)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = cabinet.name,
-                    style = AppTypography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = "${cabinet.folderCount} زونکن · ${cabinet.propertyCount} فایل",
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            IconButton(onClick = onPin) {
-                Icon(
-                    DfIcons.Pin,
-                    contentDescription = "سنجاق",
-                    tint = if (cabinet.isPinned) color else DfThemeColors.textMuted(),
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            IconButton(onClick = onEdit) {
-                Icon(DfIcons.Pencil, contentDescription = "ویرایش", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
-            }
-            IconButton(onClick = onDelete) {
-                Icon(DfIcons.Trash, contentDescription = "حذف", tint = DfColors.OverdueAccent, modifier = Modifier.size(18.dp))
-            }
+        itemsIndexed(cabinets, key = { _, item -> item.id }) { index, cabinet ->
+            PropertyStorageManageCard(
+                name = cabinet.name,
+                description = cabinet.description,
+                meta = "${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(cabinet.folderCount.toString())} زونکن · ${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(cabinet.propertyCount.toString())} فایل",
+                icon = cabinet.icon,
+                color = parseFolderColor(cabinet.color),
+                pinned = cabinet.isPinned,
+                canMoveUp = index > 0,
+                canMoveDown = index < cabinets.lastIndex,
+                enabled = !isSavingOrder,
+                onMoveUp = { onMoveUp(cabinet.id) },
+                onMoveDown = { onMoveDown(cabinet.id) },
+                onPin = { onPin(cabinet) },
+                onEdit = { onEdit(cabinet) },
+                onDelete = { onDelete(cabinet) },
+            )
         }
     }
 }

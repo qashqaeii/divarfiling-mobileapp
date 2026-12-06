@@ -716,6 +716,7 @@ fun PropertiesScreen(
                 onEdit = viewModel::openEditCabinet,
                 onDelete = viewModel::requestDeleteCabinet,
                 onSaveOrder = viewModel::saveManageCabinetOrder,
+                onClose = viewModel::dismissManageCabinetsSheet,
                 onCreateNew = {
                     viewModel.dismissManageCabinetsSheet()
                     viewModel.openCreateCabinetDialog()
@@ -759,6 +760,7 @@ fun PropertiesScreen(
                 onEdit = viewModel::openEditFolder,
                 onDelete = viewModel::requestDeleteFolder,
                 onSaveOrder = viewModel::saveManageFolderOrder,
+                onClose = viewModel::dismissManageFoldersSheet,
                 onCreateNew = {
                     viewModel.dismissManageFoldersSheet()
                     viewModel.openCreateFolderDialog()
@@ -1007,7 +1009,8 @@ fun PropertyDetailScreen(
                                 scope.launch { snackbar.showSnackbar("خلاصه کپی شد") }
                             }
                         },
-                        onOpenContentStudio = { onOpenContentStudio(property.id) },
+                        // Temporarily hide Studio from personal property details; keep navigation available elsewhere.
+                        onOpenContentStudio = null,
                     )
                 }
             }
