@@ -559,11 +559,13 @@ private fun PropertyPreviewSection(edit: PropertyPreviewEdit, onChange: (Propert
             ir.divarfiling.mobile.core.design.components.DfDropdown(
                 label = "نوع ملک", value = edit.propertyType.ifBlank { "انتخاب نوع ملک" },
                 options = ir.divarfiling.mobile.feature.crm.PropertyConstants.PROPERTY_TYPES,
+                enabled = true,
                 onSelect = { onChange(edit.copy(propertyType = it)) },
             )
             ir.divarfiling.mobile.core.design.components.DfDropdown(
                 label = "نوع معامله", value = edit.dealMode.ifBlank { "انتخاب نوع معامله" },
                 options = ir.divarfiling.mobile.feature.crm.PropertyConstants.DEAL_MODES,
+                enabled = true,
                 onSelect = { onChange(edit.copy(dealMode = it)) },
             )
         }
