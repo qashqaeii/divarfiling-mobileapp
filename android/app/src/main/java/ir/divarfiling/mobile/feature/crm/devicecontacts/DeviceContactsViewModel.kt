@@ -18,6 +18,10 @@ internal data class DeviceTransferState(
     val error: String? = null,
     val phone: List<TransferCandidate> = emptyList(),
     val crm: List<TransferCandidate> = emptyList(),
+    val transferring: Boolean = false,
+    val progress: Int = 0,
+    val total: Int = 0,
+    val report: TransferReport? = null,
 )
 
 @HiltViewModel
@@ -30,9 +34,81 @@ internal class DeviceContactsViewModel @Inject constructor(
     val state = mutable.asStateFlow()
     private var job: Job? = null
 
+    fun stopTransfer() { if (mutable.value.transferring) job?.cancel() }
+
     fun clear() {
         job?.cancel()
         mutable.value = DeviceTransferState()
+    }
+
+    fun transfer(fromPhone: Boolean, ids: Set<Long>, kind: String) {
+        val snapshot = mutable.value
+        if (!snapshot.ready || snapshot.transferring) return
+        val rows = (if (fromPhone) snapshot.phone else snapshot.crm).filter { it.id in ids && it.state == ContactMatchState.New }
+        if (rows.isEmpty()) return
+        var created = 0
+        var duplicate = 0
+        var invalid = 0
+        var failed = 0
+        var processed = 0
+        val completed = mutableSetOf<Long>()
+        mutable.value = snapshot.copy(transferring = true, progress = 0, total = rows.size, report = null)
+        job = viewModelScope.launch {
+            var stopped = false
+            try {
+                if (fromPhone) {
+                    // CRM supports two phone fields. Do not silently drop extra numbers.
+                    rows.chunked(100).forEach { batch ->
+                        val valid = batch.filter { it.phones.size in 1..2 }
+                        invalid += batch.size - valid.size
+                        if (valid.isNotEmpty()) {
+                            try {
+                                val response = catalog.importBatch(valid, kind)
+                                val byIndex = response.results.associateBy { it.index }
+                                valid.forEachIndexed { index, row ->
+                                    when (byIndex[index]?.status) {
+                                        "created" -> { created++; completed.add(row.id) }
+                                        "duplicate" -> { duplicate++; completed.add(row.id) }
+                                        "invalid" -> invalid++
+                                        else -> failed++
+                                    }
+                                }
+                            } catch (e: CancellationException) { throw e }
+                            catch (e: Exception) { failed += valid.size }
+                        }
+                        processed += batch.size
+                        mutable.value = mutable.value.copy(progress = processed)
+                    }
+                } else {
+                    rows.forEach { row ->
+                        try {
+                            when (device.insertIfMissing(row.name, row.phones)) {
+                                DeviceContactWriteResult.Created -> { created++; completed.add(row.id) }
+                                DeviceContactWriteResult.AlreadyExists -> { duplicate++; completed.add(row.id) }
+                                DeviceContactWriteResult.Invalid -> invalid++
+                            }
+                        } catch (e: CancellationException) { throw e }
+                        catch (e: Exception) { failed++ }
+                        processed++
+                        mutable.value = mutable.value.copy(progress = processed)
+                    }
+                }
+            } catch (e: CancellationException) { stopped = true }
+            finally {
+                val current = mutable.value
+                if (current.transferring) {
+                    fun mark(list: List<TransferCandidate>) = list.map {
+                        if (it.id in completed) it.copy(state = ContactMatchState.Shared) else it
+                    }
+                    mutable.value = current.copy(
+                        transferring = false,
+                        phone = if (fromPhone) mark(current.phone) else current.phone,
+                        crm = if (fromPhone) current.crm else mark(current.crm),
+                        report = TransferReport(created, duplicate, invalid, failed, rows.size - processed, stopped),
+                    )
+                }
+            }
+        }
     }
 
     fun load() {
@@ -48,3 +124,5 @@ internal class DeviceContactsViewModel @Inject constructor(
         }
     }
 }
+
+internal data class TransferReport(val created: Int, val duplicate: Int, val invalid: Int, val failed: Int, val unprocessed: Int, val stopped: Boolean)

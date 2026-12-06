@@ -22,6 +22,21 @@ internal class DeviceContactsCatalog @Inject constructor(
     private val security: ExportSecurityRepository,
     private val json: Json,
 ) {
+    suspend fun importBatch(rows: List<TransferCandidate>, kind: String): ImportBatchResult {
+        val body = kotlinx.serialization.json.buildJsonObject {
+            put("customer_type", kotlinx.serialization.json.JsonPrimitive(kind))
+            put("contacts", kotlinx.serialization.json.JsonArray(rows.map { row ->
+                kotlinx.serialization.json.buildJsonObject {
+                    put("full_name", kotlinx.serialization.json.JsonPrimitive(row.name))
+                    put("phones", kotlinx.serialization.json.JsonArray(row.phones.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+                }
+            }))
+        }
+        val response = api.importDeviceContacts(body)
+        check(response.ok) { response.error ?: "ثبت مخاطبین ناموفق بود." }
+        return response.requireData(json)
+    }
+
     suspend fun read(): List<CrmDeviceContact> {
         val token = security.getToken() ?: error("تأیید هویت لازم است.")
         val result = mutableListOf<CrmDeviceContact>()
@@ -66,3 +81,9 @@ internal fun compareContacts(source: List<TransferCandidate>, destination: List<
         row.copy(state = state)
     }
 }
+
+@Serializable
+internal data class ImportBatchResult(val results: List<ImportRowResult> = emptyList())
+
+@Serializable
+internal data class ImportRowResult(val index: Int, val status: String)

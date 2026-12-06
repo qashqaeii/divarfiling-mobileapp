@@ -217,6 +217,9 @@ interface MobileApi {
     @POST("notifications/local-delivered")
     suspend fun reportReminderLocalDelivered(@Body body: ReminderLocalDeliveredRequest): ApiEnvelope
 
+    @POST("crm/contacts/device-import")
+    suspend fun importDeviceContacts(@Body body: kotlinx.serialization.json.JsonObject): ApiEnvelope
+
     @GET("crm/contacts/device-catalog")
     suspend fun getDeviceContactCatalog(@Header("X-Export-Token") token: String, @Query("page") page: Int, @Query("page_size") pageSize: Int = 200): ApiEnvelope
 
