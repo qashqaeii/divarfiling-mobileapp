@@ -261,11 +261,12 @@ fun PropertyDetailMediaHeader(
             val location = PropertyFilters.locationLabel(property)
             if (location != "—") {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.Top,
                 ) {
-                    Icon(DfIcons.MapPin, null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(14.dp))
-                    Text(location, style = AppTypography.labelLarge, color = DfThemeColors.textSecondary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Icon(DfIcons.MapPin, null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(16.dp))
+                    Text(location, style = AppTypography.labelLarge, color = DfThemeColors.textSecondary(), modifier = Modifier.weight(1f))
                 }
             }
             PropertyDetailPriceBoard(property = property, accent = dealAccent)

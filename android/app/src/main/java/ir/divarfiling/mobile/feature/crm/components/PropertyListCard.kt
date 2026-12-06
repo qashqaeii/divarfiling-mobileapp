@@ -166,8 +166,9 @@ fun PropertyListCard(
 
                     if (location != "—") {
                         Row(
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalAlignment = Alignment.Top,
                         ) {
                             Icon(
                                 imageVector = DfIcons.MapPin,
@@ -179,8 +180,7 @@ fun PropertyListCard(
                                 text = location,
                                 style = AppTypography.labelSmall,
                                 color = DfThemeColors.textSecondary(),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
                             )
                         }
                     }

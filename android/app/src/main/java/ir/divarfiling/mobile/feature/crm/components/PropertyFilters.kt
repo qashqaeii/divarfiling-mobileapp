@@ -9,13 +9,24 @@ import ir.divarfiling.mobile.core.design.FormatUtils
 import ir.divarfiling.mobile.core.network.PropertyDto
 
 object PropertyFilters {
+    private fun locationPart(value: String?): String? =
+        value?.trim()?.takeIf { it.isNotBlank() && it !in setOf("—", "-", "نامشخص") }
+
+    fun streetLabel(property: PropertyDto): String? =
+        locationPart(property.street)
+            ?: locationPart(property.featureData["خیابان"])
+            ?: locationPart(property.featureData["مکان_خیابان"])
+
     fun locationLabel(property: PropertyDto): String {
         val parts = listOfNotNull(
-            property.neighborhood?.takeIf { it.isNotBlank() },
-            property.district?.takeIf { it.isNotBlank() },
-            property.city?.takeIf { it.isNotBlank() },
+            locationPart(property.city),
+            locationPart(property.neighborhood) ?: locationPart(property.district),
+            streetLabel(property),
         )
-        return parts.joinToString(" · ").ifBlank { "—" }
+        return parts.distinctBy {
+            it.replace('ي', 'ی').replace('ى', 'ی').replace('ك', 'ک')
+                .filterNot { ch -> ch.isWhitespace() || ch == '\u200c' }
+        }.joinToString(" · ").ifBlank { "—" }
     }
 
     fun formatArea(area: Double?): String? =
