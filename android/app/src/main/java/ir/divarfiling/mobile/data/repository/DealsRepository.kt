@@ -243,6 +243,13 @@ class DealsRepository @Inject constructor(
         api.createWorkspaceBridge(WorkspaceBridgeRequest(path))
     }
 
+    suspend fun getPropertyLocationOptions(): ApiResult<ir.divarfiling.mobile.core.network.PropertyLocationOptionsDto> = try {
+        val response = api.getPropertyLocationOptions()
+        if (!response.ok) ApiResult.Error(response.error ?: "خطا در دریافت موقعیت‌ها")
+        else ApiResult.Success(response.requireData(json))
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+    catch (e: Exception) { ApiResult.Error(e.message ?: "خطای شبکه") }
+
     suspend fun getProperties(
         query: String? = null,
         dealMode: String? = null,
@@ -255,12 +262,16 @@ class DealsRepository @Inject constructor(
         archiveDue: String? = null,
         page: Int = 1,
         pageSize: Int = 20,
+        neighborhood: String? = null,
+        street: String? = null,
     ): ApiResult<PaginatedResult<PropertyDto>> = paginatedProperties {
         api.getProperties(
             query = query?.ifBlank { null },
             dealMode = dealMode?.ifBlank { null },
             propertyType = propertyType?.ifBlank { null },
             city = city?.ifBlank { null },
+            neighborhood = neighborhood?.ifBlank { null },
+            street = street?.ifBlank { null },
             transactionStatus = transactionStatus?.ifBlank { null },
             folderId = folderId,
             cabinetId = cabinetId?.ifBlank { null },

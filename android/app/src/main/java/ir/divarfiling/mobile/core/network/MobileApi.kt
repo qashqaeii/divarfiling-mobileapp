@@ -540,6 +540,9 @@ interface MobileApi {
         @Part("handover_id") handoverId: okhttp3.RequestBody? = null,
     ): ApiEnvelope
 
+    @GET("crm/properties/location-options")
+    suspend fun getPropertyLocationOptions(): ApiEnvelope
+
     @GET("crm/properties")
     suspend fun getProperties(
         @Query("q") query: String? = null,
@@ -553,6 +556,8 @@ interface MobileApi {
         @Query("archive_due") archiveDue: String? = null,
         @Query("page") page: Int = 1,
         @Query("page_size") pageSize: Int = 20,
+        @Query("neighborhood") neighborhood: String? = null,
+        @Query("street") street: String? = null,
     ): ApiEnvelope
 
     @POST("crm/properties/{id}/archive")

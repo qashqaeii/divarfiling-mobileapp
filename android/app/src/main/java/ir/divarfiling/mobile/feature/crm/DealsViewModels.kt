@@ -1360,6 +1360,11 @@ data class PropertiesUiState(
     val propertyType: String? = null,
     val city: String? = null,
     val cityQuery: String = "",
+    val neighborhood: String = "",
+    val street: String = "",
+    val locationOptions: ir.divarfiling.mobile.core.network.PropertyLocationOptionsDto? = null,
+    val locationsLoading: Boolean = false,
+    val locationsError: Boolean = false,
     val isLoading: Boolean = false,
     val isLoadingMore: Boolean = false,
     val isRefreshing: Boolean = false,
@@ -1564,6 +1569,8 @@ class PropertiesViewModel @Inject constructor(
                 dealMode = snapshot.dealMode,
                 propertyType = snapshot.propertyType,
                 city = snapshot.city,
+                neighborhood = snapshot.neighborhood,
+                street = snapshot.street,
                 transactionStatus = snapshot.transactionStatus,
                 folderId = folderIdParam(),
                 cabinetId = cabinetIdParam(),
@@ -1614,6 +1621,8 @@ class PropertiesViewModel @Inject constructor(
                 dealMode = snapshot.dealMode,
                 propertyType = snapshot.propertyType,
                 city = snapshot.city,
+                neighborhood = snapshot.neighborhood,
+                street = snapshot.street,
                 transactionStatus = snapshot.transactionStatus,
                 folderId = folderIdParam(),
                 cabinetId = cabinetIdParam(),
@@ -1655,6 +1664,24 @@ class PropertiesViewModel @Inject constructor(
     }
     fun onDealModeChange(mode: String?) = _uiState.update { it.copy(dealMode = mode, activeSavedFilterId = null) }
     fun onPropertyTypeChange(type: String?) = _uiState.update { it.copy(propertyType = type, activeSavedFilterId = null) }
+    fun loadLocationOptions() {
+        if (_uiState.value.locationsLoading) return
+        _uiState.update { it.copy(locationsLoading = true, locationsError = false) }
+        viewModelScope.launch {
+            when (val result = repository.getPropertyLocationOptions()) {
+                is ApiResult.Success -> _uiState.update { it.copy(locationOptions = result.data, locationsLoading = false) }
+                is ApiResult.Error -> _uiState.update { it.copy(locationsLoading = false, locationsError = true) }
+            }
+        }
+    }
+
+    fun applyPropertyFilters(city: String, neighborhood: String, street: String, transactionStatus: String?, dealMode: String?, propertyType: String?) {
+        _uiState.update { it.copy(city = city.ifBlank { null }, cityQuery = city,
+            neighborhood = neighborhood, street = street, transactionStatus = transactionStatus,
+            dealMode = dealMode, propertyType = propertyType, activeSavedFilterId = null) }
+        load()
+    }
+
     fun onCityQueryChange(value: String) = _uiState.update {
         it.copy(cityQuery = value, city = value.trim().ifBlank { null }, activeSavedFilterId = null)
     }
@@ -1670,6 +1697,8 @@ class PropertiesViewModel @Inject constructor(
                 propertyType = null,
                 city = null,
                 cityQuery = "",
+                neighborhood = "",
+                street = "",
                 activeSavedFilterId = null,
                 selectedFolderId = null,
             )
@@ -2180,6 +2209,8 @@ class PropertiesViewModel @Inject constructor(
                 propertyType = params["property_type"]?.ifBlank { null },
                 city = params["city"]?.ifBlank { null },
                 cityQuery = params["city"].orEmpty(),
+                neighborhood = params["neighborhood"].orEmpty(),
+                street = params["street"].orEmpty(),
                 activeSavedFilterId = filter.id,
                 selectedFolderId = params["folder_id"]?.toLongOrNull(),
                 archiveScope = archiveScope,
@@ -2210,6 +2241,8 @@ class PropertiesViewModel @Inject constructor(
             state.dealMode?.takeIf { it.isNotBlank() }?.let { put("deal_mode", it) }
             state.propertyType?.takeIf { it.isNotBlank() }?.let { put("property_type", it) }
             state.city?.takeIf { it.isNotBlank() }?.let { put("city", it) }
+            state.neighborhood.takeIf { it.isNotBlank() }?.let { put("neighborhood", it) }
+            state.street.takeIf { it.isNotBlank() }?.let { put("street", it) }
             state.selectedFolderId?.let { put("folder_id", it.toString()) }
             if (state.archiveScope != PropertyArchiveScope.ACTIVE) {
                 put("archive_scope", state.archiveScope.apiValue)
@@ -2416,6 +2449,12 @@ class PropertiesViewModel @Inject constructor(
                 propertyType = state.propertyType,
                 transactionStatus = state.transactionStatus,
                 city = state.city,
+                neighborhood = state.neighborhood,
+                street = state.street,
+                folderId = state.selectedFolderId,
+                cabinetId = state.selectedCabinetId.takeIf { state.selectedFolderId == null },
+                archiveScope = state.archiveScope.apiValue,
+                archiveDue = state.archiveDueFilter.apiValue.takeIf { state.archiveScope == PropertyArchiveScope.ARCHIVED },
             )) {
                 is ApiResult.Success -> {
                     ExportShareHelper.shareFile(context, result.data, format.mimeType, "خروجی فایل‌های شخصی")

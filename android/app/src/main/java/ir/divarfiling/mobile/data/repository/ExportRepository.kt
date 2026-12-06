@@ -133,6 +133,12 @@ class ExportRepository @Inject constructor(
         propertyType: String? = null,
         transactionStatus: String? = null,
         city: String? = null,
+        neighborhood: String? = null,
+        street: String? = null,
+        folderId: Long? = null,
+        cabinetId: String? = null,
+        archiveScope: String? = null,
+        archiveDue: String? = null,
     ): ApiResult<File> {
         val params = buildMap {
             query?.takeIf { it.isNotBlank() }?.let { put("q", it) }
@@ -140,6 +146,12 @@ class ExportRepository @Inject constructor(
             propertyType?.takeIf { it.isNotBlank() }?.let { put("property_type", it) }
             transactionStatus?.takeIf { it.isNotBlank() }?.let { put("transaction_status", it) }
             city?.takeIf { it.isNotBlank() }?.let { put("city", it) }
+            neighborhood?.takeIf { it.isNotBlank() }?.let { put("neighborhood", it) }
+            street?.takeIf { it.isNotBlank() }?.let { put("street", it) }
+            folderId?.let { put("folder_id", it.toString()) }
+            cabinetId?.let { put("cabinet_id", it) }
+            archiveScope?.let { put("archive_scope", it) }
+            archiveDue?.let { put("archive_due", it) }
         }
         return downloadExport(
             context = context,

@@ -156,14 +156,14 @@ fun PropertiesScreen(
     var showPropertyFilters by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val filterCount = listOf(state.transactionStatus != null, state.dealMode != null, state.propertyType != null,
-        state.cityQuery.isNotBlank(), state.selectedCabinetId != null || state.selectedFolderId != null,
+        state.cityQuery.isNotBlank(), state.neighborhood.isNotBlank(), state.street.isNotBlank(), state.selectedCabinetId != null || state.selectedFolderId != null,
         state.archiveScope == PropertyArchiveScope.ARCHIVED && state.archiveDueFilter != ir.divarfiling.mobile.feature.crm.components.ArchiveDueFilter.ALL).count { it }
     val organizerActive = state.selectedCabinetId != null || state.selectedFolderId != null
     val hasSavableCriteria = state.query.isNotBlank() ||
         state.transactionStatus != null ||
         state.dealMode != null ||
         state.propertyType != null ||
-        state.cityQuery.isNotBlank() ||
+        state.cityQuery.isNotBlank() || state.neighborhood.isNotBlank() || state.street.isNotBlank() ||
         state.selectedFolderId != null
 
     if (state.showDeleteFolderDialog) {
@@ -510,7 +510,7 @@ fun PropertiesScreen(
                         state.transactionStatus != null ||
                         state.dealMode != null ||
                         state.propertyType != null ||
-                        state.cityQuery.isNotBlank() ||
+                        state.cityQuery.isNotBlank() || state.neighborhood.isNotBlank() || state.street.isNotBlank() ||
                         state.selectedCabinetId != null ||
                         state.selectedFolderId != null
                     val emptyTitle = when {
@@ -603,56 +603,55 @@ fun PropertiesScreen(
         }
     }
 
-    if(showPropertyFilters) {
-        DfModalBottomSheet(onDismissRequest = { showPropertyFilters = false; viewModel.search() }) {
-            DfSheetScaffold(title = "فیلتر فایل‌ها", subtitle = "جستجو، نوع ملک، وضعیت و فیلترهای ذخیره‌شده",
-                onClose = { showPropertyFilters = false; viewModel.search() }, compactContent = true, bodyHeightFraction = .86f,
+    if (showPropertyFilters) {
+        androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.loadLocationOptions() }
+        var city by rememberSaveable { mutableStateOf(state.cityQuery) }
+        var neighborhood by rememberSaveable { mutableStateOf(state.neighborhood) }
+        var street by rememberSaveable { mutableStateOf(state.street) }
+        var tx by rememberSaveable { mutableStateOf(state.transactionStatus) }
+        var deal by rememberSaveable { mutableStateOf(state.dealMode) }
+        var type by rememberSaveable { mutableStateOf(state.propertyType) }
+        val apply = {
+            focusManager.clearFocus()
+            viewModel.applyPropertyFilters(city, neighborhood, street, tx, deal, type)
+            showPropertyFilters = false
+        }
+        DfModalBottomSheet(onDismissRequest = { showPropertyFilters = false }) {
+            DfSheetScaffold(title = "فیلتر حرفه‌ای فایل‌ها", subtitle = "موقعیت، معامله، نوع و وضعیت ملک",
+                onClose = { showPropertyFilters = false }, compactContent = true, bodyHeightFraction = .88f,
                 footer = {
-                    DfPrimaryButton(text = "نمایش فایل‌ها", onClick = { focusManager.clearFocus(); showPropertyFilters = false; viewModel.search() },
-                        modifier = Modifier.fillMaxWidth())
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DfSecondaryButton(text = "پاک کردن", onClick = {
+                            city = ""; neighborhood = ""; street = ""; tx = null; deal = null; type = null
+                        }, modifier = Modifier.weight(1f))
+                        DfPrimaryButton(text = "اعمال فیلتر", onClick = apply, modifier = Modifier.weight(1f))
+                    }
                 }) {
-                PropertiesSearchFilterPanel(
-                        showSearch = false,
-                        initiallyExpanded = true,
-                        query = state.query,
-                        onQueryChange = viewModel::onQueryChange,
-                        onSearch = viewModel::search,
-                        cityQuery = state.cityQuery,
-                        onCityQueryChange = viewModel::onCityQueryChange,
-                        transactionStatus = state.transactionStatus,
-                        dealMode = state.dealMode,
-                        propertyType = state.propertyType,
-                        onTransactionStatusChange = viewModel::onTransactionStatusChange,
-                        onDealModeChange = viewModel::onDealModeChange,
-                        onPropertyTypeChange = viewModel::onPropertyTypeChange,
-                        onResetFilters = viewModel::clearFilters,
-                        savedFiltersContent = {
-                            if (hasSavableCriteria || state.savedFilters.isNotEmpty()) {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    if (hasSavableCriteria) {
-                                        TextButton(onClick = { showPropertyFilters = false; viewModel.openSaveFilterDialog() }) {
-                                            Text("ذخیره این جستجو", style = AppTypography.labelSmall)
-                                        }
-                                    }
-                                    if (state.savedFilters.isNotEmpty()) {
-                                        SavedFiltersChipRow(
-                                            filters = state.savedFilters,
-                                            activeId = state.activeSavedFilterId,
-                                            onSelect = viewModel::applySavedFilter,
-                                            onPin = viewModel::pinSavedFilter,
-                                            onDelete = viewModel::deleteSavedFilter,
-                                        )
-                                    }
-                                }
-                            }
-                        },
-                    )
-                if(state.archiveScope == PropertyArchiveScope.ARCHIVED) {
+                ir.divarfiling.mobile.feature.crm.components.PersonalPropertyFilterBody(
+                    city = city, neighborhood = neighborhood, street = street,
+                    transactionStatus = tx, dealMode = deal, propertyType = type,
+                    onCity = { city = it }, onNeighborhood = { neighborhood = it }, onStreet = { street = it },
+                    onTransactionStatus = { tx = it }, onDealMode = { deal = it }, onPropertyType = { type = it },
+                    options = state.locationOptions, loading = state.locationsLoading,
+                    error = state.locationsError, retry = viewModel::loadLocationOptions,
+                )
+                if (state.archiveScope == PropertyArchiveScope.ARCHIVED) {
                     ArchiveDueFilterStrip(selectedFilter = state.archiveDueFilter, onFilterSelect = viewModel::onArchiveDueFilterChange)
+                }
+                if (listOf(city, neighborhood, street).any { it.isNotBlank() } || tx != null || deal != null || type != null || hasSavableCriteria) {
+                    TextButton(onClick = { apply(); viewModel.openSaveFilterDialog() }) {
+                        Text("ذخیره فیلتر برای استفاده مجدد", style = AppTypography.labelLarge)
+                    }
+                }
+                if (state.savedFilters.isNotEmpty()) {
+                    SavedFiltersChipRow(filters = state.savedFilters, activeId = state.activeSavedFilterId,
+                        onSelect = { showPropertyFilters = false; viewModel.applySavedFilter(it) },
+                        onPin = viewModel::pinSavedFilter, onDelete = viewModel::deleteSavedFilter)
                 }
             }
         }
     }
+
     if(showPropertyTools) {
         DfModalBottomSheet(onDismissRequest = { showPropertyTools = false }) {
             DfSheetScaffold(title = "ابزارهای فایل‌های شخصی", onClose = { showPropertyTools = false },
