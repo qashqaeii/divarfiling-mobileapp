@@ -933,7 +933,7 @@ fun ContactsScreen(
                 put("q", state.query)
                 state.statusFilter?.let { put("status", it) }
                 state.customerTypeFilter?.let { put("customer_type", it) }
-                if (state.archiveScope == ContactArchiveScope.ARCHIVED) put("archive_due", state.archiveDueFilter.apiValue)
+                if (state.archiveScope == ContactArchiveScope.ARCHIVED) state.archiveDueFilter.apiValue?.let { put("archive_due", it) }
             }) }
             ContactsExportSheet(
                 exportCount = state.contactsTotal,

@@ -827,7 +827,7 @@ fun PropertiesScreen(
                 state.transactionStatus?.let { put("transaction_status", it) }
                 state.selectedFolderId?.let { put("folder_id", it.toString()) }
                 state.selectedCabinetId?.takeIf { state.selectedFolderId == null }?.let { put("cabinet_id", it) }
-                if (state.archiveScope == PropertyArchiveScope.ARCHIVED) put("archive_due", state.archiveDueFilter.apiValue)
+                if (state.archiveScope == PropertyArchiveScope.ARCHIVED) state.archiveDueFilter.apiValue?.let { put("archive_due", it) }
             }) }
             DfExportSheet(
                 title = "خروجی فایل‌های شخصی",
