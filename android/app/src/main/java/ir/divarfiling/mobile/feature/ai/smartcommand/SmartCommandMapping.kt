@@ -91,7 +91,10 @@ data class PropertyPreviewEdit(
     val deposit: String = "",
     val monthlyRent: String = "",
     val notes: String = "",
-)
+) {
+    val isSale: Boolean get() = dealMode in setOf("فروش", "پیش‌فروش")
+    val isRent: Boolean get() = dealMode in setOf("اجاره", "رهن و اجاره")
+}
 
 object SmartCommandMapping {
     const val MAX_INPUT_CHARS = 1500
@@ -146,16 +149,19 @@ object SmartCommandMapping {
 
     fun propertyFromPreview(preview: JsonObject?): PropertyPreviewEdit {
         if (preview == null) return PropertyPreviewEdit()
+        val header = previewString(preview, "type_deal_display").split("·").map { it.trim() }
+        val specs = previewString(preview, "specs_display").split("·").map { it.trim() }
+        fun field(key: String, fallback: String = "") = if (preview.containsKey(key)) previewString(preview, key) else fallback
         return PropertyPreviewEdit(
-            propertyType = previewString(preview, "type_deal_display").substringBefore(" · ").trim(),
-            dealMode = previewString(preview, "type_deal_display").substringAfter(" · ", "").trim(),
-            neighborhood = previewString(preview, "location_display"),
-            city = "",
-            area = previewString(preview, "specs_display").substringBefore(" · ").replace(" متر", "").trim(),
-            rooms = previewString(preview, "specs_display").substringAfter(" · ", "").replace(" خواب", "").trim(),
-            salePrice = previewString(preview, "sale_price_display"),
-            deposit = previewString(preview, "deposit_display"),
-            monthlyRent = previewString(preview, "rent_display"),
+            propertyType = field("property_type", header.firstOrNull { it in ir.divarfiling.mobile.feature.crm.PropertyConstants.PROPERTY_TYPES }.orEmpty()),
+            dealMode = field("deal_mode", header.firstOrNull { it in ir.divarfiling.mobile.feature.crm.PropertyConstants.DEAL_MODES }.orEmpty()),
+            neighborhood = field("neighborhood", previewString(preview, "location_display")),
+            city = field("city"),
+            area = field("area", specs.firstOrNull { it.endsWith(" متر") && !it.startsWith("زمین") && !it.startsWith("دهنه") }?.removeSuffix(" متر").orEmpty()),
+            rooms = field("rooms", specs.firstOrNull { it.endsWith(" خواب") }?.removeSuffix(" خواب").orEmpty()),
+            salePrice = field("sale_price", previewString(preview, "sale_price_display")),
+            deposit = field("deposit", previewString(preview, "deposit_display")),
+            monthlyRent = field("monthly_rent", previewString(preview, "rent_display")),
             notes = previewString(preview, "notes"),
         )
     }

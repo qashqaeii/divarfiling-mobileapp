@@ -530,10 +530,8 @@ private fun ContactPreviewSection(edit: ContactPreviewEdit, onChange: (ContactPr
 
 @Composable
 private fun PropertyPreviewSection(edit: PropertyPreviewEdit, onChange: (PropertyPreviewEdit) -> Unit) {
-    val needsCompletion = edit.propertyType.isBlank() && edit.neighborhood.isBlank()
-    var showEdit by remember(edit.propertyType, edit.neighborhood, edit.salePrice) {
-        mutableStateOf(needsCompletion)
-    }
+    val needsCompletion = edit.propertyType.isBlank() || edit.dealMode.isBlank() || edit.area.isBlank()
+    var showEdit by remember { mutableStateOf(needsCompletion) }
     SmartCommandDetailGroup(
         title = "ثبت فایل شخصی",
         modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.sm),
@@ -541,13 +539,15 @@ private fun PropertyPreviewSection(edit: PropertyPreviewEdit, onChange: (Propert
     ) {
         SmartCommandPreviewRow("نوع ملک", edit.propertyType)
         SmartCommandPreviewRow("معامله", edit.dealMode)
-        SmartCommandPreviewRow("منطقه", edit.neighborhood)
+        SmartCommandPreviewRow("محله", edit.neighborhood)
         SmartCommandPreviewRow("شهر", edit.city)
         SmartCommandPreviewRow("متراژ", edit.area.let { if (it.isBlank()) "" else "$it متر" })
         SmartCommandPreviewRow("اتاق", edit.rooms.let { if (it.isBlank()) "" else "$it خواب" })
-        SmartCommandPreviewRow("قیمت فروش", edit.salePrice)
-        SmartCommandPreviewRow("ودیعه", edit.deposit)
-        SmartCommandPreviewRow("اجاره", edit.monthlyRent)
+        if (edit.isSale) SmartCommandPreviewRow("قیمت فروش (تومان)", edit.salePrice)
+        if (edit.isRent) {
+            SmartCommandPreviewRow("ودیعه (تومان)", edit.deposit)
+            SmartCommandPreviewRow("اجاره ماهانه (تومان)", edit.monthlyRent)
+        }
         SmartCommandPreviewRow("توضیحات", edit.notes)
     }
     DfSheetExpandableSection(
@@ -555,15 +555,41 @@ private fun PropertyPreviewSection(edit: PropertyPreviewEdit, onChange: (Propert
         expanded = showEdit,
         onToggle = { showEdit = !showEdit },
     ) {
-        DfTextField(edit.propertyType, { onChange(edit.copy(propertyType = it)) }, label = "نوع ملک", placeholder = "آپارتمان، ویلا…")
-        DfTextField(edit.dealMode, { onChange(edit.copy(dealMode = it)) }, label = "نوع معامله", placeholder = "فروش، رهن و اجاره…")
-        DfTextField(edit.neighborhood, { onChange(edit.copy(neighborhood = it)) }, label = "منطقه / محله")
-        DfTextField(edit.city, { onChange(edit.copy(city = it)) }, label = "شهر")
-        DfTextField(edit.area, { onChange(edit.copy(area = it)) }, label = "متراژ (متر)")
-        DfTextField(edit.rooms, { onChange(edit.copy(rooms = it)) }, label = "تعداد اتاق")
-        DfTextField(edit.salePrice, { onChange(edit.copy(salePrice = it)) }, label = "قیمت فروش")
-        DfTextField(edit.deposit, { onChange(edit.copy(deposit = it)) }, label = "ودیعه")
-        DfTextField(edit.monthlyRent, { onChange(edit.copy(monthlyRent = it)) }, label = "اجاره ماهانه")
+        SmartCommandDetailGroup(title = "نوع ملک و معامله") {
+            ir.divarfiling.mobile.core.design.components.DfDropdown(
+                label = "نوع ملک", value = edit.propertyType.ifBlank { "انتخاب نوع ملک" },
+                options = ir.divarfiling.mobile.feature.crm.PropertyConstants.PROPERTY_TYPES,
+                onSelect = { onChange(edit.copy(propertyType = it)) },
+            )
+            ir.divarfiling.mobile.core.design.components.DfDropdown(
+                label = "نوع معامله", value = edit.dealMode.ifBlank { "انتخاب نوع معامله" },
+                options = ir.divarfiling.mobile.feature.crm.PropertyConstants.DEAL_MODES,
+                onSelect = { onChange(edit.copy(dealMode = it)) },
+            )
+        }
+        SmartCommandDetailGroup(title = "موقعیت ملک") {
+            DfTextField(edit.city, { onChange(edit.copy(city = it)) }, label = "شهر")
+            DfTextField(edit.neighborhood, { onChange(edit.copy(neighborhood = it)) }, label = "محله")
+        }
+        SmartCommandDetailGroup(title = "مشخصات ملک") {
+            DfTextField(edit.area, { onChange(edit.copy(area = it)) }, label = "متراژ (متر مربع)",
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
+            if (edit.propertyType !in setOf("زمین", "کلنگی")) {
+                DfTextField(edit.rooms, { onChange(edit.copy(rooms = it)) }, label = "تعداد اتاق خواب",
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number))
+            }
+        }
+        SmartCommandDetailGroup(title = "اطلاعات مالی") {
+            when {
+                edit.isSale -> PropertyPreviewMoneyField(edit.salePrice, "قیمت کل فروش") { onChange(edit.copy(salePrice = it)) }
+                edit.isRent -> {
+                    PropertyPreviewMoneyField(edit.deposit, "ودیعه (رهن)") { onChange(edit.copy(deposit = it)) }
+                    PropertyPreviewMoneyField(edit.monthlyRent, "اجاره ماهانه") { onChange(edit.copy(monthlyRent = it)) }
+                }
+                else -> Text("ابتدا نوع معامله را انتخاب کنید تا فیلدهای مالی مرتبط نمایش داده شوند.",
+                    style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+            }
+        }
         VoiceTextField(
             value = edit.notes,
             onValueChange = { onChange(edit.copy(notes = it)) },
@@ -571,6 +597,16 @@ private fun PropertyPreviewSection(edit: PropertyPreviewEdit, onChange: (Propert
             singleLine = false,
             minLines = 2,
         )
+    }
+}
+
+@Composable
+private fun PropertyPreviewMoneyField(value: String, label: String, onChange: (String) -> Unit) {
+    // Older servers return a human-readable amount; retain it until the user replaces it.
+    if (value.isNotBlank() && ir.divarfiling.mobile.core.design.FormatUtils.parseLocalizedLong(value) == null) {
+        DfTextField(value, onChange, label = "$label (تومان)")
+    } else {
+        ir.divarfiling.mobile.core.design.components.DfMoneyField(value = value, onValueChange = onChange, label = label)
     }
 }
 

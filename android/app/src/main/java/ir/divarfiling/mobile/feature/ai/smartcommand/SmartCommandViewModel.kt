@@ -222,9 +222,14 @@ class SmartCommandViewModel @Inject constructor(
                 SmartCommandMapping.buildResumeCorrection(intent, base.city, edit.city, "city")?.let { corrections.add(it) }
                 SmartCommandMapping.buildResumeCorrection(intent, base.area, edit.area, "area")?.let { corrections.add(it) }
                 SmartCommandMapping.buildResumeCorrection(intent, base.rooms, edit.rooms, "rooms")?.let { corrections.add(it) }
-                SmartCommandMapping.buildResumeCorrection(intent, base.salePrice, edit.salePrice, "price")?.let { corrections.add(it) }
-                SmartCommandMapping.buildResumeCorrection(intent, base.deposit, edit.deposit, "deposit")?.let { corrections.add(it) }
-                SmartCommandMapping.buildResumeCorrection(intent, base.monthlyRent, edit.monthlyRent, "rent")?.let { corrections.add(it) }
+                if (edit.isSale) {
+                    SmartCommandMapping.buildResumeCorrection(intent, base.salePrice, edit.salePrice, "price")?.let { corrections.add(it) }
+                    if (base.deposit.isNotBlank() || base.monthlyRent.isNotBlank()) corrections.add("ودیعه و اجاره ماهانه ندارد؛ فقط فروش")
+                } else if (edit.isRent) {
+                    SmartCommandMapping.buildResumeCorrection(intent, base.deposit, edit.deposit, "deposit")?.let { corrections.add(it) }
+                    SmartCommandMapping.buildResumeCorrection(intent, base.monthlyRent, edit.monthlyRent, "rent")?.let { corrections.add(it) }
+                    if (base.salePrice.isNotBlank()) corrections.add("قیمت فروش حذف شود؛ فقط اجاره")
+                }
                 SmartCommandMapping.buildResumeCorrection(intent, base.notes, edit.notes, "notes")?.let { corrections.add(it) }
             }
         }
