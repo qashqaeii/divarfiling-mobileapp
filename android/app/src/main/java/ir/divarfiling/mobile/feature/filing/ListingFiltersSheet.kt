@@ -51,6 +51,7 @@ fun ListingFiltersSheet(
     savedFiltersContent: (@Composable () -> Unit)? = null,
     showStreetFilter: Boolean = false,
     streets: List<String>? = null,
+    streetCounts: Map<String, Int> = emptyMap(),
 ) {
     if (!visible) return
 
@@ -241,6 +242,7 @@ fun ListingFiltersSheet(
                         label = "خیابان",
                         value = draft.street,
                         options = streets.orEmpty(),
+                        counts = streetCounts,
                         expanded = expandedSection == "street",
                         onToggle = { expandedSection = if (expandedSection == "street") null else "street" },
                         onSelect = {
@@ -255,6 +257,31 @@ fun ListingFiltersSheet(
                         },
                     )
                 }
+            }
+
+            FilterPremiumSection(
+                title = "جستجوی دقیق",
+                subtitle = "شناسه، توضیحات و برچسب آگهی",
+            ) {
+                DfTextField(
+                    value = draft.token,
+                    onValueChange = { draft = draft.copy(token = it) },
+                    label = "شناسه آگهی",
+                    placeholder = "شناسه یا لینک آگهی دیوار",
+                )
+                DfTextField(
+                    value = draft.description,
+                    onValueChange = { draft = draft.copy(description = it) },
+                    label = "توضیحات",
+                    placeholder = "کلمه‌ای در توضیحات آگهی",
+                )
+                ListingSingleChoiceDropdown(
+                    label = "برچسب", options = ListingTagOptions,
+                    selected = draft.tag, icon = DfIcons.Tag,
+                    expanded = expandedSection == "tag",
+                    onToggle = { expandedSection = if (expandedSection == "tag") null else "tag" },
+                    onSelect = { draft = draft.copy(tag = it); expandedSection = null },
+                )
             }
 
             FilterPremiumSection(
@@ -297,10 +324,15 @@ fun ListingFiltersSheet(
                         modifier = Modifier.weight(1f),
                     )
                 }
+                DfFilterChipRow(
+                    options = ListingRoomOptions.map { DfFilterOption(it.first, it.second) },
+                    selected = draft.rooms,
+                    onSelect = { draft = draft.copy(rooms = it) },
+                )
                 DfTextField(
-                    value = draft.rooms,
+                    value = if (draft.rooms == "4+") "" else draft.rooms,
                     onValueChange = { draft = draft.copy(rooms = it.filter(Char::isDigit)) },
-                    label = "تعداد اتاق",
+                    label = "تعداد اتاق (ورود دستی)",
                     placeholder = "مثلاً ۲",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
@@ -347,23 +379,25 @@ fun ListingFiltersSheet(
                 title = "نوع آگهی‌دهنده",
                 subtitle = "تفکیک مالک، مشاور و مشاور پنهان",
             ) {
-                DfFilterChipRow(
-                    options = ListingAdvertiserOptions.map { DfFilterOption(it.first, it.second) },
-                    selected = draft.consultant,
-                    onSelect = { draft = draft.copy(consultant = it) },
+                ListingSingleChoiceDropdown(
+                    label = "آگهی‌دهنده", options = ListingAdvertiserOptions,
+                    selected = draft.consultant, icon = DfIcons.Users,
+                    expanded = expandedSection == "advertiser",
+                    onToggle = { expandedSection = if (expandedSection == "advertiser") null else "advertiser" },
+                    onSelect = { draft = draft.copy(consultant = it); expandedSection = null },
                 )
             }
 
             FilterPremiumSection(
                 title = "وضعیت آگهی در دیوار",
-                subtitle = "براساس آخرین بررسی سرور",
+                subtitle = "بر اساس آخرین بررسی سرور؛ مستقل از وضعیت خود ملک",
             ) {
-                DfFilterChipRow(
-                    options = listOf("" to "همه", "active" to "فعال", "review" to "نیازمند بررسی",
-                        "not_found" to "یافت نشد", "removed" to "غیرفعال تأییدشده", "unchecked" to "بررسی‌نشده")
-                        .map { DfFilterOption(it.first, it.second) },
-                    selected = draft.sourceStatus,
-                    onSelect = { draft = draft.copy(sourceStatus = it) },
+                ListingSingleChoiceDropdown(
+                    label = "وضعیت دیوار", options = ListingSourceStatusOptions,
+                    selected = draft.sourceStatus, icon = DfIcons.CircleCheck,
+                    expanded = expandedSection == "source",
+                    onToggle = { expandedSection = if (expandedSection == "source") null else "source" },
+                    onSelect = { draft = draft.copy(sourceStatus = it); expandedSection = null },
                 )
             }
             FilterPremiumSection(

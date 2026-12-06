@@ -485,6 +485,7 @@ fun ListingsScreen(
         neighborhoods = state.neighborhoods,
         showStreetFilter = true,
         streets = state.streets,
+        streetCounts = state.streetCounts,
         onDismiss = { showFilters = false },
         onApply = { viewModel.applyFilters(datasetId, it) },
         onClear = { viewModel.clearFilters(datasetId) },

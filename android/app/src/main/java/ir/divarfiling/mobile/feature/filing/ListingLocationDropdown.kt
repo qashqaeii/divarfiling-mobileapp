@@ -53,6 +53,7 @@ internal fun ListingLocationDropdown(
     onToggle: () -> Unit,
     onSelect: (String) -> Unit,
     allowCustom: Boolean = false,
+    counts: Map<String, Int> = emptyMap(),
     emptyMessage: String = "گزینه‌ای برای انتخاب وجود ندارد.",
 ) {
     val focus = LocalFocusManager.current
@@ -74,7 +75,10 @@ internal fun ListingLocationDropdown(
                 Icon(DfIcons.MapPin, contentDescription = null, modifier = Modifier.size(19.dp),
                     tint = if (value.isNotBlank()) DfThemeColors.primary() else DfThemeColors.textMuted())
                 Text(
-                    value.ifBlank { "همه ${label}‌ها" },
+                    value.ifBlank {
+                        if (options.isEmpty()) "همه ${label}‌ها"
+                        else "همه ${label}‌ها (${DateUtils.toPersianDigits(options.size.toString())})"
+                    },
                     modifier = Modifier.weight(1f),
                     style = AppTypography.bodyDescription,
                     color = if (value.isNotBlank()) DfThemeColors.textPrimary() else DfThemeColors.textMuted(),
@@ -113,7 +117,9 @@ internal fun ListingLocationDropdown(
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             items(matches, key = { it }) { name ->
-                                LocationOptionRow(name, value == name) { pick(name) }
+                                val count = counts[name]
+                                val title = if (count != null) "$name (${DateUtils.toPersianDigits(count.toString())} مورد)" else name
+                                LocationOptionRow(title, value == name) { pick(name) }
                             }
                         }
                     } else {

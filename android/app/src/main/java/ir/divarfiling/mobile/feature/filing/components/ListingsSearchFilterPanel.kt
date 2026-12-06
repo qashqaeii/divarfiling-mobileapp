@@ -51,6 +51,7 @@ import ir.divarfiling.mobile.core.network.SavedFilterDto
 import ir.divarfiling.mobile.feature.filing.ListingFilterState
 import ir.divarfiling.mobile.feature.filing.ListingSortOptions
 import ir.divarfiling.mobile.feature.filing.ListingQuickFilter
+import ir.divarfiling.mobile.feature.filing.ListingSourceStatusOptions
 
 @Composable
 fun ListingsSearchFilterPanel(
@@ -323,6 +324,13 @@ fun ListingsActiveFilterChips(
             }
             if (filters.neighborhood.isNotBlank()) ActiveFilterChip("محله: ${filters.neighborhood}")
             if (filters.street.isNotBlank()) ActiveFilterChip("خیابان: ${filters.street}")
+            if (filters.token.isNotBlank()) ActiveFilterChip("شناسه: ${filters.token}")
+            if (filters.description.isNotBlank()) ActiveFilterChip("توضیحات: ${filters.description}")
+            if (filters.tag.isNotBlank()) ActiveFilterChip("برچسب: ${filters.tag}")
+            if (filters.sourceStatus.isNotBlank()) {
+                val status = ListingSourceStatusOptions.firstOrNull { it.first == filters.sourceStatus }?.second
+                if (status != null) ActiveFilterChip(status)
+            }
             filters.yearMin?.let { ActiveFilterChip("سال از ${DateUtils.toPersianDigits(it.toString())}") }
             filters.yearMax?.let { ActiveFilterChip("سال تا ${DateUtils.toPersianDigits(it.toString())}") }
             if (filters.parking == "1") ActiveFilterChip("پارکینگ")

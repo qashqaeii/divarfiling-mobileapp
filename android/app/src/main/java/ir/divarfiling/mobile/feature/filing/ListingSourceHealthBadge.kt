@@ -23,18 +23,17 @@ import ir.divarfiling.mobile.core.design.DateUtils
 
 @Composable
 internal fun ListingSourceHealthBadge(health: ListingSourceHealthDto?, modifier: Modifier = Modifier, detailed: Boolean = false) {
-    if (health == null && !detailed) return
     val (label, color) = when (health?.status) {
-        "active" -> "فعال در دیوار" to DfThemeColors.success()
+        "active" -> "فعال در آخرین بررسی" to DfThemeColors.success()
         "suspected" -> "نیازمند بررسی" to DfThemeColors.warning()
-        "not_found" -> "یافت نشد؛ حذف تأیید نشده" to DfThemeColors.warning()
-        "inactive_confirmed" -> "غیرفعال تأییدشده" to MaterialTheme.colorScheme.error
-        "temporary_error" -> "خطای موقت بررسی" to DfThemeColors.textSecondary()
+        "not_found" -> "در انتظار تأیید" to DfThemeColors.warning()
+        "inactive_confirmed" -> "حذف‌شده از دیوار" to MaterialTheme.colorScheme.error
+        "temporary_error" -> "بررسی ناموفق" to DfThemeColors.textSecondary()
         else -> "بررسی‌نشده" to DfThemeColors.textSecondary()
     }
     Surface(modifier = if (detailed) modifier.fillMaxWidth() else modifier, shape = RoundedCornerShape(if (detailed) 16.dp else 10.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, color.copy(alpha = .35f))) {
         Column(Modifier.padding(horizontal = if (detailed) 14.dp else 9.dp, vertical = if (detailed) 12.dp else 5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (detailed) Text("وضعیت آگهی در منبع", style = AppTypography.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (detailed) Text("وضعیت آگهی در دیوار", style = AppTypography.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.size(7.dp).background(color, CircleShape))
                 Text(label, style = if (detailed) AppTypography.cardTitle else AppTypography.labelSmall, color = color)

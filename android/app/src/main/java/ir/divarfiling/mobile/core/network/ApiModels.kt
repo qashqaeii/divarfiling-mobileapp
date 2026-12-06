@@ -26,6 +26,7 @@ data class ApiMeta(
     val stats: SupportTicketStatsDto? = null,
     @SerialName("archive_kpi") val archiveKpi: ArchiveKpiDto? = null,
     val streets: List<String>? = null,
+    @SerialName("street_counts") val streetCounts: Map<String, Int> = emptyMap(),
 )
 
 @Serializable
@@ -2380,6 +2381,7 @@ data class PaginatedResult<T>(
     val sort: String? = null,
     val archiveKpi: ArchiveKpiDto? = null,
     val streets: List<String>? = null,
+    @SerialName("street_counts") val streetCounts: Map<String, Int> = emptyMap(),
 )
 
 @Serializable

@@ -60,6 +60,27 @@ internal fun ListingSortDropdown(
 }
 
 @Composable
+internal fun ListingSingleChoiceDropdown(
+    label: String,
+    options: List<Pair<String, String>>,
+    selected: String,
+    icon: ImageVector,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onSelect: (String) -> Unit,
+) {
+    val summary = options.firstOrNull { it.first == selected }?.second ?: options.first().second
+    ListingChoiceDropdown(
+        label = label, summary = summary, icon = icon, active = selected.isNotBlank(),
+        expanded = expanded, onToggle = onToggle,
+    ) {
+        options.forEach { (key, title) ->
+            ListingChoiceRow(title, selected = selected == key, multiple = false) { onSelect(key) }
+        }
+    }
+}
+
+@Composable
 internal fun ListingQuickFiltersDropdown(
     state: ListingFilterState,
     expanded: Boolean,

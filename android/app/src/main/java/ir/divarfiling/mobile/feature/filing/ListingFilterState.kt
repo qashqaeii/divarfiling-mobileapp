@@ -26,6 +26,9 @@ data class ListingFilterState(
     val favoritesOnly: Boolean = false,
     val duplicatesOnly: Boolean = false,
     val hasGeo: Boolean = false,
+    val token: String = "",
+    val description: String = "",
+    val tag: String = "",
 ) {
     fun activeCount(includeSort: Boolean = false): Int {
         var n = 0
@@ -49,6 +52,9 @@ data class ListingFilterState(
         if (favoritesOnly) n++
         if (duplicatesOnly) n++
         if (hasGeo) n++
+        if (token.isNotBlank()) n++
+        if (description.isNotBlank()) n++
+        if (tag.isNotBlank()) n++
         if (sourceStatus.isNotBlank()) n++
         if (includeSort && sort.isNotBlank()) n++
         return n
@@ -76,6 +82,9 @@ data class ListingFilterState(
         if (favoritesOnly) out["favorites"] = "1"
         if (duplicatesOnly) out["duplicates"] = "1"
         if (hasGeo) out["has_geo"] = "1"
+        if (token.isNotBlank()) out["token"] = token.trim()
+        if (description.isNotBlank()) out["desc"] = description.trim()
+        if (tag.isNotBlank()) out["tag"] = tag
         if (sort.isNotBlank()) out["sort"] = sort
         if (sourceStatus.isNotBlank()) out["source_status"] = sourceStatus
         if (!datasetId.isNullOrBlank()) out["dataset_id"] = datasetId
@@ -105,6 +114,9 @@ data class ListingFilterState(
             favoritesOnly = params["favorites"] == "1",
             duplicatesOnly = params["duplicates"] == "1",
             hasGeo = params["has_geo"] == "1",
+            token = params["token"].orEmpty(),
+            description = params["desc"].orEmpty(),
+            tag = params["tag"].orEmpty(),
             newOnly = params["new_only"] == "1",
             retentionWarning = params["retention_warning"] == "1",
             sort = params["sort"].orEmpty(),
@@ -129,6 +141,7 @@ val ListingSortOptions = listOf(
     "area" to "کوچک‌ترین متراژ",
     "neighborhood" to "محله (الفبایی)",
     "-neighborhood" to "محله (معکوس الفبایی)",
+    "title" to "عنوان (الفبا)",
 )
 
 val ListingAdvertiserOptions = listOf(
@@ -141,9 +154,9 @@ val ListingAdvertiserOptions = listOf(
 
 val ListingValueOptions = listOf(
     "" to "همه",
-    "below" to "زیر ارزش",
-    "fair" to "منصفانه",
-    "above" to "بالای ارزش",
+    "below" to "زیر بازار",
+    "fair" to "متعارف",
+    "above" to "بالای بازار",
 )
 
 val ListingTriStateOptions = listOf(
@@ -179,3 +192,23 @@ internal enum class ListingQuickFilter(val label: String, val description: Strin
         RETENTION_WARNING -> state.copy(retentionWarning = !state.retentionWarning)
     }
 }
+
+internal val ListingSourceStatusOptions = listOf(
+    "" to "همه وضعیت‌ها",
+    "removed" to "حذف‌شده از دیوار",
+    "not_found" to "در انتظار تأیید",
+    "review" to "نیازمند بررسی",
+    "active" to "فعال در آخرین بررسی",
+    "unchecked" to "بررسی‌نشده",
+    "temporary_error" to "بررسی ناموفق",
+)
+
+internal val ListingTagOptions = listOf(
+    "" to "همه برچسب‌ها",
+    "تماس" to "تماس",
+    "بازدید" to "بازدید",
+    "علاقه‌مند" to "علاقه‌مند",
+    "رد" to "رد",
+)
+
+internal val ListingRoomOptions = listOf("" to "همه", "1" to "۱", "2" to "۲", "3" to "۳", "4+" to "۴+")
