@@ -88,7 +88,7 @@ internal fun ListingQuickFiltersDropdown(
     onChange: (ListingFilterState) -> Unit,
     onDone: () -> Unit,
 ) {
-    val options = ListingQuickFilter.values().toList()
+    val options = ListingQuickFilter.values().filterNot { it == ListingQuickFilter.UNIQUE }
     val selected = options.filter { it.isSelected(state) }
     val summary = when (selected.size) {
         0 -> "انتخاب فیلترهای سریع"

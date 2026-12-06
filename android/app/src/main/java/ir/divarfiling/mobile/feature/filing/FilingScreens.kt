@@ -488,6 +488,9 @@ fun ListingsScreen(
         showStreetFilter = true,
         streets = state.streets,
         streetCounts = state.streetCounts,
+        locationLoading = state.locationLoading,
+        onRetryLocations = { viewModel.loadLocations(datasetId, force = true) },
+        financialMode = listingFinancialMode(dataset, state.listings),
         onDismiss = { showFilters = false },
         onApply = { viewModel.applyFilters(datasetId, it) },
         onClear = { viewModel.clearFilters(datasetId) },
@@ -572,13 +575,13 @@ fun ListingsScreen(
                 item(key = "listing-search") {
                     ListingsSearchFilterPanel(query = state.query, onQueryChange = viewModel::onQueryChange,
                         onSearch = { viewModel.load(datasetId, reset = true) }, activeFilterCount = filterCount,
-                        onOpenFilters = { showFilters = true }, compact = true,
+                        onOpenFilters = { viewModel.loadLocations(datasetId); showFilters = true }, compact = true,
                         activeFilterChips = if (filterCount > 0) ({ ListingsActiveFilterChips(state.filters, ::formatFilterNumber, { viewModel.clearFilters(datasetId) }) }) else null)
                 }
                 item(key = "listing-actions") {
                     Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
                         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("${DateUtils.toPersianDigits((state.filteredTotal ?: state.listings.size).toString())} آگهی",
+                        Text(if (state.isLoading && state.listings.isEmpty()) "در حال دریافت…" else "${DateUtils.toPersianDigits((state.filteredTotal ?: state.listings.size).toString())} آگهی",
                             Modifier.weight(1f), style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
                         Surface(shape = AppShapes.Field, color = DfThemeColors.surfaceVariant().copy(alpha = .18f)) {
                             Row(Modifier.padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -604,6 +607,21 @@ fun ListingsScreen(
                     }
                 }
                 if (state.isLoading && state.listings.isEmpty()) {
+                    item(key = "listing-loading-message") {
+                        Surface(modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+                            shape = FilingChrome.shape, color = FilingChrome.surface(), border = FilingChrome.border()) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 3.dp, color = DfThemeColors.primary())
+                                    Column(Modifier.weight(1f)) {
+                                        Text("در حال دریافت آگهی‌ها", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+                                        Text("در فایل‌های بزرگ ممکن است دریافت اطلاعات کمی طول بکشد.", style = AppTypography.meta, color = DfThemeColors.textSecondary())
+                                    }
+                                }
+                                androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = DfThemeColors.primary())
+                            }
+                        }
+                    }
                     item {
                         DfCardListSkeleton(
                             count = 4,

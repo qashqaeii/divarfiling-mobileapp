@@ -52,6 +52,9 @@ fun ListingFiltersSheet(
     showStreetFilter: Boolean = false,
     streets: List<String>? = null,
     streetCounts: Map<String, Int> = emptyMap(),
+    locationLoading: Boolean = false,
+    onRetryLocations: (() -> Unit)? = null,
+    financialMode: ListingFinancialMode = ListingFinancialMode.Mixed,
 ) {
     if (!visible) return
 
@@ -63,6 +66,10 @@ fun ListingFiltersSheet(
     var priceMaxText by remember(visible, state.priceMax) {
         mutableStateOf(state.priceMax?.toString().orEmpty())
     }
+    var depositMinText by remember(visible, state.depositMin) { mutableStateOf(state.depositMin?.toString().orEmpty()) }
+    var depositMaxText by remember(visible, state.depositMax) { mutableStateOf(state.depositMax?.toString().orEmpty()) }
+    var rentMinText by remember(visible, state.rentMin) { mutableStateOf(state.rentMin?.toString().orEmpty()) }
+    var rentMaxText by remember(visible, state.rentMax) { mutableStateOf(state.rentMax?.toString().orEmpty()) }
     var areaMinText by remember(visible, state.areaMin) {
         mutableStateOf(state.areaMin?.toString().orEmpty())
     }
@@ -80,8 +87,13 @@ fun ListingFiltersSheet(
         FormatUtils.parseLocalizedLong(raw)?.takeIf { it <= Int.MAX_VALUE }?.toInt()
 
     fun syncNumericDraft(): ListingFilterState = draft.copy(
-        priceMin = FormatUtils.parseLocalizedLong(priceMinText),
-        priceMax = FormatUtils.parseLocalizedLong(priceMaxText),
+        priceMin = if (financialMode != ListingFinancialMode.Rent) FormatUtils.parseLocalizedLong(priceMinText) else null,
+        priceMax = if (financialMode != ListingFinancialMode.Rent) FormatUtils.parseLocalizedLong(priceMaxText) else null,
+        depositMin = if (financialMode != ListingFinancialMode.Sale) FormatUtils.parseLocalizedLong(depositMinText) else null,
+        depositMax = if (financialMode != ListingFinancialMode.Sale) FormatUtils.parseLocalizedLong(depositMaxText) else null,
+        rentMin = if (financialMode != ListingFinancialMode.Sale) FormatUtils.parseLocalizedLong(rentMinText) else null,
+        rentMax = if (financialMode != ListingFinancialMode.Sale) FormatUtils.parseLocalizedLong(rentMaxText) else null,
+        unique = false,
         areaMin = parseInt(areaMinText),
         areaMax = parseInt(areaMaxText),
         yearMin = parseInt(yearMinText),
@@ -90,8 +102,12 @@ fun ListingFiltersSheet(
 
     val numeric = syncNumericDraft()
     val numericInputsValid = listOf(
-        priceMinText to numeric.priceMin,
-        priceMaxText to numeric.priceMax,
+        (if (financialMode != ListingFinancialMode.Rent) priceMinText else "") to numeric.priceMin,
+        (if (financialMode != ListingFinancialMode.Rent) priceMaxText else "") to numeric.priceMax,
+        (if (financialMode != ListingFinancialMode.Sale) depositMinText else "") to numeric.depositMin,
+        (if (financialMode != ListingFinancialMode.Sale) depositMaxText else "") to numeric.depositMax,
+        (if (financialMode != ListingFinancialMode.Sale) rentMinText else "") to numeric.rentMin,
+        (if (financialMode != ListingFinancialMode.Sale) rentMaxText else "") to numeric.rentMax,
         areaMinText to numeric.areaMin,
         areaMaxText to numeric.areaMax,
         yearMinText to numeric.yearMin,
@@ -99,6 +115,8 @@ fun ListingFiltersSheet(
     ).all { (raw, parsed) -> raw.isBlank() || parsed != null }
     val rangesValid = (numeric.priceMin == null || numeric.priceMax == null ||
         numeric.priceMin <= numeric.priceMax) &&
+        (numeric.depositMin == null || numeric.depositMax == null || numeric.depositMin <= numeric.depositMax) &&
+        (numeric.rentMin == null || numeric.rentMax == null || numeric.rentMin <= numeric.rentMax) &&
         (numeric.areaMin == null || numeric.areaMax == null || numeric.areaMin <= numeric.areaMax) &&
         (numeric.yearMin == null || numeric.yearMax == null || numeric.yearMin <= numeric.yearMax)
     val canApply = numericInputsValid && rangesValid
@@ -135,6 +153,10 @@ fun ListingFiltersSheet(
                                 expandedSection = null
                                 priceMinText = ""
                                 priceMaxText = ""
+                                depositMinText = ""
+                                depositMaxText = ""
+                                rentMinText = ""
+                                rentMaxText = ""
                                 areaMinText = ""
                                 areaMaxText = ""
                                 yearMinText = ""
@@ -185,6 +207,10 @@ fun ListingFiltersSheet(
                         expandedSection = null
                         priceMinText = ""
                         priceMaxText = ""
+                                depositMinText = ""
+                                depositMaxText = ""
+                                rentMinText = ""
+                                rentMaxText = ""
                         areaMinText = ""
                         areaMaxText = ""
                         yearMinText = ""
@@ -249,9 +275,11 @@ fun ListingFiltersSheet(
                             draft = draft.copy(street = it)
                             expandedSection = null
                         },
-                        allowCustom = !showStreetFilter,
+                        allowCustom = !showStreetFilter || streets == null,
+                        loading = locationLoading,
+                        onRetry = onRetryLocations,
                         emptyMessage = if (streets == null && showStreetFilter) {
-                            "فهرست خیابان‌ها در دسترس نیست؛ فایل را تازه‌سازی کنید."
+                            "دریافت خیابان‌ها ناموفق بود. دوباره تلاش کنید."
                         } else {
                             "خیابانی در اطلاعات این فایل ثبت نشده است."
                         },
@@ -285,22 +313,15 @@ fun ListingFiltersSheet(
             }
 
             FilterPremiumSection(
-                title = "محدوده قیمت",
-                subtitle = "به تومان",
+                title = if (financialMode == ListingFinancialMode.Rent) "محدوده رهن و اجاره" else "محدوده مالی",
+                subtitle = "مبالغ به تومان",
             ) {
-                DfAdaptiveFieldRow {
-                    DfMoneyField(
-                        value = priceMinText,
-                        onValueChange = { priceMinText = it },
-                        label = "حداقل قیمت",
-                        modifier = Modifier.weight(1f),
-                    )
-                    DfMoneyField(
-                        value = priceMaxText,
-                        onValueChange = { priceMaxText = it },
-                        label = "حداکثر قیمت",
-                        modifier = Modifier.weight(1f),
-                    )
+                if (financialMode != ListingFinancialMode.Rent) {
+                    ListingMoneyRange("قیمت کل", priceMinText, priceMaxText, { priceMinText = it }, { priceMaxText = it })
+                }
+                if (financialMode != ListingFinancialMode.Sale) {
+                    ListingMoneyRange("ودیعه (رهن)", depositMinText, depositMaxText, { depositMinText = it }, { depositMaxText = it })
+                    ListingMoneyRange("اجاره ماهانه", rentMinText, rentMaxText, { rentMinText = it }, { rentMaxText = it })
                 }
             }
 
@@ -324,6 +345,7 @@ fun ListingFiltersSheet(
                         modifier = Modifier.weight(1f),
                     )
                 }
+                Text("تعداد اتاق خواب", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary())
                 DfFilterChipRow(
                     options = ListingRoomOptions.map { DfFilterOption(it.first, it.second) },
                     selected = draft.rooms,
@@ -332,7 +354,7 @@ fun ListingFiltersSheet(
                 DfTextField(
                     value = if (draft.rooms == "4+") "" else draft.rooms,
                     onValueChange = { draft = draft.copy(rooms = it.filter(Char::isDigit)) },
-                    label = "تعداد اتاق (ورود دستی)",
+                    label = "تعداد اتاق (اختیاری، ورود دستی)",
                     placeholder = "مثلاً ۲",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
@@ -554,3 +576,12 @@ fun activeListingFilterCount(
     areaMax: Int?,
     rooms: Int?,
 ): Int = listOf(priceMin, priceMax, areaMin, areaMax, rooms).count { it != null }
+
+@Composable
+private fun ListingMoneyRange(title: String, min: String, max: String, onMin: (String) -> Unit, onMax: (String) -> Unit) {
+    Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary())
+    DfAdaptiveFieldRow {
+        DfMoneyField(value = min, onValueChange = onMin, label = "حداقل $title", modifier = Modifier.weight(1f))
+        DfMoneyField(value = max, onValueChange = onMax, label = "حداکثر $title", modifier = Modifier.weight(1f))
+    }
+}

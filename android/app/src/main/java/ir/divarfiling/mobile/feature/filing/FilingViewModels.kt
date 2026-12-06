@@ -224,7 +224,7 @@ data class ListingsUiState(
     val filteredTotal: Int? = null,
     val page: Int = 1,
     val hasMore: Boolean = false,
-    val isLoading: Boolean = false,
+    val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
     val isExporting: Boolean = false,
@@ -244,6 +244,7 @@ data class ListingsUiState(
     val neighborhoods: List<String> = emptyList(),
     val streets: List<String>? = null,
     val streetCounts: Map<String, Int> = emptyMap(),
+    val locationLoading: Boolean = false,
     val savedFilters: List<SavedFilterDto> = emptyList(),
     val activeSavedFilterId: Long? = null,
     val showSaveFilterDialog: Boolean = false,
@@ -294,7 +295,25 @@ class ListingsViewModel @Inject constructor(
         }
     }
 
+    private var locationJob: Job? = null
+
+    fun loadLocations(datasetId: String, force: Boolean = false) {
+        if (locationJob?.isActive == true) return
+        if (!force && _uiState.value.streets != null) return
+        _uiState.update { it.copy(locationLoading = true) }
+        locationJob = viewModelScope.launch {
+            when (val result = filingRepository.getDatasetLocationOptions(datasetId)) {
+                is ApiResult.Success -> _uiState.update {
+                    it.copy(neighborhoods = result.data.neighborhoods, streets = result.data.streets,
+                        streetCounts = result.data.streetCounts, locationLoading = false)
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(locationLoading = false) }
+            }
+        }
+    }
+
     fun load(datasetId: String, reset: Boolean = true) {
+        if (reset) loadLocations(datasetId)
         viewModelScope.launch {
             val page = if (reset) 1 else _uiState.value.page
             val state = _uiState.value
@@ -308,7 +327,7 @@ class ListingsViewModel @Inject constructor(
                 )
             }
             val filterMap = state.filters.toQueryMap(datasetId = datasetId).toMutableMap().apply {
-                if (reset) put("location_options", "1")
+                if (reset && state.streets == null) put("location_options", "1")
             }
             when (val result = filingRepository.getListings(
                 datasetId,
@@ -329,9 +348,9 @@ class ListingsViewModel @Inject constructor(
                             page = page,
                             hasMore = result.data.hasMore,
                             filteredTotal = result.data.total,
-                            neighborhoods = if (reset) result.data.neighborhoods else it.neighborhoods,
-                            streets = if (reset) result.data.streets else it.streets,
-                            streetCounts = if (reset) result.data.streetCounts else it.streetCounts,
+                            neighborhoods = if (reset && it.streets == null) result.data.neighborhoods else it.neighborhoods,
+                            streets = it.streets ?: result.data.streets,
+                            streetCounts = if (it.streets == null) result.data.streetCounts else it.streetCounts,
                             isLoading = false,
                             isRefreshing = false,
                             isLoadingMore = false,
@@ -354,6 +373,7 @@ class ListingsViewModel @Inject constructor(
     fun refresh(datasetId: String) {
         _uiState.update { it.copy(page = 1) }
         loadDataset(datasetId)
+        loadLocations(datasetId, force = true)
         load(datasetId, reset = true)
         loadSavedFilters()
     }

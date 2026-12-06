@@ -352,7 +352,11 @@ fun ListingsActiveFilterChips(
                 "fair" -> ActiveFilterChip("منصفانه")
                 "above" -> ActiveFilterChip("بالای ارزش")
             }
-            ListingQuickFilter.values().filter { it.isSelected(filters) }.forEach { ActiveFilterChip(it.label) }
+            ListingQuickFilter.values().filter { it != ListingQuickFilter.UNIQUE && it.isSelected(filters) }.forEach { ActiveFilterChip(it.label) }
+            filters.depositMin?.let { ActiveFilterChip("ودیعه از ${formatPrice(it)}") }
+            filters.depositMax?.let { ActiveFilterChip("ودیعه تا ${formatPrice(it)}") }
+            filters.rentMin?.let { ActiveFilterChip("اجاره از ${formatPrice(it)}") }
+            filters.rentMax?.let { ActiveFilterChip("اجاره تا ${formatPrice(it)}") }
             if (filters.sort.isNotBlank()) {
                 val label = ListingSortOptions.firstOrNull { it.first == filters.sort }?.second ?: filters.sort
                 ActiveFilterChip("مرتب: $label")

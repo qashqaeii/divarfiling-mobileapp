@@ -788,6 +788,9 @@ interface MobileApi {
     @DELETE("filing/datasets/{id}")
     suspend fun deleteDataset(@Path("id") datasetId: String): ApiEnvelope
 
+    @GET("filing/datasets/{id}/location-options")
+    suspend fun getDatasetLocationOptions(@Path("id") datasetId: String): ApiEnvelope
+
     @GET("filing/datasets/{id}/listings")
     suspend fun getListings(
         @Path("id") datasetId: String,

@@ -29,6 +29,10 @@ data class ListingFilterState(
     val token: String = "",
     val description: String = "",
     val tag: String = "",
+    val depositMin: Long? = null,
+    val depositMax: Long? = null,
+    val rentMin: Long? = null,
+    val rentMax: Long? = null,
 ) {
     fun activeCount(includeSort: Boolean = false): Int {
         var n = 0
@@ -46,7 +50,10 @@ data class ListingFilterState(
         if (storage.isNotBlank()) n++
         if (consultant.isNotBlank()) n++
         if (value.isNotBlank()) n++
-        if (unique) n++
+        if (depositMin != null) n++
+        if (depositMax != null) n++
+        if (rentMin != null) n++
+        if (rentMax != null) n++
         if (newOnly) n++
         if (retentionWarning) n++
         if (favoritesOnly) n++
@@ -76,7 +83,10 @@ data class ListingFilterState(
         if (storage.isNotBlank()) out["storage"] = storage
         if (consultant.isNotBlank()) out["consultant"] = consultant
         if (value.isNotBlank()) out["value"] = value
-        if (unique) out["unique"] = "1"
+        depositMin?.let { out["deposit_min"] = it.toString() }
+        depositMax?.let { out["deposit_max"] = it.toString() }
+        rentMin?.let { out["rent_min"] = it.toString() }
+        rentMax?.let { out["rent_max"] = it.toString() }
         if (newOnly) out["new_only"] = "1"
         if (retentionWarning) out["retention_warning"] = "1"
         if (favoritesOnly) out["favorites"] = "1"
@@ -110,7 +120,10 @@ data class ListingFilterState(
                 else -> raw
             },
             value = params["value"].orEmpty(),
-            unique = params["unique"] == "1" && params["duplicates"] != "1",
+            depositMin = params["deposit_min"]?.toLongOrNull(),
+            depositMax = params["deposit_max"]?.toLongOrNull(),
+            rentMin = params["rent_min"]?.toLongOrNull(),
+            rentMax = params["rent_max"]?.toLongOrNull(),
             favoritesOnly = params["favorites"] == "1",
             duplicatesOnly = params["duplicates"] == "1",
             hasGeo = params["has_geo"] == "1",

@@ -54,6 +54,8 @@ internal fun ListingLocationDropdown(
     onSelect: (String) -> Unit,
     allowCustom: Boolean = false,
     counts: Map<String, Int> = emptyMap(),
+    loading: Boolean = false,
+    onRetry: (() -> Unit)? = null,
     emptyMessage: String = "گزینه‌ای برای انتخاب وجود ندارد.",
 ) {
     val focus = LocalFocusManager.current
@@ -106,7 +108,10 @@ internal fun ListingLocationDropdown(
                         leadingIcon = { Icon(DfIcons.Search, contentDescription = null, tint = DfThemeColors.textMuted()) },
                     )
                     LocationOptionRow("همه ${label}‌ها", value.isBlank()) { pick("") }
-                    if (matches.isNotEmpty()) {
+                    if (loading && options.isEmpty()) {
+                        androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        Text("در حال دریافت فهرست خیابان‌ها…", style = AppTypography.meta, color = DfThemeColors.textSecondary())
+                    } else if (matches.isNotEmpty()) {
                         Text(
                             "${DateUtils.toPersianDigits(matches.size.toString())} گزینه",
                             style = AppTypography.labelSmall, color = DfThemeColors.textMuted(),
@@ -128,6 +133,9 @@ internal fun ListingLocationDropdown(
                             style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary(),
                             modifier = Modifier.padding(8.dp),
                         )
+                    }
+                    if (!loading && options.isEmpty() && onRetry != null) {
+                        ir.divarfiling.mobile.core.design.components.DfGlassTextButton(text = "تلاش مجدد", onClick = onRetry, compact = true)
                     }
                     val custom = query.trim()
                     if (allowCustom && custom.isNotBlank() && matches.none { locationSearchKey(it) == locationSearchKey(custom) }) {

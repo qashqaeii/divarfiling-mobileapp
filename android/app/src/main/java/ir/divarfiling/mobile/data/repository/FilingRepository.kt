@@ -128,6 +128,16 @@ class FilingRepository @Inject constructor(
         }
     }
 
+    suspend fun getDatasetLocationOptions(datasetId: String): ApiResult<ir.divarfiling.mobile.core.network.DatasetLocationOptionsDto> {
+        return try {
+            val response = api.getDatasetLocationOptions(datasetId)
+            if (!response.ok) return ApiResult.Error(response.error ?: "خطا در دریافت موقعیت‌ها")
+            ApiResult.Success(response.requireData(json))
+        } catch (e: Exception) {
+            ApiResult.Error(e.message ?: "خطای شبکه")
+        }
+    }
+
     suspend fun getListings(
         datasetId: String,
         query: String? = null,
