@@ -106,6 +106,12 @@ fun ContactDetailScreen(
         uri?.let { viewModel.uploadDocument(it) }
     }
     var showSmartMessage by remember { mutableStateOf(false) }
+    var showDeviceTransfer by remember(contact?.id) { mutableStateOf(false) }
+    if (showDeviceTransfer && contact != null) {
+        ir.divarfiling.mobile.feature.crm.devicecontacts.DeviceContactsSheet(
+            onDismiss = { showDeviceTransfer = false }, initialCrmId = contact.id,
+        )
+    }
 
     LaunchedEffect(state.pendingSocialShare) {
         val pending = state.pendingSocialShare ?: return@LaunchedEffect
@@ -170,6 +176,7 @@ fun ContactDetailScreen(
                         viewModel = viewModel,
                         pickDocument = documentPicker::launch,
                         onCreateDeal = { onCreateDeal(contactInfo.id) },
+                        onDeviceTransfer = { showDeviceTransfer = true },
                     )
                     val statusForBar = contactCommunicationStatus(contactInfo)
                     var section by rememberSaveable(contactInfo.id) { mutableStateOf("overview") }
@@ -838,6 +845,7 @@ private fun buildMoreContactActions(
     viewModel: ContactDetailViewModel,
     pickDocument: (String) -> Unit,
     onCreateDeal: () -> Unit,
+    onDeviceTransfer: () -> Unit,
 ): List<ContactQuickActionItem> {
     val info = DfThemeColors.info()
     val success = DfThemeColors.success()
@@ -850,6 +858,9 @@ private fun buildMoreContactActions(
         add(ContactQuickActionItem("فضای آژانس", primary, icon = DfIcons.Layers) {
             viewModel.toggleAgencySpaceSheet(true)
         })
+    }
+    if (!contact.phone.isNullOrBlank() || !contact.phoneAlt.isNullOrBlank()) {
+        add(ContactQuickActionItem("ذخیره در مخاطبین گوشی", primary, icon = DfIcons.UserPlus) { onDeviceTransfer() })
     }
     add(ContactQuickActionItem("معامله جدید", primary, icon = DfIcons.Handshake) {
         onCreateDeal()

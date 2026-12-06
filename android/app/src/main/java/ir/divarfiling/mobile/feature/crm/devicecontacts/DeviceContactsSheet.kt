@@ -27,7 +27,7 @@ import ir.divarfiling.mobile.feature.export.ExportSecurityGate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DeviceContactsSheet(onDismiss: () -> Unit, viewModel: DeviceContactsViewModel = hiltViewModel()) {
+internal fun DeviceContactsSheet(onDismiss: () -> Unit, initialCrmId: Long? = null, viewModel: DeviceContactsViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     var conflict by remember { mutableStateOf<ContactConflict?>(null) }
@@ -38,9 +38,9 @@ internal fun DeviceContactsSheet(onDismiss: () -> Unit, viewModel: DeviceContact
     var writeDenied by remember { mutableStateOf(false) }
     var verify by remember { mutableStateOf(false) }
     var denied by remember { mutableStateOf(false) }
-    var fromPhone by remember { mutableStateOf(true) }
+    var fromPhone by remember(initialCrmId) { mutableStateOf(initialCrmId == null) }
     var query by remember { mutableStateOf("") }
-    var filter by remember { mutableStateOf<ContactMatchState?>(ContactMatchState.New) }
+    var filter by remember(initialCrmId) { mutableStateOf<ContactMatchState?>(if (initialCrmId == null) ContactMatchState.New else null) }
     var selected by remember { mutableStateOf(setOf<Long>()) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         denied = !granted
@@ -53,7 +53,10 @@ internal fun DeviceContactsSheet(onDismiss: () -> Unit, viewModel: DeviceContact
         if (granted) { if (pending != null) viewModel.complete(pending, false) else viewModel.transfer(false, selected, kind) }
     }
     DisposableEffect(Unit) { onDispose { viewModel.clear() } }
-    val rows = if (fromPhone) state.phone else state.crm
+    val rows = if (fromPhone) state.phone else state.crm.filter { initialCrmId == null || it.id == initialCrmId }
+    LaunchedEffect(state.ready, initialCrmId) {
+        if (state.ready && initialCrmId != null) selected = rows.filter { it.state == ContactMatchState.New }.map { it.id }.toSet()
+    }
     val visible = remember(rows, query, filter) {
         rows.filter { (filter == null || it.state == filter) &&
             (it.name.contains(query.trim(), ignoreCase = true) || it.phones.any { p -> p.contains(query.trim()) }) }
@@ -93,7 +96,7 @@ internal fun DeviceContactsSheet(onDismiss: () -> Unit, viewModel: DeviceContact
                     })
                 }
                 else -> {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (initialCrmId == null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(enabled = !state.transferring, selected = fromPhone, onClick = { fromPhone = true; selected = emptySet() },
                             label = { Text("گوشی ← CRM") })
                         FilterChip(enabled = !state.transferring, selected = !fromPhone, onClick = { fromPhone = false; selected = emptySet() },
@@ -114,7 +117,7 @@ internal fun DeviceContactsSheet(onDismiss: () -> Unit, viewModel: DeviceContact
                     }
                     TextButton(enabled = !state.transferring, onClick = { selected = selected + visible.filter { it.state == ContactMatchState.New }.map { it.id } }) { Text("انتخاب همه جدیدها") }
                     LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (visible.isEmpty()) item { Text("موردی یافت نشد.") }
+                        if (visible.isEmpty()) item { Text(if (initialCrmId != null) "مخاطب در فهرست شخصی قابل انتقال یافت نشد یا با فیلتر فعلی منطبق نیست." else "موردی یافت نشد.") }
                         items(visible, key = { it.id }) { row ->
                             Surface(shape = MaterialTheme.shapes.medium, color = DfThemeColors.surfaceVariant()) {
                                 Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
