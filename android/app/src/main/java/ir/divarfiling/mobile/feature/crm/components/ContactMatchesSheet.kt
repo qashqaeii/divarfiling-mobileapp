@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
@@ -136,6 +137,7 @@ fun ContactMatchesSheet(
     var searchQuery by remember(selectionSessionId) { mutableStateOf("") }
     var messageExpanded by remember { mutableStateOf(false) }
     var shareExpanded by remember { mutableStateOf(false) }
+    var toolsExpanded by remember(selectionSessionId) { mutableStateOf(false) }
 
     val crmTotalCount = remember(matches) { matches?.let { totalCrmMatchCount(it) } ?: 0 }
     val divarTotalCount = remember(matches) { matches?.let { totalDivarMatchCount(it) } ?: 0 }
@@ -179,22 +181,20 @@ fun ContactMatchesSheet(
         // needs an explicit non-zero height; weight and heightIn(max) can collapse
         // or be measured inconsistently, leaving the header as the only visible item.
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height((LocalConfiguration.current.screenHeightDp * 0.84f).dp),
         ) {
             DfSheetHeader(
                 title = "فایل‌های پیشنهادی",
-                icon = DfIcons.Sparkles,
-                iconContainerColor = DfThemeColors.primaryContainer(),
-                iconTint = DfThemeColors.primary(),
+                subtitle = if (isLoading) null else "${DateUtils.toPersianDigits(serverTotalCount.toString())} پیشنهاد · بهترین تطبیق ${DateUtils.toPersianDigits((allMatches.maxOfOrNull { it.score } ?: 0).toString())}٪",
                 onClose = if (isSubmitting) null else onDismiss,
             )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height((LocalConfiguration.current.screenHeightDp * 0.55f).dp)
+                    .weight(1f)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
             // Render loading, empty and populated states in the same fixed viewport.
             when {
@@ -222,19 +222,6 @@ fun ContactMatchesSheet(
                     )
                 }
                 else -> {
-                    MatchInsightHero(
-                        serverTotal = serverTotalCount,
-                        crmTotal = crmTotalCount,
-                        divarTotal = divarTotalCount,
-                        topScore = allMatches.maxOfOrNull { it.score } ?: 0,
-                        selectedCount = selectedCount,
-                        isBuilder = matches?.isBuilder == true,
-                    )
-
-                    if (matches?.divarLocked == true && allMatches.none { it.source == "divar" }) {
-                        DivarLockedBanner()
-                    }
-
                     MatchFilterBar(
                         activeFilter = activeFilter,
                         crmCount = crmTotalCount,
@@ -242,35 +229,32 @@ fun ContactMatchesSheet(
                         topCount = allMatches.count { it.score >= TOP_SCORE_THRESHOLD },
                         onFilterChange = { activeFilter = it },
                     )
-                    DfTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        label = "جستجو در پیشنهادها",
-                        placeholder = "عنوان، محله، شهر یا نوع ملک",
-                    )
-
-                    MatchSelectionToolbar(
-                        selectedCount = selectedCount,
-                        allSelected = allSelected,
-                        isSubmitting = isSubmitting,
-                        hasResults = filteredMatches.isNotEmpty(),
-                        onSelectTop = { selected = topMatches.map { contactMatchSelectionKey(it) }.toSet() },
-                        onToggleSelectAll = {
-                            val keys = filteredMatches.map { contactMatchSelectionKey(it) }.toSet()
-                            selected = if (allSelected) selected - keys else selected + keys
-                        },
-                    )
-
-                    MatchLoadedCountLine(
-                        activeFilter = activeFilter,
-                        loadedCrm = loadedCrmCount,
-                        totalCrm = crmTotalCount,
-                        loadedDivar = loadedDivarCount,
-                        totalDivar = divarTotalCount,
-                        loadedAll = allMatches.size,
-                        totalAll = serverTotalCount,
-                    )
-
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            "${DateUtils.toPersianDigits(filteredMatches.size.toString())} فایل قابل مشاهده",
+                            style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(),
+                            modifier = Modifier.weight(1f),
+                        )
+                        DfGlassTextButton(text = if (toolsExpanded) "بستن ابزارها" else if (searchQuery.isNotBlank()) "جستجو (فعال)" else "جستجو و انتخاب",
+                            onClick = { toolsExpanded = !toolsExpanded }, compact = true)
+                    }
+                    if (toolsExpanded) {
+                        DfTextField(value = searchQuery, onValueChange = { searchQuery = it },
+                            placeholder = "عنوان، محله، شهر یا نوع ملک", label = "جستجو در پیشنهادها")
+                        MatchSelectionToolbar(
+                            selectedCount = selectedCount, allSelected = allSelected,
+                            isSubmitting = isSubmitting, hasResults = filteredMatches.isNotEmpty(),
+                            onSelectTop = { selected = selected + topMatches.map { contactMatchSelectionKey(it) } },
+                            onToggleSelectAll = {
+                                val keys = filteredMatches.map { contactMatchSelectionKey(it) }.toSet()
+                                selected = if (allSelected) selected - keys else selected + keys
+                            },
+                        )
+                    }
+                    if (matches?.divarLocked == true && allMatches.none { it.source == "divar" }) {
+                        DivarLockedBanner()
+                    }
                     if (filteredMatches.isEmpty()) {
                         DfEmptyState(
                             title = if (searchQuery.isNotBlank()) "نتیجه‌ای برای جستجوی شما نیست" else "در این فیلتر نتیجه‌ای نیست",
@@ -457,7 +441,7 @@ private fun MatchFilterBar(
                 label = MatchFilter.DIVAR.label,
                 count = divarCount,
                 selected = activeFilter == MatchFilter.DIVAR,
-                accent = DfThemeColors.info(),
+                accent = DfThemeColors.error(),
                 onClick = { onFilterChange(MatchFilter.DIVAR) },
             )
         }
@@ -484,7 +468,7 @@ private fun MatchFilterChip(
     Surface(
         onClick = onClick,
         shape = AppShapes.Chip,
-        color = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant(),
+        color = if (selected) accent.copy(alpha = .13f) else DfThemeColors.surfaceVariant(),
         border = BorderStroke(
             1.dp,
             if (selected) accent.copy(alpha = 0.32f) else DfThemeColors.outline().copy(alpha = 0.16f),
@@ -499,7 +483,7 @@ private fun MatchFilterChip(
                 label,
                 style = AppTypography.labelSmall,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary(),
+                color = if (selected) accent else DfThemeColors.textSecondary(),
             )
             Surface(shape = CircleShape, color = DfThemeColors.surface()) {
                 Text(
@@ -579,22 +563,16 @@ private fun MatchSuggestFooter(
         shape = AppShapes.CardSmall,
     ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
-        ) {
-            Text(
-                if (selectedCount > 0) "${DateUtils.toPersianDigits(selectedCount.toString())} فایل انتخاب‌شده" else "فایلی انتخاب نشده",
-                style = AppTypography.labelLarge, fontWeight = FontWeight.Bold,
-                color = DfThemeColors.textPrimary(),
-            )
-            Text(
-                "از ${DateUtils.toPersianDigits(totalCount.toString())} فایل بارگذاری‌شده",
-                style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(),
-            )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(if (selectedCount > 0) "${DateUtils.toPersianDigits(selectedCount.toString())} فایل انتخاب‌شده" else "برای انتخاب، روی کارت بزنید",
+                style = AppTypography.labelSmall, fontWeight = FontWeight.Bold,
+                color = DfThemeColors.textPrimary(), modifier = Modifier.weight(1f))
+            Text("${DateUtils.toPersianDigits(totalCount.toString())} بارگذاری‌شده",
+                style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         }
         DfPrimaryButton(
             text = if (selectedCount > 0) "ثبت ${DateUtils.toPersianDigits(selectedCount.toString())} پیشنهاد" else "انتخاب فایل برای ثبت",
@@ -603,7 +581,7 @@ private fun MatchSuggestFooter(
             loading = isSubmitting,
             modifier = Modifier.fillMaxWidth(),
         )
-        if (shareChannels.isNotEmpty()) {
+        if (shareChannels.isNotEmpty() && selectedCount > 0) {
             Surface(
                 onClick = onToggleShareExpanded,
                 enabled = canSubmit,
@@ -834,29 +812,15 @@ private fun SmartMatchCard(
         shadowElevation = if (selected) 3.dp else 1.dp,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth().padding(11.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(3.dp)
-                    .clip(AppShapes.Chip)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                if (selected) primary else scoreColor.copy(alpha = 0.65f),
-                                DfThemeColors.surfaceVariant().copy(alpha = 0.3f),
-                            ),
-                        ),
-                    ),
-            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -924,7 +888,7 @@ private fun SmartMatchCard(
 @Composable
 private fun SourceBadge(isCrm: Boolean) {
     val label = if (isCrm) "شخصی" else "دیوار"
-    val accent = if (isCrm) DfThemeColors.primary() else DfThemeColors.info()
+    val accent = if (isCrm) DfThemeColors.primary() else DfThemeColors.error()
     Surface(shape = AppShapes.Chip, color = accent.copy(alpha = 0.12f)) {
         Text(
             label,
@@ -1003,7 +967,8 @@ private fun SelectionMark(selected: Boolean) {
         modifier = Modifier
             .size(26.dp)
             .clip(CircleShape)
-            .background(if (selected) DfThemeColors.primary() else DfThemeColors.surfaceVariant()),
+            .background(if (selected) DfThemeColors.primary() else DfThemeColors.surfaceVariant())
+            .then(if (selected) Modifier else Modifier.border(1.dp, DfThemeColors.outline(), CircleShape)),
         contentAlignment = Alignment.Center,
     ) {
         if (selected) {
