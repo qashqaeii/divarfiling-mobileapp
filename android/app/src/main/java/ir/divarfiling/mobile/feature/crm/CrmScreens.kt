@@ -164,6 +164,7 @@ fun ContactsScreen(
     var showCreateMenu by remember { mutableStateOf(false) }
     var showContactFilters by rememberSaveable { mutableStateOf(false) }
     var showContactTools by rememberSaveable { mutableStateOf(false) }
+    var showDeviceContacts by remember { mutableStateOf(false) }
     val contactFocus = LocalFocusManager.current
     val listState = rememberLazyListState()
     val snackbar = remember { SnackbarHostState() }
@@ -769,9 +770,15 @@ fun ContactsScreen(
             }
         }
     }
+    if (showDeviceContacts) {
+        ir.divarfiling.mobile.feature.crm.devicecontacts.DeviceContactsSheet(onDismiss = { showDeviceContacts = false })
+    }
     if(showContactTools) {
         DfModalBottomSheet(onDismissRequest = { showContactTools = false }) {
             DfSheetScaffold(title = "ابزارهای مخاطبین", onClose = { showContactTools = false }, compactContent = true, bodyHeightFraction = .86f) {
+                CrmWorkspaceRow("مخاطبین گوشی", "بررسی و انتقال مخاطبین دفترچه تلفن", DfIcons.Users) {
+                    showContactTools = false; showDeviceContacts = true
+                }
                 CrmWorkspaceRow("قالب اکسل", "ساختار استاندارد ورود اطلاعات", DfIcons.File) {
                     showContactTools = false
                     if(onNavigateImport != null) onNavigateImport() else viewModel.openContactImportTemplateBridge()

@@ -3,6 +3,7 @@ package ir.divarfiling.mobile.core.network
 import retrofit2.http.PUT
 import retrofit2.http.Body
 import retrofit2.http.DELETE
+import retrofit2.http.Header
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.PATCH
@@ -215,6 +216,9 @@ interface MobileApi {
 
     @POST("notifications/local-delivered")
     suspend fun reportReminderLocalDelivered(@Body body: ReminderLocalDeliveredRequest): ApiEnvelope
+
+    @GET("crm/contacts/device-catalog")
+    suspend fun getDeviceContactCatalog(@Header("X-Export-Token") token: String, @Query("page") page: Int, @Query("page_size") pageSize: Int = 200): ApiEnvelope
 
     @GET("crm/contacts")
     suspend fun getContacts(
