@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ir.divarfiling.mobile.core.design.AppSpacing
@@ -62,8 +63,7 @@ fun ListingsPageHeader(
             .padding(top = AppSpacing.xs, bottom = AppSpacing.xxs)
             .dfReveal(reveal),
         shape = FilingChrome.shape,
-        color = FilingChrome.surface(),
-        border = FilingChrome.border(),
+        color = androidx.compose.ui.graphics.Color.Transparent,
         shadowElevation = 0.dp,
     ) {
         Row(
@@ -88,11 +88,13 @@ fun ListingsPageHeader(
             }
             Column(
                 modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 Text(
                     text = title,
-                    style = AppTypography.sectionTitle,
+                    style = AppTypography.sectionTitle.copy(fontSize = 17.sp),
+                    textAlign = TextAlign.Center,
                     fontWeight = FontWeight.Bold,
                     color = DfThemeColors.textPrimary(),
                     maxLines = 1,
@@ -102,6 +104,7 @@ fun ListingsPageHeader(
                     Text(
                         text = subtitle,
                         style = AppTypography.meta,
+                        textAlign = TextAlign.Center,
                         color = DfThemeColors.textSecondary(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

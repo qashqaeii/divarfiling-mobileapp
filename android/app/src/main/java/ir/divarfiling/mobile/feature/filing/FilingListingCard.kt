@@ -83,153 +83,147 @@ fun FilingListingCard(
     val pressScale = rememberDfPressScale(interaction)
     val reveal = rememberDfReveal(index = entranceIndex.coerceIn(0, 5))
 
-    val areaLabel = listing.area?.takeIf { it > 0 }?.let { FormatUtils.formatArea(it) }
-    val roomsLabel = listing.rooms?.takeIf { it > 0 }?.let { FormatUtils.formatRooms(it) }
-    val floorLabel = listing.floor?.trim()?.takeIf { it.isNotBlank() }
-        ?.let { DateUtils.toPersianDigits(it) }
-    val yearLabel = listing.yearBuilt?.trim()?.takeIf { it.isNotBlank() }
-        ?.let { DateUtils.toPersianDigits(it) }
     val specs = listOfNotNull(
-        areaLabel?.let { "متراژ $it" },
-        roomsLabel,
-        floorLabel?.let { "طبقه $it" },
-        yearLabel?.let { "سال $it" },
+        listing.area?.takeIf { it > 0 }?.let { DfIcons.Ruler to FormatUtils.formatArea(it) },
+        listing.rooms?.takeIf { it > 0 }?.let { DfIcons.Bed to FormatUtils.formatRooms(it) },
+        listing.floor?.trim()?.takeIf { it.isNotBlank() }?.let { DfIcons.Layers to "طبقه ${DateUtils.toPersianDigits(it)}" },
+        listing.yearBuilt?.trim()?.takeIf { it.isNotBlank() }?.let { DfIcons.Calendar to "سال ${DateUtils.toPersianDigits(it)}" },
     )
-    val secondaryTag = when {
-        ListingRetentionUtils.isWarning(listing.retention) ->
-            ListingRetentionUtils.badgeText(listing.retention?.daysRemaining) to DfThemeColors.warning()
-        listing.isAddedToPersonal -> "فایل شخصی" to DfThemeColors.success()
-        valuePresentation != null ->
-            valuePresentation.shortLabel to valueTierAccent(valuePresentation.tier)
-        else -> advertiserBadge.label to advertiserBadge.color
-    }
-
+    val marketAccent = valuePresentation?.let { valueTierAccent(it.tier) } ?: txAccent
+    val marketLabel = valuePresentation?.shortLabel
     Surface(
         onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .dfReveal(reveal)
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            },
-        shape = FilingChrome.shape,
+        modifier = modifier.fillMaxWidth().dfReveal(reveal).graphicsLayer {
+            scaleX = pressScale
+            scaleY = pressScale
+        },
+        shape = RoundedCornerShape(12.dp),
         color = FilingChrome.surface(),
         border = FilingChrome.border(),
-        shadowElevation = 0.dp,
+        shadowElevation = 1.dp,
         tonalElevation = 0.dp,
         interactionSource = interaction,
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-                    val largeFont = LocalDensity.current.fontScale >= 1.3f
-                    DfListingImage(thumbnailUrl = listing.thumbnailUrl, onRemoteImageFailure = { healthReporter.report(listing.token) },
-                        modifier = Modifier.size(if(largeFont) 72.dp else 94.dp).clip(FilingChrome.shapeSmall), contentScale = ContentScale.Crop)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(txLabel + " · " + secondaryTag.first, style = AppTypography.labelSmall, color = secondaryTag.second, fontWeight = FontWeight.SemiBold)
-                        Text(listing.title?.takeIf { it.isNotBlank() } ?: "بدون عنوان", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if(location.isNotBlank()) Text(location, style = AppTypography.meta, color = DfThemeColors.textSecondary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        primaryPrice?.let { price ->
-                            Text(price.label + " · " + price.value, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, color = txAccent)
-                        }
+        Column(
+            Modifier.fillMaxWidth().padding(11.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top) {
+                val imageWidth = if (LocalDensity.current.fontScale >= 1.3f) 82.dp else 100.dp
+                Column(Modifier.width(imageWidth), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    DfListingImage(thumbnailUrl = listing.thumbnailUrl,
+                        onRemoteImageFailure = { healthReporter.report(listing.token) },
+                        modifier = Modifier.fillMaxWidth().height(80.dp).clip(RoundedCornerShape(10.dp)),
+                        contentScale = ContentScale.Crop)
+                    ListingSourceHealthBadge(listing.sourceHealth)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(listOfNotNull(txLabel, marketLabel).joinToString(" · "),
+                        style = AppTypography.labelLarge, color = marketAccent, fontWeight = FontWeight.Bold)
+                    Text(listing.title?.takeIf { it.isNotBlank() } ?: "بدون عنوان",
+                        style = AppTypography.cardTitle.copy(fontSize = 15.sp),
+                        fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary(),
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (location.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(DfIcons.MapPin, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(14.dp))
+                        Text(location, style = AppTypography.meta, color = DfThemeColors.textSecondary(),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                }
-
-                ListingSourceHealthBadge(listing.sourceHealth)
-
-                if (specs.isNotEmpty()) {
-                    Text(
-                        text = specs.joinToString("  ·  "),
-                        style = AppTypography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = DfThemeColors.textPrimary(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                if (secondaryPrices.isNotEmpty()) {
-                    Text(
-                        text = secondaryPrices.take(2).joinToString("  ·  ") { "${it.label} ${it.value}" },
-                        style = AppTypography.bodyDescription,
-                        color = DfThemeColors.textSecondary(),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                if (amenityLabels.isNotEmpty()) {
-                    Text(
-                        text = amenityLabels.joinToString("  ·  "),
-                        style = AppTypography.meta,
-                        color = DfThemeColors.textMuted(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                valuePresentation?.let { value ->
-                    ListingValueInline(presentation = value)
-                }
-
-                val metaLine = buildList {
-                    datasetLabel?.takeIf { it.isNotBlank() }?.let(::add)
-                    if (secondaryTag.first != advertiserBadge.label) {
-                        add(advertiserBadge.label)
-                    }
-                    listing.unitStatus?.takeIf { it.isNotBlank() }?.let(::add)
-                }.distinct().joinToString(" · ")
-                if (metaLine.isNotBlank()) {
-                    Text(
-                        text = metaLine,
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "جزئیات",
-                            style = AppTypography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = DfThemeColors.primary(),
-                        )
-                        Icon(
-                            imageVector = DfIcons.ChevronLeft,
-                            contentDescription = null,
-                            tint = DfThemeColors.primary(),
-                            modifier = Modifier.size(14.dp),
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (onOpenDivar != null) {
-                            ListingIconAction(
-                                icon = DfIcons.ExternalLink,
-                                contentDescription = "مشاهده در دیوار",
-                                onClick = onOpenDivar,
-                            )
-                        }
-                        if (onShare != null) {
-                            ListingIconAction(
-                                icon = DfIcons.Share2,
-                                contentDescription = "اشتراک",
-                                onClick = onShare,
-                            )
+                    primaryPrice?.let { price ->
+                        Surface(shape = RoundedCornerShape(8.dp), color = DfThemeColors.primary().copy(alpha = .09f)) {
+                            Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Icon(DfIcons.Tag, null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
+                                Text("${price.label}: ${price.value}", style = AppTypography.cardTitle,
+                                    fontWeight = FontWeight.Bold, color = DfThemeColors.primary())
+                            }
                         }
                     }
                 }
             }
+            if (specs.isNotEmpty()) {
+                androidx.compose.material3.HorizontalDivider(color = DfThemeColors.cardOutline(false))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    specs.forEachIndexed { index, (icon, label) ->
+                        if (index > 0) Box(Modifier.width(1.dp).height(14.dp).background(DfThemeColors.cardOutline(false)))
+                        Row(Modifier.weight(1f).padding(horizontal = 3.dp, vertical = 3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Icon(icon, null, modifier = Modifier.size(15.dp), tint = DfThemeColors.textSecondary())
+                            Text(label, style = AppTypography.labelSmall, fontWeight = FontWeight.Bold,
+                                color = DfThemeColors.textPrimary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                androidx.compose.material3.HorizontalDivider(color = DfThemeColors.cardOutline(false))
+            }
+            if (secondaryPrices.isNotEmpty() || valuePresentation != null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    secondaryPrices.firstOrNull()?.let { price ->
+                        ListingMetricStrip(DfIcons.Coins, "${price.label}: ${price.value}",
+                            DfThemeColors.textSecondary(), Modifier.weight(1f), false)
+                    }
+                    valuePresentation?.let { value ->
+                        ListingMetricStrip(
+                            when (value.tier) {
+                                ListingMarketTier.Under -> DfIcons.TrendingDown
+                                ListingMarketTier.Over -> DfIcons.TrendingUp
+                                else -> DfIcons.Scale
+                            }, value.detailLabel, marketAccent, Modifier.weight(1f), true)
+                    }
+                }
+                secondaryPrices.drop(1).forEach { price ->
+                    Text("${price.label}: ${price.value}", style = AppTypography.meta, color = DfThemeColors.textSecondary())
+                }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(DfIcons.User, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(16.dp))
+                    Text(advertiserBadge.label, style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold,
+                        color = DfThemeColors.textPrimary())
+                }
+                if (amenityLabels.isNotEmpty()) Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(DfIcons.Building, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(14.dp))
+                    Text(amenityLabels.joinToString(" · "), style = AppTypography.meta,
+                        color = DfThemeColors.textSecondary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            val extra = buildList {
+                if (ListingRetentionUtils.isWarning(listing.retention)) add(ListingRetentionUtils.badgeText(listing.retention?.daysRemaining))
+                if (listing.isAddedToPersonal) add("فایل شخصی")
+                datasetLabel?.takeIf { it.isNotBlank() }?.let(::add)
+                listing.unitStatus?.takeIf { it.isNotBlank() }?.let(::add)
+            }.distinct()
+            if (extra.isNotEmpty()) Text(extra.joinToString(" · "), style = AppTypography.meta, color = DfThemeColors.textSecondary())
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("جزئیات", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.primary())
+                    Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.primary(), modifier = Modifier.size(15.dp))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (onOpenDivar != null) ListingIconAction(DfIcons.ExternalLink, "مشاهده در دیوار", onOpenDivar)
+                    if (onShare != null) ListingIconAction(DfIcons.Share2, "اشتراک", onShare)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ListingMetricStrip(icon: ImageVector, label: String, accent: Color, modifier: Modifier, colored: Boolean) {
+    Surface(modifier = modifier, shape = RoundedCornerShape(8.dp),
+        color = if (colored) accent.copy(alpha = .09f) else DfThemeColors.surfaceVariant().copy(alpha = .45f)) {
+        Row(Modifier.padding(horizontal = 5.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
+            Icon(icon, null, tint = accent, modifier = Modifier.size(15.dp))
+            Text(label, style = AppTypography.labelSmall, fontWeight = FontWeight.SemiBold,
+                color = accent, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -294,10 +288,10 @@ private fun ListingIconAction(
 ) {
     Surface(
         onClick = onClick,
-        shape = CircleShape,
-        color = Color.Transparent,
-        modifier = Modifier
-            .size(48.dp),
+        shape = RoundedCornerShape(8.dp),
+        color = DfThemeColors.surfaceVariant().copy(alpha = .22f),
+        border = FilingChrome.border(),
+        modifier = Modifier.size(width = 40.dp, height = 32.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(

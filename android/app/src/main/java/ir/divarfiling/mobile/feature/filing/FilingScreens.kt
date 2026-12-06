@@ -3,6 +3,8 @@ package ir.divarfiling.mobile.feature.filing
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -570,23 +572,26 @@ fun ListingsScreen(
                 item(key = "listing-search") {
                     ListingsSearchFilterPanel(query = state.query, onQueryChange = viewModel::onQueryChange,
                         onSearch = { viewModel.load(datasetId, reset = true) }, activeFilterCount = filterCount,
-                        onOpenFilters = { showFilters = true }, compact = true)
+                        onOpenFilters = { showFilters = true }, compact = true,
+                        activeFilterChips = if (filterCount > 0) ({ ListingsActiveFilterChips(state.filters, ::formatFilterNumber, { viewModel.clearFilters(datasetId) }) }) else null)
                 }
                 item(key = "listing-actions") {
                     Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("${DateUtils.toPersianDigits((state.filteredTotal ?: state.listings.size).toString())} آگهی",
-                            Modifier.weight(1f), style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
-                        IconButton(onClick = { showDatasetSummary = true }, enabled = dataset != null, modifier = Modifier.size(48.dp)) {
-                            Icon(DfIcons.BarChart, "خلاصه دیتاست", tint = DfThemeColors.primary())
-                        }
-                        IconButton(onClick = viewModel::openExportSheet, modifier = Modifier.size(48.dp)) {
-                            Icon(DfIcons.Download, "خروجی فایل", tint = DfThemeColors.primary())
-                        }
-                        IconButton(onClick = { comparisonMode = !comparisonMode; if(!comparisonMode) comparison = emptyList() },
-                            enabled = state.listings.isNotEmpty() || comparisonMode, modifier = Modifier.size(48.dp)) {
-                            Icon(DfIcons.Scale, if(comparisonMode) "لغو مقایسه" else "مقایسه آگهی‌ها",
-                                tint = if(comparisonMode) DfThemeColors.primary() else DfThemeColors.textSecondary())
+                            Modifier.weight(1f), style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+                        Surface(shape = AppShapes.Field, color = DfThemeColors.surfaceVariant().copy(alpha = .18f)) {
+                            Row(Modifier.padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                ReferenceListingAction("نمودار", DfIcons.BarChart, dataset != null) { showDatasetSummary = true }
+                                ReferenceListingActionDivider()
+                                ReferenceListingAction("خروجی", DfIcons.Download, true, viewModel::openExportSheet)
+                                ReferenceListingActionDivider()
+                                ReferenceListingAction(if (comparisonMode) "لغو مقایسه" else "مقایسه", DfIcons.Scale,
+                                    state.listings.isNotEmpty() || comparisonMode) {
+                                    comparisonMode = !comparisonMode
+                                    if (!comparisonMode) comparison = emptyList()
+                                }
+                            }
                         }
                     }
                 }
@@ -1096,4 +1101,27 @@ private fun FilingCompactSearchHeader(title: String, subtitle: String, onBack: (
             }
         }
     }
+}
+
+@Composable
+private fun ReferenceListingAction(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(onClick = onClick, enabled = enabled, color = androidx.compose.ui.graphics.Color.Transparent,
+        shape = AppShapes.Field, modifier = Modifier.widthIn(min = 50.dp)) {
+        Column(Modifier.padding(horizontal = 7.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            val tint = if (enabled) DfThemeColors.primary() else DfThemeColors.textMuted()
+            Icon(icon, null, tint = tint, modifier = Modifier.size(19.dp))
+            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun ReferenceListingActionDivider() {
+    Box(Modifier.size(width = 1.dp, height = 20.dp).background(DfThemeColors.cardOutline(false)))
 }
