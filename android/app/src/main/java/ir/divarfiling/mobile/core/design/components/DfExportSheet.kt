@@ -47,6 +47,7 @@ fun DfExportSheet(
     summaryTitle: String? = null,
     summaryMeta: String? = null,
     summaryHint: String? = null,
+    filtersContent: (@Composable () -> Unit)? = null,
 ) {
     var selected by remember(formats) {
         mutableStateOf(formats.firstOrNull { it == ExportFormat.XLSX } ?: formats.firstOrNull())
@@ -77,6 +78,8 @@ fun DfExportSheet(
             meta = summaryMeta,
             hint = summaryHint ?: "فرمت مناسب را انتخاب کنید؛ فایل برای اشتراک یا ذخیره آماده می‌شود.",
         )
+
+        filtersContent?.invoke()
 
         if (isExporting) {
             Surface(

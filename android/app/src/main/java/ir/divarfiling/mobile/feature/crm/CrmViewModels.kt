@@ -87,6 +87,7 @@ data class ContactsUiState(
     val showExportSheet: Boolean = false,
     val showExportSecuritySheet: Boolean = false,
     val pendingExportFormat: ExportFormat? = null,
+    val pendingExportFilters: Map<String, String> = emptyMap(),
     val exportMessage: String? = null,
     val userName: String = "",
     val notificationBadgeCount: Int = 0,
@@ -656,40 +657,37 @@ class ContactsViewModel @Inject constructor(
 
     fun clearExportMessage() = _uiState.update { it.copy(exportMessage = null) }
 
-    fun exportContacts(context: Context, format: ExportFormat) {
+    fun exportContacts(context: Context, format: ExportFormat, filters: Map<String, String>) {
         if (!exportSecurityRepository.hasValidToken()) {
             _uiState.update {
                 it.copy(
                     pendingExportFormat = format,
+                    pendingExportFilters = filters.toMap(),
                     showExportSecuritySheet = true,
                     showExportSheet = false,
                 )
             }
             return
         }
-        performExportContacts(context, format)
+        performExportContacts(context, format, filters.toMap())
     }
 
     fun dismissExportSecuritySheet() = _uiState.update {
-        it.copy(showExportSecuritySheet = false, pendingExportFormat = null)
+        it.copy(showExportSecuritySheet = false, pendingExportFormat = null, pendingExportFilters = emptyMap())
     }
 
     fun onExportSecurityCompleted(context: Context) {
         val format = _uiState.value.pendingExportFormat ?: return
-        _uiState.update { it.copy(showExportSecuritySheet = false, pendingExportFormat = null) }
-        performExportContacts(context, format)
+        val filters = _uiState.value.pendingExportFilters
+        _uiState.update { it.copy(showExportSecuritySheet = false, pendingExportFormat = null, pendingExportFilters = emptyMap()) }
+        performExportContacts(context, format, filters)
     }
 
-    private fun performExportContacts(context: Context, format: ExportFormat) {
-        val state = _uiState.value
+    private fun performExportContacts(context: Context, format: ExportFormat, filters: Map<String, String>) {
         viewModelScope.launch {
             _uiState.update { it.copy(isExporting = true) }
-            when (val result = exportRepository.exportContacts(
-                context = context,
-                format = format,
-                query = state.query,
-                status = state.statusFilter,
-            )) {
+            when (val result = exportRepository.exportCrmFiltered(context, format, false, filters)
+            ) {
                 is ApiResult.Success -> {
                     ExportShareHelper.shareFile(context, result.data, format.mimeType, "خروجی مخاطبین")
                     _uiState.update {

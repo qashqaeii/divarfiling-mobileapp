@@ -15,6 +15,7 @@ fun ContactsExportSheet(
     isExporting: Boolean,
     onSelect: (ExportFormat) -> Unit,
     onDismiss: () -> Unit,
+    filtersContent: (@Composable () -> Unit)? = null,
 ) {
     val countLabel = DateUtils.toPersianDigits(exportCount.toString())
     DfExportSheet(
@@ -24,6 +25,7 @@ fun ContactsExportSheet(
         isExporting = isExporting,
         onSelect = onSelect,
         onDismiss = onDismiss,
+        filtersContent = filtersContent,
         summaryTitle = "مخاطبین CRM",
         summaryMeta = buildString {
             append("$countLabel مخاطب")
@@ -35,7 +37,7 @@ fun ContactsExportSheet(
             hasActiveFilters ->
                 "خروجی بر اساس فیلترهای اعمال‌شده در فهرست ساخته می‌شود."
             else ->
-                "همه مخاطبین بارگذاری‌شده در این خروجی گنجانده می‌شوند."
+                "خروجی از تمام نتایج منطبق در سرور ساخته می‌شود."
         },
     )
 }

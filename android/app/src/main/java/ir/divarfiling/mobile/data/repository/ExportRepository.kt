@@ -162,6 +162,12 @@ class ExportRepository @Inject constructor(
         )
     }
 
+    suspend fun exportCrmFiltered(context: Context, format: ExportFormat, properties: Boolean, filters: Map<String, String>): ApiResult<File> {
+        val resource = if (properties) "properties" else "contacts"
+        return downloadExport(context = context, path = "crm/$resource/export", format = format,
+            queryParams = filters.filterValues { it.isNotBlank() }, defaultFileName = "crm_$resource.${format.extension}")
+    }
+
     private fun sanitizeFileName(name: String): String =
         name.replace(Regex("[\\\\/:*?\"<>|]"), "-").ifBlank { "export" }
 }

@@ -1378,6 +1378,7 @@ data class PropertiesUiState(
     val showExportSheet: Boolean = false,
     val showExportSecuritySheet: Boolean = false,
     val pendingExportFormat: ExportFormat? = null,
+    val pendingExportFilters: Map<String, String> = emptyMap(),
     val showSaveFilterDialog: Boolean = false,
     val saveFilterName: String = "",
     val showCreateFolderDialog: Boolean = false,
@@ -2413,49 +2414,37 @@ class PropertiesViewModel @Inject constructor(
 
     fun clearExportMessage() = _uiState.update { it.copy(exportMessage = null) }
 
-    fun exportProperties(context: Context, format: ExportFormat) {
+    fun exportProperties(context: Context, format: ExportFormat, filters: Map<String, String>) {
         if (!exportSecurityRepository.hasValidToken()) {
             _uiState.update {
                 it.copy(
                     pendingExportFormat = format,
+                    pendingExportFilters = filters.toMap(),
                     showExportSecuritySheet = true,
                     showExportSheet = false,
                 )
             }
             return
         }
-        performExportProperties(context, format)
+        performExportProperties(context, format, filters.toMap())
     }
 
     fun dismissExportSecuritySheet() = _uiState.update {
-        it.copy(showExportSecuritySheet = false, pendingExportFormat = null)
+        it.copy(showExportSecuritySheet = false, pendingExportFormat = null, pendingExportFilters = emptyMap())
     }
 
     fun onExportSecurityCompleted(context: Context) {
         val format = _uiState.value.pendingExportFormat ?: return
-        _uiState.update { it.copy(showExportSecuritySheet = false, pendingExportFormat = null) }
-        performExportProperties(context, format)
+        val filters = _uiState.value.pendingExportFilters
+        _uiState.update { it.copy(showExportSecuritySheet = false, pendingExportFormat = null, pendingExportFilters = emptyMap()) }
+        performExportProperties(context, format, filters)
     }
 
-    private fun performExportProperties(context: Context, format: ExportFormat) {
-        val state = _uiState.value
+    private fun performExportProperties(context: Context, format: ExportFormat, filters: Map<String, String>) {
         viewModelScope.launch {
             _uiState.update { it.copy(isExporting = true) }
-            when (val result = exportRepository.exportProperties(
-                context = context,
-                format = format,
-                query = state.query,
-                dealMode = state.dealMode,
-                propertyType = state.propertyType,
-                transactionStatus = state.transactionStatus,
-                city = state.city,
-                neighborhood = state.neighborhood,
-                street = state.street,
-                folderId = state.selectedFolderId,
-                cabinetId = state.selectedCabinetId.takeIf { state.selectedFolderId == null },
-                archiveScope = state.archiveScope.apiValue,
-                archiveDue = state.archiveDueFilter.apiValue.takeIf { state.archiveScope == PropertyArchiveScope.ARCHIVED },
-            )) {
+            when (val result = exportRepository.exportCrmFiltered(context, format, true, filters)
+            ) {
                 is ApiResult.Success -> {
                     ExportShareHelper.shareFile(context, result.data, format.mimeType, "خروجی فایل‌های شخصی")
                     _uiState.update {

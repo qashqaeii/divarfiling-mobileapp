@@ -921,12 +921,20 @@ fun ContactsScreen(
 
     if (state.showExportSheet) {
         DfModalBottomSheet(onDismissRequest = viewModel::dismissExportSheet) {
+            var exportFilters by remember { mutableStateOf(buildMap<String, String> {
+                put("archive_scope", state.archiveScope.apiValue)
+                put("q", state.query)
+                state.statusFilter?.let { put("status", it) }
+                state.customerTypeFilter?.let { put("customer_type", it) }
+                if (state.archiveScope == ContactArchiveScope.ARCHIVED) put("archive_due", state.archiveDueFilter.apiValue)
+            }) }
             ContactsExportSheet(
-                exportCount = filteredContacts.size,
+                exportCount = state.contactsTotal,
                 hasActiveFilters = hasActiveListFilters,
                 filterSummary = exportFilterSummary,
                 isExporting = state.isExporting,
-                onSelect = { format -> viewModel.exportContacts(context, format) },
+                onSelect = { format -> viewModel.exportContacts(context, format, exportFilters) },
+                filtersContent = { ir.divarfiling.mobile.feature.crm.components.CrmExportFilters(false, exportFilters, { exportFilters = it }, state.isExporting) },
                 onDismiss = viewModel::dismissExportSheet,
             )
         }

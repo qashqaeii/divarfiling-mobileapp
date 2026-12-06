@@ -815,15 +815,30 @@ fun PropertiesScreen(
 
     if (state.showExportSheet) {
         DfModalBottomSheet(onDismissRequest = viewModel::dismissExportSheet) {
+            androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.loadLocationOptions() }
+            var exportFilters by remember { mutableStateOf(buildMap<String, String> {
+                put("archive_scope", state.archiveScope.apiValue)
+                put("q", state.query)
+                state.city?.let { put("city", it) }
+                put("neighborhood", state.neighborhood)
+                put("street", state.street)
+                state.dealMode?.let { put("deal_mode", it) }
+                state.propertyType?.let { put("property_type", it) }
+                state.transactionStatus?.let { put("transaction_status", it) }
+                state.selectedFolderId?.let { put("folder_id", it.toString()) }
+                state.selectedCabinetId?.takeIf { state.selectedFolderId == null }?.let { put("cabinet_id", it) }
+                if (state.archiveScope == PropertyArchiveScope.ARCHIVED) put("archive_due", state.archiveDueFilter.apiValue)
+            }) }
             DfExportSheet(
                 title = "خروجی فایل‌های شخصی",
                 subtitle = "انتخاب فرمت و دریافت فایل",
                 formats = listOf(ExportFormat.XLSX, ExportFormat.JSON, ExportFormat.CSV),
                 isExporting = state.isExporting,
-                onSelect = { format -> viewModel.exportProperties(context, format) },
+                onSelect = { format -> viewModel.exportProperties(context, format, exportFilters) },
+                filtersContent = { ir.divarfiling.mobile.feature.crm.components.CrmExportFilters(true, exportFilters, { exportFilters = it }, state.isExporting, state.locationOptions, state.locationsLoading, viewModel::loadLocationOptions) },
                 onDismiss = viewModel::dismissExportSheet,
                 summaryTitle = "فایل‌های شخصی",
-                summaryMeta = "بر اساس فیلترهای فعلی لیست",
+                summaryMeta = "محدوده و فیلترهای خروجی را انتخاب کنید",
                 summaryHint = "خروجی از فایل‌های شخصی CRM ساخته می‌شود و پس از آماده‌سازی قابل اشتراک است.",
             )
         }
