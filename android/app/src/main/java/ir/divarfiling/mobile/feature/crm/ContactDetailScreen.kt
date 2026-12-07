@@ -106,11 +106,16 @@ fun ContactDetailScreen(
         uri?.let { viewModel.uploadDocument(it) }
     }
     var showSmartMessage by remember { mutableStateOf(false) }
+    var requestedDeviceTransfer by remember(contact?.id) { mutableStateOf(false) }
     var showDeviceTransfer by remember(contact?.id) { mutableStateOf(false) }
-    if (showDeviceTransfer && contact != null) {
-        ir.divarfiling.mobile.feature.crm.devicecontacts.DeviceContactsSheet(
-            onDismiss = { showDeviceTransfer = false }, initialCrmId = contact.id,
-        )
+    LaunchedEffect(requestedDeviceTransfer) {
+        if (requestedDeviceTransfer) {
+            // Let the actions sheet leave composition before opening another window.
+            androidx.compose.runtime.withFrameNanos { }
+            androidx.compose.runtime.withFrameNanos { }
+            requestedDeviceTransfer = false
+            showDeviceTransfer = true
+        }
     }
 
     LaunchedEffect(state.pendingSocialShare) {
@@ -176,7 +181,7 @@ fun ContactDetailScreen(
                         viewModel = viewModel,
                         pickDocument = documentPicker::launch,
                         onCreateDeal = { onCreateDeal(contactInfo.id) },
-                        onDeviceTransfer = { showDeviceTransfer = true },
+                        onDeviceTransfer = { requestedDeviceTransfer = true },
                     )
                     val statusForBar = contactCommunicationStatus(contactInfo)
                     var section by rememberSaveable(contactInfo.id) { mutableStateOf("overview") }
@@ -396,6 +401,12 @@ fun ContactDetailScreen(
                 onSubmit = viewModel::submitReminder,
             )
         }
+    }
+
+    if (showDeviceTransfer && contact != null) {
+        ir.divarfiling.mobile.feature.crm.devicecontacts.SingleDeviceContactSheet(
+            crmId = contact.id, onDismiss = { showDeviceTransfer = false },
+        )
     }
 
     if (state.showEditSheet) {
