@@ -804,12 +804,10 @@ private fun SmartMatchCard(
         onClick = onToggle,
         modifier = Modifier.fillMaxWidth(),
         shape = AppShapes.Card,
-        color = if (selected) DfThemeColors.primaryContainer().copy(alpha = 0.28f) else DfThemeColors.surface(),
-        border = BorderStroke(
-            if (selected) 1.75.dp else 1.dp,
-            if (selected) primary.copy(alpha = 0.85f) else DfThemeColors.outlineSubtle().copy(alpha = 0.95f),
-        ),
-        shadowElevation = if (selected) 3.dp else 1.dp,
+        color = if (selected) androidx.compose.ui.graphics.lerp(DfThemeColors.surface(), DfThemeColors.primaryContainer(), 0.42f) else DfThemeColors.surface(),
+        border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle()),
+        shadowElevation = 0.dp,
+        tonalElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(11.dp),

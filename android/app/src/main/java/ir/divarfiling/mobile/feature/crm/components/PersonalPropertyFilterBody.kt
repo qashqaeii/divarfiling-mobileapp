@@ -24,6 +24,9 @@ import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.network.PropertyLocationOptionsDto
+import ir.divarfiling.mobile.core.network.neighborhoodsFor
+import ir.divarfiling.mobile.core.network.streetsFor
+import ir.divarfiling.mobile.core.network.propertyLocationKey
 import ir.divarfiling.mobile.feature.crm.PropertyConstants
 import ir.divarfiling.mobile.feature.filing.ListingLocationDropdown
 
@@ -37,18 +40,27 @@ internal fun PersonalPropertyFilterBody(
 ) {
     var expanded by remember { mutableStateOf<String?>(null) }
     val toggle: (String) -> Unit = { expanded = if (expanded == it) null else it }
-    PropertyFilterSection("موقعیت ملک", "شهر، محله و خیابان را مستقل یا هم‌زمان انتخاب کنید.") {
+    val neighborhoods = remember(options, city) { options?.neighborhoodsFor(city).orEmpty() }
+    val streets = remember(options, city, neighborhood) { options?.streetsFor(city, neighborhood).orEmpty() }
+    PropertyFilterSection("موقعیت ملک", "با انتخاب شهر یا محله، خیابان‌های همان محدوده نمایش داده می‌شوند.") {
+        if (options != null && options.locations == null) Text("برای فیلتر وابسته شهر و محله، نسخه جدید سرور لازم است.", style = AppTypography.labelSmall, color = DfThemeColors.warning())
         if (error) Text("دریافت فهرست موقعیت‌ها ناموفق بود. دوباره تلاش کنید.",
             style = AppTypography.labelSmall, color = DfThemeColors.error())
         ListingLocationDropdown(label = "شهر", value = city, options = options?.cities.orEmpty(),
             expanded = expanded == "city", onToggle = { toggle("city") },
-            onSelect = { onCity(it); expanded = null }, loading = loading,
+            onSelect = { next ->
+                if (propertyLocationKey(next) != propertyLocationKey(city)) { onNeighborhood(""); onStreet("") }
+                onCity(next); expanded = null
+            }, loading = loading,
             onRetry = retry.takeIf { error }, emptyMessage = "شهری در فایل‌ها ثبت نشده است.")
-        ListingLocationDropdown(label = "محله", value = neighborhood, options = options?.neighborhoods.orEmpty(),
+        ListingLocationDropdown(label = "محله", value = neighborhood, options = neighborhoods,
             expanded = expanded == "neighborhood", onToggle = { toggle("neighborhood") },
-            onSelect = { onNeighborhood(it); expanded = null }, loading = loading,
+            onSelect = { next ->
+                if (propertyLocationKey(next) != propertyLocationKey(neighborhood)) onStreet("")
+                onNeighborhood(next); expanded = null
+            }, loading = loading,
             onRetry = retry.takeIf { error }, emptyMessage = "محله‌ای در فایل‌ها ثبت نشده است.")
-        ListingLocationDropdown(label = "خیابان", value = street, options = options?.streets.orEmpty(),
+        ListingLocationDropdown(label = "خیابان", value = street, options = streets,
             expanded = expanded == "street", onToggle = { toggle("street") },
             onSelect = { onStreet(it); expanded = null }, loading = loading,
             onRetry = retry.takeIf { error }, emptyMessage = "خیابانی در فایل‌ها ثبت نشده است.")

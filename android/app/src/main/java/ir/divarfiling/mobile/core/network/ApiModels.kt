@@ -2496,7 +2496,7 @@ data class DatasetMapMarkerDto(
     @SerialName("market_tier") val marketTier: String? = null,
     val verdict: String? = null,
     @SerialName("value_score") val valueScore: Double? = null,
-    @SerialName("filter_value") val filterValue: Long? = null,
+    @SerialName("filter_value") @Serializable(with = MapMoneyLongSerializer::class) val filterValue: Long? = null,
     @SerialName("location_label") val locationLabel: String? = null,
     @SerialName("property_id") val propertyId: Long? = null,
     @SerialName("transaction_status") val transactionStatus: String? = null,
