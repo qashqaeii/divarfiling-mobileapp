@@ -41,10 +41,15 @@ fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit) {
     val vad = remember { VoiceVadStore(context) }
     val flow = remember { MutableStateFlow(LabState()) }
     val state by flow.collectAsState()
+    val ava = remember { AvaSpeech(context) }
+    val avaStatus by ava.status.collectAsState()
+    var mana by remember { mutableStateOf(false) }
+    DisposableEffect(ava) { onDispose { ava.close() } }
     var job by remember { mutableStateOf<Job?>(null) }
     fun stop() { job?.cancel() }
     fun start() {
         if (job?.isActive == true || flow.value.busy) return
+        ava.stop()
         if (!TinyAsrSession.nativeAvailable) {
             flow.update { it.copy(status = "کتابخانه بومی در این نسخه موجود نیست.") }
             return
@@ -83,7 +88,7 @@ fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit) {
         if (granted) start() else flow.update { it.copy(status = "دسترسی میکروفون داده نشده است.") }
     }
     DisposableEffect(lifecycle) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) stop() }
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) { stop(); ava.stop() } }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer); stop() }
     }
@@ -115,7 +120,28 @@ fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit) {
             else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) start()
             else permission.launch(Manifest.permission.RECORD_AUDIO)
         }) { Text(if (state.busy) "توقف" else "شروع صحبت") }
+        Text("صدای دستیار", style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !mana, onClick = { ava.stop(); mana = false }, label = { Text("پریسا") })
+            FilterChip(selected = mana, onClick = { ava.stop(); mana = true }, label = { Text("مانا") })
+        }
+        Text("سرعت پیشنهادی در تنظیمات آوا: ۱٫۴× · زیر و بمی: صفر",
+            style = MaterialTheme.typography.bodySmall)
+        Text(when (avaStatus) {
+            AvaSpeech.Status.Loading -> "در حال اتصال به آوا…"
+            AvaSpeech.Status.Ready -> "آوا آماده پخش است"
+            AvaSpeech.Status.Speaking -> "در حال صحبت…"
+            AvaSpeech.Status.Unavailable -> "ابتدا موتور رسمی آوا را نصب کنید و صفحه را دوباره باز کنید."
+            AvaSpeech.Status.Failed -> "پخش ناموفق بود؛ دوباره امتحان کنید."
+        }, style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(modifier = Modifier.fillMaxWidth(),
+            enabled = !state.busy && (avaStatus == AvaSpeech.Status.Speaking ||
+                (state.text.isNotBlank() && avaStatus in setOf(AvaSpeech.Status.Ready, AvaSpeech.Status.Failed))),
+            onClick = {
+                if (avaStatus == AvaSpeech.Status.Speaking) ava.stop()
+                else ava.speak(state.text, mana)
+            }) { Text(if (avaStatus == AvaSpeech.Status.Speaking) "قطع پخش" else "آزمایش صدای دستیار با متن بالا") }
         OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !state.busy && state.text.isNotBlank(),
-            onClick = { onUseText(state.text) }) { Text("استفاده از متن در دستیار هوشمند") }
+            onClick = { ava.stop(); onUseText(state.text) }) { Text("استفاده از متن در دستیار هوشمند") }
     }
 }
