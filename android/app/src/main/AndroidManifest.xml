@@ -17,6 +17,13 @@
     <!-- مجوز ویژه — از تنظیمات «نمایش روی سایر اپ‌ها»؛ برای باز شدن Activity پس از تماس وقتی اپ در پس‌زمینه است (Android 10+). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <package android:name="com.oncillaai.tinyava" />
+    </queries>
+
     <application
         android:name=".DivarFilingApp"
         android:allowBackup="false"
