@@ -46,18 +46,16 @@ fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit, startAutomat
     val vad = remember { VoiceVadStore(context) }
     val flow = remember { MutableStateFlow(LabState()) }
     val state by flow.collectAsState()
-    var enableAva by remember { mutableStateOf(false) }
-    val ava = remember(enableAva) { if (enableAva) AvaSpeech(context) else null }
-    val fallbackStatus = remember { MutableStateFlow(AvaSpeech.Status.Unavailable) }
-    val avaStatus by (ava?.status ?: fallbackStatus).collectAsState()
+    val ava = remember { AvaSpeech(context) }
+    val avaStatus by ava.status.collectAsState()
     var mana by remember { mutableStateOf(false) }
     var autoSubmit by remember { mutableStateOf(startAutomatically) }
-    DisposableEffect(ava) { onDispose { ava?.close() } }
+    DisposableEffect(ava) { onDispose { ava.close() } }
     var job by remember { mutableStateOf<Job?>(null) }
     fun stop() { job?.cancel() }
     fun start() {
         if (job?.isActive == true || flow.value.busy) return
-        ava?.stop()
+        ava.stop()
         val automatic = autoSubmit
         if (!TinyAsrSession.nativeAvailable) {
             flow.update { it.copy(status = "کتابخانه بومی در این نسخه موجود نیست.") }
@@ -110,7 +108,7 @@ fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit, startAutomat
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) start()
     }
     DisposableEffect(lifecycle) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) { stop(); ava?.stop() } }
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) { stop(); ava.stop() } }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer); stop() }
     }
@@ -154,29 +152,28 @@ fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit, startAutomat
             Switch(checked = autoSubmit, onCheckedChange = { autoSubmit = it }, enabled = !state.busy)
         }
         Text("صدای دستیار", style = MaterialTheme.typography.titleMedium)
-        Text("اتصال به سرویس آوا فعلاً اختیاری است؛ نسخه فعلی سرویس ممکن است روی برخی گوشی‌ها متوقف شود.", style = MaterialTheme.typography.bodySmall)
-        if (!enableAva) OutlinedButton(onClick = { enableAva = true }, enabled = !state.busy) { Text("آزمایش اتصال به آوا") }
+        Text("موتور داخلی · پردازش آفلاین · بدون نیاز به نصب برنامه دیگر", style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !mana, onClick = { ava?.stop(); mana = false }, label = { Text("پریسا") })
-            FilterChip(selected = mana, onClick = { ava?.stop(); mana = true }, label = { Text("مانا") })
+            FilterChip(selected = !mana, onClick = { ava.stop(); mana = false }, label = { Text("پریسا") })
+            FilterChip(selected = mana, onClick = { ava.stop(); mana = true }, label = { Text("مانا") })
         }
-        Text("سرعت پیشنهادی در تنظیمات آوا: ۱٫۴× · زیر و بمی: صفر",
+        Text("سرعت: ۱٫۴× · زیر و بمی: صفر",
             style = MaterialTheme.typography.bodySmall)
         Text(when (avaStatus) {
-            AvaSpeech.Status.Loading -> "در حال اتصال به آوا…"
+            AvaSpeech.Status.Loading -> "در حال آماده‌سازی مدل داخلی…"
             AvaSpeech.Status.Ready -> "آوا آماده پخش است"
             AvaSpeech.Status.Speaking -> "در حال صحبت…"
-            AvaSpeech.Status.Unavailable -> "سرویس آوا متصل نیست؛ تشخیص گفتار مستقل قابل استفاده است."
+            AvaSpeech.Status.Unavailable -> "موتور صوتی داخلی در این نسخه موجود نیست."
             AvaSpeech.Status.Failed -> "پخش ناموفق بود؛ دوباره امتحان کنید."
         }, style = MaterialTheme.typography.bodySmall)
         OutlinedButton(modifier = Modifier.fillMaxWidth(),
             enabled = !state.busy && (avaStatus == AvaSpeech.Status.Speaking ||
                 (state.text.isNotBlank() && avaStatus in setOf(AvaSpeech.Status.Ready, AvaSpeech.Status.Failed))),
             onClick = {
-                if (avaStatus == AvaSpeech.Status.Speaking) ava?.stop()
-                else ava?.speak(state.text, mana)
+                if (avaStatus == AvaSpeech.Status.Speaking) ava.stop()
+                else ava.speak(state.text, mana)
             }) { Text(if (avaStatus == AvaSpeech.Status.Speaking) "قطع پخش" else "آزمایش صدای دستیار با متن بالا") }
         OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !state.busy && state.text.isNotBlank(),
-            onClick = { ava?.stop(); onUseText(state.text) }) { Text("ارسال فرمان به دستیار") }
+            onClick = { ava.stop(); onUseText(state.text) }) { Text("ارسال فرمان به دستیار") }
     }
 }
