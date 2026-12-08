@@ -14,13 +14,17 @@ internal fun createAvaBackend(context: Context): AvaBackend = object : AvaBacken
     override fun speak(text: String, mana: Boolean, cancelled: () -> Boolean) {
         val settings = SettingsState(
             persianVoice = if (mana) AvaPersianVoice.MANA else AvaPersianVoice.PARISA,
-            speed = 1.4f, pitchSemitones = 0f, enablePhraseCache = false
+            speed = 1.25f, pitchSemitones = 0f, enablePhraseCache = false
         )
         for (sentence in PersianTextNormalizer.splitSentences(text)) {
             if (cancelled()) return
             val wave = engine.synthesizeSentence(sentence, settings, isCancelled = cancelled)
             if (cancelled()) return
-            if (wave.isNotEmpty()) player.playBlocking(engine.floatToPcm16Bytes(wave), cancelled)
+            if (wave.isNotEmpty()) {
+                // Keep the final phoneme ahead of the streaming AudioTrack drain boundary.
+                val padded = wave.copyOf(wave.size + TinyAvaEngine.SAMPLE_RATE * 300 / 1000)
+                player.playBlocking(engine.floatToPcm16Bytes(padded), cancelled)
+            }
         }
     }
     override fun stop() = player.stop()
