@@ -4216,6 +4216,7 @@ data class NlCommandParseRequest(
     val timezone: String = "Asia/Tehran",
     @SerialName("command_id") val commandId: String? = null,
     @SerialName("resume_correction") val resumeCorrection: Boolean = false,
+    @SerialName("voice_response") val voiceResponse: Boolean = false,
 )
 
 @Serializable
@@ -4248,6 +4249,7 @@ data class NlCommandParseResult(
     val hint: String? = null,
     @SerialName("contact_candidates") val contactCandidates: List<NlContactCandidateDto> = emptyList(),
     @SerialName("contact_not_found") val contactNotFound: Boolean = false,
+    @SerialName("speech_text") val speechText: String? = null,
 )
 
 @Serializable
