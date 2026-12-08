@@ -49,7 +49,7 @@ fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit, startAutomat
     val ava = remember { AvaSpeech(context) }
     val avaStatus by ava.status.collectAsState()
     var mana by remember { mutableStateOf(false) }
-    var autoSubmit by remember { mutableStateOf(startAutomatically) }
+    var autoSubmit by remember { mutableStateOf(true) }
     DisposableEffect(ava) { onDispose { ava.close() } }
     var job by remember { mutableStateOf<Job?>(null) }
     fun stop() { job?.cancel() }
@@ -72,11 +72,21 @@ fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit, startAutomat
                         flow.update { it.copy(status = "در حال شنیدن…") }
                         var endpoint = false
                         var frames = 0
+                        var quietFrames = 0
+                        var lastSpeechFrame = 0
+                        var detectedEndpoint = false
                         try {
                             VoiceCapture.record(shouldStop = { endpoint || frames >= 6000 }) { frame, level ->
                                 frames++
                                 val transcript = session.push(frame)
-                                endpoint = automatic && session.endOfTurn && transcript.isNotBlank()
+                                if (level >= 0.035f) {
+                                    quietFrames = 0
+                                    lastSpeechFrame = frames
+                                    detectedEndpoint = false
+                                } else quietFrames++
+                                if (session.endOfTurn) detectedEndpoint = true
+                                endpoint = automatic && transcript.isNotBlank() && lastSpeechFrame > 0 &&
+                                    (quietFrames >= 90 || (detectedEndpoint && quietFrames >= 65))
                                 flow.update { it.copy(text = transcript, level = level) }
                             }
                         } finally {
@@ -138,7 +148,7 @@ fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit, startAutomat
             }
         }
         OutlinedTextField(value = state.text, onValueChange = { value -> flow.update { it.copy(text = value) } },
-            readOnly = state.busy, label = { Text("متن تشخیص داده‌شده") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+            readOnly = state.busy, label = { Text("متن گفت‌وگو") }, placeholder = { Text("صحبت کنید؛ متن شما اینجا ظاهر می‌شود") }, minLines = 3, modifier = Modifier.fillMaxWidth())
         Button(modifier = Modifier.fillMaxWidth(), onClick = {
             if (state.busy) stop()
             else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) start()
@@ -147,7 +157,7 @@ fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit, startAutomat
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
                 Text("ارسال خودکار فرمان")
-                Text("بعد از تشخیص پایان صحبت؛ ثبت اطلاعات همچنان نیاز به تأیید دارد.", style = MaterialTheme.typography.bodySmall)
+                Text("پس از مکث کافی ارسال می‌شود؛ ثبت اطلاعات همچنان نیاز به تأیید دارد.", style = MaterialTheme.typography.bodySmall)
             }
             Switch(checked = autoSubmit, onCheckedChange = { autoSubmit = it }, enabled = !state.busy)
         }
@@ -157,7 +167,7 @@ fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit, startAutomat
             FilterChip(selected = !mana, onClick = { ava.stop(); mana = false }, label = { Text("پریسا") })
             FilterChip(selected = mana, onClick = { ava.stop(); mana = true }, label = { Text("مانا") })
         }
-        Text("سرعت: ۱٫۴× · زیر و بمی: صفر",
+        Text("سرعت: ۱٫۲۵× · زیر و بمی: صفر",
             style = MaterialTheme.typography.bodySmall)
         Text(when (avaStatus) {
             AvaSpeech.Status.Loading -> "در حال آماده‌سازی مدل داخلی…"
