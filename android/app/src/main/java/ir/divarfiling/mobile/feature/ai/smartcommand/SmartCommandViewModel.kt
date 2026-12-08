@@ -145,7 +145,7 @@ class SmartCommandViewModel @Inject constructor(
 
     fun clearVoiceError() = _uiState.update { it.copy(voiceError = null, voicePhase = VoiceInputPhase.Idle) }
 
-    fun parse(resumeCorrection: Boolean = false) {
+    fun parse(resumeCorrection: Boolean = false, voiceResponse: Boolean = false) {
         val state = _uiState.value
         if (state.blockReason != null) return
         val text = state.inputText.trim()
@@ -180,6 +180,7 @@ class SmartCommandViewModel @Inject constructor(
                         text = text,
                         commandId = if (resumeCorrection) state.parseResult?.commandId else null,
                         resumeCorrection = resumeCorrection,
+                        voiceResponse = voiceResponse,
                     ),
                 )
             ) {
