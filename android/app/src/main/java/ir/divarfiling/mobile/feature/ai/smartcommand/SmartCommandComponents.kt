@@ -76,6 +76,26 @@ fun SmartCommandHost(
     LaunchedEffect(profile) { viewModel.bindProfile(profile) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
+    var showVoiceLab by remember { mutableStateOf(false) }
+    if (ir.divarfiling.mobile.BuildConfig.VOICE_LAB_NATIVE &&
+        profile == SmartCommandProfileKey.TODAY && !compactEntry) {
+        androidx.compose.material3.TextButton(onClick = { showVoiceLab = true }) {
+            Text("آزمایشگاه صدای فارسی · نسخه آزمایشی")
+        }
+    }
+    if (showVoiceLab) {
+        DfModalBottomSheet(onDismissRequest = { showVoiceLab = false }, dismissOnScrimOrSwipe = false) {
+            ir.divarfiling.mobile.feature.ai.voice.experimental.VoiceLabPanel(
+                onUseText = { text ->
+                    viewModel.onInputChange(text)
+                    showVoiceLab = false
+                    viewModel.openSheet()
+                },
+                onClose = { showVoiceLab = false },
+            )
+        }
+    }
+
     val blockMessage = blockReasonMessage(state)
     val showDisabled = state.blockReason != null
 
