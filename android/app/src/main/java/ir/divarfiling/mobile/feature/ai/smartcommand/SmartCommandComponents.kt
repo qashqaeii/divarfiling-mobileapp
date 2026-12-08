@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.feature.ai.smartcommand
 
+import androidx.compose.material.icons.filled.Mic
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -73,6 +74,7 @@ fun SmartCommandHost(
     onNavigateTodayContext: () -> Unit = {},
     viewModel: SmartCommandViewModel = hiltViewModel(key = "smart_command_${profile.name}"),
     compactEntry: Boolean = false,
+    voiceLabEntryOnly: Boolean = false,
 ) {
     LaunchedEffect(profile) { viewModel.bindProfile(profile) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -81,9 +83,23 @@ fun SmartCommandHost(
     var resumeVoiceLab by remember { mutableStateOf(false) }
     var voiceReplyEnabled by remember { mutableStateOf(false) }
     if (ir.divarfiling.mobile.BuildConfig.VOICE_LAB_NATIVE &&
-        profile == SmartCommandProfileKey.TODAY && !compactEntry) {
-        androidx.compose.material3.TextButton(onClick = { resumeVoiceLab = false; showVoiceLab = true }) {
-            Text("آزمایشگاه صدای فارسی · نسخه آزمایشی")
+        profile == SmartCommandProfileKey.TODAY && voiceLabEntryOnly) {
+        androidx.compose.material3.Surface(
+            onClick = { resumeVoiceLab = false; showVoiceLab = true },
+            modifier = modifier.fillMaxWidth(),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+            color = androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer,
+        ) {
+            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(androidx.compose.material.icons.Icons.Filled.Mic, contentDescription = null,
+                    tint = androidx.compose.material3.MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(28.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("دستیار صوتی هوشمند", style = androidx.compose.material3.MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("شروع گفت‌وگو · نسخه آزمایشی", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                }
+                Icon(DfIcons.ChevronLeft, contentDescription = null, modifier = Modifier.size(20.dp))
+            }
         }
     }
     if (showVoiceLab) {
@@ -106,11 +122,11 @@ fun SmartCommandHost(
     val blockMessage = blockReasonMessage(state)
     val showDisabled = state.blockReason != null
 
-    if (compactEntry) {
+    if (!voiceLabEntryOnly && compactEntry) {
         androidx.compose.material3.IconButton(onClick = viewModel::openSheet, modifier = modifier.size(48.dp)) {
             androidx.compose.material3.Icon(DfIcons.Sparkles, contentDescription = "دستیار هوشمند", tint = DfThemeColors.primary(), modifier = Modifier.size(22.dp))
         }
-    } else SmartCommandEntryHero(
+    } else if (!voiceLabEntryOnly) SmartCommandEntryHero(
         title = state.profile?.title?.ifBlank { "دستیار هوشمند" } ?: "دستیار هوشمند",
         subtitle = SmartCommandMapping.entrySubtitle(state.profile, profile),
         placeholder = SmartCommandMapping.entryPlaceholder(state.profile, profile),
