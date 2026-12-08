@@ -432,6 +432,8 @@ fun DivarFilingNavHost(
                             onDatasetClick = { id -> navController.navigate(Routes.listings(id)) },
                             onNotificationDeepLink = { target -> navController.navigateDeepLink(target) },
                             onNavigateSyncConflicts = { navController.navigate(Routes.SYNC_CONFLICTS) },
+                            onVoiceContact = { id -> navController.navigate(Routes.contactDetail(id)) },
+                            onVoiceProperty = { id -> navController.navigate(Routes.propertyDetail(id)) },
                         )
                     }
                     composable(Routes.POST_CALL_SETUP) {
