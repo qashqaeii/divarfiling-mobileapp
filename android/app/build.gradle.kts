@@ -8,13 +8,31 @@ plugins {
     alias(libs.plugins.google.services)
 }
 
+val voiceLabRoot = providers.gradleProperty("voiceLabTinyAsrRoot").orNull
+
 android {
+    if (voiceLabRoot != null) {
+        ndkVersion = "27.2.12479018"
+        externalNativeBuild {
+            cmake {
+                path = file("src/main/cpp/CMakeLists.txt")
+                version = "3.22.1"
+            }
+        }
+    }
     namespace = "ir.divarfiling.mobile"
     compileSdk = 35
 
     defaultConfig {
         applicationId = "ir.divarfiling.mobile"
         minSdk = 26
+        if (voiceLabRoot != null) {
+            ndk { abiFilters += "arm64-v8a" }
+            externalNativeBuild {
+                cmake { arguments += "-DTINYASR_ROOT=${file(voiceLabRoot).absolutePath}" }
+            }
+        }
+        buildConfigField("boolean", "VOICE_LAB_NATIVE", (voiceLabRoot != null).toString())
         targetSdk = 35
         versionCode = 61
         versionName = "2.7.11"
