@@ -79,9 +79,6 @@ fun SmartCommandHost(
 
     var showVoiceLab by remember { mutableStateOf(false) }
     var voiceReplyEnabled by remember { mutableStateOf(false) }
-    if (voiceReplyEnabled && state.isSheetOpen) {
-        SpokenCommandFeedback(state)
-    }
     if (ir.divarfiling.mobile.BuildConfig.VOICE_LAB_NATIVE &&
         profile == SmartCommandProfileKey.TODAY && !compactEntry) {
         androidx.compose.material3.TextButton(onClick = { showVoiceLab = true }) {
@@ -127,6 +124,8 @@ fun SmartCommandHost(
             state = state,
             viewModel = viewModel,
             onDismiss = { voiceReplyEnabled = false; viewModel.dismissSheet() },
+            voiceReplyEnabled = voiceReplyEnabled,
+            onReturnToVoiceLab = { viewModel.dismissSheet(); showVoiceLab = true },
             onNavigateContact = onNavigateContact,
             onNavigateProperty = onNavigateProperty,
             onNavigateToday = onNavigateToday,
@@ -149,6 +148,8 @@ private fun SmartCommandSheet(
     onNavigateContactsContext: () -> Unit,
     onNavigatePropertiesContext: () -> Unit,
     onNavigateTodayContext: () -> Unit,
+    voiceReplyEnabled: Boolean = false,
+    onReturnToVoiceLab: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val speechManager = remember { SpeechRecognizerManager(context.applicationContext) }
@@ -185,6 +186,9 @@ private fun SmartCommandSheet(
     }
 
     DfModalBottomSheet(onDismissRequest = onDismiss, dismissOnScrimOrSwipe = false) {
+        if (voiceReplyEnabled) {
+            SpokenCommandFeedback(state, onReturnToVoiceLab)
+        }
         when (state.phase) {
             SmartCommandPhase.Success -> SuccessStep(
                 state = state,
@@ -813,7 +817,7 @@ private fun blockReasonMessage(state: SmartCommandUiState): String? {
 
 
 @Composable
-private fun SpokenCommandFeedback(state: SmartCommandUiState) {
+private fun SpokenCommandFeedback(state: SmartCommandUiState, onReturnToVoiceLab: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val ava = remember { ir.divarfiling.mobile.feature.ai.voice.experimental.AvaSpeech(context) }
     val status by ava.status.collectAsStateWithLifecycle()
@@ -833,8 +837,9 @@ private fun SpokenCommandFeedback(state: SmartCommandUiState) {
         else -> state.errorMessage
     }
     var spoken by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(response, status, state.voicePhase, state.phase) {
-        if (state.voicePhase == VoiceInputPhase.Listening || state.phase == SmartCommandPhase.Parsing) {
+    var muted by remember { mutableStateOf(false) }
+    LaunchedEffect(response, status, state.voicePhase, state.phase, muted) {
+        if (muted || state.voicePhase == VoiceInputPhase.Listening || state.voicePhase == VoiceInputPhase.RequestingPermission || state.phase == SmartCommandPhase.Parsing) {
             ava.stop()
         } else if (!response.isNullOrBlank() && response != spoken &&
             status == ir.divarfiling.mobile.feature.ai.voice.experimental.AvaSpeech.Status.Ready) {
@@ -842,4 +847,16 @@ private fun SpokenCommandFeedback(state: SmartCommandUiState) {
             ava.speak(response)
         }
     }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween) {
+        androidx.compose.material3.TextButton(onClick = {
+            muted = !muted
+            if (muted) ava.stop() else spoken = null
+        }) { Text(if (muted) "فعال‌کردن صدا" else "قطع صدای دستیار") }
+        androidx.compose.material3.TextButton(
+            enabled = state.phase != SmartCommandPhase.Parsing && !state.confirmInFlight,
+            onClick = { ava.stop(); onReturnToVoiceLab() }
+        ) { Text("فرمان صوتی بعدی") }
+    }
+
 }
