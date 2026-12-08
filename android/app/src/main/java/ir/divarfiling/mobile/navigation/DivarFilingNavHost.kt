@@ -467,6 +467,8 @@ fun DivarFilingNavHost(
                             onCalendar = { navController.navigate(Routes.CALENDAR) },
                             onAutomation = { navController.navigate(Routes.CRM_AUTOMATION) },
                             onImport = { navController.navigate(Routes.crmImport()) },
+                            onVoiceContact = { id -> navController.navigate(Routes.contactDetail(id)) },
+                            onVoiceProperty = { id -> navController.navigate(Routes.propertyDetail(id)) },
                         )
                     }
                     composable(Routes.CRM_IMPORT, arguments = listOf(navArgument("kind") { type = NavType.StringType; defaultValue = "contacts" })) {
