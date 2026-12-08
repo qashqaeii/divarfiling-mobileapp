@@ -8,6 +8,8 @@ class TinyAsrSession(modelPath: String, vadPath: String) : Closeable {
     private var handle = 0L
     private val committed = mutableListOf<String>()
     private var partial = emptyList<String>()
+    var endOfTurn = false
+        private set
     init {
         check(nativeAvailable) { "موتور بومی لومبالو در این بیلد موجود نیست." }
         handle = nativeOpen(modelPath, vadPath)
@@ -16,6 +18,7 @@ class TinyAsrSession(modelPath: String, vadPath: String) : Closeable {
 
     @Synchronized fun push(samples: ShortArray): String {
         check(handle != 0L)
+        endOfTurn = false
         return consume(nativePush(handle, samples))
     }
 
@@ -38,6 +41,7 @@ class TinyAsrSession(modelPath: String, vadPath: String) : Closeable {
             when (event.optString("type")) {
                 "commit" -> { committed.addAll(words(event.optJSONArray("words"))); partial = emptyList() }
                 "replace" -> { committed.clear(); committed.addAll(words(event.optJSONArray("words"))); partial = emptyList() }
+                "eou" -> if (event.optDouble("p", 0.0) > 0.5) endOfTurn = true
                 "partial" -> partial = words(event.optJSONArray("open")) + words(event.optJSONArray("tail"))
             }
         }
