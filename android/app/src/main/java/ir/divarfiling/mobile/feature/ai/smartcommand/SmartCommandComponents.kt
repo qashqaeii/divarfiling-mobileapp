@@ -60,6 +60,7 @@ private const val SMART_COMMAND_SHEET_HEIGHT_DEFAULT = 0.78f
 private const val SMART_COMMAND_SHEET_HEIGHT_PREVIEW = 0.90f
 private const val SMART_COMMAND_SHEET_HEIGHT_COMPACT = 0.72f
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SmartCommandHost(
     profile: SmartCommandProfileKey,
