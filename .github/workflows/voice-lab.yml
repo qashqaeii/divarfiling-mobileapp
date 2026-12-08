@@ -30,6 +30,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build native engine
         run: bash scripts/build-voice-lab.sh
+      - name: Prepare offline Tiny-Ava engine
+        run: bash scripts/prepare-tiny-ava.sh
       - name: Prepare Firebase configuration
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
@@ -43,6 +45,10 @@ jobs:
           chmod +x gradlew
           ./gradlew testDirectDebugUnitTest assembleDirectDebug --no-daemon -PvoiceLabTinyAsrRoot="$PWD/build/voice-lab/tinyasr" -Dkotlin.daemon.jvmargs=-Xmx4096m
           unzip -l app/build/outputs/apk/direct/debug/app-direct-debug.apk | grep 'lib/arm64-v8a/libdf_tinyasr.so'
+          unzip -l app/build/outputs/apk/direct/debug/app-direct-debug.apk | grep 'assets/models/tiny-ava-v2.onnx'
+          unzip -l app/build/outputs/apk/direct/debug/app-direct-debug.apk | grep 'lib/arm64-v8a/libonnxruntime.so'
+          unzip -l app/build/outputs/apk/direct/debug/app-direct-debug.apk | grep 'assets/models/g2p_encoder.onnx'
+          unzip -l app/build/outputs/apk/direct/debug/app-direct-debug.apk | grep 'assets/models/g2p_decoder.onnx'
       - uses: actions/upload-artifact@v4
         with:
           name: voice-lab-arm64-${{ github.sha }}
