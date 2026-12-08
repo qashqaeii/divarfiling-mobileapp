@@ -1243,6 +1243,8 @@ fun CrmHubScreen(
     onAutomation: (() -> Unit)? = null,
     onImport: (() -> Unit)? = null,
     viewModel: CrmHubViewModel = hiltViewModel(),
+    onVoiceContact: (Long) -> Unit = {},
+    onVoiceProperty: (Long) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val dealsValueLabel = if (state.dealsTotalValue > 0) {
@@ -1270,6 +1272,21 @@ fun CrmHubScreen(
         ) {
             item {
                 CrmHubHeader(userName = state.userName, onBack = onBack)
+            }
+            if (ir.divarfiling.mobile.BuildConfig.VOICE_LAB_NATIVE) {
+                item(key = "voice-lab-entry") {
+                    SmartCommandHost(
+                        profile = SmartCommandProfileKey.TODAY,
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                        onNavigateContact = onVoiceContact,
+                        onNavigateProperty = onVoiceProperty,
+                        onNavigateToday = onToday,
+                        onNavigateTodayContext = onToday,
+                        onNavigateContactsContext = onContacts,
+                        onNavigatePropertiesContext = onProperties,
+                        voiceLabEntryOnly = true,
+                    )
+                }
             }
 
             item {
