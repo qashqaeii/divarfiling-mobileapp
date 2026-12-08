@@ -11,6 +11,16 @@ plugins {
 val voiceLabRoot = providers.gradleProperty("voiceLabTinyAsrRoot").orNull
 
 android {
+    sourceSets.getByName("main") {
+        java.srcDir(if (voiceLabRoot != null) "src/voiceLabInternal/java" else "src/voiceLabDisabled/java")
+        if (voiceLabRoot != null) {
+            val bundle = file(voiceLabRoot).parentFile.resolve("ava-bundle")
+            check(bundle.resolve("assets/models/tiny-ava-v2.onnx").isFile) { "Run scripts/prepare-tiny-ava.sh first" }
+            java.srcDir(bundle.resolve("java"))
+            assets.srcDir(bundle.resolve("assets"))
+        }
+    }
+    androidResources { noCompress += "onnx" }
     if (voiceLabRoot != null) {
         ndkVersion = "27.2.12479018"
         externalNativeBuild {
@@ -117,6 +127,7 @@ android {
 }
 
 dependencies {
+    if (voiceLabRoot != null) implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
