@@ -14,7 +14,7 @@ import kotlin.math.sqrt
 object VoiceCapture {
     const val SAMPLE_RATE = 16000
     @SuppressLint("MissingPermission")
-    suspend fun record(onFrame: (ShortArray, Float) -> Unit) = withContext(Dispatchers.IO) {
+    suspend fun record(shouldStop: () -> Boolean = { false }, onFrame: (ShortArray, Float) -> Unit) = withContext(Dispatchers.IO) {
         val minimum = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         check(minimum > 0) { "Microphone configuration unavailable" }
         val recorder = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, SAMPLE_RATE,
@@ -24,7 +24,7 @@ object VoiceCapture {
             recorder.startRecording()
             check(recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING)
             val samples = ShortArray(320)
-            while (currentCoroutineContext().isActive) {
+            while (currentCoroutineContext().isActive && !shouldStop()) {
                 val count = recorder.read(samples, 0, samples.size)
                 check(count >= 0) { "Microphone read failed: $count" }
                 if (count == 0) continue
