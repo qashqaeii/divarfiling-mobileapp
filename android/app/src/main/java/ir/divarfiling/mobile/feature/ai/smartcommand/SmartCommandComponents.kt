@@ -78,6 +78,10 @@ fun SmartCommandHost(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     var showVoiceLab by remember { mutableStateOf(false) }
+    var voiceReplyEnabled by remember { mutableStateOf(false) }
+    if (voiceReplyEnabled && state.isSheetOpen) {
+        SpokenCommandFeedback(state)
+    }
     if (ir.divarfiling.mobile.BuildConfig.VOICE_LAB_NATIVE &&
         profile == SmartCommandProfileKey.TODAY && !compactEntry) {
         androidx.compose.material3.TextButton(onClick = { showVoiceLab = true }) {
@@ -88,9 +92,12 @@ fun SmartCommandHost(
         DfModalBottomSheet(onDismissRequest = { showVoiceLab = false }, dismissOnScrimOrSwipe = false) {
             ir.divarfiling.mobile.feature.ai.voice.experimental.VoiceLabPanel(
                 onUseText = { text ->
+                    viewModel.clearPreviewKeepInput()
                     viewModel.onInputChange(text)
+                    voiceReplyEnabled = true
                     showVoiceLab = false
                     viewModel.openSheet()
+                    viewModel.parse()
                 },
                 onClose = { showVoiceLab = false },
             )
@@ -119,7 +126,7 @@ fun SmartCommandHost(
         SmartCommandSheet(
             state = state,
             viewModel = viewModel,
-            onDismiss = viewModel::dismissSheet,
+            onDismiss = { voiceReplyEnabled = false; viewModel.dismissSheet() },
             onNavigateContact = onNavigateContact,
             onNavigateProperty = onNavigateProperty,
             onNavigateToday = onNavigateToday,
@@ -801,5 +808,38 @@ private fun blockReasonMessage(state: SmartCommandUiState): String? {
             caps.messages.quotaExhausted.ifBlank { "سهمیه فرمان‌های امروز تمام شده." }
         SmartCommandBlockReason.FeatureDisabled -> "دستیار هوشمند فعال نیست."
         null -> null
+    }
+}
+
+
+@Composable
+private fun SpokenCommandFeedback(state: SmartCommandUiState) {
+    val context = LocalContext.current.applicationContext
+    val ava = remember { ir.divarfiling.mobile.feature.ai.voice.experimental.AvaSpeech(context) }
+    val status by ava.status.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(ava, lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) ava.stop()
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer); ava.close() }
+    }
+    val response = when (state.phase) {
+        SmartCommandPhase.Success -> state.successMessage
+        SmartCommandPhase.Preview -> state.errorMessage ?: state.statusMessage
+            ?: state.parseResult?.message ?: state.parseResult?.hint
+        SmartCommandPhase.ResolvingContact -> "لطفاً مخاطب مورد نظر را انتخاب کنید."
+        else -> state.errorMessage
+    }
+    var spoken by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(response, status, state.voicePhase, state.phase) {
+        if (state.voicePhase == VoiceInputPhase.Listening || state.phase == SmartCommandPhase.Parsing) {
+            ava.stop()
+        } else if (!response.isNullOrBlank() && response != spoken &&
+            status == ir.divarfiling.mobile.feature.ai.voice.experimental.AvaSpeech.Status.Ready) {
+            spoken = response
+            ava.speak(response)
+        }
     }
 }
