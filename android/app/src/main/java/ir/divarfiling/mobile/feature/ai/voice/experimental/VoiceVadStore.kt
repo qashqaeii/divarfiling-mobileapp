@@ -54,6 +54,6 @@ class VoiceVadStore(context: Context) {
     }
 
     companion object {
-        const val URL_PINNED = "https://raw.githubusercontent.com/dkaraush/tinyasr/4171b3adb0b5fbeb99864435910d21cc40057652/models/silero_vad.onnx"
+        const val URL_PINNED = "https://raw.githubusercontent.com/dkaraush/tinyasr/4171b3adb0b5fbeb99864435910d21cc40057652/models/silero_vad.onnx.gz"
     }
 }
