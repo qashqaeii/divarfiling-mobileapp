@@ -111,7 +111,7 @@ fun SmartCommandHost(
                     voiceReplyEnabled = true
                     showVoiceLab = false
                     viewModel.openSheet()
-                    viewModel.parse()
+                    viewModel.parse(voiceResponse = true)
                 },
                 onClose = { showVoiceLab = false; resumeVoiceLab = false },
                 startAutomatically = resumeVoiceLab,
@@ -851,6 +851,11 @@ private fun SpokenCommandFeedback(state: SmartCommandUiState, onReturnToVoiceLab
         SmartCommandPhase.Success -> state.successMessage
         SmartCommandPhase.Preview -> state.errorMessage ?: state.statusMessage
             ?: state.parseResult?.message ?: state.parseResult?.hint
+            ?: state.parseResult?.takeIf { it.canConfirm && state.wrongIntent == null }?.let {
+                val canonical = "اطلاعات آماده است. برای ثبت، لطفاً تأیید کنید."
+                val marks = Regex("[\\u064B-\\u065F\\u0670]")
+                it.speechText?.takeIf { speech -> speech.length <= 240 && speech.replace(marks, "").trim() == canonical.replace(marks, "") } ?: canonical
+            }
         SmartCommandPhase.ResolvingContact -> "لطفاً مخاطب مورد نظر را انتخاب کنید."
         else -> state.errorMessage
     }
