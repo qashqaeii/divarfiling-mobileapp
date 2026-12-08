@@ -11,13 +11,17 @@ internal data class VoicePreferences(
     val greeting: Boolean = true,
     val autoListen: Boolean = true,
     val autoSubmit: Boolean = true,
+    val smartPronunciation: Boolean = true,
+    val pronunciationDictionary: String = "",
 ) {
     fun save(context: Context) {
         context.getSharedPreferences("df_voice_lab", Context.MODE_PRIVATE).edit()
             .putBoolean("mana", mana).putFloat("speed", speed).putFloat("pitch", pitch)
             .putInt("silence", silenceMs).putFloat("sensitivity", sensitivity)
             .putBoolean("greeting", greeting).putBoolean("autoListen", autoListen)
-            .putBoolean("autoSubmit", autoSubmit).apply()
+            .putBoolean("autoSubmit", autoSubmit)
+            .putBoolean("smartPronunciation", smartPronunciation)
+            .putString("pronunciationDictionary", pronunciationDictionary.take(16000)).apply()
     }
     companion object {
         fun load(context: Context): VoicePreferences {
@@ -25,7 +29,8 @@ internal data class VoicePreferences(
             return VoicePreferences(p.getBoolean("mana", false), p.getFloat("speed", 1.25f).coerceIn(0.8f,1.5f),
                 p.getFloat("pitch",0f).coerceIn(-3f,3f), p.getInt("silence",1800).coerceIn(1000,3500),
                 p.getFloat("sensitivity",0.035f).coerceIn(0.01f,0.08f),
-                p.getBoolean("greeting",true), p.getBoolean("autoListen",true), p.getBoolean("autoSubmit",true))
+                p.getBoolean("greeting",true), p.getBoolean("autoListen",true), p.getBoolean("autoSubmit",true),
+                p.getBoolean("smartPronunciation",true), p.getString("pronunciationDictionary", "").orEmpty())
         }
     }
 }
