@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /** In-process synthesis. No Android TTS service binding or third-party APK. */
 class AvaSpeech(context: Context) : Closeable {
     enum class Status { Loading, Ready, Speaking, Unavailable, Failed }
+    private val app = context.applicationContext
     private val backend = createAvaBackend(context.applicationContext)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutableStatus = MutableStateFlow(if (backend == null) Status.Unavailable else Status.Loading)
@@ -29,7 +30,7 @@ class AvaSpeech(context: Context) : Closeable {
         }
     }
 
-    @Synchronized fun speak(text: String, mana: Boolean = false) {
+    @Synchronized fun speak(text: String, mana: Boolean = VoicePreferences.load(app).mana) {
         val engine = backend ?: return
         if (closed || text.isBlank()) return
         stop()
@@ -46,6 +47,7 @@ class AvaSpeech(context: Context) : Closeable {
     }
 
     @Synchronized fun stop() {
+        if (mutableStatus.value == Status.Loading && !closed) return
         generation.incrementAndGet()
         task?.cancel()
         backend?.stop()
