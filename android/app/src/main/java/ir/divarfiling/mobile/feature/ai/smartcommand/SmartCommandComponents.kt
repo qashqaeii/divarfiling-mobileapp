@@ -78,10 +78,11 @@ fun SmartCommandHost(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     var showVoiceLab by remember { mutableStateOf(false) }
+    var resumeVoiceLab by remember { mutableStateOf(false) }
     var voiceReplyEnabled by remember { mutableStateOf(false) }
     if (ir.divarfiling.mobile.BuildConfig.VOICE_LAB_NATIVE &&
         profile == SmartCommandProfileKey.TODAY && !compactEntry) {
-        androidx.compose.material3.TextButton(onClick = { showVoiceLab = true }) {
+        androidx.compose.material3.TextButton(onClick = { resumeVoiceLab = false; showVoiceLab = true }) {
             Text("آزمایشگاه صدای فارسی · نسخه آزمایشی")
         }
     }
@@ -96,7 +97,8 @@ fun SmartCommandHost(
                     viewModel.openSheet()
                     viewModel.parse()
                 },
-                onClose = { showVoiceLab = false },
+                onClose = { showVoiceLab = false; resumeVoiceLab = false },
+                startAutomatically = resumeVoiceLab,
             )
         }
     }
@@ -125,7 +127,7 @@ fun SmartCommandHost(
             viewModel = viewModel,
             onDismiss = { voiceReplyEnabled = false; viewModel.dismissSheet() },
             voiceReplyEnabled = voiceReplyEnabled,
-            onReturnToVoiceLab = { viewModel.dismissSheet(); showVoiceLab = true },
+            onReturnToVoiceLab = { viewModel.dismissSheet(); resumeVoiceLab = true; showVoiceLab = true },
             onNavigateContact = onNavigateContact,
             onNavigateProperty = onNavigateProperty,
             onNavigateToday = onNavigateToday,
@@ -838,6 +840,18 @@ private fun SpokenCommandFeedback(state: SmartCommandUiState, onReturnToVoiceLab
     }
     var spoken by remember { mutableStateOf<String?>(null) }
     var muted by remember { mutableStateOf(false) }
+    var continueAfterReply by remember { mutableStateOf(false) }
+    var observedPlayback by remember(response) { mutableStateOf(false) }
+    val readyStatus = ir.divarfiling.mobile.feature.ai.voice.experimental.AvaSpeech.Status.Ready
+    val speakingStatus = ir.divarfiling.mobile.feature.ai.voice.experimental.AvaSpeech.Status.Speaking
+    LaunchedEffect(status, continueAfterReply, state.phase, muted) {
+        if (status == speakingStatus) observedPlayback = true
+        if (observedPlayback && status == readyStatus && continueAfterReply && !muted &&
+            state.phase == SmartCommandPhase.Success && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            observedPlayback = false
+            onReturnToVoiceLab()
+        }
+    }
     LaunchedEffect(response, status, state.voicePhase, state.phase, muted) {
         if (muted || state.voicePhase == VoiceInputPhase.Listening || state.voicePhase == VoiceInputPhase.RequestingPermission || state.phase == SmartCommandPhase.Parsing) {
             ava.stop()
@@ -849,6 +863,9 @@ private fun SpokenCommandFeedback(state: SmartCommandUiState, onReturnToVoiceLab
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween) {
+        androidx.compose.material3.TextButton(onClick = {
+            continueAfterReply = !continueAfterReply
+        }) { Text(if (continueAfterReply) "ادامه خودکار روشن" else "ادامه خودکار خاموش") }
         androidx.compose.material3.TextButton(onClick = {
             muted = !muted
             if (muted) ava.stop() else spoken = null
