@@ -1,0 +1,121 @@
+package ir.divarfiling.mobile.feature.ai.voice.experimental
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.collect
+
+private data class LabState(
+    val text: String = "",
+    val level: Float = 0f,
+    val progress: Float = 0f,
+    val status: String = "آماده آزمایش",
+    val busy: Boolean = false,
+)
+
+@Composable
+fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit) {
+    val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val model = remember { VoiceModelStore(context) }
+    val vad = remember { VoiceVadStore(context) }
+    val flow = remember { MutableStateFlow(LabState()) }
+    val state by flow.collectAsState()
+    var job by remember { mutableStateOf<Job?>(null) }
+    fun stop() { job?.cancel() }
+    fun start() {
+        if (job?.isActive == true || flow.value.busy) return
+        if (!TinyAsrSession.nativeAvailable) {
+            flow.update { it.copy(status = "کتابخانه بومی در این نسخه موجود نیست.") }
+            return
+        }
+        flow.value = LabState(status = "آماده‌سازی مدل‌ها…", busy = true)
+        job = scope.launch {
+            try {
+                model.install { progress -> flow.update { it.copy(progress = progress) } }
+                vad.install()
+                withContext(Dispatchers.IO) {
+                    TinyAsrSession(model.lombalo.absolutePath, vad.file.absolutePath).use { session ->
+                        flow.update { it.copy(status = "در حال شنیدن…") }
+                        try {
+                            VoiceCapture.record { frame, level ->
+                                val transcript = session.push(frame)
+                                flow.update { it.copy(text = transcript, level = level) }
+                            }
+                        } finally {
+                            val transcript = session.finish()
+                            flow.update { it.copy(text = transcript, level = 0f) }
+                        }
+                    }
+                }
+                flow.update { it.copy(status = "ضبط پایان یافت") }
+            } catch (cancelled: CancellationException) {
+                flow.update { it.copy(status = "متوقف شد") }
+                throw cancelled
+            } catch (e: Exception) {
+                flow.update { it.copy(status = "خطا: " + (e.message ?: "موتور در دسترس نیست")) }
+            } finally {
+                flow.update { it.copy(busy = false, level = 0f) }
+            }
+        }
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) start() else flow.update { it.copy(status = "دسترسی میکروفون داده نشده است.") }
+    }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) stop() }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer); stop() }
+    }
+    val color = MaterialTheme.colorScheme.primary
+    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("آزمایشگاه صدای فارسی", style = MaterialTheme.typography.titleLarge)
+            TextButton(onClick = { stop(); onClose() }) { Text("بستن") }
+        }
+        Text("لومبالو · پردازش محلی · نسخه آزمایشی", style = MaterialTheme.typography.bodySmall)
+        Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Canvas(Modifier.fillMaxWidth().height(80.dp)) {
+                    for (i in 0..24) {
+                        val x = size.width * (i + 1) / 26f
+                        val envelope = 1f - kotlin.math.abs(i - 12) / 13f
+                        val h = size.height * (0.08f + state.level * 2f * envelope).coerceIn(0.08f, 0.95f)
+                        drawLine(color, Offset(x, (size.height-h)/2), Offset(x, (size.height+h)/2), 3.dp.toPx(), StrokeCap.Round)
+                    }
+                }
+                Text(state.status, style = MaterialTheme.typography.titleMedium)
+                if (state.busy && state.progress < 1f) LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
+            }
+        }
+        OutlinedTextField(value = state.text, onValueChange = { value -> flow.update { it.copy(text = value) } },
+            readOnly = state.busy, label = { Text("متن تشخیص داده‌شده") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+        Button(modifier = Modifier.fillMaxWidth(), onClick = {
+            if (state.busy) stop()
+            else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) start()
+            else permission.launch(Manifest.permission.RECORD_AUDIO)
+        }) { Text(if (state.busy) "توقف" else "شروع صحبت") }
+        OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !state.busy && state.text.isNotBlank(),
+            onClick = { onUseText(state.text) }) { Text("استفاده از متن در دستیار هوشمند") }
+    }
+}
