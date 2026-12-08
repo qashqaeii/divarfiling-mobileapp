@@ -12,9 +12,10 @@ internal fun createAvaBackend(context: Context): AvaBackend = object : AvaBacken
     private val player = SimpleAudioPlayer()
     override fun prepare() = engine.ensureLoaded()
     override fun speak(text: String, mana: Boolean, cancelled: () -> Boolean) {
+        val prefs = VoicePreferences.load(context)
         val settings = SettingsState(
             persianVoice = if (mana) AvaPersianVoice.MANA else AvaPersianVoice.PARISA,
-            speed = 1.25f, pitchSemitones = 0f, enablePhraseCache = false
+            speed = prefs.speed, pitchSemitones = prefs.pitch, enablePhraseCache = false
         )
         for (sentence in PersianTextNormalizer.splitSentences(text)) {
             if (cancelled()) return
