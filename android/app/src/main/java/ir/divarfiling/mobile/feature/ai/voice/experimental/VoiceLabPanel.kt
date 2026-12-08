@@ -38,7 +38,7 @@ private data class LabState(
 )
 
 @Composable
-fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit) {
+fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit, startAutomatically: Boolean = false) {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -49,7 +49,7 @@ fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit) {
     val ava = remember { AvaSpeech(context) }
     val avaStatus by ava.status.collectAsState()
     var mana by remember { mutableStateOf(false) }
-    var autoSubmit by remember { mutableStateOf(false) }
+    var autoSubmit by remember { mutableStateOf(startAutomatically) }
     DisposableEffect(ava) { onDispose { ava.close() } }
     var job by remember { mutableStateOf<Job?>(null) }
     fun stop() { job?.cancel() }
@@ -102,6 +102,10 @@ fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit) {
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) start() else flow.update { it.copy(status = "دسترسی میکروفون داده نشده است.") }
+    }
+    LaunchedEffect(startAutomatically) {
+        if (startAutomatically && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) start()
     }
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) { stop(); ava.stop() } }
