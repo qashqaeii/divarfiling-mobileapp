@@ -45,7 +45,7 @@ class TinyAsrSession(modelPath: String, vadPath: String) : Closeable {
                 "partial" -> partial = words(event.optJSONArray("open")) + words(event.optJSONArray("tail"))
             }
         }
-        return (committed + partial).joinToString(" ")
+        return cleanVoiceTranscript((committed + partial).joinToString(" "))
     }
 
     @Synchronized override fun close() {
