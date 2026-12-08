@@ -17,7 +17,9 @@ internal fun createAvaBackend(context: Context): AvaBackend = object : AvaBacken
             persianVoice = if (mana) AvaPersianVoice.MANA else AvaPersianVoice.PARISA,
             speed = prefs.speed, pitchSemitones = prefs.pitch, enablePhraseCache = false
         )
-        for (sentence in PersianTextNormalizer.splitSentences(text)) {
+        val prepared = PersianSpeechText.prepare(text, prefs.smartPronunciation,
+            PersianSpeechText.parseDictionary(prefs.pronunciationDictionary))
+        for (sentence in PersianTextNormalizer.splitSentences(prepared)) {
             if (cancelled()) return
             val wave = engine.synthesizeSentence(sentence, settings, isCancelled = cancelled)
             if (cancelled()) return
