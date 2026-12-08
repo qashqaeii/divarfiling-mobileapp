@@ -1,74 +1,66 @@
 package ir.divarfiling.mobile.feature.ai.voice.experimental
 
 import android.content.Context
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import java.io.Closeable
-import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Pilot uses the separately installed upstream Tiny-Ava engine; never falls back to cloud TTS. */
+/** In-process synthesis. No Android TTS service binding or third-party APK. */
 class AvaSpeech(context: Context) : Closeable {
     enum class Status { Loading, Ready, Speaking, Unavailable, Failed }
-    private val app = context.applicationContext
-    private val mutableStatus = MutableStateFlow(Status.Loading)
+    private val backend = createAvaBackend(context.applicationContext)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val mutableStatus = MutableStateFlow(if (backend == null) Status.Unavailable else Status.Loading)
     val status = mutableStatus.asStateFlow()
-    private var engine: TextToSpeech? = null
-    private var activeId: String? = null
-    private var closed = false
+    private val generation = AtomicLong()
+    private var task: Job? = null
+    @Volatile private var closed = false
 
     init {
-        engine = TextToSpeech(app, { result ->
-            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                if (!closed) {
-                    val tts = engine
-                    val supported = result == TextToSpeech.SUCCESS &&
-                        tts?.voices?.any { it.name == "fa-IR-parisa-local" && !it.isNetworkConnectionRequired } == true
-                    mutableStatus.value = if (supported) Status.Ready else Status.Unavailable
-                }
-            }
-        }, PACKAGE)
-        engine?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(id: String?) { if (id == activeId) mutableStatus.value = Status.Speaking }
-            override fun onDone(id: String?) { if (id == activeId) mutableStatus.value = Status.Ready }
-            @Deprecated("Deprecated in Android") override fun onError(id: String?) {
-                if (id == activeId) mutableStatus.value = Status.Failed
-            }
-        })
-    }
-
-    fun speak(text: String, mana: Boolean = false) {
-        if (closed || text.isBlank() || mutableStatus.value !in setOf(Status.Ready, Status.Speaking, Status.Failed)) return
-        val tts = engine ?: return
-        val name = if (mana) "fa-IR-mana-local" else "fa-IR-parisa-local"
-        val voice = tts.voices?.firstOrNull { it.name == name && !it.isNetworkConnectionRequired }
-        if (voice == null || tts.setVoice(voice) != TextToSpeech.SUCCESS) {
-            mutableStatus.value = Status.Unavailable
-            return
+        if (backend != null) task = scope.launch {
+            try {
+                backend.prepare()
+                if (!closed && generation.get() == 0L) mutableStatus.value = Status.Ready
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { if (!closed && generation.get() == 0L) mutableStatus.value = Status.Failed }
+            catch (e: LinkageError) { if (!closed && generation.get() == 0L) mutableStatus.value = Status.Failed }
         }
-        val id = UUID.randomUUID().toString()
-        activeId = id
-        mutableStatus.value = Status.Speaking
-        if (tts.speak(text.take(TextToSpeech.getMaxSpeechInputLength()), TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS)
-            mutableStatus.value = Status.Failed
     }
 
-    fun stop() {
-        activeId = null
-        engine?.stop()
+    @Synchronized fun speak(text: String, mana: Boolean = false) {
+        val engine = backend ?: return
+        if (closed || text.isBlank()) return
+        stop()
+        val id = generation.incrementAndGet()
+        mutableStatus.value = Status.Speaking
+        task = scope.launch {
+            try {
+                engine.speak(text.take(4000), mana) { closed || generation.get() != id }
+                if (!closed && generation.get() == id) mutableStatus.value = Status.Ready
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { if (!closed && generation.get() == id) mutableStatus.value = Status.Failed }
+            catch (e: LinkageError) { if (!closed && generation.get() == id) mutableStatus.value = Status.Failed }
+        }
+    }
+
+    @Synchronized fun stop() {
+        generation.incrementAndGet()
+        task?.cancel()
+        backend?.stop()
         if (mutableStatus.value == Status.Speaking) mutableStatus.value = Status.Ready
     }
 
-    override fun close() {
+    @Synchronized override fun close() {
         closed = true
         stop()
-        engine?.shutdown()
-        engine = null
+        scope.cancel()
     }
+}
 
-    companion object {
-        const val PACKAGE = "com.oncillaai.tinyava"
-        const val DOWNLOAD = "https://github.com/mallahyari/tiny-ava/releases/latest/download/tiny-ava-v2.1.1-arm64.apk"
-    }
+internal interface AvaBackend {
+    fun prepare()
+    fun speak(text: String, mana: Boolean, cancelled: () -> Boolean)
+    fun stop()
 }
