@@ -87,6 +87,8 @@ fun HomeScreen(
     onNotificationDeepLink: (DeepLinkTarget) -> Unit = {},
     onNavigateSyncConflicts: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
+    onVoiceContact: (Long) -> Unit = {},
+    onVoiceProperty: (Long) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -181,6 +183,22 @@ fun HomeScreen(
                         conflictCount = state.syncConflictCount,
                         onOpenConflicts = onNavigateSyncConflicts,
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                    )
+                }
+            }
+
+            if (ir.divarfiling.mobile.BuildConfig.VOICE_LAB_NATIVE) {
+                item(key = "home-voice-lab-entry") {
+                    ir.divarfiling.mobile.feature.ai.smartcommand.SmartCommandHost(
+                        profile = ir.divarfiling.mobile.feature.ai.smartcommand.SmartCommandProfileKey.TODAY,
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                        onNavigateContact = onVoiceContact,
+                        onNavigateProperty = onVoiceProperty,
+                        onNavigateToday = onNavigateToday,
+                        onNavigateTodayContext = onNavigateToday,
+                        onNavigateContactsContext = onNavigateContacts,
+                        onNavigatePropertiesContext = onNavigateProperties,
+                        voiceLabEntryOnly = true,
                     )
                 }
             }
