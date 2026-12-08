@@ -49,12 +49,14 @@ fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit) {
     val ava = remember { AvaSpeech(context) }
     val avaStatus by ava.status.collectAsState()
     var mana by remember { mutableStateOf(false) }
+    var autoSubmit by remember { mutableStateOf(false) }
     DisposableEffect(ava) { onDispose { ava.close() } }
     var job by remember { mutableStateOf<Job?>(null) }
     fun stop() { job?.cancel() }
     fun start() {
         if (job?.isActive == true || flow.value.busy) return
         ava.stop()
+        val automatic = autoSubmit
         if (!TinyAsrSession.nativeAvailable) {
             flow.update { it.copy(status = "کتابخانه بومی در این نسخه موجود نیست.") }
             return
@@ -65,21 +67,29 @@ fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit) {
                 model.install { progress -> flow.update { it.copy(progress = progress) } }
                 flow.update { it.copy(progress = 1f, status = "آماده‌سازی موتور تشخیص سکوت…") }
                 vad.install()
-                withContext(Dispatchers.IO) {
+                val completed = withContext(Dispatchers.IO) {
                     TinyAsrSession(model.lombalo.absolutePath, vad.file.absolutePath).use { session ->
                         flow.update { it.copy(status = "در حال شنیدن…") }
+                        var endpoint = false
+                        var frames = 0
                         try {
-                            VoiceCapture.record { frame, level ->
+                            VoiceCapture.record(shouldStop = { endpoint || frames >= 6000 }) { frame, level ->
+                                frames++
                                 val transcript = session.push(frame)
+                                endpoint = automatic && session.endOfTurn && transcript.isNotBlank()
                                 flow.update { it.copy(text = transcript, level = level) }
                             }
                         } finally {
                             val transcript = session.finish()
                             flow.update { it.copy(text = transcript, level = 0f) }
                         }
+                        endpoint
                     }
                 }
-                flow.update { it.copy(status = "ضبط پایان یافت") }
+                flow.update { it.copy(status = "ضبط پایان یافت", busy = false) }
+                if (completed && automatic && flow.value.text.isNotBlank() && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    onUseText(flow.value.text)
+                }
             } catch (cancelled: CancellationException) {
                 flow.update { it.copy(status = "متوقف شد") }
                 throw cancelled
@@ -130,6 +140,13 @@ fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit) {
             else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) start()
             else permission.launch(Manifest.permission.RECORD_AUDIO)
         }) { Text(if (state.busy) "پایان صحبت" else if (isSpeaking) "قطع پاسخ و شروع صحبت" else "شروع صحبت") }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f)) {
+                Text("ارسال خودکار فرمان")
+                Text("بعد از تشخیص پایان صحبت؛ ثبت اطلاعات همچنان نیاز به تأیید دارد.", style = MaterialTheme.typography.bodySmall)
+            }
+            Switch(checked = autoSubmit, onCheckedChange = { autoSubmit = it }, enabled = !state.busy)
+        }
         Text("صدای دستیار", style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = !mana, onClick = { ava.stop(); mana = false }, label = { Text("پریسا") })
