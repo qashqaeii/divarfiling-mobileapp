@@ -5,6 +5,11 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -58,6 +63,7 @@ fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit) {
         job = scope.launch {
             try {
                 model.install { progress -> flow.update { it.copy(progress = progress) } }
+                flow.update { it.copy(progress = 1f, status = "آماده‌سازی موتور تشخیص سکوت…") }
                 vad.install()
                 withContext(Dispatchers.IO) {
                     TinyAsrSession(model.lombalo.absolutePath, vad.file.absolutePath).use { session ->
@@ -93,7 +99,10 @@ fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit) {
         onDispose { lifecycle.removeObserver(observer); stop() }
     }
     val color = MaterialTheme.colorScheme.primary
-    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val accent = MaterialTheme.colorScheme.tertiary
+    val smoothLevel by animateFloatAsState(state.level, animationSpec = tween(120), label = "audio-level")
+    val isSpeaking = avaStatus == AvaSpeech.Status.Speaking
+    Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text("آزمایشگاه صدای فارسی", style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = { stop(); onClose() }) { Text("بستن") }
@@ -101,16 +110,17 @@ fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit) {
         Text("لومبالو · پردازش محلی · نسخه آزمایشی", style = MaterialTheme.typography.bodySmall)
         Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.primaryContainer) {
             Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Canvas(Modifier.fillMaxWidth().height(80.dp)) {
+                Canvas(Modifier.fillMaxWidth().height(120.dp)) {
+                    drawCircle(brush = Brush.radialGradient(listOf(color.copy(alpha = 0.18f), color.copy(alpha = 0f)), center, size.height / 2), radius = size.height / 2)
                     for (i in 0..24) {
                         val x = size.width * (i + 1) / 26f
                         val envelope = 1f - kotlin.math.abs(i - 12) / 13f
-                        val h = size.height * (0.08f + state.level * 2f * envelope).coerceIn(0.08f, 0.95f)
-                        drawLine(color, Offset(x, (size.height-h)/2), Offset(x, (size.height+h)/2), 3.dp.toPx(), StrokeCap.Round)
+                        val h = size.height * (0.08f + smoothLevel * 2f * envelope).coerceIn(0.08f, 0.95f)
+                        drawLine(if (isSpeaking) accent else color, Offset(x, (size.height-h)/2), Offset(x, (size.height+h)/2), 3.dp.toPx(), StrokeCap.Round)
                     }
                 }
-                Text(state.status, style = MaterialTheme.typography.titleMedium)
-                if (state.busy && state.progress < 1f) LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
+                Text(if (isSpeaking) "دستیار در حال صحبت است" else state.status, style = MaterialTheme.typography.titleMedium)
+                if (state.busy && state.status == "آماده‌سازی مدل‌ها…" && state.progress < 1f) LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
             }
         }
         OutlinedTextField(value = state.text, onValueChange = { value -> flow.update { it.copy(text = value) } },
@@ -119,7 +129,7 @@ fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit) {
             if (state.busy) stop()
             else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) start()
             else permission.launch(Manifest.permission.RECORD_AUDIO)
-        }) { Text(if (state.busy) "توقف" else "شروع صحبت") }
+        }) { Text(if (state.busy) "پایان صحبت" else if (isSpeaking) "قطع پاسخ و شروع صحبت" else "شروع صحبت") }
         Text("صدای دستیار", style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = !mana, onClick = { ava.stop(); mana = false }, label = { Text("پریسا") })
@@ -142,6 +152,6 @@ fun VoiceLabPanel(onUseText: (String) -> Unit, onClose: () -> Unit) {
                 else ava.speak(state.text, mana)
             }) { Text(if (avaStatus == AvaSpeech.Status.Speaking) "قطع پخش" else "آزمایش صدای دستیار با متن بالا") }
         OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = !state.busy && state.text.isNotBlank(),
-            onClick = { ava.stop(); onUseText(state.text) }) { Text("استفاده از متن در دستیار هوشمند") }
+            onClick = { ava.stop(); onUseText(state.text) }) { Text("ارسال فرمان به دستیار") }
     }
 }
