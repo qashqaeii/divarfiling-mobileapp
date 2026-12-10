@@ -336,7 +336,7 @@ private fun Advisor360SnapshotChip(
 enum class Advisor360Tab(val apiValue: String, val label: String) {
     OVERVIEW("overview", "نمای کلی"),
     CONTACTS("contacts", "مخاطبین"),
-    PROPERTIES("properties", "املاک من"),
+    PROPERTIES("properties", "املاک مشاور"),
     FILING("filing", "فایلینگ"),
     DEALS("deals", "معاملات"),
     CONTRACTS("contracts", "قراردادها"),
@@ -590,7 +590,7 @@ private fun Advisor360OverviewPanel(
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
         DfAdaptiveFieldRow {
             Advisor360KpiTile("مخاطب", overview.contacts, DfIcons.Users, DfThemeColors.info(), Modifier.weight(1f))
-            Advisor360KpiTile("املاک من", overview.properties, DfIcons.Building, Color(0xFF0F766E), Modifier.weight(1f))
+            Advisor360KpiTile("املاک مشاور", overview.properties, DfIcons.Building, Color(0xFF0F766E), Modifier.weight(1f))
         }
         DfAdaptiveFieldRow {
             Advisor360KpiTile("فایلینگ", overview.datasets, DfIcons.Layers, accent, Modifier.weight(1f))

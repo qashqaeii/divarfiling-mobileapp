@@ -1366,7 +1366,7 @@ class ListingDetailViewModel @Inject constructor(
             addAll(listing.images.filter { it.isNotBlank() })
         }.distinct()
         return PropertyCreateRequest(
-            title = listing.title.orEmpty().ifBlank { "املاک من" },
+            title = listing.title.orEmpty().ifBlank { "ملک" },
             dealMode = dealMode,
             city = listing.city.orEmpty(),
             district = listing.district.orEmpty(),

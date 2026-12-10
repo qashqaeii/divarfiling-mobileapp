@@ -98,7 +98,7 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
                 }
                 if (property.active && !property.suspended) {
                     if (confirmPause) {
-                        Text("آگهی از بازار خارج می‌شود؛ املاک من حذف نخواهد شد.", style = AppTypography.bodyDescription)
+                        Text("آگهی از بازار خارج می‌شود؛ ملک ثبت‌شده در املاک من حذف نخواهد شد.", style = AppTypography.bodyDescription)
                         Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                             TextButton(onClick = { confirmPause = false; viewModel.submit("pause", days, nearby, false) }, enabled = !state.submitting) { Text("تأیید توقف", color = DfThemeColors.error()) }
                             TextButton(onClick = { confirmPause = false }) { Text("انصراف") }

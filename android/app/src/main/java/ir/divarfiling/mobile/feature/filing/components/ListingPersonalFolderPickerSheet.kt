@@ -504,7 +504,7 @@ private fun ListingTransferSummaryCard(listing: ListingDetailDto) {
                         color = Color.White.copy(alpha = 0.78f),
                     )
                     Text(
-                        text = listing.title?.takeIf { it.isNotBlank() } ?: "املاک من",
+                        text = listing.title?.takeIf { it.isNotBlank() } ?: "ملک",
                         style = AppTypography.cardTitle,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,

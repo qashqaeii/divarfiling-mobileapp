@@ -114,7 +114,7 @@ fun DealEditSheet(
         DfSheetSection(title = "ملک مرتبط") {
             if (properties.isEmpty()) {
                 Text(
-                    text = "املاک من برای اتصال موجود نیست",
+                    text = "ملکی برای اتصال در املاک من وجود ندارد",
                     style = AppTypography.labelSmall,
                     color = DfThemeColors.textMuted(),
                 )

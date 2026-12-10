@@ -129,7 +129,7 @@ fun ListingDeleteConfirmSheet(
                     DeleteConsequenceRow(
                         icon = DfIcons.Building,
                         title = "املاک من و CRM حفظ می‌شود",
-                        detail = "مخاطب، یادآور و املاک من مرتبط حذف نمی‌شوند.",
+                        detail = "مخاطب، یادآور و املاک مرتبط حذف نمی‌شوند.",
                         tone = ConsequenceTone.Safe,
                     )
                 }

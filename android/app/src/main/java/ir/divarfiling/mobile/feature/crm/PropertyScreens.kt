@@ -839,7 +839,7 @@ fun PropertiesScreen(
                 onDismiss = viewModel::dismissExportSheet,
                 summaryTitle = "املاک من",
                 summaryMeta = "محدوده و فیلترهای خروجی را انتخاب کنید",
-                summaryHint = "خروجی از املاک من CRM ساخته می‌شود و پس از آماده‌سازی قابل اشتراک است.",
+                summaryHint = "خروجی از بخش املاک من ساخته می‌شود و پس از آماده‌سازی قابل اشتراک است.",
             )
         }
     }

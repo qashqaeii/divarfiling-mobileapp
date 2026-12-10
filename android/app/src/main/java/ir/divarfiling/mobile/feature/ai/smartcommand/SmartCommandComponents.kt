@@ -701,7 +701,7 @@ private fun SuccessStep(
 ) {
     val successTitle = when (state.successEntityType) {
         "contact" -> "مخاطب با موفقیت ثبت شد"
-        "property" -> "املاک من ثبت شد"
+        "property" -> "ملک ثبت شد"
         "reminder" -> "یادآوری ثبت شد"
         else -> "با موفقیت ثبت شد"
     }
