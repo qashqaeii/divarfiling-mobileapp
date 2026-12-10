@@ -68,7 +68,7 @@ fun GlobalSearchScreen(
             item {
                 DfDetailPageHeader(
                     title = "جستجو",
-                    subtitle = "مخاطب، فایل شخصی، معامله، آگهی و فایلینگ",
+                    subtitle = "مخاطب، املاک من، معامله، آگهی و فایلینگ",
                     sectionLabel = DfHeaderSections.CRM,
                     titleIconRes = DfDecorIcons.Search,
                     onBack = onBack,

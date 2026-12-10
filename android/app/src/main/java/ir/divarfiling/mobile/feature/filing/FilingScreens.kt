@@ -367,7 +367,7 @@ fun DatasetsScreen(
         if (target != null) {
             DfConfirmBottomSheet(
                 title = "حذف فایل",
-                message = "فایل «${target.name}» و آگهی‌های فایلینگ آن حذف می‌شوند. استخراج بعدی یک دیتاست جدید از آگهی‌های فعلی ایجاد می‌کند. فایل‌های شخصی/CRM شما حذف نمی‌شوند.",
+                message = "فایل «${target.name}» و آگهی‌های فایلینگ آن حذف می‌شوند. استخراج بعدی یک دیتاست جدید از آگهی‌های فعلی ایجاد می‌کند. املاک من/CRM شما حذف نمی‌شوند.",
                 confirmText = "حذف فایل",
                 cancelText = "انصراف",
                 destructive = true,

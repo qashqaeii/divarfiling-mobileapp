@@ -248,7 +248,7 @@ fun PropertyDetailMediaHeader(
             Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ChevronLeft, "بازگشت", tint = DfThemeColors.textSecondary()) }
                 Text(property.title, Modifier.weight(1f), style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                onEdit?.let { action -> IconButton(onClick = action, modifier = Modifier.size(48.dp)) { Icon(DfIcons.Pencil, "ویرایش فایل شخصی", tint = DfThemeColors.primary()) } }
+                onEdit?.let { action -> IconButton(onClick = action, modifier = Modifier.size(48.dp)) { Icon(DfIcons.Pencil, "ویرایش ملک", tint = DfThemeColors.primary()) } }
             }
         }
         if(!showMedia) return@Column
@@ -478,7 +478,7 @@ fun PropertyDetailContent(
                     .padding(horizontal = AppSpacing.screenHorizontal),
                 enabled = !isSubmitting,
             ) {
-                Text("حذف فایل شخصی", color = DfThemeColors.error())
+                Text("حذف ملک", color = DfThemeColors.error())
             }
         }
     }

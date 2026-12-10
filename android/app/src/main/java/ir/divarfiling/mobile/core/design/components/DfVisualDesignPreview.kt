@@ -31,7 +31,7 @@ private fun DfVisualDesignPreview() {
             ) {
                 Text("میزکار حرفه‌ای", style = AppTypography.pageTitle, color = DfThemeColors.textPrimary())
                 DfSectionHeader(
-                    title = "فایل‌های شخصی و پیشنهادهای مشتریان",
+                    title = "املاک من و پیشنهادهای مشتریان",
                     count = 248,
                     subtitle = "آخرین وضعیت پیگیری‌ها و فرصت‌های فعال",
                 )

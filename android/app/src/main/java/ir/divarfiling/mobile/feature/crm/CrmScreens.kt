@@ -549,7 +549,7 @@ fun ContactsScreen(
                                         ContactArchiveScope.ALL ->
                                             "فهرست کامل مخاطبین جاری و بایگانی"
                                         else -> if (ownerMode) {
-                                            "مالک را برای اتصال به فایل شخصی اضافه کنید"
+                                            "مالک را برای اتصال به ملک اضافه کنید"
                                         } else {
                                             "با دکمه مخاطب جدید شروع کنید"
                                         }
@@ -1298,7 +1298,7 @@ fun CrmHubScreen(
                         CrmWorkspaceTile("مخاطبین", if(known) DateUtils.toPersianDigits(state.contactsCount.toString()) else "—",
                             if(known) "${DateUtils.toPersianDigits(state.newLeadsCount.toString())} سرنخ جدید" else "مدیریت مشتریان",
                             DfIcons.Users, onContacts, Modifier.weight(1f))
-                        CrmWorkspaceTile("فایل‌های شخصی", if(known) DateUtils.toPersianDigits(state.propertiesCount.toString()) else "—",
+                        CrmWorkspaceTile("املاک من", if(known) DateUtils.toPersianDigits(state.propertiesCount.toString()) else "—",
                             if(known) "${DateUtils.toPersianDigits(state.openCasesCount.toString())} پرونده باز" else "بانک املاک",
                             DfIcons.Building, onProperties, Modifier.weight(1f))
                     }
@@ -1343,7 +1343,7 @@ internal fun CrmHubScreenContentPreview() {
             Column(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CrmWorkspaceTile("مخاطبین", "۲۴۸", "۳۲ سرنخ جدید", DfIcons.Users, {}, Modifier.weight(1f))
-                    CrmWorkspaceTile("فایل‌های شخصی", "۱۲۸", "۴ پرونده باز", DfIcons.Building, {}, Modifier.weight(1f))
+                    CrmWorkspaceTile("املاک من", "۱۲۸", "۴ پرونده باز", DfIcons.Building, {}, Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CrmWorkspaceTile("معاملات", "۱۲", "ارزش کل معاملات", DfIcons.Handshake, {}, Modifier.weight(1f))

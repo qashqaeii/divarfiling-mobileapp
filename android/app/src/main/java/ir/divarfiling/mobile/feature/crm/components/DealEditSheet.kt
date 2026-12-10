@@ -114,7 +114,7 @@ fun DealEditSheet(
         DfSheetSection(title = "ملک مرتبط") {
             if (properties.isEmpty()) {
                 Text(
-                    text = "فایل شخصی برای اتصال موجود نیست",
+                    text = "املاک من برای اتصال موجود نیست",
                     style = AppTypography.labelSmall,
                     color = DfThemeColors.textMuted(),
                 )
@@ -239,7 +239,7 @@ private fun DealSearchablePropertyField(
                     query = it
                     onSearch(it)
                 },
-                placeholder = "جستجوی فایل شخصی",
+                placeholder = "جستجوی ملک",
             )
             DfSheetOptionRow(
                 label = NO_PROPERTY,

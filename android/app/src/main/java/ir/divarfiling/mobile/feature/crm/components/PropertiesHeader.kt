@@ -46,7 +46,7 @@ fun PropertiesHeader(
                     tint = DfThemeColors.primary(), modifier = Modifier.size(22.dp))
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("فایل‌های شخصی", style = AppTypography.sectionTitle,
+                Text("املاک من", style = AppTypography.sectionTitle,
                     fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary(),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

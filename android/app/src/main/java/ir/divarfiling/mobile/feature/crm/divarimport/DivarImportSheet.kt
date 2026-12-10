@@ -75,7 +75,7 @@ fun DivarImportSheet(
                         onSecondary = close,
                     )
                     canSave && previewValid -> DfSheetActions(
-                        primaryText = "ثبت در فایل‌های شخصی", onPrimary = viewModel::save,
+                        primaryText = "ثبت در املاک من", onPrimary = viewModel::save,
                         primaryEnabled = state.title.isNotBlank(), isSubmitting = state.loading,
                         onSecondary = close,
                     )

@@ -533,7 +533,7 @@ private fun PropertyPreviewSection(edit: PropertyPreviewEdit, onChange: (Propert
     val needsCompletion = edit.propertyType.isBlank() || edit.dealMode.isBlank() || edit.area.isBlank()
     var showEdit by remember { mutableStateOf(needsCompletion) }
     SmartCommandDetailGroup(
-        title = "ثبت فایل شخصی",
+        title = "ثبت ملک",
         modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.sm),
         accent = if (needsCompletion) "نیاز به تکمیل" else null,
     ) {
@@ -701,7 +701,7 @@ private fun SuccessStep(
 ) {
     val successTitle = when (state.successEntityType) {
         "contact" -> "مخاطب با موفقیت ثبت شد"
-        "property" -> "فایل شخصی ثبت شد"
+        "property" -> "املاک من ثبت شد"
         "reminder" -> "یادآوری ثبت شد"
         else -> "با موفقیت ثبت شد"
     }

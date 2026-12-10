@@ -27,7 +27,7 @@ private fun DfAdaptiveUiPreview() {
         Surface(color = DfThemeColors.background()) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 DfStandardPageHeader(
-                    title = "مدیریت فایل‌های شخصی",
+                    title = "مدیریت املاک من",
                     subtitle = "آخرین وضعیت و پیگیری مشتریان",
                     titleIcon = DfIcons.Home,
                     onBack = {},

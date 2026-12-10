@@ -619,7 +619,7 @@ private fun ListingDetailContent(
                         title = "این فایل در آستانه پاک‌سازی است",
                         message = ListingRetentionUtils.warningMessage(listing.retention?.daysRemaining),
                         tone = DfStatusTone.Warning,
-                        actionLabel = if (!listing.isAddedToPersonal) "انتقال به فایل شخصی" else null,
+                        actionLabel = if (!listing.isAddedToPersonal) "افزودن به املاک من" else null,
                         onAction = if (!listing.isAddedToPersonal) onSaveAsPersonal else null,
                     )
                 }
@@ -802,7 +802,7 @@ private fun ListingDetailCommandPanel(
         shape = FilingChrome.shapeSmall, color = FilingChrome.surface(), border = FilingChrome.border(), shadowElevation = 0.dp) {
         Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             ListingDetailAction("تلفن مالک", DfIcons.Phone, onOwnerPhone, Modifier.weight(1f))
-            ListingDetailAction(if(isAddedToPersonal) "فایل شخصی" else "ذخیره", DfIcons.Building,
+            ListingDetailAction(if(isAddedToPersonal) "املاک من" else "ذخیره", DfIcons.Building,
                 if(isAddedToPersonal) onViewPersonalProperty else onSaveAsPersonal, Modifier.weight(1f))
             ListingDetailAction("اشتراک", DfIcons.Share2, onShare, Modifier.weight(1f))
             ListingDetailAction("بیشتر", DfIcons.MoreVertical, { showMore = true }, Modifier.weight(1f))

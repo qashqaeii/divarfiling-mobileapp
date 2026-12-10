@@ -51,7 +51,7 @@ internal fun readBoundedImport(input: InputStream, maxBytes: Int = MAX_BYTES): B
 
 enum class CrmImportKind(val key: String, val label: String, val template: String, val templateFilename: String) {
     CONTACTS("contacts", "مخاطبین", "نام,تلفن,تلفن دوم,ایمیل,نوع,وضعیت,اولویت,شهر,منطقه,یادداشت", "divar-filing-contacts-template.csv"),
-    PROPERTIES("properties", "فایل‌های شخصی", "عنوان,نوع ملک,نوع معامله,شهر,منطقه,محله,متراژ (متر),قیمت فروش (تومان),رهن (تومان),اجاره ماهانه (تومان),یادداشت", "divar-filing-properties-template.csv")
+    PROPERTIES("properties", "املاک من", "عنوان,نوع ملک,نوع معامله,شهر,منطقه,محله,متراژ (متر),قیمت فروش (تومان),رهن (تومان),اجاره ماهانه (تومان),یادداشت", "divar-filing-properties-template.csv")
 }
 
 @Serializable

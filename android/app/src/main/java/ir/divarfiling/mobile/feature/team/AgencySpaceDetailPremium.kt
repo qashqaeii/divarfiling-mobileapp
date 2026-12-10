@@ -295,7 +295,7 @@ fun AgencySpacePersonalCrmStatus(
         Text(
             when {
                 item.ownsSourceInCrm -> "شما مالک نسخهٔ اصلی این مورد در CRM شخصی هستید."
-                isProperty -> "نسخه‌ای از این فایل در فایل‌های شخصی شما ذخیره شده است."
+                isProperty -> "نسخه‌ای از این فایل در املاک من ذخیره شده است."
                 else -> "نسخه‌ای از این مخاطب در CRM شخصی شما ذخیره شده است."
             },
             style = AppTypography.bodyDescription,
@@ -430,7 +430,7 @@ fun AgencySpaceCopyActionBar(
                 .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
         ) {
             AgencySolidPrimaryButton(
-                text = if (item.property != null) "ذخیره در فایل‌های شخصی" else "ذخیره در مخاطبین من",
+                text = if (item.property != null) "ذخیره در املاک من" else "ذخیره در مخاطبین من",
                 onClick = onCopy,
                 enabled = !isSubmitting,
                 modifier = Modifier.fillMaxWidth(),

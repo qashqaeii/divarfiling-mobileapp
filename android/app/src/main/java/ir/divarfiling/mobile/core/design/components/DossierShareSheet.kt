@@ -70,13 +70,13 @@ fun DossierShareSheet(
 ) {
     val subtitle = when (kind) {
         DossierShareKind.FILING -> "انتخاب مسیر ارسال، پیش‌نمایش و تنظیم محتوای پیام"
-        DossierShareKind.PERSONAL -> "ارسال فایل شخصی به مشتری با کنترل اطلاعات قابل‌نمایش"
+        DossierShareKind.PERSONAL -> "ارسال ملک به مشتری با کنترل اطلاعات قابل‌نمایش"
     }
 
     DfSheetScaffold(
         title = "اشتراک با مشتری",
         subtitle = subtitle,
-        sectionLabel = if (kind == DossierShareKind.PERSONAL) "فایل شخصی" else "فایلینگ",
+        sectionLabel = if (kind == DossierShareKind.PERSONAL) "املاک من" else "فایلینگ",
         icon = DfIcons.Share2,
         iconContainerColor = DfThemeColors.infoContainer(),
         iconTint = DfThemeColors.info(),

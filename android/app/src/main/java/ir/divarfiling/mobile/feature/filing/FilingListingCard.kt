@@ -195,7 +195,7 @@ fun FilingListingCard(
             }
             val extra = buildList {
                 if (ListingRetentionUtils.isWarning(listing.retention)) add(ListingRetentionUtils.badgeText(listing.retention?.daysRemaining))
-                if (listing.isAddedToPersonal) add("فایل شخصی")
+                if (listing.isAddedToPersonal) add("املاک من")
                 datasetLabel?.takeIf { it.isNotBlank() }?.let(::add)
                 listing.unitStatus?.takeIf { it.isNotBlank() }?.let(::add)
             }.distinct()

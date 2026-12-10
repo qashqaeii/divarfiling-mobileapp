@@ -16,7 +16,7 @@ data class DossierShareOptions(
 ) {
     companion object {
         const val DEFAULT_FOOTER = "پیشنهاد ویژه مشاور شما"
-        const val PERSONAL_FOOTER = "فایل شخصی · فایلینگ دیوار"
+        const val PERSONAL_FOOTER = "املاک من · فایلینگ دیوار"
     }
 }
 

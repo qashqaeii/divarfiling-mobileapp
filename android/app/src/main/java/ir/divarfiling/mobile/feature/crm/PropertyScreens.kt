@@ -213,7 +213,7 @@ fun PropertiesScreen(
     if (state.showSaveFilterDialog) {
         AlertDialog(
             onDismissRequest = viewModel::dismissSaveFilterDialog,
-            title = { Text("ذخیره فیلتر فایل‌های شخصی") },
+            title = { Text("ذخیره فیلتر املاک من") },
             text = {
                 OutlinedTextField(
                     value = state.saveFilterName,
@@ -469,7 +469,7 @@ fun PropertiesScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         DfPrimaryButton(text = "فایل جدید", onClick = { viewModel.toggleCreate(true) }, modifier = Modifier.weight(1f))
                         IconButton(onClick = onNavigateMap, modifier = Modifier.size(48.dp)) {
-                            Icon(DfIcons.Map, contentDescription = "نقشه فایل‌های شخصی", tint = DfThemeColors.primary(), modifier = Modifier.size(22.dp))
+                            Icon(DfIcons.Map, contentDescription = "نقشه املاک من", tint = DfThemeColors.primary(), modifier = Modifier.size(22.dp))
                         }
                         SmartCommandHost(profile = SmartCommandProfileKey.PROPERTIES,
                             onNavigateContact = onContactClick, onNavigateProperty = onPropertyClick,
@@ -516,7 +516,7 @@ fun PropertiesScreen(
                     val emptyTitle = when {
                         hasActiveFilters -> "نتیجه‌ای با این فیلتر نیست"
                         state.archiveScope == PropertyArchiveScope.ARCHIVED -> "هنوز فایلی بایگانی نشده"
-                        else -> "اولین فایل شخصی را ثبت کنید"
+                        else -> "اولین ملک را ثبت کنید"
                     }
                     val emptySubtitle = when {
                         hasActiveFilters -> "فیلترها یا جستجو را تغییر دهید"
@@ -654,7 +654,7 @@ fun PropertiesScreen(
 
     if(showPropertyTools) {
         DfModalBottomSheet(onDismissRequest = { showPropertyTools = false }) {
-            DfSheetScaffold(title = "ابزارهای فایل‌های شخصی", onClose = { showPropertyTools = false },
+            DfSheetScaffold(title = "ابزارهای املاک من", onClose = { showPropertyTools = false },
                 compactContent = true, bodyHeightFraction = .86f) {
                 PropertyWorkspaceAction("افزودن از لینک دیوار", "ثبت آگهی با لینک", DfIcons.Plus) { showPropertyTools = false; showDivarImport = true }
                 if(onNavigateImport != null) PropertyWorkspaceAction("ورود گروهی", "ورود گروهی اطلاعات از فایل", DfIcons.Upload) { showPropertyTools = false; onNavigateImport() }
@@ -830,23 +830,23 @@ fun PropertiesScreen(
                 if (state.archiveScope == PropertyArchiveScope.ARCHIVED) state.archiveDueFilter.apiValue?.let { put("archive_due", it) }
             }) }
             DfExportSheet(
-                title = "خروجی فایل‌های شخصی",
+                title = "خروجی املاک من",
                 subtitle = "انتخاب فرمت و دریافت فایل",
                 formats = listOf(ExportFormat.XLSX, ExportFormat.JSON, ExportFormat.CSV),
                 isExporting = state.isExporting,
                 onSelect = { format -> viewModel.exportProperties(context, format, exportFilters) },
                 filtersContent = { ir.divarfiling.mobile.feature.crm.components.CrmExportFilters(true, exportFilters, { exportFilters = it }, state.isExporting, state.locationOptions, state.locationsLoading, viewModel::loadLocationOptions) },
                 onDismiss = viewModel::dismissExportSheet,
-                summaryTitle = "فایل‌های شخصی",
+                summaryTitle = "املاک من",
                 summaryMeta = "محدوده و فیلترهای خروجی را انتخاب کنید",
-                summaryHint = "خروجی از فایل‌های شخصی CRM ساخته می‌شود و پس از آماده‌سازی قابل اشتراک است.",
+                summaryHint = "خروجی از املاک من CRM ساخته می‌شود و پس از آماده‌سازی قابل اشتراک است.",
             )
         }
     }
 
     ExportSecurityGate(
         visible = state.showExportSecuritySheet,
-        exportLabel = "فایل‌های شخصی",
+        exportLabel = "املاک من",
         onVerified = { viewModel.onExportSecurityCompleted(context) },
         onDismiss = viewModel::dismissExportSecuritySheet,
     )
@@ -916,7 +916,7 @@ fun PropertyDetailScreen(
                 state.error != null && detail == null -> {
                     Column {
                         DfDetailPageHeader(
-                            title = "جزئیات فایل شخصی",
+                            title = "جزئیات ملک",
                             subtitle = "بارگذاری اطلاعات ملک",
                             sectionLabel = DfHeaderSections.CRM,
                             titleIconRes = DfDecorIcons.Building,
@@ -1437,7 +1437,7 @@ fun PropertyDetailScreen(
 
     if (state.showDeleteDialog) {
         DfConfirmBottomSheet(
-            title = "حذف فایل شخصی",
+            title = "حذف ملک",
             message = "این فایل از لیست شما حذف می‌شود. ادامه می‌دهید؟",
             confirmText = "حذف فایل",
             destructive = true,

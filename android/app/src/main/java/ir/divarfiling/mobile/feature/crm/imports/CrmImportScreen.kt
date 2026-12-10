@@ -30,7 +30,7 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
         uri?.let(viewModel::saveTemplate)
     }
     Scaffold(containerColor = DfScreenContainerColor,
-        topBar = { DfFeatureHeader("ورود اطلاعات CRM", "مخاطبین و فایل‌های شخصی", onBack) }) { padding ->
+        topBar = { DfFeatureHeader("ورود اطلاعات CRM", "مخاطبین و املاک من", onBack) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {

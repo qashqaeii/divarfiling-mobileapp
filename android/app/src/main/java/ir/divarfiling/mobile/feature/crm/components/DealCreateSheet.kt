@@ -147,7 +147,7 @@ fun DealCreateSheet(
                 modifier = Modifier.padding(top = AppSpacing.xs),
             )
             DealSearchablePicker(
-                label = "انتخاب فایل شخصی — اختیاری",
+                label = "انتخاب ملک — اختیاری",
                 selectedLabel = selectedProperty?.title ?: NO_PROPERTY,
                 placeholder = "عنوان ملک را جستجو کنید",
                 enabled = !isSubmitting,

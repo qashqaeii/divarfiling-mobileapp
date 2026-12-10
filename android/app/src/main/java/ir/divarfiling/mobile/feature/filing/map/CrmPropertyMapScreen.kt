@@ -112,7 +112,7 @@ fun CrmPropertyMapScreen(
                 state.isInitialLoading -> {
                     Column(modifier = Modifier.fillMaxSize()) {
                         CrmMapTopHeader(
-                            subtitle = "در حال دریافت موقعیت فایل‌های شخصی",
+                            subtitle = "در حال دریافت موقعیت املاک من",
                             onBack = onBack,
                         )
                         DfDetailSkeleton()
@@ -126,7 +126,7 @@ fun CrmPropertyMapScreen(
                         )
                         DfErrorBanner(state.error!!)
                         DfEmptyState(
-                            title = "نقشه فایل‌های شخصی بارگذاری نشد",
+                            title = "نقشه املاک من بارگذاری نشد",
                             subtitle = "اتصال را بررسی کنید و دوباره تلاش کنید.",
                             variant = DfEmptyVariant.Error,
                             actionLabel = "تلاش مجدد",
@@ -289,7 +289,7 @@ fun CrmPropertyMapScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    text = "فایل‌های شخصی روی نقشه",
+                    text = "املاک من روی نقشه",
                     style = AppTypography.cardTitle,
                     color = DfThemeColors.textPrimary(),
                 )
@@ -358,7 +358,7 @@ private fun CrmMapTopHeader(
     onBack: () -> Unit,
 ) {
     DfDetailPageHeader(
-        title = "نقشه فایل‌های شخصی",
+        title = "نقشه املاک من",
         subtitle = subtitle,
         sectionLabel = DfHeaderSections.CRM,
         titleIconRes = DfDecorIcons.MapPin,

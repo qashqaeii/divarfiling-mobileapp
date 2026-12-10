@@ -1289,7 +1289,7 @@ class ListingDetailViewModel @Inject constructor(
                         pendingFolderAssignFolderName = targetFolderName,
                         pendingFolderAssignWasNewProperty = !alreadyAdded,
                         pendingCreatedPropertyId = null,
-                        successMessage = "فایل به فایل‌های شخصی منتقل شد، اما ثبت در زونکن انتخاب‌شده انجام نشد.",
+                        successMessage = "فایل به املاک من منتقل شد، اما ثبت در زونکن انتخاب‌شده انجام نشد.",
                     )
                 }
             }
@@ -1318,9 +1318,9 @@ class ListingDetailViewModel @Inject constructor(
             }
             else -> {
                 val message = if (alreadyAdded) {
-                    "این فایل قبلاً به فایل‌های شخصی اضافه شده است."
+                    "این فایل قبلاً به املاک من اضافه شده است."
                 } else {
-                    "فایل به فایل‌های شخصی اضافه شد."
+                    "فایل به املاک من اضافه شد."
                 }
                 _uiState.update {
                     it.copy(
@@ -1366,7 +1366,7 @@ class ListingDetailViewModel @Inject constructor(
             addAll(listing.images.filter { it.isNotBlank() })
         }.distinct()
         return PropertyCreateRequest(
-            title = listing.title.orEmpty().ifBlank { "فایل شخصی" },
+            title = listing.title.orEmpty().ifBlank { "املاک من" },
             dealMode = dealMode,
             city = listing.city.orEmpty(),
             district = listing.district.orEmpty(),

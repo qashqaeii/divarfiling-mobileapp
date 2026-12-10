@@ -76,7 +76,7 @@ fun ListingDetailHeroSection(
                 modifier = Modifier.weight(1f),
             )
             HeroActionChip(
-                label = "فایل شخصی",
+                label = "املاک من",
                 iconRes = DfDecorIcons.Building,
                 tint = DfThemeColors.onWarning(),
                 background = DfThemeColors.warningContainer(),

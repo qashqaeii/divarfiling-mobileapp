@@ -213,7 +213,7 @@ fun ListingGalleryActionsRow(
                 modifier = Modifier.weight(1f),
             )
             GalleryActionChip(
-                label = if (isAddedToPersonal) "فایل شخصی" else "ذخیره شخصی",
+                label = if (isAddedToPersonal) "املاک من" else "ذخیره شخصی",
                 icon = DfIcons.Building,
                 tint = DfThemeColors.warning(),
                 enabled = !isAddedToPersonal || onViewPersonalProperty != null,

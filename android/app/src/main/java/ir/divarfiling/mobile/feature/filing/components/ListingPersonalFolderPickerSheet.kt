@@ -120,7 +120,7 @@ fun ListingPersonalFolderPickerSheet(
         isSubmitting -> "لطفاً صبر کنید…"
         folderAssignFailed -> "تلاش مجدد برای ثبت در زونکن"
         selectedLabel != null -> "انتقال · $selectedLabel"
-        else -> "انتقال به فایل‌های شخصی"
+        else -> "انتقال به املاک من"
     }
     val subtitle = when {
         isLoadingFolders -> "در حال بارگذاری زونکن‌ها…"
@@ -134,7 +134,7 @@ fun ListingPersonalFolderPickerSheet(
     )
 
     DfSheetScaffold(
-        title = "انتقال به فایل شخصی",
+        title = "افزودن به املاک من",
         subtitle = subtitle,
         sectionLabel = "فایلینگ",
         icon = DfIcons.Building,
@@ -504,7 +504,7 @@ private fun ListingTransferSummaryCard(listing: ListingDetailDto) {
                         color = Color.White.copy(alpha = 0.78f),
                     )
                     Text(
-                        text = listing.title?.takeIf { it.isNotBlank() } ?: "فایل شخصی",
+                        text = listing.title?.takeIf { it.isNotBlank() } ?: "املاک من",
                         style = AppTypography.cardTitle,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
@@ -592,7 +592,7 @@ private fun WithoutFolderOptionRow(
                     color = DfThemeColors.textPrimary(),
                 )
                 Text(
-                    text = "فقط در فایل‌های شخصی ذخیره شود",
+                    text = "فقط در املاک من ذخیره شود",
                     style = AppTypography.meta,
                     color = DfThemeColors.textMuted(),
                 )

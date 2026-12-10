@@ -63,7 +63,7 @@ fun PropertyCreateSheet(
     var showAdvanced by remember { mutableStateOf(false) }
 
     DfSheetScaffold(
-        title = "فایل شخصی جدید",
+        title = "ملک جدید",
         subtitle = "عنوان، موقعیت و قیمت کافی است؛ جزئیات بعداً تکمیل می‌شود",
         icon = DfIcons.Building,
         onClose = onDismiss,
@@ -248,7 +248,7 @@ fun PropertyEditSheet(
     val isRent = dealMode.contains("اجاره") || dealMode.contains("رهن")
 
     DfSheetScaffold(
-        title = "ویرایش فایل شخصی",
+        title = "ویرایش ملک",
         subtitle = "به‌روزرسانی اطلاعات ملک و وضعیت معامله",
         icon = DfIcons.Building,
         iconContainerColor = DfColors.BlueLight,

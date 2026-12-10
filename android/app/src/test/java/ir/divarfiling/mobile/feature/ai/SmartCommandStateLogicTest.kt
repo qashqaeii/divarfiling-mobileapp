@@ -133,7 +133,7 @@ class SmartCommandStateLogicTest {
     fun wrongIntent_inTodayContext() {
         val profile = SmartCommandProfileDto(
             allowedIntent = SmartCommandMapping.INTENT_REMINDER,
-            wrongIntentMessage = "این درخواست مربوط به فایل‌های شخصی است.",
+            wrongIntentMessage = "این درخواست مربوط به املاک من است.",
         )
         val result = SmartCommandStateLogic.applyParse(
             data = NlCommandParseResult(intent = SmartCommandMapping.INTENT_PROPERTY),

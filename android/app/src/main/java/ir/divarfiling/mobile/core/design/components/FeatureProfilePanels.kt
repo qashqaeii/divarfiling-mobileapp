@@ -39,7 +39,7 @@ import ir.divarfiling.mobile.core.network.ListingFeatureItemDto
 import ir.divarfiling.mobile.core.network.ListingFeatureProfileDto
 
 /**
- * پنل‌های گروه‌بندی مشخصات تفصیلی — فایلینگ، فایل شخصی و CRM.
+ * پنل‌های گروه‌بندی مشخصات تفصیلی — فایلینگ، املاک من و CRM.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

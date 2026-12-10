@@ -291,7 +291,7 @@ private fun buildQuickActions(
     return listOf(
         QuickAction("استخراج جدید", onNavigateExtract, icon = DfIcons.Sparkles),
         second,
-        QuickAction("فایل شخصی جدید", onNavigateProperties, icon = DfIcons.Building),
+        QuickAction("ملک جدید", onNavigateProperties, icon = DfIcons.Building),
         QuickAction("مخاطب جدید", onNavigateContacts, icon = DfIcons.UserPlus),
     )
 }

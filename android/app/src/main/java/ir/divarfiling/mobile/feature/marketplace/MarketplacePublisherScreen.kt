@@ -77,7 +77,7 @@ fun MarketplacePublisherScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, o
                             val filtered = search.isNotBlank() || state.filter.isNotBlank()
                             Text(if (filtered) "نتیجه‌ای مطابق فیلتر پیدا نشد" else "آگهی‌ای در این فهرست نیست",
                                 style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-                            Text(if (filtered) "عبارت جستجو یا فیلتر را تغییر دهید." else "از فایل‌های شخصی، ملک واجد شرایط را انتخاب و در بازار منتشر کنید.",
+                            Text(if (filtered) "عبارت جستجو یا فیلتر را تغییر دهید." else "از املاک من، ملک واجد شرایط را انتخاب و در بازار منتشر کنید.",
                                 color = DfThemeColors.textSecondary())
                         }
                     }

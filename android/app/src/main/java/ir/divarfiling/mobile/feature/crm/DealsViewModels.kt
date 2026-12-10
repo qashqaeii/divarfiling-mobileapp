@@ -2446,7 +2446,7 @@ class PropertiesViewModel @Inject constructor(
             when (val result = exportRepository.exportCrmFiltered(context, format, true, filters)
             ) {
                 is ApiResult.Success -> {
-                    ExportShareHelper.shareFile(context, result.data, format.mimeType, "خروجی فایل‌های شخصی")
+                    ExportShareHelper.shareFile(context, result.data, format.mimeType, "خروجی املاک من")
                     _uiState.update {
                         it.copy(
                             isExporting = false,

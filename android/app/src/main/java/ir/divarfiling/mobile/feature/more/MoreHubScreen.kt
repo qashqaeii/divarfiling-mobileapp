@@ -150,7 +150,7 @@ fun MoreHubScreen(
             listOf(
                 MoreHubItem("معاملات", "پایپ‌لاین فروش و اجاره", DfIcons.Handshake, MoreHubAction.Navigate("deals"), featured = true),
                 MoreHubItem("قراردادها", "قرارداد دیجیتال و پیگیری امضا", DfIcons.File, MoreHubAction.Navigate("contracts"), featured = true),
-                MoreHubItem("فایل‌های شخصی", "ملک‌های ثبت‌شده در پرونده شما", DfIcons.Building, MoreHubAction.Navigate("properties"), featured = true),
+                MoreHubItem("املاک من", "ملک‌های ثبت‌شده در پرونده شما", DfIcons.Building, MoreHubAction.Navigate("properties"), featured = true),
                 MoreHubItem("تقویم", "یادآورها و برنامه روز", DfIcons.Calendar, MoreHubAction.Navigate("calendar")),
                 MoreHubItem("مدیریت مشتری", "نمای کلی مخاطب، معامله و ملک", DfIcons.Users, MoreHubAction.Navigate("crm")),
                 MoreHubItem("قالب پیام", "پیام‌های آماده برای مخاطب", DfIcons.File, MoreHubAction.Navigate("templates")),

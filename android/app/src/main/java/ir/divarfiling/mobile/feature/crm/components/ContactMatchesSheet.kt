@@ -210,7 +210,7 @@ fun ContactMatchesSheet(
                     DfEmptyState(
                         title = "ملک مناسبی پیدا نشد",
                         subtitle = if (matches?.divarLocked == true) {
-                            "فایل شخصی مناسبی نبود. برای تطبیق فایلینگ دیوار به لایسنس نیاز است."
+                            "املاک من مناسبی نبود. برای تطبیق فایلینگ دیوار به لایسنس نیاز است."
                         } else {
                             "بودجه، محله یا متراژ مخاطب را تکمیل کنید تا پیشنهادهای دقیق‌تری ببینید."
                         },
@@ -1185,9 +1185,9 @@ private fun MatchLoadedCountLine(
 ) {
     val text = when (activeFilter) {
         MatchFilter.CRM -> if (totalCrm > loadedCrm) {
-            "${DateUtils.toPersianDigits(loadedCrm.toString())} از ${DateUtils.toPersianDigits(totalCrm.toString())} فایل شخصی نمایش داده شده"
+            "${DateUtils.toPersianDigits(loadedCrm.toString())} از ${DateUtils.toPersianDigits(totalCrm.toString())} املاک من نمایش داده شده"
         } else {
-            "${DateUtils.toPersianDigits(loadedCrm.toString())} فایل شخصی"
+            "${DateUtils.toPersianDigits(loadedCrm.toString())} املاک من"
         }
         MatchFilter.DIVAR -> if (totalDivar > loadedDivar) {
             "${DateUtils.toPersianDigits(loadedDivar.toString())} از ${DateUtils.toPersianDigits(totalDivar.toString())} آگهی دیوار نمایش داده شده"

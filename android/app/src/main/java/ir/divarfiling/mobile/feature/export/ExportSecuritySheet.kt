@@ -80,7 +80,7 @@ fun ExportSecuritySheet(
             color = DfThemeColors.warningContainer().copy(alpha = 0.55f),
         ) {
             Text(
-                text = "برای امنیت مخاطبین و فایل‌های شخصی، خروجی فقط پس از تأیید هویت امکان‌پذیر است.",
+                text = "برای امنیت مخاطبین و املاک من، خروجی فقط پس از تأیید هویت امکان‌پذیر است.",
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                 style = AppTypography.bodyDescription,
                 color = DfThemeColors.textPrimary(),

@@ -203,7 +203,7 @@ object SmartCommandMapping {
     fun wrongIntentCtaLabel(destination: WrongIntentDestination): String = when (destination) {
         WrongIntentDestination.Today -> "رفتن به کارهای امروز"
         WrongIntentDestination.Contacts -> "رفتن به مخاطبین"
-        WrongIntentDestination.Properties -> "رفتن به فایل‌های شخصی"
+        WrongIntentDestination.Properties -> "رفتن به املاک من"
     }
 
     fun profileExamplesForChips(examples: List<SmartCommandExampleDto>, max: Int = 3): List<SmartCommandExampleDto> =

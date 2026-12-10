@@ -138,7 +138,7 @@ private fun QuickActionsRowPreview() {
             actions = listOf(
                 QuickAction("استخراج جدید", {}, icon = DfIcons.Sparkles),
                 QuickAction("فایلینگ", {}, icon = DfIcons.Folder),
-                QuickAction("فایل شخصی", {}, icon = DfIcons.Building),
+                QuickAction("املاک من", {}, icon = DfIcons.Building),
                 QuickAction("مخاطب جدید", {}, icon = DfIcons.UserPlus),
             ),
             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),

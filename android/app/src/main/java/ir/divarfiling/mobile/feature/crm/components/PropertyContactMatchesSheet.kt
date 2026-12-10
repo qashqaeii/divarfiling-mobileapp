@@ -136,7 +136,7 @@ fun PropertyContactMatchesSheet(
     ) {
         DfSheetScaffold(
             title = "مخاطب‌های پیشنهادی",
-            subtitle = "مشتریانی که با این فایل شخصی هم‌خوانی دارند — انتخاب کنید و ارسال کنید",
+            subtitle = "مشتریانی که با این ملک هم‌خوانی دارند — انتخاب کنید و ارسال کنید",
             icon = DfIcons.Users,
             iconContainerColor = DfThemeColors.primaryContainer(),
             iconTint = DfThemeColors.primary(),

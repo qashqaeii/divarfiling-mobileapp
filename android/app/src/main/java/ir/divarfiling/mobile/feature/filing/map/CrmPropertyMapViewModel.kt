@@ -60,7 +60,7 @@ class CrmPropertyMapViewModel @Inject constructor(
                 }
                 is ApiResult.Error -> {
                     if (requestId != loadGeneration) return@launch
-                    _uiState.update { it.copy(isInitialLoading = false, error = "بارگذاری نقشه فایل‌های شخصی ناموفق بود. دوباره تلاش کنید.") }
+                    _uiState.update { it.copy(isInitialLoading = false, error = "بارگذاری نقشه املاک من ناموفق بود. دوباره تلاش کنید.") }
                 }
             }
         }
@@ -134,7 +134,7 @@ class CrmPropertyMapViewModel @Inject constructor(
                             isInitialLoading = false,
                             isMapLoading = false,
                             isRefreshing = false,
-                            error = if (it.mapData == null) "بارگذاری نقشه فایل‌های شخصی ناموفق بود. دوباره تلاش کنید." else it.error,
+                            error = if (it.mapData == null) "بارگذاری نقشه املاک من ناموفق بود. دوباره تلاش کنید." else it.error,
                             snackbarMessage = if (it.mapData != null) "به‌روزرسانی نقشه ناموفق بود." else it.snackbarMessage,
                         )
                     }
