@@ -84,10 +84,14 @@ fun ContractWizardScreen(
 
     if (state.showPrepareSendConfirm) {
         DfConfirmBottomSheet(
-            title = "ارسال قرارداد برای طرفین",
-            message = "پیش از ارسال، مشخصات طرفین، شرایط مالی و بندها را بررسی کنید. پس از ارسال، دعوت‌نامه تأیید برای طرفین ثبت خواهد شد.",
+            title = if (state.finalizeWithoutSms) "ثبت قرارداد بدون پیامک" else "ارسال قرارداد برای طرفین",
+            message = if (state.finalizeWithoutSms) {
+                "قرارداد توسط شما ثبت و قفل می‌شود. هیچ پیامکی ارسال نمی‌شود و تأیید یا امضای دیجیتال طرفین ثبت نخواهد شد. از درستی اطلاعات مطمئن شوید."
+            } else {
+                "پیش از ارسال، مشخصات طرفین، شرایط مالی و بندها را بررسی کنید. پس از ارسال، دعوت‌نامه تأیید برای طرفین ثبت خواهد شد."
+            },
             sectionLabel = "قراردادها",
-            confirmText = "تأیید و ارسال",
+            confirmText = if (state.finalizeWithoutSms) "ثبت بدون پیامک" else "تأیید و ارسال",
             onConfirm = viewModel::confirmPrepareSend,
             onDismiss = viewModel::dismissPrepareSendConfirm,
             dismissOnScrimOrSwipe = false,
@@ -323,6 +327,10 @@ fun ContractWizardScreen(
                                 },
                                 prepareSendEnabled = state.canEdit,
                                 prepareSendLoading = state.isActionLoading,
+                                onFinalizeWithoutSms = if (state.canEdit && state.status == "draft" &&
+                                    state.reviewContext?.containsKey("finalized_without_sms") == true) {
+                                    viewModel::requestFinalizeWithoutSms
+                                } else null,
                             )
                             else -> DfEmptyState(title = "مرحله نامشخص", subtitle = "از stepper مرحله دیگری را انتخاب کنید")
                         }

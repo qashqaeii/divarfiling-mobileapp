@@ -41,6 +41,7 @@ fun WizardReviewStepRich(
     onPrepareSend: (() -> Unit)?,
     prepareSendEnabled: Boolean,
     prepareSendLoading: Boolean,
+    onFinalizeWithoutSms: (() -> Unit)? = null,
 ) {
     val ctx = reviewContext
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
@@ -51,7 +52,7 @@ fun WizardReviewStepRich(
             color = DfThemeColors.textPrimary(),
         )
         Text(
-            "مشخصات طرفین و بندها را پیش از ارسال بررسی کنید.",
+            "مشخصات طرفین و بندها را پیش از ثبت قرارداد بررسی کنید.",
             style = AppTypography.labelSmall,
             color = DfThemeColors.textSecondary(),
         )
@@ -144,13 +145,26 @@ fun WizardReviewStepRich(
         }
         if (onPrepareSend != null && prepareSendEnabled) {
             ContractPremiumButton(
-                text = if (prepareSendLoading) "در حال ارسال…" else "آماده‌سازی و ارسال برای طرفین",
+                text = if (prepareSendLoading) "در حال ثبت…" else "ثبت با پیامک و تأیید طرفین",
                 onClick = onPrepareSend,
                 enabled = !prepareSendLoading && validationErrors.isEmpty() &&
-                    readiness != "attention",
+                    readiness != "attention" && readiness != "blocked",
                 loading = prepareSendLoading,
                 modifier = Modifier.fillMaxWidth(),
             )
+            if (onFinalizeWithoutSms != null) {
+                DfSecondaryButton(
+                    text = "ثبت و نهایی‌سازی بدون پیامک",
+                    onClick = onFinalizeWithoutSms,
+                    enabled = !prepareSendLoading && validationErrors.isEmpty() && readiness != "blocked",
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    "در روش بدون پیامک، تأیید دیجیتال طرفین ثبت نمی‌شود.",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary(),
+                )
+            }
         }
     }
 }

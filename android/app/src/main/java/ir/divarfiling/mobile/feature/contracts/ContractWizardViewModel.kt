@@ -65,6 +65,7 @@ data class ContractWizardUiState(
     val choices: JsonObject = buildJsonObject { },
     val clauseWarnings: List<String> = emptyList(),
     val showPrepareSendConfirm: Boolean = false,
+    val finalizeWithoutSms: Boolean = false,
     val reviewContext: JsonObject? = null,
     val pdfAvailable: Boolean = false,
     val openPdf: Boolean = false,
@@ -194,7 +195,12 @@ class ContractWizardViewModel @Inject constructor(
 
     fun requestPrepareSend() {
         if (_uiState.value.validationErrors.isNotEmpty()) return
-        _uiState.update { it.copy(showPrepareSendConfirm = true) }
+        _uiState.update { it.copy(showPrepareSendConfirm = true, finalizeWithoutSms = false) }
+    }
+
+    fun requestFinalizeWithoutSms() {
+        if (_uiState.value.validationErrors.isNotEmpty() || _uiState.value.isActionLoading) return
+        _uiState.update { it.copy(showPrepareSendConfirm = true, finalizeWithoutSms = true) }
     }
 
     fun dismissPrepareSendConfirm() = _uiState.update { it.copy(showPrepareSendConfirm = false) }
@@ -207,8 +213,9 @@ class ContractWizardViewModel @Inject constructor(
     }
 
     fun confirmPrepareSend() {
-        _uiState.update { it.copy(showPrepareSendConfirm = false) }
-        prepareSend()
+        val withoutSms = _uiState.value.finalizeWithoutSms
+        _uiState.update { it.copy(showPrepareSendConfirm = false, finalizeWithoutSms = false) }
+        prepareSend(withoutSms)
     }
 
     private fun refreshClauseUi() {
@@ -608,22 +615,23 @@ class ContractWizardViewModel @Inject constructor(
         }
     }
 
-    fun prepareSend() {
+    fun prepareSend(withoutSms: Boolean = false) {
         if (_uiState.value.isActionLoading) return
         viewModelScope.launch {
             _uiState.update { it.copy(isActionLoading = true) }
-            when (val result = repository.contractAction(contractId, "prepare_send")) {
+            when (val result = repository.contractAction(contractId, if (withoutSms) "finalize_without_sms" else "prepare_send")) {
                 is ApiResult.Success -> {
                     _uiState.update {
                         it.copy(
                             isActionLoading = false,
-                            snackbar = "قرارداد برای طرفین ارسال شد",
+                            snackbar = if (withoutSms) "قرارداد بدون پیامک ثبت و نهایی شد" else "قرارداد برای طرفین ارسال شد",
                             status = result.data.status,
                             statusLabel = result.data.statusLabel,
                             canEdit = result.data.canEdit,
                             validationErrors = result.data.validationErrors,
                         )
                     }
+                    load("review")
                 }
                 is ApiResult.Error -> {
                     _uiState.update {

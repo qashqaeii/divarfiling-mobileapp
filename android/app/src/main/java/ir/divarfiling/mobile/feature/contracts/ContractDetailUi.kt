@@ -167,7 +167,9 @@ fun ContractDetailHero(
                     )
                 }
             }
-            if (detail.signatures.isNotEmpty()) {
+            if (detail.statusLabel.contains("بدون پیامک")) {
+                Text("ثبت توسط مشاور؛ تأیید دیجیتال طرفین ثبت نشده است.", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+            } else if (detail.signatures.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -384,7 +386,7 @@ fun ContractDetailSignatureRow(
     onResend: (() -> Unit)?,
 ) {
     val (chipBg, chipFg) = contractStatusThemeColors(row.statusLabel)
-    val signed = row.accepted || row.statusLabel.contains("امض") || row.statusLabel.contains("تأیید")
+    val signed = row.accepted
     Row(
         modifier = Modifier
             .fillMaxWidth()
