@@ -153,6 +153,7 @@ object Routes {
     const val CRM_CONTRACT_PDF = "crm/contracts/{contractId}/pdf?title={title}&handoverId={handoverId}"
     const val CRM_CONTRACT_WIZARD = "crm/contracts/{contractId}/wizard"
     const val CRM_CONTRACT_HANDOVER = "crm/contracts/{contractId}/handover/{handoverId}"
+    const val WEBSITE_BUILDER = "workspace/website-builder"
     const val WORKSPACE_WEB = "workspace/web?bridgeUrl={bridgeUrl}&webTitle={webTitle}"
 
     fun workspaceWeb(bridgeUrl: String, webTitle: String = "میزکار") =
@@ -428,6 +429,7 @@ fun DivarFilingNavHost(
                             onNavigatePostCallSetup = { navController.navigate(Routes.POST_CALL_SETUP) },
                             onNavigateTools = { navController.navigate(Routes.TOOLS) },
                             onNavigateMore = { navController.navigate(Routes.MORE) },
+                            onNavigateWebsiteBuilder = { navController.navigate(Routes.WEBSITE_BUILDER) { launchSingleTop = true } },
                             onNavigateTeam = { navController.navigate(Routes.TEAM) },
                             onDatasetClick = { id -> navController.navigate(Routes.listings(id)) },
                             onNotificationDeepLink = { target -> navController.navigateDeepLink(target) },
@@ -704,6 +706,11 @@ fun DivarFilingNavHost(
                     ) {
                         ContractPdfScreen(onBack = { navController.popBackStack() })
                     }
+                    composable(Routes.WEBSITE_BUILDER) {
+                        ir.divarfiling.mobile.feature.websitebuilder.WebsiteBuilderScreen(
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
                     composable(
                         route = Routes.WORKSPACE_WEB,
                         arguments = listOf(
@@ -971,6 +978,7 @@ fun DivarFilingNavHost(
                             onNavigateCrm = { navController.navigate(Routes.CRM) },
                             onNavigatePlans = { navController.navigate(Routes.PLANS) },
                             onNavigateForum = { navController.navigate(Routes.FORUM) },
+                            onNavigateWebsiteBuilder = { navController.navigate(Routes.WEBSITE_BUILDER) { launchSingleTop = true } },
                             onLoggedOut = { isLoggedIn = false },
                         )
                     }
