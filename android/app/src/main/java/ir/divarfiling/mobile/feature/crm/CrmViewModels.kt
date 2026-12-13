@@ -87,6 +87,7 @@ data class ContactsUiState(
     val showExportSheet: Boolean = false,
     val showExportSecuritySheet: Boolean = false,
     val pendingExportFormat: ExportFormat? = null,
+    val pendingMatchExport: Boolean = false,
     val pendingExportFilters: Map<String, String> = emptyMap(),
     val exportMessage: String? = null,
     val userName: String = "",
@@ -672,11 +673,39 @@ class ContactsViewModel @Inject constructor(
         performExportContacts(context, format, filters.toMap())
     }
 
+    fun exportAllMatches(context: Context) {
+        if (_uiState.value.isExporting) return
+        if (!exportSecurityRepository.hasValidToken()) {
+            _uiState.update { it.copy(pendingMatchExport = true, showExportSecuritySheet = true, showExportSheet = false) }
+            return
+        }
+        performAllMatchesExport(context)
+    }
+
+    private fun performAllMatchesExport(context: Context) {
+        if (_uiState.value.isExporting) return
+        _uiState.update { it.copy(isExporting = true) }
+        viewModelScope.launch {
+            when (val result = exportRepository.exportSmartMatches(context)) {
+                is ApiResult.Success -> {
+                    ExportShareHelper.shareFile(context, result.data, ExportFormat.XLSX.mimeType, "خروجی تمام پیشنهادها")
+                    _uiState.update { it.copy(isExporting = false, exportMessage = "فایل اکسل پیشنهادها آماده شد") }
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isExporting = false, error = result.message) }
+            }
+        }
+    }
+
     fun dismissExportSecuritySheet() = _uiState.update {
-        it.copy(showExportSecuritySheet = false, pendingExportFormat = null, pendingExportFilters = emptyMap())
+        it.copy(showExportSecuritySheet = false, pendingExportFormat = null, pendingExportFilters = emptyMap(), pendingMatchExport = false)
     }
 
     fun onExportSecurityCompleted(context: Context) {
+        if (_uiState.value.pendingMatchExport) {
+            dismissExportSecuritySheet()
+            performAllMatchesExport(context)
+            return
+        }
         val format = _uiState.value.pendingExportFormat ?: return
         val filters = _uiState.value.pendingExportFilters
         _uiState.update { it.copy(showExportSecuritySheet = false, pendingExportFormat = null, pendingExportFilters = emptyMap()) }

@@ -1207,6 +1207,8 @@ data class PropertyDto(
     @SerialName("already_added") val alreadyAdded: Boolean = false,
     val created: Boolean = true,
     @SerialName("marketplace_status") val marketplaceStatus: MarketplaceCardStatus? = null,
+    @SerialName("property_code") val propertyCode: String? = null,
+    @SerialName("acquisition_source") val acquisitionSource: String? = null,
 )
 
 @Serializable
@@ -1374,6 +1376,8 @@ data class PropertyCreateRequest(
     val notes: String = "",
     @SerialName("feature_data") val featureData: Map<String, String> = emptyMap(),
     @SerialName("folder_id") val folderId: Long? = null,
+    @SerialName("property_code") val propertyCode: String? = null,
+    @SerialName("acquisition_source") val acquisitionSource: String? = null,
 )
 
 @Serializable
@@ -1432,6 +1436,8 @@ data class PropertyUpdateRequest(
     @SerialName("feature_data") val featureData: Map<String, String>? = null,
     @SerialName("reactivation_due_jalali") val reactivationDueJalali: String? = null,
     @SerialName("clear_archive_reactivation_due") val clearArchiveReactivationDue: Boolean? = null,
+    @SerialName("property_code") val propertyCode: String? = null,
+    @SerialName("acquisition_source") val acquisitionSource: String? = null,
 )
 
 @Serializable

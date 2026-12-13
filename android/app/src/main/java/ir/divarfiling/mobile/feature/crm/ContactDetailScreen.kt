@@ -620,6 +620,15 @@ fun ContactDetailScreen(
         onSuggest = { selected, shareChannel ->
             viewModel.suggestMatches(selected, shareChannel = shareChannel)
         },
+        onExportAll = { viewModel.exportMatches(context) },
+        isExporting = state.isExportingMatches,
+    )
+
+    ir.divarfiling.mobile.feature.export.ExportSecurityGate(
+        visible = state.showMatchExportSecurity,
+        exportLabel = "تمام پیشنهادهای مخاطب",
+        onVerified = { viewModel.onMatchExportVerified(context) },
+        onDismiss = viewModel::dismissMatchExportSecurity,
     )
 
     ContactSmartMessageSheet(

@@ -790,6 +790,9 @@ fun ContactsScreen(
                 CrmWorkspaceRow("خروجی فهرست", "انتخاب فرمت و تأیید هویت", DfIcons.Download) {
                     showContactTools = false; viewModel.openExportSheet()
                 }
+                CrmWorkspaceRow("خروجی همه پیشنهادها", "تمام پیشنهادهای هوشمند در Excel", DfIcons.Download) {
+                    showContactTools = false; viewModel.exportAllMatches(context)
+                }
                 onNavigateDuplicates?.let { action ->
                     CrmWorkspaceRow("مخاطبین تکراری", "بررسی و ادغام سوابق", DfIcons.Copy) { showContactTools = false; action() }
                 }
@@ -949,7 +952,7 @@ fun ContactsScreen(
 
     ExportSecurityGate(
         visible = state.showExportSecuritySheet,
-        exportLabel = "مخاطبین",
+        exportLabel = if (state.pendingMatchExport) "تمام پیشنهادهای هوشمند" else "مخاطبین",
         onVerified = { viewModel.onExportSecurityCompleted(context) },
         onDismiss = viewModel::dismissExportSecuritySheet,
     )

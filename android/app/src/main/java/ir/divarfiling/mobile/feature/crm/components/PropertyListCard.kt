@@ -139,6 +139,12 @@ fun PropertyListCard(
                         overflow = TextOverflow.Ellipsis,
                     )
 
+                    if (!property.propertyCode.isNullOrBlank()) {
+                        Text("کد ملک: ${property.propertyCode}", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                    }
+                    if (!property.acquisitionSource.isNullOrBlank()) {
+                        Text("منبع فایل: ${property.acquisitionSource}", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                    }
                     property.marketplaceStatus?.let { market ->
                         ir.divarfiling.mobile.core.design.components.DfFeatureStatus(
                             label = "بازار: " + market.label.ifBlank { "منتشر نشده" },

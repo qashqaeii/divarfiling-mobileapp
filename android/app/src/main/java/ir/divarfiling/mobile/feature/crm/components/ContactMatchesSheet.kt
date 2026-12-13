@@ -121,6 +121,8 @@ fun ContactMatchesSheet(
     onLoadMoreDivar: () -> Unit,
     onRetryPagination: () -> Unit,
     onSuggest: (List<PropertyMatchDto>, shareChannel: String?) -> Unit,
+    onExportAll: (() -> Unit)? = null,
+    isExporting: Boolean = false,
 ) {
     if (!visible) return
 
@@ -222,6 +224,13 @@ fun ContactMatchesSheet(
                     )
                 }
                 else -> {
+                    if (onExportAll != null) {
+                        DfGlassTextButton(
+                            text = if (isExporting) "در حال دریافت…" else "خروجی اکسل همه پیشنهادها",
+                            onClick = { if (!isExporting) onExportAll() },
+                            compact = true,
+                        )
+                    }
                     MatchFilterBar(
                         activeFilter = activeFilter,
                         crmCount = crmTotalCount,

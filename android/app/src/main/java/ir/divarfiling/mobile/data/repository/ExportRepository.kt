@@ -94,6 +94,14 @@ class ExportRepository @Inject constructor(
         }
     }
 
+    suspend fun exportSmartMatches(context: Context, contactId: Long? = null): ApiResult<File> =
+        downloadExport(
+            context = context,
+            path = if (contactId == null) "crm/contacts/matches/export" else "crm/contacts/$contactId/matches/export",
+            format = ExportFormat.XLSX,
+            defaultFileName = if (contactId == null) "crm_matches_all.xlsx" else "crm_matches_$contactId.xlsx",
+        )
+
     suspend fun exportDataset(
         context: Context,
         datasetId: String,

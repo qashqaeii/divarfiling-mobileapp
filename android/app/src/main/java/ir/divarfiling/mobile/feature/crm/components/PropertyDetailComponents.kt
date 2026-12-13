@@ -251,6 +251,16 @@ fun PropertyDetailMediaHeader(
                 onEdit?.let { action -> IconButton(onClick = action, modifier = Modifier.size(48.dp)) { Icon(DfIcons.Pencil, "ویرایش ملک", tint = DfThemeColors.primary()) } }
             }
         }
+        if (!property.propertyCode.isNullOrBlank() || !property.acquisitionSource.isNullOrBlank()) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                property.propertyCode?.takeIf { it.isNotBlank() }?.let {
+                    Text("کد ملک: $it", style = AppTypography.labelLarge, color = DfThemeColors.textSecondary())
+                }
+                property.acquisitionSource?.takeIf { it.isNotBlank() }?.let {
+                    Text("منبع فایل: $it", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                }
+            }
+        }
         if(!showMedia) return@Column
         Column(
             modifier = Modifier
