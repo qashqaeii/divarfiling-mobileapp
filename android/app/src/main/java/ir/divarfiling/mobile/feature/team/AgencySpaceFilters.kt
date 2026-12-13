@@ -122,7 +122,7 @@ data class AgencySpaceFilters(
         if (publisherId != null) into["publisher"] = publisherId.toString()
         if (publishedAfter.isNotBlank()) into["published_after"] = publishedAfter.trim()
         if (publishedBefore.isNotBlank()) into["published_before"] = publishedBefore.trim()
-        val propertyTab = tab == AgencySpaceTab.PROPERTIES || tab == AgencySpaceTab.ALL
+        val propertyTab = tab == AgencySpaceTab.PROPERTIES || tab == AgencySpaceTab.ALL || tab == AgencySpaceTab.PUBLISHED_BY_ME
         val contactTab = tab == AgencySpaceTab.CONTACTS || tab == AgencySpaceTab.ALL
         if (!propertyTab) {
             into.remove("deal_mode")

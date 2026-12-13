@@ -370,6 +370,22 @@ class AgencySpaceListViewModel @Inject constructor(
         refresh(true)
     }
 
+    fun setQuickPropertyType(type: String) {
+        if (_uiState.value.bulkSubmitting || _uiState.value.isSubmitting) return
+        if (type.isNotBlank() && type !in ir.divarfiling.mobile.feature.crm.PropertyConstants.PROPERTY_TYPES) return
+        searchJob?.cancel()
+        refreshJob?.cancel()
+        loadMoreJob?.cancel()
+        _uiState.update {
+            val next = it.filters.copy(propertyType = type)
+            it.copy(tab = AgencySpaceTab.PROPERTIES, filters = next, draftFilters = next,
+                items = emptyList(), page = 1, total = 0, numPages = 1, isLoading = true,
+                isRefreshing = false, isLoadingMore = false,
+                selectMode = false, selectedIds = emptySet())
+        }
+        refresh(true)
+    }
+
     fun setQuickOrdering(ordering: String) {
         if (ordering !in setOf("newest", "oldest", "most_copied") ||
             _uiState.value.filters.ordering == ordering || _uiState.value.bulkSubmitting
@@ -458,12 +474,17 @@ class AgencySpaceListViewModel @Inject constructor(
     }
 
     fun applyFilters() {
+        searchJob?.cancel()
+        refreshJob?.cancel()
+        loadMoreJob?.cancel()
         _uiState.update {
             it.copy(
                 filters = it.draftFilters,
                 showFilterSheet = false,
                 items = emptyList(),
                 page = 1,
+                total = 0, numPages = 1, isLoading = true,
+                isRefreshing = false, isLoadingMore = false,
                 selectMode = false,
                 selectedIds = emptySet(),
             )
@@ -1356,6 +1377,24 @@ fun AgencySpaceListScreen(
                                         text = mode.ifBlank { "همه معاملات" },
                                         selected = state.tab == AgencySpaceTab.PROPERTIES && state.filters.dealMode == mode,
                                         onClick = { viewModel.setQuickDealMode(mode) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                if (state.tab == AgencySpaceTab.PROPERTIES || state.tab == AgencySpaceTab.ALL) {
+                    item(key = "space-property-quick-categories") {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = pad),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                            Text("نوع ملک", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                                items(listOf("") + ir.divarfiling.mobile.feature.crm.PropertyConstants.PROPERTY_TYPES,
+                                    key = { it }) { type ->
+                                    DfSoftChip(
+                                        text = type.ifBlank { "همه املاک" },
+                                        selected = state.tab == AgencySpaceTab.PROPERTIES && state.filters.propertyType == type,
+                                        onClick = { viewModel.setQuickPropertyType(type) },
                                     )
                                 }
                             }
