@@ -1,6 +1,8 @@
 package ir.divarfiling.mobile.core.design.components
 
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -49,6 +51,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -159,54 +162,80 @@ fun DfSheetScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
+    val fontScale = density.fontScale
+    val keyboardVisible = WindowInsets.ime.getBottom(density) > 0
     val preferredHeight = (configuration.screenHeightDp * bodyHeightFraction.coerceIn(0.35f, 0.92f)).dp
     val scrollState = rememberScrollState()
     LaunchedEffect(contentScrollKey) { if (contentScrollKey != null) scrollState.scrollTo(0) }
-    val horizontalInset = if (compactContent || configuration.screenWidthDp < 360) AppSpacing.sm else AppSpacing.md
-    // The actual modal constraints already account for system bars and the keyboard.
+
+    // Use the modal's measured constraints, not just the physical display size:
+    // keyboard, multi-window, display zoom and OEM insets can all shrink this space.
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-    val availableHeight = maxHeight
-    val maxSheetHeight = minOf(preferredHeight, availableHeight)
-    val outerModifier = if (footer != null && !scrollable) {
-        Modifier.fillMaxWidth().height(maxSheetHeight)
-    } else {
-        Modifier.fillMaxWidth().heightIn(max = maxSheetHeight)
-    }
-    Column(modifier = outerModifier) {
-        DfSheetHeader(
-            title = title,
-            subtitle = subtitle,
-            sectionLabel = sectionLabel,
-            icon = icon,
-            iconRes = iconRes,
-            iconContainerColor = iconContainerColor ?: DfThemeColors.primaryContainer(),
-            iconTint = iconTint ?: DfThemeColors.primary(),
-            onClose = onClose,
-            compact = compactContent,
+        val availableHeight = maxHeight
+        val policy = resolveSheetViewport(
+            availableHeightDp = availableHeight.value,
+            fontScale = fontScale,
+            keyboardVisible = keyboardVisible,
+            scrollable = scrollable,
         )
-        val bodyModifier = Modifier
-            .weight(1f, fill = footer != null && !scrollable)
-            .fillMaxWidth()
-            .then(
-                if (scrollable) {
-                    Modifier.verticalScroll(scrollState)
-                } else if (footer != null) {
-                    Modifier.fillMaxWidth()
-                } else {
-                    Modifier.wrapContentHeight()
-                },
-            )
-            .padding(horizontal = horizontalInset)
-            .padding(bottom = if (footer == null && !compactContent) AppSpacing.xl else AppSpacing.md)
-        Column(
-            modifier = bodyModifier,
-            verticalArrangement = Arrangement.spacedBy(if (compactContent) AppSpacing.sm else AppSpacing.md),
-            content = content,
-        )
-        footer?.let {
-            DfSheetFooter(content = it)
+        val compactHeader = compactContent || policy.compactHeader
+        val horizontalInset = if (compactHeader || maxWidth < 360.dp) AppSpacing.sm else AppSpacing.md
+        // Do not apply a second fractional height reduction to an already-short window.
+        val maxSheetHeight = if (policy.compactHeader && availableHeight.value.isFinite()) {
+            availableHeight
+        } else {
+            minOf(preferredHeight, availableHeight)
         }
-    }
+        val outerModifier = if (footer != null && !scrollable) {
+            Modifier.fillMaxWidth().height(maxSheetHeight)
+        } else {
+            Modifier.fillMaxWidth().heightIn(max = maxSheetHeight)
+        }.then(
+            // In a cramped scrollable sheet, the header, form and actions must
+            // share the SAME bounded scroll viewport. Fixed chrome must not
+            // be allowed to consume the entire height or cover the focused field.
+            if (policy.scrollEntireSheet) Modifier.verticalScroll(scrollState) else Modifier,
+        )
+
+        Column(modifier = outerModifier) {
+            DfSheetHeader(
+                title = title,
+                subtitle = if (policy.compactHeader) null else subtitle,
+                sectionLabel = if (policy.compactHeader) null else sectionLabel,
+                icon = if (policy.compactHeader) null else icon,
+                iconRes = if (policy.compactHeader) null else iconRes,
+                iconContainerColor = iconContainerColor ?: DfThemeColors.primaryContainer(),
+                iconTint = iconTint ?: DfThemeColors.primary(),
+                onClose = onClose,
+                compact = compactHeader,
+            )
+            val bodyModifier = Modifier
+                .then(
+                    if (policy.scrollEntireSheet) Modifier
+                    else Modifier.weight(1f, fill = footer != null && !scrollable),
+                )
+                .fillMaxWidth()
+                .then(
+                    if (scrollable && !policy.scrollEntireSheet) {
+                        Modifier.verticalScroll(scrollState)
+                    } else if (footer != null && !scrollable) {
+                        Modifier.fillMaxWidth()
+                    } else {
+                        Modifier.wrapContentHeight()
+                    },
+                )
+                .padding(horizontal = horizontalInset)
+                .padding(bottom = if (footer == null && !compactHeader) AppSpacing.xl else AppSpacing.md)
+            Column(
+                modifier = bodyModifier,
+                verticalArrangement = Arrangement.spacedBy(if (compactHeader) AppSpacing.sm else AppSpacing.md),
+                content = content,
+            )
+            footer?.let {
+                DfSheetFooter(content = it)
+            }
+        }
     }
 }
 

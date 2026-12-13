@@ -60,3 +60,28 @@ private fun DfAdaptiveUiPreview() {
         }
     }
 }
+
+/** Simulate the short measured space left above an OEM keyboard, including large Persian text. */
+@Preview(name = "Short sheet above keyboard", widthDp = 360, heightDp = 330, fontScale = 1.5f, showBackground = true, locale = "fa")
+@Preview(name = "Very short large text sheet", widthDp = 320, heightDp = 240, fontScale = 2f, showBackground = true, locale = "fa")
+@Composable
+private fun DfShortFormSheetPreview() {
+    DivarFilingTheme {
+        Surface(color = DfThemeColors.surface()) {
+            DfSheetScaffold(
+                title = "مخاطب جدید",
+                subtitle = "نقش، هویت و نیاز را در یک ثبت حرفه‌ای کامل کنید",
+                onClose = {},
+                icon = DfIcons.Users,
+                footer = { DfSheetActions("ثبت مخاطب", {}, onSecondary = {}) },
+            ) {
+                DfSheetSection("اطلاعات پایه") {
+                    DfTextField("نجاتی", {}, label = "نام و نام خانوادگی")
+                    DfTextField("", {}, label = "شماره تلفن")
+                    DfTextField("", {}, label = "بودجه")
+                    DfTextField("", {}, label = "یادداشت")
+                }
+            }
+        }
+    }
+}
