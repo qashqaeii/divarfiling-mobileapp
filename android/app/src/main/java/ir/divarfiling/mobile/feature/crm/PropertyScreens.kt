@@ -434,7 +434,7 @@ fun PropertiesScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
                     ) {
                         DfPanelSearchField(query = state.query, onQueryChange = viewModel::onQueryChange,
-                            placeholder = "جستجوی فایل‌ها…", onSearch = { focusManager.clearFocus(); viewModel.search() },
+                            placeholder = "جستجوی فایل یا کد ملک…", onSearch = { focusManager.clearFocus(); viewModel.search() },
                             modifier = Modifier.weight(1f))
                         Surface(onClick = { focusManager.clearFocus(); showPropertyFilters = true },
                             shape = FilingChrome.shapeSmall, color = DfThemeColors.surface(), border = FilingChrome.border(emphasized = filterCount > 0)) {

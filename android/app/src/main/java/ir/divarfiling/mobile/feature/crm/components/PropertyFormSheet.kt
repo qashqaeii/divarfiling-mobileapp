@@ -134,6 +134,29 @@ fun PropertyFormSheet(
                 singleLine = true,
                 enabled = !isSubmitting,
             )
+            OutlinedTextField(
+                value = form.propertyCode,
+                onValueChange = { onFormChange(form.copy(propertyCode = it.take(60))) },
+                label = { Text("کد ملک") },
+                placeholder = { Text("مثلاً A-102") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                enabled = !isSubmitting,
+            )
+            OutlinedTextField(
+                value = form.acquisitionSource,
+                onValueChange = { onFormChange(form.copy(acquisitionSource = it.take(100))) },
+                label = { Text("منبع فایل") },
+                placeholder = { Text("مثلاً دیوار یا معرفی") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                enabled = !isSubmitting,
+            )
+            DfFilterChipRow(
+                options = listOf("دیوار", "معرف", "ورود به املاک", "تماس ورودی", "اینستاگرام", "سایر").map { DfFilterOption(it, it) },
+                selected = form.acquisitionSource,
+                onSelect = { if (!isSubmitting) onFormChange(form.copy(acquisitionSource = it)) },
+            )
             Text("نوع ملک", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
             DfFilterChipRow(
                 options = PropertyConstants.PROPERTY_TYPES.map { DfFilterOption(it, it) },

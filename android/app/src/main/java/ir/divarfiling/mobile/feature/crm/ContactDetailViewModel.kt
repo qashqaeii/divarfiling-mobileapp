@@ -46,6 +46,8 @@ data class ContactDetailUiState(
     val isSubmitting: Boolean = false,
     val error: String? = null,
     val successMessage: String? = null,
+    val isExportingMatches: Boolean = false,
+    val showMatchExportSecurity: Boolean = false,
     val showNoteDialog: Boolean = false,
     val showReminderDialog: Boolean = false,
     val editingReminderId: Long? = null,
@@ -127,6 +129,8 @@ data class ContactDetailUiState(
 @HiltViewModel
 class ContactDetailViewModel @Inject constructor(
     private val crmRepository: CrmRepository,
+    private val exportRepository: ir.divarfiling.mobile.data.repository.ExportRepository,
+    private val exportSecurityRepository: ir.divarfiling.mobile.data.repository.ExportSecurityRepository,
     private val filingRepository: FilingRepository,
     private val extrasRepository: WorkspaceExtrasRepository,
     private val teamRepository: ir.divarfiling.mobile.data.repository.TeamRepository,
@@ -144,6 +148,40 @@ class ContactDetailViewModel @Inject constructor(
 
     init {
         if (contactId > 0) load()
+    }
+
+    fun exportMatches(context: android.content.Context) {
+        if (contactId <= 0L || _uiState.value.isExportingMatches) return
+        if (!exportSecurityRepository.hasValidToken()) {
+            _uiState.update { it.copy(showMatchExportSecurity = true, showMatchesSheet = false) }
+            return
+        }
+        performMatchExport(context)
+    }
+
+    fun dismissMatchExportSecurity() {
+        _uiState.update { it.copy(showMatchExportSecurity = false, showMatchesSheet = true) }
+    }
+
+    fun onMatchExportVerified(context: android.content.Context) {
+        _uiState.update { it.copy(showMatchExportSecurity = false, showMatchesSheet = true) }
+        performMatchExport(context)
+    }
+
+    private fun performMatchExport(context: android.content.Context) {
+        if (_uiState.value.isExportingMatches) return
+        _uiState.update { it.copy(isExportingMatches = true) }
+        viewModelScope.launch {
+            when (val result = exportRepository.exportSmartMatches(context, contactId)) {
+                is ApiResult.Success -> {
+                    ir.divarfiling.mobile.core.export.ExportShareHelper.shareFile(
+                        context, result.data, ir.divarfiling.mobile.core.export.ExportFormat.XLSX.mimeType, "خروجی پیشنهادها"
+                    )
+                    _uiState.update { it.copy(isExportingMatches = false, successMessage = "فایل اکسل پیشنهادها آماده شد") }
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isExportingMatches = false, error = result.message) }
+            }
+        }
     }
 
     fun load() {

@@ -47,6 +47,8 @@ data class PropertyFormState(
     val images: List<String> = emptyList(),
     val pendingImageUris: List<String> = emptyList(),
     val features: Map<String, String> = emptyMap(),
+    val propertyCode: String = "",
+    val acquisitionSource: String = "",
 ) {
     val isRentDeal: Boolean
         get() = dealMode.contains("اجاره") || dealMode.contains("رهن")
@@ -64,6 +66,8 @@ data class PropertyFormState(
             }.orEmpty()
             return PropertyFormState(
                 title = property.title,
+                propertyCode = property.propertyCode.orEmpty(),
+                acquisitionSource = property.acquisitionSource.orEmpty(),
                 propertyType = property.propertyType ?: PropertyConstants.PROPERTY_TYPES.first(),
                 dealMode = PropertyConstants.normalizeDealMode(property.dealMode ?: PropertyConstants.DEAL_MODES.first()),
                 transactionStatus = property.transactionStatus ?: PropertyConstants.TX_STATUSES.first(),
