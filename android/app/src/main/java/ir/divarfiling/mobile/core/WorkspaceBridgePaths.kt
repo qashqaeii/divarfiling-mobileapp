@@ -10,11 +10,13 @@ object WorkspaceBridgePaths {
     const val CRM_TEAM = "/workspace/crm/team/"
     const val CONTACT_IMPORT = "/workspace/crm/contacts/import/"
     const val CONTACT_IMPORT_TEMPLATE = "/workspace/crm/contacts/import/template/"
+    const val WEBSITE_BUILDER = "/workspace/website-builder/"
 
     enum class Destination(val path: String) {
         CRM_TEAM(WorkspaceBridgePaths.CRM_TEAM),
         CONTACT_IMPORT(WorkspaceBridgePaths.CONTACT_IMPORT),
         CONTACT_IMPORT_TEMPLATE(WorkspaceBridgePaths.CONTACT_IMPORT_TEMPLATE),
+        WEBSITE_BUILDER(WorkspaceBridgePaths.WEBSITE_BUILDER),
     }
 
     private val allowedPaths: Set<String> = Destination.entries.map { it.path }.toSet()

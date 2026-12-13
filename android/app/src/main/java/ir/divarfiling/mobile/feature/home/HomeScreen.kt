@@ -83,6 +83,7 @@ fun HomeScreen(
     onNavigateTools: () -> Unit = {},
     onNavigateMore: () -> Unit = {},
     onNavigateTeam: () -> Unit = {},
+    onNavigateWebsiteBuilder: () -> Unit = {},
     onDatasetClick: (String) -> Unit = {},
     onNotificationDeepLink: (DeepLinkTarget) -> Unit = {},
     onNavigateSyncConflicts: () -> Unit = {},
@@ -185,6 +186,9 @@ fun HomeScreen(
                 }
             }
 
+            item(key = "website-builder-entry") {
+                HomeWebsiteBuilderCard(onClick = onNavigateWebsiteBuilder)
+            }
             item(key = "today-entry") {
                 val ready = !state.isLoading && state.error == null
                 val overdue = maxOf(state.stats.overdueFollowups, state.stats.overdueCount)
@@ -255,6 +259,52 @@ fun HomeScreen(
                 StatsSection(stats = state.stats, isLoading = state.isLoading)
                 if(!state.isLoading && state.error == null) HomePerformanceChartSection(stats = state.stats)
                 if(state.error != null) DfErrorBanner(message = state.error.orEmpty(), onRetry = viewModel::refresh)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeWebsiteBuilderCard(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+        shape = AppShapes.Card,
+        color = DfThemeColors.primaryContainer().copy(alpha = 0.45f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.2f)),
+        shadowElevation = 0.dp,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            ) {
+                Surface(shape = AppShapes.IconContainer, color = DfThemeColors.surface()) {
+                    androidx.compose.foundation.layout.Box(
+                        modifier = Modifier.size(44.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(DfIcons.LayoutGrid, null, tint = DfThemeColors.primary(), modifier = Modifier.size(24.dp))
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("سایت‌ساز املاک", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary())
+                    Text("سایت اختصاصی خودت را بساز و فایل‌هایت را منتشر کن.",
+                        style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("ورود به سایت‌ساز", style = AppTypography.labelLarge, fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.primary())
+                Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
             }
         }
     }

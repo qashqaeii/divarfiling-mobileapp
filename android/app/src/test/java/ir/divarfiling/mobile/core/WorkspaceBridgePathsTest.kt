@@ -19,6 +19,14 @@ class WorkspaceBridgePathsTest {
     }
 
     @Test
+    fun websiteBuilderUsesAuthenticatedWorkspaceDestination() {
+        assertEquals("/workspace/website-builder/", WorkspaceBridgePaths.Destination.WEBSITE_BUILDER.path)
+        assertEquals(WorkspaceBridgePaths.WEBSITE_BUILDER,
+            WorkspaceBridgePaths.resolveClientPath("/workspace/website-builder/"))
+        assertNull(WorkspaceBridgePaths.resolveClientPath("/website-builder/"))
+    }
+
+    @Test
     fun resolveClientPath_rejectsUnknownWorkspacePaths() {
         assertNull(WorkspaceBridgePaths.resolveClientPath("/workspace/compare/"))
         assertNull(WorkspaceBridgePaths.resolveClientPath("/workspace/crm/deals/1/"))

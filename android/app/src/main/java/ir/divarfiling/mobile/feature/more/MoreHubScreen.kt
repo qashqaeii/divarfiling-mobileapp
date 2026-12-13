@@ -111,6 +111,7 @@ fun MoreHubScreen(
     onNavigateCrm: () -> Unit = {},
     onNavigatePlans: () -> Unit = {},
     onNavigateForum: () -> Unit = {},
+    onNavigateWebsiteBuilder: () -> Unit = {},
     onLoggedOut: () -> Unit = {},
     viewModel: MoreHubViewModel = hiltViewModel(),
 ) {
@@ -145,6 +146,13 @@ fun MoreHubScreen(
     }
 
     val sections = listOf(
+        MoreHubSection(
+            "سایت اختصاصی املاک",
+            listOf(
+                MoreHubItem("سایت‌ساز املاک", "ساخت سایت و انتشار فایل‌های ملکی", DfIcons.LayoutGrid,
+                    MoreHubAction.Navigate("website-builder"), featured = true),
+            ),
+        ),
         MoreHubSection(
             "پیگیری و پرونده",
             listOf(
@@ -205,7 +213,7 @@ fun MoreHubScreen(
     )
 
     // These high-frequency paths stay visible without a long scroll.
-    val quickNames = listOf("معاملات", "استخراج حرفه‌ای", "ابزارها", "دستیار AI")
+    val quickNames = listOf("سایت‌ساز املاک", "استخراج حرفه‌ای", "معاملات", "ابزارها", "دستیار AI")
     val quickItems = quickNames.mapNotNull { name ->
         sections.asSequence().flatMap { it.items.asSequence() }.firstOrNull { it.title == name }
     }
@@ -247,6 +255,7 @@ fun MoreHubScreen(
                 "crm" -> onNavigateCrm()
                 "plans" -> onNavigatePlans()
                 "forum" -> onNavigateForum()
+                "website-builder" -> onNavigateWebsiteBuilder()
             }
             MoreHubAction.CheckUpdate -> updateViewModel.checkManually()
             MoreHubAction.Logout -> showLogoutConfirm = true
