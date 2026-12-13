@@ -154,7 +154,7 @@ object SmartCommandMapping {
         fun field(key: String, fallback: String = "") = if (preview.containsKey(key)) previewString(preview, key) else fallback
         return PropertyPreviewEdit(
             propertyType = field("property_type", header.firstOrNull { it in ir.divarfiling.mobile.feature.crm.PropertyConstants.PROPERTY_TYPES }.orEmpty()),
-            dealMode = field("deal_mode", header.firstOrNull { it in ir.divarfiling.mobile.feature.crm.PropertyConstants.DEAL_MODES }.orEmpty()),
+            dealMode = ir.divarfiling.mobile.feature.crm.PropertyConstants.normalizeDealMode(field("deal_mode", header.firstOrNull { ir.divarfiling.mobile.feature.crm.PropertyConstants.normalizeDealMode(it) in ir.divarfiling.mobile.feature.crm.PropertyConstants.DEAL_MODES }.orEmpty())),
             neighborhood = field("neighborhood", previewString(preview, "location_display")),
             city = field("city"),
             area = field("area", specs.firstOrNull { it.endsWith(" متر") && !it.startsWith("زمین") && !it.startsWith("دهنه") }?.removeSuffix(" متر").orEmpty()),

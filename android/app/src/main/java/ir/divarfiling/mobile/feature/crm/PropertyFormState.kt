@@ -65,7 +65,7 @@ data class PropertyFormState(
             return PropertyFormState(
                 title = property.title,
                 propertyType = property.propertyType ?: PropertyConstants.PROPERTY_TYPES.first(),
-                dealMode = property.dealMode ?: PropertyConstants.DEAL_MODES.first(),
+                dealMode = PropertyConstants.normalizeDealMode(property.dealMode ?: PropertyConstants.DEAL_MODES.first()),
                 transactionStatus = property.transactionStatus ?: PropertyConstants.TX_STATUSES.first(),
                 publishStatus = property.publishStatus ?: PropertyConstants.PUBLISH_STATUSES.first(),
                 businessType = property.businessType.orEmpty(),

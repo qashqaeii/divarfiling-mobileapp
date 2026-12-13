@@ -10,7 +10,7 @@ object PropertyFormMappers {
         val featureData = buildFeaturePayload(form)
         return PropertyCreateRequest(
             title = form.title.trim(),
-            dealMode = form.dealMode,
+            dealMode = PropertyConstants.normalizeDealMode(form.dealMode),
             transactionStatus = form.transactionStatus,
             propertyType = form.propertyType,
             publishStatus = form.publishStatus,
@@ -64,7 +64,7 @@ object PropertyFormMappers {
         val featureData = buildFeaturePayload(form)
         return PropertyUpdateRequest(
             title = form.title.trim(),
-            dealMode = form.dealMode,
+            dealMode = PropertyConstants.normalizeDealMode(form.dealMode),
             transactionStatus = form.transactionStatus,
             propertyType = form.propertyType,
             publishStatus = form.publishStatus,

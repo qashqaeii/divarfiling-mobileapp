@@ -99,7 +99,7 @@ object CrmConstants {
         "فعال", "در مذاکره", "قرارداد", "فروخته‌شده", "اجاره‌رفته",
     )
 
-    val PROPERTY_DEAL_MODES = listOf("فروش", "رهن و اجاره", "اجاره", "پیش‌فروش")
+    val PROPERTY_DEAL_MODES get() = PropertyConstants.DEAL_MODES
 
     val PROPERTY_TYPES = listOf(
         "آپارتمان", "ویلا", "کلنگی", "اداری", "مغازه", "زمین", "سایر",

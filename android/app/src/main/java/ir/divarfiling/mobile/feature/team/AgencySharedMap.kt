@@ -125,7 +125,7 @@ internal fun AgencySharedMapSheet(onClose: () -> Unit, onOpen: (Long) -> Unit,
                     }
                     OutlinedTextField(filters.propertyType, { filters = filters.copy(propertyType = it.take(80)) }, label = { Text("نوع ملک") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("" to "همه معاملات","فروش" to "فروش","پیش‌فروش" to "پیش‌فروش","رهن و اجاره" to "رهن و اجاره","اجاره" to "اجاره").forEach { (key,label) ->
+                        listOf("" to "همه معاملات","فروش" to "فروش","پیش‌فروش" to "پیش‌فروش","رهن و اجاره" to "رهن و اجاره").forEach { (key,label) ->
                             item(key = key) { DfSoftChip(text = label, selected = filters.dealMode == key, onClick = { filters = filters.copy(dealMode = key) }) }
                         }
                     }

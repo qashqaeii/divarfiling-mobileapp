@@ -155,7 +155,7 @@ object PropertyFilters {
         PropertyFilters.formatFloor(property.floor, property.totalFloors)?.let { add("طبقه" to it) }
         property.buildYear?.let { add("سال ساخت" to it.toString()) }
         property.propertyType?.takeIf { it.isNotBlank() }?.let { add("نوع ملک" to it) }
-        property.dealMode?.takeIf { it.isNotBlank() }?.let { add("معامله" to it) }
+        property.dealMode?.takeIf { it.isNotBlank() }?.let { add("معامله" to ir.divarfiling.mobile.feature.crm.PropertyConstants.normalizeDealMode(it)) }
         val location = locationLabel(property)
         if (location != "—") add("موقعیت" to location)
         property.publishStatus?.takeIf { it.isNotBlank() }?.let { add("انتشار" to it) }

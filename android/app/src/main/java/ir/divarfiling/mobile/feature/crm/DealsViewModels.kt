@@ -1438,7 +1438,13 @@ data class PropertiesUiState(
 )
 
 object PropertyConstants {
-    val DEAL_MODES = listOf("فروش", "رهن و اجاره", "اجاره", "پیش‌فروش")
+    val DEAL_MODES = listOf("فروش", "رهن و اجاره", "پیش‌فروش")
+
+    /** Normalize old server, cached property and saved-filter values. */
+    fun normalizeDealMode(value: String): String = when (val mode = value.trim()) {
+        "اجاره" -> "رهن و اجاره"
+        else -> mode
+    }
     val PROPERTY_TYPES = listOf("آپارتمان", "ویلا", "کلنگی", "اداری", "مغازه", "زمین", "سایر")
     val TX_STATUSES = listOf("فعال", "در مذاکره", "قرارداد", "فروخته‌شده", "اجاره‌رفته")
     val PUBLISH_STATUSES = listOf("پیش‌نویس", "منتشرشده", "مخفی", "بایگانی")
@@ -1567,7 +1573,7 @@ class PropertiesViewModel @Inject constructor(
             }
             when (val result = repository.getProperties(
                 query = snapshot.query,
-                dealMode = snapshot.dealMode,
+                dealMode = snapshot.dealMode?.let(PropertyConstants::normalizeDealMode),
                 propertyType = snapshot.propertyType,
                 city = snapshot.city,
                 neighborhood = snapshot.neighborhood,
@@ -1619,7 +1625,7 @@ class PropertiesViewModel @Inject constructor(
             }
             when (val result = repository.getProperties(
                 query = snapshot.query,
-                dealMode = snapshot.dealMode,
+                dealMode = snapshot.dealMode?.let(PropertyConstants::normalizeDealMode),
                 propertyType = snapshot.propertyType,
                 city = snapshot.city,
                 neighborhood = snapshot.neighborhood,
@@ -1663,7 +1669,7 @@ class PropertiesViewModel @Inject constructor(
     fun onTransactionStatusChange(status: String?) = _uiState.update {
         it.copy(transactionStatus = status, activeSavedFilterId = null)
     }
-    fun onDealModeChange(mode: String?) = _uiState.update { it.copy(dealMode = mode, activeSavedFilterId = null) }
+    fun onDealModeChange(mode: String?) = _uiState.update { it.copy(dealMode = mode?.let(PropertyConstants::normalizeDealMode), activeSavedFilterId = null) }
     fun onPropertyTypeChange(type: String?) = _uiState.update { it.copy(propertyType = type, activeSavedFilterId = null) }
     fun loadLocationOptions() {
         if (_uiState.value.locationsLoading) return
@@ -1679,7 +1685,7 @@ class PropertiesViewModel @Inject constructor(
     fun applyPropertyFilters(city: String, neighborhood: String, street: String, transactionStatus: String?, dealMode: String?, propertyType: String?) {
         _uiState.update { it.copy(city = city.ifBlank { null }, cityQuery = city,
             neighborhood = neighborhood, street = street, transactionStatus = transactionStatus,
-            dealMode = dealMode, propertyType = propertyType, activeSavedFilterId = null) }
+            dealMode = dealMode?.let(PropertyConstants::normalizeDealMode), propertyType = propertyType, activeSavedFilterId = null) }
         load()
     }
 
@@ -2206,7 +2212,7 @@ class PropertiesViewModel @Inject constructor(
             it.copy(
                 query = params["q"].orEmpty(),
                 transactionStatus = if (tx == "بایگانی") null else tx,
-                dealMode = params["deal_mode"]?.ifBlank { null },
+                dealMode = params["deal_mode"]?.let(PropertyConstants::normalizeDealMode)?.ifBlank { null },
                 propertyType = params["property_type"]?.ifBlank { null },
                 city = params["city"]?.ifBlank { null },
                 cityQuery = params["city"].orEmpty(),
