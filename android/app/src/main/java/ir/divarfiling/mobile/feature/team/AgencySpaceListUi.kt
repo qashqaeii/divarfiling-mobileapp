@@ -529,7 +529,7 @@ fun AgencySpaceFilterSheet(
     onLocationSearch: (String, String) -> Unit = { _, _ -> },
 ) {
     var activeGeo by remember { mutableStateOf<String?>(null) }
-    val showProperty = tab == AgencySpaceTab.ALL || tab == AgencySpaceTab.PROPERTIES
+    val showProperty = tab == AgencySpaceTab.ALL || tab == AgencySpaceTab.PROPERTIES || tab == AgencySpaceTab.PUBLISHED_BY_ME
     val showContact = tab == AgencySpaceTab.ALL || tab == AgencySpaceTab.CONTACTS
     DfModalBottomSheet(onDismissRequest = onDismiss) {
         DfSheetScaffold(

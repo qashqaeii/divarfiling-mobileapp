@@ -44,7 +44,7 @@ internal fun AgencyAvailabilityCard(availability: AgencyPropertyAvailabilityDto,
                 AgencyAvailabilityBadge(availability)
             }
             AgencyToolFact("آخرین تأیید", availability.confirmedAt.ifBlank { "هنوز تأیید نشده" })
-            if (availability.confirmedBy.isNotBlank()) AgencyToolFact("مشاور", availability.confirmedBy)
+            if (availability.confirmedBy.isNotBlank()) AgencyToolFact("ثبت‌کننده وضعیت", availability.confirmedBy)
             if (availability.reviewAt.isNotBlank()) AgencyToolFact("استعلام مجدد", availability.reviewAt)
             if (availability.note.isNotBlank()) Text(availability.note,style = AppTypography.labelLarge)
             if (availability.canConfirm) HorizontalDivider(color = DfThemeColors.outlineSubtle())
@@ -62,10 +62,10 @@ internal fun AgencyAvailabilitySheet(availability: AgencyPropertyAvailabilityDto
     var days by remember { mutableStateOf(7) }
     var note by remember(availability) { mutableStateOf(availability.note) }
     DfModalBottomSheet(onDismissRequest = onClose) {
-        DfSheetScaffold(title = "تأیید موجودی فایل",subtitle = "آخرین وضعیت ملک اشتراکی",
+        DfSheetScaffold(title = "ثبت موجودی فایل",subtitle = "نتیجه آخرین استعلام را با همکاران آژانس به اشتراک بگذارید",
             icon = DfIcons.Clock,onClose = onClose,compactContent = true,
             footer = {
-                DfSheetActions(primaryText = "ثبت تأیید",onPrimary = { onSave(status,days,note.trim()) },
+                DfSheetActions(primaryText = "ثبت وضعیت",onPrimary = { onSave(status,days,note.trim()) },
                     primaryEnabled = !isSubmitting,isSubmitting = isSubmitting,secondaryText = "انصراف",onSecondary = onClose)
             }) {
             DfSheetSection(title = "وضعیت فعلی ملک") {
