@@ -331,6 +331,9 @@ interface MobileApi {
         @Query("page_size") pageSize: Int? = null,
     ): ApiEnvelope
 
+    @POST("crm/contacts/{id}/matches/dismiss")
+    suspend fun dismissContactMatch(@Path("id") contactId: Long, @Body match: PropertyMatchDto): ApiEnvelope
+
     @POST("crm/contacts/{id}/suggest")
     suspend fun suggestContactMatches(
         @Path("id") contactId: Long,

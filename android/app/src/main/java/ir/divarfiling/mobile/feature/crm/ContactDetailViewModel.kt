@@ -1035,6 +1035,28 @@ class ContactDetailViewModel @Inject constructor(
         }
     }
 
+    fun dismissMatch(match: PropertyMatchDto) {
+        if (_uiState.value.isSubmitting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, error = null) }
+            when (val result = crmRepository.dismissContactMatch(contactId, match)) {
+                is ApiResult.Success -> {
+                    matchesLoadGeneration += 1
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            matchesData = null,
+                            matchesSelectionSession = it.matchesSelectionSession + 1,
+                            successMessage = "این فایل دیگر برای این مخاطب پیشنهاد نمی‌شود",
+                        )
+                    }
+                    if (_uiState.value.showMatchesSheet) loadMatches(reset = true)
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isSubmitting = false, error = result.message) }
+            }
+        }
+    }
+
     fun suggestMatches(matches: List<PropertyMatchDto>, shareChannel: String? = null) {
         val uniqueMatches = matches.distinctBy { contactMatchSelectionKey(it) }
         if (uniqueMatches.isEmpty()) return

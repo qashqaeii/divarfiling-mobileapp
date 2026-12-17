@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -121,6 +123,7 @@ fun ContactMatchesSheet(
     onLoadMoreDivar: () -> Unit,
     onRetryPagination: () -> Unit,
     onSuggest: (List<PropertyMatchDto>, shareChannel: String?) -> Unit,
+    onDismissMatch: (PropertyMatchDto) -> Unit,
     onExportAll: (() -> Unit)? = null,
     isExporting: Boolean = false,
 ) {
@@ -133,6 +136,16 @@ fun ContactMatchesSheet(
         } else {
             matches?.crmMatches.orEmpty() + matches?.divarMatches.orEmpty()
         }.sortedByDescending { it.score }
+    }
+    var pendingDismiss by remember(selectionSessionId) { mutableStateOf<PropertyMatchDto?>(null) }
+    pendingDismiss?.let { match ->
+        AlertDialog(
+            onDismissRequest = { pendingDismiss = null },
+            title = { Text("رد ملک توسط مشتری") },
+            text = { Text("این فایل دیگر برای این مخاطب پیشنهاد نمی‌شود؛ برای سایر مخاطبان همچنان در دسترس خواهد بود.") },
+            confirmButton = { TextButton(enabled = !isSubmitting, onClick = { pendingDismiss = null; onDismissMatch(match) }) { Text("ثبت رد ملک") } },
+            dismissButton = { TextButton(onClick = { pendingDismiss = null }) { Text("انصراف") } },
+        )
     }
     var selected by remember(selectionSessionId) { mutableStateOf(emptySet<String>()) }
     var activeFilter by remember { mutableStateOf(MatchFilter.ALL) }
@@ -279,6 +292,8 @@ fun ContactMatchesSheet(
                             groupMatches.forEach { match ->
                                 SmartMatchCard(
                                     match = match,
+                                    onReject = { pendingDismiss = match },
+                                    rejectEnabled = !isSubmitting,
                                     selected = contactMatchSelectionKey(match) in selected,
                                     onToggle = {
                                         val key = contactMatchSelectionKey(match)
@@ -302,6 +317,8 @@ fun ContactMatchesSheet(
                         filteredMatches.forEach { match ->
                             SmartMatchCard(
                                 match = match,
+                                onReject = { pendingDismiss = match },
+                                rejectEnabled = !isSubmitting,
                                 selected = contactMatchSelectionKey(match) in selected,
                                 onToggle = {
                                     val key = contactMatchSelectionKey(match)
@@ -800,6 +817,8 @@ private fun SmartMatchCard(
     match: PropertyMatchDto,
     selected: Boolean,
     onToggle: () -> Unit,
+    onReject: () -> Unit,
+    rejectEnabled: Boolean,
 ) {
     val primary = DfThemeColors.primary()
     val scoreColor = if (match.score > 0) scoreAccent(match.score) else DfThemeColors.textMuted()
@@ -887,6 +906,9 @@ private fun SmartMatchCard(
                         MatchChip(reason, scoreColor, filled = false)
                     }
                 }
+            }
+            TextButton(onClick = onReject, enabled = rejectEnabled, modifier = Modifier.align(Alignment.End)) {
+                Text("رد توسط مشتری", color = DfThemeColors.error())
             }
         }
     }

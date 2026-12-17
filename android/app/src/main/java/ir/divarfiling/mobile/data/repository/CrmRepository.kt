@@ -201,6 +201,18 @@ class CrmRepository @Inject constructor(
         }
     }
 
+    suspend fun dismissContactMatch(contactId: Long, match: PropertyMatchDto): ApiResult<Unit> {
+        return try {
+            val response = api.dismissContactMatch(contactId, match)
+            if (!response.ok) ApiResult.Error(response.error ?: "ثبت رد ملک ناموفق")
+            else ApiResult.Success(Unit)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ApiResult.Error(e.message ?: "خطای شبکه")
+        }
+    }
+
     suspend fun suggestContactMatches(
         contactId: Long,
         matches: List<PropertyMatchDto>,

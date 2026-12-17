@@ -617,6 +617,7 @@ fun ContactDetailScreen(
         onLoadMoreCrm = viewModel::loadMoreContactMatchesCrm,
         onLoadMoreDivar = viewModel::loadMoreContactMatchesDivar,
         onRetryPagination = viewModel::retryContactMatchesPagination,
+        onDismissMatch = viewModel::dismissMatch,
         onSuggest = { selected, shareChannel ->
             viewModel.suggestMatches(selected, shareChannel = shareChannel)
         },
