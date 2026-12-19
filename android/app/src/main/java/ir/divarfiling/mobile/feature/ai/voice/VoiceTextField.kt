@@ -214,7 +214,7 @@ fun VoiceTextField(
         },
         helperText = when {
             voicePhase == VoiceInputPhase.Listening && voicePreparing ->
-                "در حال آماده‌سازی مدل گفتار… پس از آماده‌شدن صحبت کنید."
+                "در حال فعال‌سازی تشخیص گفتار اندروید… پس از آماده‌شدن صحبت کنید."
             voicePhase == VoiceInputPhase.Listening ->
                 "در حال گوش دادن… مکث بین جمله‌ها مجاز است؛ برای پایان میکروفن را بزنید."
             voicePhase == VoiceInputPhase.ProcessingSpeech ->
@@ -236,8 +236,8 @@ fun VoiceTextField(
             ) {
                 CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = DfThemeColors.primary())
                 Column {
-                    Text("در حال بارگذاری مدل گفتار فارسی…", color = DfThemeColors.textPrimary())
-                    Text("بار اول ممکن است طول بکشد؛ دفعات بعد معمولاً سریع‌تر است.", color = DfThemeColors.textSecondary())
+                    Text("در حال آماده‌سازی سرویس گفتار دستگاه…", color = DfThemeColors.textPrimary())
+                    Text("این مرحله به دانلود مدل از وب‌سایت وابسته نیست.", color = DfThemeColors.textSecondary())
                 }
             }
         }
