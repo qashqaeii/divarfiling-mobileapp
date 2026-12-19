@@ -5,6 +5,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URI
 import java.security.MessageDigest
 
 /**
@@ -23,7 +24,8 @@ class VoiceModelStore(context: Context) {
     ) {
         init {
             require(name.matches(Regex("[a-zA-Z0-9._-]{1,96}")) && name != "." && name != "..")
-            require(url.startsWith("https://divarfiling.ir/"))
+            val parsed = URI(url)
+            require(parsed.scheme == "https" && parsed.host == "divarfiling.ir" && parsed.userInfo == null && parsed.port == -1 && parsed.rawQuery == null && parsed.rawFragment == null && parsed.rawPath.startsWith("/") && !parsed.rawPath.contains("..")) { "Untrusted model URL" }
             require(sha256.matches(Regex("[0-9a-fA-F]{64}")))
             require(maxBytes in 1..250_000_000)
         }
