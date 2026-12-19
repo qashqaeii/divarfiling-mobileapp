@@ -97,8 +97,8 @@ fun PropertyListCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(AppSpacing.sm),
-                horizontalArrangement = Arrangement.spacedBy(if (compact) AppSpacing.xs else AppSpacing.sm),
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.Top,
             ) {
                 if (selectionMode) {
@@ -109,7 +109,7 @@ fun PropertyListCard(
                 }
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
@@ -135,7 +135,7 @@ fun PropertyListCard(
                         style = AppTypography.cardTitle,
                         fontWeight = FontWeight.Bold,
                         color = DfThemeColors.textPrimary(),
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
 
@@ -144,30 +144,6 @@ fun PropertyListCard(
                     }
                     if (!property.acquisitionSource.isNullOrBlank()) {
                         Text("منبع فایل: ${property.acquisitionSource}", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                    }
-                    property.marketplaceStatus?.let { market ->
-                        ir.divarfiling.mobile.core.design.components.DfFeatureStatus(
-                            label = "بازار: " + market.label.ifBlank { "منتشر نشده" },
-                            positive = market.active, danger = market.suspended,
-                        )
-                    }
-                    if (property.folders.isNotEmpty()) {
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            property.folders.take(3).forEach { folder ->
-                                PropertyFolderBadge(folder)
-                            }
-                            if (property.folders.size > 3) {
-                                PropertyBadge(
-                                    text = "+${property.folders.size - 3}",
-                                    color = DfThemeColors.textSecondary(),
-                                    bg = DfThemeColors.surfaceVariant(),
-                                )
-                            }
-                        }
                     }
 
                     if (location != "—") {
@@ -263,7 +239,7 @@ fun PropertyListCard(
                         }
                     }
 
-                    HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.55f))
+
 
                     // Price gets the full text width; the update date lives on its own row.
                     // Rental amounts are intentionally split to avoid ellipsis on narrow phones.
@@ -296,7 +272,7 @@ fun PropertyListCard(
                                 style = AppTypography.cardTitle,
                                 fontWeight = FontWeight.Bold,
                                 color = DfThemeColors.textPrimary(),
-                                maxLines = 3,
+                                maxLines = 2,
                             )
                         }
                         FlowRow(
@@ -327,7 +303,7 @@ fun PropertyListCard(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     modifier = Modifier
-                        .size(width = if (compact) 72.dp else 104.dp, height = if (compact) 96.dp else 120.dp)
+                        .size(width = 76.dp, height = 88.dp)
                         .clip(AppShapes.CardSmall),
                 ) {
                     DfListingImage(
@@ -374,7 +350,7 @@ fun PropertyListCard(
                         if (onDuplicate != null) {
                             IconButton(
                                 onClick = onDuplicate,
-                                modifier = Modifier.size(48.dp),
+                                modifier = Modifier.size(36.dp),
                             ) {
                                 Icon(
                                     imageVector = DfIcons.ClipboardList,
