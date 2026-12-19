@@ -109,48 +109,31 @@ fun ContactDetailHero(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            // Dedicated toolbar: never squeeze identity and action icons into the same row.
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 DfGlassIconButton(
                     icon = DfIcons.ChevronLeft,
                     contentDescription = "بازگشت",
                     onClick = onBack,
                 )
-                AppContactAvatar(contact = contact, size = AppAvatarSize.Medium)
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        contact.fullName, style = AppTypography.sectionTitle,
-                        fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary(),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        contact.customerType?.takeIf { it.isNotBlank() }?.let {
-                            Text(it, style = AppTypography.labelSmall, color = typeVisual.accent, maxLines = 1)
-                        }
-                        if (statusText.isNotBlank()) {
-                            Text("· $statusText", style = AppTypography.labelSmall,
-                                color = DfThemeColors.textSecondary(), maxLines = 1)
-                        }
-                    }
-                    contact.phone?.takeIf { it.isNotBlank() }?.let {
-                        Text(it, style = AppTypography.meta,
-                            color = DfThemeColors.textSecondary(), maxLines = 1)
-                    }
-                }
-                // Keep the most frequent contact actions in the header, without a second toolbar.
-                visibleActions.take(2).forEach { action ->
+                Text(
+                    text = "جزئیات مخاطب",
+                    modifier = Modifier.weight(1f),
+                    style = AppTypography.cardTitle,
+                    color = DfThemeColors.textPrimary(),
+                    maxLines = 1,
+                )
+                visibleActions.take(1).forEach { action ->
                     Surface(
                         onClick = action.onClick,
-                        shape = RoundedCornerShape(11.dp),
+                        modifier = Modifier.size(40.dp),
+                        shape = RoundedCornerShape(10.dp),
                         color = DfThemeColors.surface(),
                         border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle()),
-                        modifier = Modifier.size(40.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             ContactQuickActionIcon(action = action, size = 19.dp)
@@ -164,12 +147,53 @@ fun ContactDetailHero(
                         onClick = onEdit,
                     )
                 }
-                if (moreActions.isNotEmpty() || visibleActions.size > 2) {
+                if (moreActions.isNotEmpty() || visibleActions.size > 1) {
                     DfGlassIconButton(
                         icon = DfIcons.MoreVertical,
-                        contentDescription = "سایر اقدامات مخاطب",
+                        contentDescription = "راه‌های ارتباطی و اقدامات بیشتر",
                         onClick = { showMore = true },
                     )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppContactAvatar(contact = contact, size = AppAvatarSize.Medium)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(
+                        text = contact.fullName,
+                        style = AppTypography.sectionTitle,
+                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    val secondary = listOfNotNull(
+                        contact.customerType?.takeIf { it.isNotBlank() },
+                        statusText.takeIf { it.isNotBlank() },
+                    ).joinToString(" · ")
+                    if (secondary.isNotBlank()) {
+                        Text(
+                            text = secondary,
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textSecondary(),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    contact.phone?.takeIf { it.isNotBlank() }?.let { phone ->
+                        Text(
+                            text = phone,
+                            style = AppTypography.meta,
+                            color = DfThemeColors.textSecondary(),
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
             if (contact.isArchived || followUp != null) {
@@ -188,11 +212,11 @@ fun ContactDetailHero(
         }
     }
 
-    if (moreActions.isNotEmpty() || visibleActions.size > 2) {
+    if (moreActions.isNotEmpty() || visibleActions.size > 1) {
         DfMoreActionsSheet(
             visible = showMore,
             onDismiss = { showMore = false },
-            actions = (visibleActions.drop(2) + moreActions).map { action ->
+            actions = (visibleActions.drop(1) + moreActions).map { action ->
                 DfMoreAction(label = action.label, onClick = action.onClick, icon = action.icon)
             },
         )
