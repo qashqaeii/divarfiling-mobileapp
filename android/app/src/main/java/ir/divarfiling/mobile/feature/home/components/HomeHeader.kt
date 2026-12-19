@@ -37,8 +37,6 @@ import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
 import ir.divarfiling.mobile.core.design.components.AppAvatar
 import ir.divarfiling.mobile.core.design.components.AppAvatarSize
-import ir.divarfiling.mobile.core.design.components.DfDecorIcons
-import ir.divarfiling.mobile.core.design.components.DfDecorImage
 import ir.divarfiling.mobile.core.network.UserDto
 
 @Composable
@@ -48,6 +46,8 @@ fun HomeHeader(
     onNotificationsClick: () -> Unit,
     onMenuClick: () -> Unit,
     onAgencyClick: () -> Unit = {},
+    onSearchClick: () -> Unit = {},
+    onTodayClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     agencyName: String? = null,
     avatarUrl: String? = null,
@@ -146,10 +146,23 @@ fun HomeHeader(
                     }
                 }
             }
-            HomeHeaderBellButton(
-                notificationCount = notificationCount,
-                onClick = onNotificationsClick,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                HomeHeaderShortcut(DfIcons.Search, "جست‌وجوی فایلینگ", onSearchClick)
+                HomeHeaderShortcut(DfIcons.Calendar, "برنامه امروز", onTodayClick)
+                HomeHeaderBellButton(notificationCount = notificationCount, onClick = onNotificationsClick)
+            }
+    }
+}
+
+@Composable
+private fun HomeHeaderShortcut(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) {
+        Icon(imageVector = icon, contentDescription = label,
+            tint = DfThemeColors.textSecondary(), modifier = Modifier.size(21.dp))
     }
 }
 
@@ -161,13 +174,10 @@ private fun HomeHeaderBellButton(
     Box {
         IconButton(
             onClick = onClick,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(40.dp),
         ) {
-            DfDecorImage(
-                resId = DfDecorIcons.Bell,
-                size = 22.dp,
-                contentDescription = "اعلان‌ها",
-            )
+            Icon(imageVector = DfIcons.Bell, contentDescription = "اعلان‌ها",
+                tint = DfThemeColors.textSecondary(), modifier = Modifier.size(22.dp))
         }
         if (notificationCount > 0) {
             Surface(
