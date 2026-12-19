@@ -56,10 +56,10 @@ class NativeAsrSession(
         executor.execute {
             try {
                 runtime.begin()
-                if (!active.get() || closed.get() || sessionGeneration.get() != generation) return@execute
+                if (!active.get() || stopRequested.get() || closed.get() || sessionGeneration.get() != generation) return@execute
                 capture.start(
                     onFrame = { pcm, rms ->
-                        if (active.get() && !closed.get() && sessionGeneration.get() == generation) {
+                        if (active.get() && !stopRequested.get() && !closed.get() && sessionGeneration.get() == generation) {
                             if (pendingFrames.incrementAndGet() > maxQueuedFrames) {
                                 pendingFrames.decrementAndGet()
                                 active.set(false)
@@ -105,7 +105,7 @@ class NativeAsrSession(
         if (!active.compareAndSet(true, false)) return
         stopRequested.set(true)
         // Stop the microphone immediately if already opened. If capture.start()
-        // is still starting, its worker observes stopRequested and closes it.
+        // is still starting, the start task checks stopRequested after opening.
         if (captureStarted.getAndSet(false)) capture.stop()
         val generation = sessionGeneration.get()
         executor.execute {
