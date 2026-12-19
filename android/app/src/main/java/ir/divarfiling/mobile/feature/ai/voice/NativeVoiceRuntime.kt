@@ -1,7 +1,7 @@
 package ir.divarfiling.mobile.feature.ai.voice
 
 /**
- * Platform-independent contract for an on-device ASR/TTS implementation.
+ * Platform-independent contract for an on-device ASR implementation.
  *
  * Implementations must run model inference off the main thread and must not
  * silently fall back to a WebView, a remote recognizer, or Android SpeechRecognizer.
@@ -17,23 +17,14 @@ interface NativeAsrRuntime : AutoCloseable {
     override fun close()
 }
 
-interface NativeTtsRuntime : AutoCloseable {
-    /** Load a verified Tiny-Ava voice model and its Persian text frontend. */
-    fun prepare(modelPath: String, frontendPath: String)
-    /** Generate 24 kHz mono PCM16. */
-    fun synthesize(text: String): ShortArray
-    override fun close()
-}
-
 /**
  * Fail closed until actual native inference is linked. This avoids reporting
- * an installed/downloaded model as a working recognizer or synthesizer.
+ * an installed/downloaded model as a working recognizer.
  */
 class NativeVoiceRuntimeUnavailable(message: String) : IllegalStateException(message)
 
 object NativeVoiceRuntimeStatus {
     const val ASR_LINKED = false
-    const val TTS_LINKED = false
 
     fun requireAsr() {
         if (!ASR_LINKED) throw NativeVoiceRuntimeUnavailable(
@@ -41,9 +32,4 @@ object NativeVoiceRuntimeStatus {
         )
     }
 
-    fun requireTts() {
-        if (!TTS_LINKED) throw NativeVoiceRuntimeUnavailable(
-            "Tiny-Ava Android ONNX inference runtime is not linked",
-        )
-    }
 }
