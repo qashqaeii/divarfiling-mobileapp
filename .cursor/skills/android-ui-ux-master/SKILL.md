@@ -62,3 +62,12 @@ description: Orchestrate phased UX and UI redesign of the Divar Filing native An
 - ابتدا `docs/android-v3/ROADMAP.md`، `DESIGN_STANDARD.md` و مقصد مرتبط در `SCREEN_CHECKLIST.md` را بخوان؛ این اسناد معیار واحد پروژه‌اند. مرحله صفر فقط اسناد/skills؛ از مرحله ۱ به بعد one slice per commit. اول Foundation سپس navigation، home، مخاطبین، املاک، فایلینگ؛ طبق نقشه راه.
 - برای هر صفحه، به‌جز route، تب‌ها/مودال‌ها و stateهای داخلی را از source پیدا و به inventory اضافه کن. تعداد مقصدهای composable را از کد تعیین کن؛ نه از آمار قدیمی. بهبود تراکم را با screenshot قبل/بعد، تعداد row کامل و height chrome/row بسنج. کوچک کردن hit area/متن ضروری یا حذف capability راه حل نیست.
 - پذیرش checklist فقط با گزارش Gate واقعی؛ بدون انتشار یا تغییر business logic، API، signing و version. برای Codex/Cursor اسکیل‌ها project-local هستند، نه نصب جهانی.
+
+## Visual direction 2026-12 — Quiet Functional Minimalism (mandatory)
+Reference: eight user-provided screenshots of the Madar real-estate app are **visual references only**. Never copy Madar features, information architecture, colors, text, branding, or interactions into DivarFiling. Preserve DivarFiling's existing purple/semantic palette, Vazirmatn, RTL, Light/Dark, APIs and all user journeys.
+- First viewport = task, not decoration. Prefer one compact 48–56dp header, primary search/action and immediately useful content. Avoid hero illustrations, stacked banners, duplicate CTAs, feature-chip marketing, gradients and ornamental containers on operational screens.
+- Design for information density **without** shrinking legibility or touch targets. Use progressive disclosure for secondary actions; never remove existing functionality.
+- One primary CTA per context; actions grouped by intent. Keep a single horizontal tab/filter row where possible; horizontally scroll secondary filters instead of wrapping to two rows at normal 360dp widths.
+- Audit screenshots at 360×800 and 393×852, light/dark, font scales 1.0/1.3/1.5. Record first actionable control, visible records, scroll-to-primary-action, header height, empty state footprint and overlap.
+- A visual reference is not a feature request. Before implementation list **preserved features**, **visual-only changes**, and **non-goals**; after implementation compare screenshots and verify workflows.
+- When a previous redesign added decorative UI or extra scroll, simplify it before expanding redesign scope. New work should improve actual Compose UI, not just docs.
