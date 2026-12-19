@@ -51,8 +51,6 @@ class SpeechRecognizerManager @Inject constructor(
     private var nativeError: ((VoiceSpeechError) -> Unit)? = null
     private var nativeState: ((Boolean) -> Unit)? = null
     private var nativePartial = ""
-    var lastLocalFailureMessage: String? = null
-        private set
 
     private var activityContext: Context? = null
 
@@ -119,7 +117,6 @@ class SpeechRecognizerManager @Inject constructor(
         onCaptureReady: () -> Unit,
     ) {
         cancel()
-        lastLocalFailureMessage = null
         // Restore the previous Android SpeechRecognizer implementation for all APKs.
         // The bundled TinyASR runtime is no longer selected for dictation.
         val activity = findActivity(activityContext ?: context)
@@ -402,29 +399,6 @@ class SpeechRecognizerManager @Inject constructor(
     }
 
     fun stopListening() {
-        val session = localAsrSession
-        if (session != null) {
-            localProcessing?.invoke()
-            session.stop(
-                onFinal = { result ->
-                    val callback = nativeFinal
-                    val error = nativeError
-                    val state = nativeState
-                    cancel()
-                    state?.invoke(false)
-                    if (result.isNotBlank()) callback?.invoke(result)
-                    else error?.invoke(VoiceSpeechError.NoSpeech)
-                },
-                onError = {
-                    val error = nativeError
-                    val state = nativeState
-                    cancel()
-                    state?.invoke(false)
-                    error?.invoke(reportLocalFailure("finish", it))
-                },
-            )
-            return
-        }
         if (nativeRecognizer != null) {
             nativeRecognizer?.stopListening()
             return
