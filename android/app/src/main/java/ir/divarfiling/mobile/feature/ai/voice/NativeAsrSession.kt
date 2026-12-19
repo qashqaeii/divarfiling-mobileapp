@@ -26,6 +26,7 @@ class NativeAsrSession(
     private val active = AtomicBoolean(false)
     private val sessionGeneration = java.util.concurrent.atomic.AtomicInteger(0)
     private val prepared = AtomicBoolean(false)
+    private val captureStarted = AtomicBoolean(false)
     private val pendingFrames = java.util.concurrent.atomic.AtomicInteger(0)
     private val maxQueuedFrames = 30
 
@@ -89,6 +90,7 @@ class NativeAsrSession(
                         main.post { if (!closed.get()) onError(error) }
                     },
                 )
+                captureStarted.set(true)
             } catch (error: Throwable) {
                 active.set(false)
                 main.post { if (!closed.get()) onError(error) }
@@ -98,7 +100,7 @@ class NativeAsrSession(
 
     fun stop(onFinal: (String) -> Unit, onError: (Throwable) -> Unit) {
         if (!active.compareAndSet(true, false)) return
-        capture.stop()
+        if (captureStarted.getAndSet(false)) capture.stop()
         val generation = sessionGeneration.get()
         executor.execute {
             try {
@@ -115,7 +117,7 @@ class NativeAsrSession(
         if (!closed.compareAndSet(false, true)) return
         active.set(false)
         sessionGeneration.incrementAndGet()
-        capture.stop()
+        if (captureStarted.getAndSet(false)) capture.stop()
         executor.execute { runtime.close() }
         executor.shutdown()
     }
