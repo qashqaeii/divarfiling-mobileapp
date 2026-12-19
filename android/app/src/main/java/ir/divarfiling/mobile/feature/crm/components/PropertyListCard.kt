@@ -24,8 +24,14 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,6 +71,7 @@ fun PropertyListCard(
     onToggleSelect: (() -> Unit)? = null,
     onArchiveDueClick: (() -> Unit)? = null,
 ) {
+    var actionsExpanded by remember { mutableStateOf(false) }
     val compact = LocalConfiguration.current.screenWidthDp < 380 || LocalDensity.current.fontScale >= 1.25f || selectionMode
     val txStatus = property.transactionStatus ?: "فعال"
     val archived = property.isArchived
@@ -347,32 +354,51 @@ fun PropertyListCard(
                         )
                     }
                 }
-                        if (onArchiveDueClick != null && archived && !selectionMode) {
-                            IconButton(
-                                onClick = onArchiveDueClick,
-                                modifier = Modifier.size(36.dp),
-                            ) {
-                                Icon(
-                                    imageVector = DfIcons.Clock,
-                                    contentDescription = "مدیریت سررسید بایگانی",
-                                    tint = DfThemeColors.warning(),
-                                    modifier = Modifier.size(18.dp),
+                if (!selectionMode) {
+                    Box {
+                        IconButton(
+                            onClick = { actionsExpanded = true },
+                            modifier = Modifier.size(40.dp),
+                        ) {
+                            Icon(
+                                imageVector = DfIcons.MoreVertical,
+                                contentDescription = "اقدامات ملک",
+                                tint = DfThemeColors.textSecondary(),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = actionsExpanded,
+                            onDismissRequest = { actionsExpanded = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("مشاهده جزئیات") },
+                                leadingIcon = {
+                                    Icon(DfIcons.Building, contentDescription = null)
+                                },
+                                onClick = { actionsExpanded = false; onClick() },
+                            )
+                            if (onDuplicate != null) {
+                                DropdownMenuItem(
+                                    text = { Text("کپی فایل") },
+                                    leadingIcon = {
+                                        Icon(DfIcons.ClipboardList, contentDescription = null)
+                                    },
+                                    onClick = { actionsExpanded = false; onDuplicate() },
+                                )
+                            }
+                            if (archived && onArchiveDueClick != null) {
+                                DropdownMenuItem(
+                                    text = { Text("مدیریت سررسید بایگانی") },
+                                    leadingIcon = {
+                                        Icon(DfIcons.Clock, contentDescription = null)
+                                    },
+                                    onClick = { actionsExpanded = false; onArchiveDueClick() },
                                 )
                             }
                         }
-                        if (onDuplicate != null && !selectionMode) {
-                            IconButton(
-                                onClick = onDuplicate,
-                                modifier = Modifier.size(36.dp),
-                            ) {
-                                Icon(
-                                    imageVector = DfIcons.ClipboardList,
-                                    contentDescription = "کپی فایل",
-                                    tint = DfThemeColors.textSecondary(),
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
+                    }
+                }
                 }
             }
         }
