@@ -249,6 +249,8 @@ private fun RecentFolderCard(
     }
 }
 
+@Preview(showBackground = true, widthDp = 320, fontScale = 1.4f)
+@Preview(showBackground = true, widthDp = 390, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Preview(showBackground = true, widthDp = 360)
 @Composable
 private fun RecentListingsSectionPreview() {
