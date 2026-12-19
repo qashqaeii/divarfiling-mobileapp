@@ -46,7 +46,7 @@ fun HomeHeader(
     onNotificationsClick: () -> Unit,
     onMenuClick: () -> Unit,
     onAgencyClick: () -> Unit = {},
-    onSearchClick: () -> Unit = {},
+    onContactsClick: () -> Unit = {},
     onTodayClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     agencyName: String? = null,
@@ -147,7 +147,11 @@ fun HomeHeader(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                HomeHeaderShortcut(DfIcons.Search, "جست‌وجوی فایلینگ", onSearchClick)
+                if (!agencyName.isNullOrBlank()) {
+                    HomeHeaderShortcut(DfIcons.Building, "مدیریت آژانس", onAgencyClick)
+                } else {
+                    HomeHeaderShortcut(DfIcons.Users, "مخاطبین", onContactsClick)
+                }
                 HomeHeaderShortcut(DfIcons.Calendar, "برنامه امروز", onTodayClick)
                 HomeHeaderBellButton(notificationCount = notificationCount, onClick = onNotificationsClick)
             }
