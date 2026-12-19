@@ -242,22 +242,32 @@ fun PropertyDetailMediaHeader(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         Surface(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), shape = AppShapes.CardSmall, color = DfThemeColors.surface()) {
-            Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ChevronLeft, "بازگشت", tint = DfThemeColors.textSecondary()) }
-                Text(property.title, Modifier.weight(1f), style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                onEdit?.let { action -> IconButton(onClick = action, modifier = Modifier.size(48.dp)) { Icon(DfIcons.Pencil, "ویرایش ملک", tint = DfThemeColors.primary()) } }
+            Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) { Icon(DfIcons.ChevronLeft, "بازگشت", tint = DfThemeColors.textSecondary()) }
+                Text(property.title, Modifier.weight(1f), style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                onEdit?.let { action -> IconButton(onClick = action, modifier = Modifier.size(40.dp)) { Icon(DfIcons.Pencil, "ویرایش ملک", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(19.dp)) } }
             }
         }
         if (!property.propertyCode.isNullOrBlank() || !property.acquisitionSource.isNullOrBlank()) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 property.propertyCode?.takeIf { it.isNotBlank() }?.let {
-                    Text("کد ملک: $it", style = AppTypography.labelLarge, color = DfThemeColors.textSecondary())
+                    Text("کد ملک: $it", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                 }
                 property.acquisitionSource?.takeIf { it.isNotBlank() }?.let {
-                    Text("منبع فایل: $it", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                    Text(
+                        "منبع: $it",
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textSecondary(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -344,7 +354,7 @@ private fun PropertyDetailMediaKpi(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = DfThemeColors.primary(),
+                    tint = DfThemeColors.textSecondary(),
                     modifier = Modifier.size(16.dp),
                 )
             }
@@ -843,8 +853,8 @@ fun PropertyDetailQuickActions(
         PropertyQuickAction(
             label = "اشتراک",
             icon = DfIcons.Share2,
-            bg = DfThemeColors.primaryContainer(),
-            tint = DfThemeColors.primary(),
+            bg = DfThemeColors.surface(),
+            tint = DfThemeColors.textPrimary(),
             onClick = onShare,
             modifier = Modifier.weight(1f),
         )
@@ -860,8 +870,8 @@ fun PropertyDetailQuickActions(
         PropertyQuickAction(
             label = "بیشتر",
             icon = DfIcons.MoreVertical,
-            bg = DfThemeColors.surfaceVariant(),
-            tint = DfThemeColors.primary(),
+            bg = DfThemeColors.surface(),
+            tint = DfThemeColors.textSecondary(),
             onClick = { showMore = true },
             modifier = Modifier.weight(1f),
         )
@@ -887,7 +897,7 @@ private fun PropertyQuickAction(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minHeight = 56.dp),
+        modifier = modifier.defaultMinSize(minHeight = 48.dp),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
@@ -896,7 +906,7 @@ private fun PropertyQuickAction(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 6.dp),
+                .padding(horizontal = 4.dp, vertical = 5.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
