@@ -144,6 +144,8 @@ fun HomeScreen(
                     notificationCount = state.notificationBadgeCount,
                     onNotificationsClick = onNavigateNotifications,
                     onMenuClick = onNavigateSettings,
+                    onSearchClick = onNavigateFilingSearch,
+                    onTodayClick = onNavigateToday,
                 )
             }
 
