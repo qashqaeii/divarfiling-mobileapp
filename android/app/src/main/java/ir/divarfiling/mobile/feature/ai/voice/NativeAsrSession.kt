@@ -1,0 +1,99 @@
+package ir.divarfiling.mobile.feature.ai.voice
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Bridges AudioRecord and a real local TinyASR runtime on a single inference thread.
+ * All ASR operations are serialized; PCM never leaves the device.
+ *
+ * The runtime must be supplied by a verified Android-native TinyASR implementation.
+ * This controller deliberately does not substitute Android SpeechRecognizer.
+ */
+class NativeAsrSession(
+    context: Context,
+    private val runtime: NativeAsrRuntime,
+) : AutoCloseable {
+    private val capture = NativePcmCapture(context)
+    private val executor = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "df-tinyasr-inference").apply { isDaemon = true }
+    }
+    private val main = Handler(Looper.getMainLooper())
+    private val closed = AtomicBoolean(false)
+    private val active = AtomicBoolean(false)
+
+    fun prepare(modelPath: String, vadPath: String, onReady: () -> Unit, onError: (Throwable) -> Unit) {
+        check(!closed.get())
+        executor.execute {
+            try {
+                runtime.prepare(modelPath, vadPath)
+                main.post { if (!closed.get()) onReady() }
+            } catch (error: Throwable) {
+                main.post { if (!closed.get()) onError(error) }
+            }
+        }
+    }
+
+    fun start(
+        onLevel: (Float) -> Unit,
+        onFinal: (String) -> Unit,
+        onError: (Throwable) -> Unit,
+    ) {
+        check(!closed.get())
+        check(active.compareAndSet(false, true)) { "Recognition already active" }
+        executor.execute {
+            try {
+                runtime.begin()
+                if (!active.get() || closed.get()) return@execute
+                capture.start(
+                    onFrame = { pcm, rms ->
+                        if (active.get() && !closed.get()) {
+                            executor.execute {
+                                if (active.get() && !closed.get()) {
+                                    try { runtime.accept(pcm) }
+                                    catch (error: Throwable) {
+                                        active.set(false)
+                                        capture.stop()
+                                        main.post { if (!closed.get()) onError(error) }
+                                    }
+                                }
+                            }
+                            main.post { if (active.get() && !closed.get()) onLevel(rms) }
+                        }
+                    },
+                    onFailure = { error ->
+                        active.set(false)
+                        main.post { if (!closed.get()) onError(error) }
+                    },
+                )
+            } catch (error: Throwable) {
+                active.set(false)
+                main.post { if (!closed.get()) onError(error) }
+            }
+        }
+    }
+
+    fun stop(onFinal: (String) -> Unit, onError: (Throwable) -> Unit) {
+        if (!active.compareAndSet(true, false)) return
+        capture.stop()
+        executor.execute {
+            try {
+                val result = runtime.finish()
+                main.post { if (!closed.get()) onFinal(result) }
+            } catch (error: Throwable) {
+                main.post { if (!closed.get()) onError(error) }
+            }
+        }
+    }
+
+    override fun close() {
+        if (!closed.compareAndSet(false, true)) return
+        active.set(false)
+        capture.stop()
+        executor.execute { runtime.close() }
+        executor.shutdown()
+    }
+}
