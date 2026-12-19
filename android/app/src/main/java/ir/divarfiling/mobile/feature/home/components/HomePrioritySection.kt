@@ -135,22 +135,12 @@ private fun HomePriorityActionCard(
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
-                shape = AppShapes.IconContainer,
-                color = colors.container,
-            ) {
-                Box(
-                    modifier = Modifier.size(40.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = item.tone.defaultIcon(),
-                        contentDescription = null,
-                        tint = colors.content,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
+            Icon(
+                imageVector = item.tone.defaultIcon(),
+                contentDescription = null,
+                tint = colors.accent,
+                modifier = Modifier.size(24.dp),
+            )
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
