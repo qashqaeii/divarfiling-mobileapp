@@ -3,6 +3,11 @@ package ir.divarfiling.mobile.feature.crm.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.material3.Text
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -41,9 +46,9 @@ fun ContactProfileDossier(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
     ) {
+        ContactCommunicationPanel(contact, onCommunicationClick)
         sections.forEachIndexed { index, section ->
             if (section.title == "راه‌های ارتباطی") {
-                ContactCommunicationPanel(contact, onCommunicationClick)
                 return@forEachIndexed
             }
             DossierGroupPanel(
@@ -90,17 +95,24 @@ private fun ContactCommunicationPanel(
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("راه‌های ارتباطی", style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
             rows.forEach { (label, value, channel) ->
+                val definition = CrmContactChannels.channelDef(channel)
                 Row(
-                    modifier = Modifier.fillMaxWidth().clickable { onClick(channel, value) }
-                        .padding(vertical = 10.dp, horizontal = 4.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .clickable { onClick(channel, value) }.padding(horizontal = 4.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.textMuted())
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                        Text(value, style = AppTypography.bodyDescription, color = DfThemeColors.textPrimary())
+                    Icon(definition?.icon ?: DfIcons.Send, contentDescription = null,
+                        modifier = Modifier.size(20.dp), tint = DfThemeColors.textSecondary())
+                    Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textPrimary(),
+                        modifier = Modifier.weight(1f))
+                    if (channel == "phone" || channel == "email" || value != contact.phone) {
+                        Text(value, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(),
+                            modifier = Modifier.weight(1.4f), maxLines = 1)
                     }
+                    Icon(DfIcons.ChevronLeft, contentDescription = null,
+                        modifier = Modifier.size(16.dp).rotate(if (LocalLayoutDirection.current == LayoutDirection.Rtl) 0f else 180f),
+                        tint = DfThemeColors.textMuted())
                 }
             }
         }
