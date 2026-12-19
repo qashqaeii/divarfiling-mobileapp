@@ -125,9 +125,9 @@ fun VoiceTextField(
                         voicePhase = VoiceInputPhase.Error
                         voiceError = "مدل گفتار فارسی در دسترس نیست."
                     }
-                } catch (_: Exception) {
+                } catch (error: Exception) {
                     voicePhase = VoiceInputPhase.Error
-                    voiceError = "دریافت مدل گفتار ناموفق بود؛ اتصال اینترنت را بررسی کنید."
+                    voiceError = "نصب مدل گفتار ناموفق بود: ${error.message?.take(140) ?: "خطای نامشخص"}"
                 } finally {
                     installingModel = false
                 }
@@ -170,7 +170,7 @@ fun VoiceTextField(
                 audioLevel = 0f
                 voicePhase = VoiceInputPhase.Error
                 voicePreparing = false
-                voiceError = err.userMessage
+                voiceError = manager.lastLocalFailureMessage ?: err.userMessage
             },
             onListeningChanged = { listening ->
                 audioLevel = 0f
