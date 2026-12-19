@@ -26,6 +26,8 @@ class NativeAsrSession(
     private val active = AtomicBoolean(false)
     private val sessionGeneration = java.util.concurrent.atomic.AtomicInteger(0)
     private val prepared = AtomicBoolean(false)
+    private val pendingFrames = java.util.concurrent.atomic.AtomicInteger(0)
+    private val maxQueuedFrames = 30
 
     fun prepare(modelPath: String, vadPath: String, onReady: () -> Unit, onError: (Throwable) -> Unit) {
         check(!closed.get())
@@ -55,13 +57,27 @@ class NativeAsrSession(
                 capture.start(
                     onFrame = { pcm, rms ->
                         if (active.get() && !closed.get() && sessionGeneration.get() == generation) {
-                            executor.execute {
-                                if (!closed.get() && sessionGeneration.get() == generation) {
-                                    try { runtime.accept(pcm) }
-                                    catch (error: Throwable) {
+                            if (pendingFrames.incrementAndGet() > maxQueuedFrames) {
+                                pendingFrames.decrementAndGet()
+                                active.set(false)
+                                capture.stop()
+                                main.post {
+                                    if (!closed.get() && sessionGeneration.get() == generation) {
+                                        onError(IllegalStateException("Audio inference queue overflow"))
+                                    }
+                                }
+                            } else {
+                                executor.execute {
+                                    try {
+                                        if (!closed.get() && sessionGeneration.get() == generation) {
+                                            runtime.accept(pcm)
+                                        }
+                                    } catch (error: Throwable) {
                                         active.set(false)
                                         capture.stop()
                                         main.post { if (!closed.get()) onError(error) }
+                                    } finally {
+                                        pendingFrames.decrementAndGet()
                                     }
                                 }
                             }
