@@ -119,6 +119,50 @@ object ContactSocialShare {
         }
     }
 
+    /**
+     * Open the exact social profile saved for this contact, without sending a message.
+     * Do not infer a username from a phone number: that may open the wrong account.
+     */
+    fun openContactProfile(context: Context, channel: String, rawHandle: String?) {
+        val raw = rawHandle?.trim().orEmpty()
+        if (raw.isEmpty()) {
+            Toast.makeText(context, "آدرس این شبکه اجتماعی برای مخاطب ثبت نشده است", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val host = when (channel) {
+            "telegram" -> "t.me"
+            "bale" -> "ble.ir"
+            "rubika" -> "rubika.ir"
+            "eitaa" -> "eitaa.com"
+            "instagram" -> "instagram.com"
+            "soroush" -> "splus.ir"
+            else -> return
+        }
+        val candidate = if (raw.startsWith("https://", ignoreCase = true)) {
+            raw
+        } else if (raw.startsWith("http://", ignoreCase = true)) {
+            Toast.makeText(context, "لینک امن HTTPS لازم است", Toast.LENGTH_SHORT).show()
+            return
+        } else {
+            val handle = raw.removePrefix("@").trim().trim('/')
+            if (!handle.matches(Regex("[a-zA-Z0-9_.-]{2,64}"))) {
+                Toast.makeText(context, "آیدی معتبر برای این شبکه ثبت نشده است", Toast.LENGTH_SHORT).show()
+                return
+            }
+            "https://$host/$handle"
+        }
+        val uri = Uri.parse(candidate)
+        if (uri.scheme != "https" || uri.host?.lowercase() !in setOf(host, "www.$host")) {
+            Toast.makeText(context, "آدرس ثبت‌شده متعلق به این شبکه نیست", Toast.LENGTH_SHORT).show()
+            return
+        }
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.onFailure {
+            Toast.makeText(context, "برنامه یا مرورگر مناسب برای بازکردن لینک پیدا نشد", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     fun open(context: Context, pending: PendingContactSocialShare) {
         open(
             context = context,
