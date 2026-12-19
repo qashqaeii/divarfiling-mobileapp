@@ -20,6 +20,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,13 +73,16 @@ fun VoiceTextField(
     var voicePhase by remember { mutableStateOf(VoiceInputPhase.Idle) }
     var voiceError by remember { mutableStateOf<String?>(null) }
     var pendingStart by remember { mutableStateOf(false) }
-    val sttAvailable = remember { manager.isAvailable() }
+    val sttAvailable = manager.isAvailable()
 
     var showSettingsCta by remember { mutableStateOf(false) }
     var voiceSessionBaseline by remember { mutableStateOf("") }
     var committedVoice by remember { mutableStateOf("") }
     var audioLevel by remember { mutableStateOf(0f) }
     var voicePreparing by remember { mutableStateOf(false) }
+    var installingModel by remember { mutableStateOf(false) }
+    var modelProgress by remember { mutableStateOf(0) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -96,6 +102,31 @@ fun VoiceTextField(
 
     fun startListening() {
         if (!sttAvailable) return
+        if (ir.divarfiling.mobile.BuildConfig.ENABLE_LOCAL_ASR && !manager.hasLocalModels()) {
+            if (installingModel) return
+            installingModel = true
+            voicePhase = VoiceInputPhase.ProcessingSpeech
+            scope.launch {
+                try {
+                    val installed = withContext(Dispatchers.IO) {
+                        manager.installLocalModels { _, progress -> modelProgress = progress }
+                    }
+                    if (installed) {
+                        voicePhase = VoiceInputPhase.Idle
+                        pendingStart = true
+                    } else {
+                        voicePhase = VoiceInputPhase.Error
+                        voiceError = "مدل گفتار فارسی در دسترس نیست."
+                    }
+                } catch (_: Exception) {
+                    voicePhase = VoiceInputPhase.Error
+                    voiceError = "دریافت مدل گفتار ناموفق بود؛ اتصال اینترنت را بررسی کنید."
+                } finally {
+                    installingModel = false
+                }
+            }
+            return
+        }
         voiceError = null
         audioLevel = 0f
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
@@ -171,6 +202,10 @@ fun VoiceTextField(
     }
 
     Column(modifier = modifier) {
+        if (installingModel) {
+            Text("دریافت مدل فارسی: $modelProgress٪", color = DfThemeColors.textSecondary())
+            LinearProgressIndicator(progress = { modelProgress / 100f }, modifier = Modifier.fillMaxWidth())
+        }
         if (voicePhase == VoiceInputPhase.RequestingPermission) {
             Text(
                 "برای ثبت فرمان صوتی، دسترسی میکروفن لازم است.",
