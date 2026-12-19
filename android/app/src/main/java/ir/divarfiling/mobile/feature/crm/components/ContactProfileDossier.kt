@@ -51,9 +51,9 @@ fun ContactProfileDossier(
         verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
     ) {
         ContactCommunicationPanel(contact, onCommunicationClick)
-        sections.forEachIndexed { index, section ->
+        sections.forEach { section ->
             if (section.title == "راه‌های ارتباطی") {
-                return@forEachIndexed
+                return@forEach
             }
             DossierGroupPanel(
                 title = section.title,
@@ -97,7 +97,7 @@ private fun ContactCommunicationPanel(
         color = FilingChrome.surface(),
         border = FilingChrome.border(),
     ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { expanded = !expanded },
                 verticalAlignment = Alignment.CenterVertically,
@@ -106,13 +106,13 @@ private fun ContactCommunicationPanel(
                 Icon(DfIcons.Phone, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
                 Text("راه‌های ارتباطی", style = AppTypography.cardTitle, modifier = Modifier.weight(1f),
                     color = DfThemeColors.textPrimary())
-                Text("${DateUtils.toPersianDigits(rows.size.toString())} مورد", style = AppTypography.labelSmall,
+                Text("${DateUtils.toPersianDigits(rows.distinctBy { it.third to it.second }.size.toString())} مورد", style = AppTypography.labelSmall,
                     color = DfThemeColors.textSecondary())
                 Icon(if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
                     contentDescription = if (expanded) "بستن راه‌های ارتباطی" else "باز کردن راه‌های ارتباطی",
                     tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
             }
-            if (expanded) rows.forEach { (label, value, channel) ->
+            if (expanded) rows.distinctBy { it.third to it.second }.forEach { (label, value, channel) ->
                 val definition = CrmContactChannels.channelDef(channel)
                 Row(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
