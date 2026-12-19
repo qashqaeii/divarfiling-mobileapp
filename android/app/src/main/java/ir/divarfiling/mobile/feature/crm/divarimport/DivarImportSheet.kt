@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
+import ir.divarfiling.mobile.core.design.DfIcons
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -90,19 +92,42 @@ fun DivarImportSheet(
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                shape = RoundedCornerShape(14.dp),
+                color = DfThemeColors.surface(),
+                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
             ) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (state.preview == null) "مرحله ۱ از ۲ · ورود لینک" else "مرحله ۲ از ۲ · بررسی و ثبت",
-                        style = AppTypography.meta)
-                    Text(if (state.preview == null) "لینک آگهی را کپی کنید؛ مشخصات ملک به‌صورت خودکار دریافت می‌شود."
-                        else "مشخصات را بررسی کنید و فایل را در زونکن دلخواه ذخیره کنید.",
-                        style = AppTypography.bodyDescription)
-                    LinearProgressIndicator(progress = { if (state.preview == null) .5f else 1f },
-                        modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .15f))
+                Column(
+                    Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            DfIcons.Building,
+                            contentDescription = null,
+                            tint = DfThemeColors.textSecondary(),
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            if (preview == null) "۱ از ۲ · دریافت اطلاعات" else "۲ از ۲ · بررسی فایل",
+                            style = AppTypography.labelLarge,
+                            color = DfThemeColors.textPrimary(),
+                        )
+                    }
+                    Text(
+                        if (preview == null) "لینک آگهی دیوار را وارد کنید تا اطلاعات ملک دریافت شود."
+                        else "اطلاعات دریافت‌شده را بررسی و سپس در املاک من ثبت کنید.",
+                        style = AppTypography.bodyDescription,
+                        color = DfThemeColors.textSecondary(),
+                    )
+                    LinearProgressIndicator(
+                        progress = { if (preview == null) .5f else 1f },
+                        modifier = Modifier.fillMaxWidth().height(3.dp),
+                        color = DfThemeColors.textPrimary(),
+                        trackColor = DfThemeColors.outlineSubtle(),
+                    )
                 }
             }
             if (state.preview == null) {
@@ -117,7 +142,7 @@ fun DivarImportSheet(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                DfSecondaryButton(text = "جای‌گذاری لینک", enabled = !state.loading,
+                DfSecondaryButton(text = "جای‌گذاری از کلیپ‌بورد", enabled = !state.loading,
                     onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                         val clip = clipboard?.primaryClip
