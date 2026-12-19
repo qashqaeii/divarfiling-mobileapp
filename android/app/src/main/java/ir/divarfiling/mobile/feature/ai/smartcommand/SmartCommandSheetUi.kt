@@ -260,6 +260,8 @@ fun SmartCommandComposer(
     voicePhase: VoiceInputPhase,
     audioLevel: Float,
     voicePreparing: Boolean,
+    modelLoadStage: String,
+    modelLoadPercent: Int?,
     sttAvailable: Boolean,
     onMicClick: () -> Unit,
     onMicStop: () -> Unit,
@@ -342,7 +344,7 @@ fun SmartCommandComposer(
                     ),
                 )
                 if (listening && voicePreparing) {
-                    VoiceEngineLoadingPanel()
+                    VoiceEngineLoadingPanel(modelLoadStage, modelLoadPercent)
                 } else if (listening) {
                     SmartCommandListeningBadge()
                     SmartCommandVoiceWaveform(audioLevel)
@@ -374,28 +376,59 @@ fun SmartCommandComposer(
 
 
 @Composable
-private fun VoiceEngineLoadingPanel() {
-    Row(
+private fun VoiceEngineLoadingPanel(stage: String, percent: Int?) {
+    val downloading = stage == "downloading"
+    Column(
         modifier = Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(DfThemeColors.primaryContainer())
             .padding(14.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(25.dp),
-            strokeWidth = 2.5.dp,
-            color = DfThemeColors.primary(),
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("در حال راه‌اندازی تشخیص گفتار فارسی…",
-                style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
-            Text("مدل‌های صوتی در حال بارگذاری هستند. اولین بار ممکن است کمی طول بکشد؛ دفعات بعد معمولاً سریع‌تر است.",
-                style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-            Text("پس از نمایش «در حال دریافت صدا» شروع به صحبت کنید.",
-                style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(22.dp),
+                strokeWidth = 2.dp,
+                color = DfThemeColors.primary(),
+            )
+            Text(
+                if (downloading) "در حال دریافت مدل گفتار فارسی"
+                else "در حال آماده‌سازی موتور تشخیص گفتار",
+                style = AppTypography.labelLarge,
+                color = DfThemeColors.textPrimary(),
+            )
         }
+        if (downloading && percent != null) {
+            LinearProgressIndicator(
+                progress = { percent.coerceIn(0, 100) / 100f },
+                modifier = Modifier.fillMaxWidth(),
+                color = DfThemeColors.primary(),
+            )
+            Text(
+                "دانلود مدل‌ها: ${percent.coerceIn(0, 100)}٪",
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textPrimary(),
+            )
+        } else {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(),
+                color = DfThemeColors.primary(),
+            )
+        }
+        Text(
+            if (downloading) "پیشرفت بر اساس حجم واقعی فایل‌های مدل است. پس از دریافت، مدل‌ها بررسی و راه‌اندازی می‌شوند."
+            else "مدل‌ها در حال بررسی و راه‌اندازی هستند. لطفاً تا آماده‌شدن میکروفن صبر کنید.",
+            style = AppTypography.labelSmall,
+            color = DfThemeColors.textSecondary(),
+        )
+        Text(
+            "مدل‌ها معمولاً برای دفعات بعد ذخیره می‌شوند؛ ممکن است پس از پاک‌شدن داده‌ها دوباره دریافت شوند.",
+            style = AppTypography.labelSmall,
+            color = DfThemeColors.textSecondary(),
+        )
     }
 }
 
