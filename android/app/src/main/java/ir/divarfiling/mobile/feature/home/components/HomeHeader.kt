@@ -92,6 +92,7 @@ fun HomeHeader(
                     .semantics { contentDescription = "پروفایل و تنظیمات" }
                     .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .clickable(onClick = onMenuClick),
+                contentAlignment = Alignment.Center,
             ) {
                 AppAvatar(
                     resolved = resolvedAvatar,
@@ -119,16 +120,17 @@ fun HomeHeader(
                     maxLines = 1,
                 )
                 if (!agencyName.isNullOrBlank()) {
+                    // The agency entry remains available without adding a tall third header row.
                     Surface(
                         onClick = onAgencyClick,
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
                         color = DfThemeColors.primaryContainer(),
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                        modifier = Modifier.defaultMinSize(minHeight = 36.dp),
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = AppSpacing.xs, vertical = AppSpacing.xxs),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
                         ) {
                             Icon(
                                 imageVector = DfIcons.Building,
