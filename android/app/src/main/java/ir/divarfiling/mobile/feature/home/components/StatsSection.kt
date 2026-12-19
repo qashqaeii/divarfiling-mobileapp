@@ -98,7 +98,7 @@ fun StatsSection(
                         text = when {
                             overdue > 0 -> "${DateUtils.toPersianDigits(overdue.toString())} پیگیری معوق"
                             total > 0 -> "${DateUtils.toPersianDigits(done.toString())} از ${DateUtils.toPersianDigits(total.toString())} کار انجام‌شده"
-                            else -> "هنوز کاری برای امروز ثبت نشده",
+                            else -> "هنوز کاری برای امروز ثبت نشده"
                         },
                         style = AppTypography.meta,
                         color = if (overdue > 0) DfThemeColors.warning() else DfThemeColors.textSecondary(),
