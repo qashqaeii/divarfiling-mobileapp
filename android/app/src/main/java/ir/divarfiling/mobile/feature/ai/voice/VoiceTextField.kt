@@ -121,7 +121,7 @@ fun VoiceTextField(
             },
             onFinal = { final ->
                 committedVoice = VoiceTranscriptMerge.appendTranscriptSegmentSafe(committedVoice, final)
-                if (voicePhase != VoiceInputPhase.ProcessingSpeech) voicePhase = VoiceInputPhase.Listening
+                voicePhase = VoiceInputPhase.Ready
                 val merged = when (insertPolicy) {
                     VoiceFieldInsertPolicy.Replace -> committedVoice
                     VoiceFieldInsertPolicy.Append -> SmartCommandStateLogic.voiceTextFromBaseline(voiceSessionBaseline, committedVoice)
@@ -129,6 +129,7 @@ fun VoiceTextField(
                 onValueChange(merged)
             },
             onError = { err ->
+                audioLevel = 0f
                 voicePhase = VoiceInputPhase.Error
                 voicePreparing = false
                 voiceError = err.userMessage
@@ -136,7 +137,8 @@ fun VoiceTextField(
             onListeningChanged = { listening ->
                 audioLevel = 0f
                 if (!listening) voicePreparing = false
-                voicePhase = if (listening) VoiceInputPhase.Listening else VoiceInputPhase.Ready
+                if (listening) voicePhase = VoiceInputPhase.Listening
+                else if (voicePhase != VoiceInputPhase.Error && voicePhase != VoiceInputPhase.ProcessingSpeech) voicePhase = VoiceInputPhase.Ready
             },
             onAudioLevel = { level -> audioLevel = level },
             onProcessing = { voicePreparing = false; voicePhase = VoiceInputPhase.ProcessingSpeech },
@@ -214,7 +216,7 @@ fun VoiceTextField(
         },
         helperText = when {
             voicePhase == VoiceInputPhase.Listening && voicePreparing ->
-                "در حال فعال‌سازی تشخیص گفتار اندروید… پس از آماده‌شدن صحبت کنید."
+                "در حال آماده‌سازی میکروفن… پس از آماده‌شدن صحبت کنید."
             voicePhase == VoiceInputPhase.Listening ->
                 "در حال گوش دادن… مکث بین جمله‌ها مجاز است؛ برای پایان میکروفن را بزنید."
             voicePhase == VoiceInputPhase.ProcessingSpeech ->
@@ -236,8 +238,8 @@ fun VoiceTextField(
             ) {
                 CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = DfThemeColors.primary())
                 Column {
-                    Text("در حال آماده‌سازی سرویس گفتار دستگاه…", color = DfThemeColors.textPrimary())
-                    Text("این مرحله به دانلود مدل از وب‌سایت وابسته نیست.", color = DfThemeColors.textSecondary())
+                    Text("در حال آماده‌سازی تشخیص گفتار…", color = DfThemeColors.textPrimary())
+                    Text("لطفاً تا فعال‌شدن میکروفن صبر کنید.", color = DfThemeColors.textSecondary())
                 }
             }
         }
