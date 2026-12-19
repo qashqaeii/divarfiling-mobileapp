@@ -112,17 +112,11 @@ private fun TodayTaskRow(task: HomeTaskItem) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .width(3.dp)
-                .height(36.dp)
-                .background(accent, RoundedCornerShape(100.dp)),
-        )
         Icon(
             imageVector = typeMeta.second,
             contentDescription = typeMeta.first,
             tint = accent,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(22.dp),
         )
 
         Column(
@@ -141,18 +135,12 @@ private fun TodayTaskRow(task: HomeTaskItem) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(
-                    shape = AppShapes.Chip,
-                    color = accent.copy(alpha = 0.12f),
-                ) {
-                    Text(
-                        text = if (overdueHint) "معوق" else typeMeta.first,
-                        style = AppTypography.labelSmall,
-                        fontWeight = FontWeight.Medium,
-                        color = accent,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                    )
-                }
+                Text(
+                    text = if (overdueHint) "معوق" else typeMeta.first,
+                    style = AppTypography.labelSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = accent,
+                )
                 if (task.subtitle.isNotBlank()) {
                     Text(
                         text = task.subtitle,
