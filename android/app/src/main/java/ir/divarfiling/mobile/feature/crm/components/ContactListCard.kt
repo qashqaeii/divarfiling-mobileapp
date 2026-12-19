@@ -117,16 +117,22 @@ fun ContactListCard(
             if (selectionMode) ContactSelectMark(selected = selected, onClick = { onToggleSelect?.invoke() })
             AppContactAvatar(contact = contact, size = AppAvatarSize.Small)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(
+                    contact.fullName,
+                    style = AppTypography.cardTitle,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textPrimary(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                contact.customerType?.takeIf { it.isNotBlank() }?.let { type ->
                     Text(
-                        contact.fullName, style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary(),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
+                        type,
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textSecondary(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    contact.customerType?.takeIf { it.isNotBlank() }?.let {
-                        Text(it, style = AppTypography.labelSmall, color = typeVisual.accent, maxLines = 1)
-                    }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
