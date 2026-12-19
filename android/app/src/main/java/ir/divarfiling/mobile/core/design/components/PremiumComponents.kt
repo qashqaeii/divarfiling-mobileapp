@@ -75,37 +75,37 @@ fun DfBottomNavigation(
     onItemClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // The system navigation inset belongs to the bar, not each tab. Keep the
+    // five real destinations evenly sized even when labels have different widths.
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .shadow(
-                elevation = if (DfThemeColors.isDark()) AppElevations.none else AppElevations.subtle,
-                shape = AppShapes.BottomNav,
-                ambientColor = DfThemeColors.shadow(),
-                spotColor = DfThemeColors.primary().copy(alpha = 0.05f),
-            ),
-        shape = AppShapes.BottomNav,
+            .navigationBarsPadding(),
         color = DfThemeColors.surface(),
         tonalElevation = 0.dp,
-        border = BorderStroke(1.dp, DfThemeColors.cardOutline()),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = AppSpacing.bottomNavHeight)
-                .padding(horizontal = AppSpacing.xxs, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            items.forEach { item ->
-                DfSideNavItem(
-                    item = item,
-                    isSelected = selectedRoute == item.route,
-                    onClick = { onItemClick(item.route) },
-                    isCenter = item.isCenter,
-                    modifier = Modifier.weight(1f),
-                )
+        Column {
+            androidx.compose.material3.HorizontalDivider(
+                thickness = 0.5.dp,
+                color = DfThemeColors.outlineSubtle(),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = AppSpacing.bottomNavHeight)
+                    .padding(horizontal = AppSpacing.xxs, vertical = AppSpacing.xxs),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                items.forEach { item ->
+                    DfSideNavItem(
+                        item = item,
+                        isSelected = selectedRoute == item.route,
+                        onClick = { onItemClick(item.route) },
+                        isCenter = item.isCenter,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
@@ -121,41 +121,40 @@ private fun DfSideNavItem(
 ) {
     val tint = if (isSelected) DfThemeColors.primary() else DfThemeColors.textSecondary()
     val tabLabel = item.badge?.takeIf { it > 0 }?.let { count ->
-        "${item.label}، ${if (count > 9) "9+" else count} اعلان"
+        "${item.label}، ${if (count > 9) "۹+" else DateUtils.toPersianDigits(count.toString())} اعلان"
     } ?: item.label
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
         modifier = modifier
-            .defaultMinSize(minHeight = 60.dp)
+            .defaultMinSize(minHeight = AppSpacing.bottomNavItemMinHeight)
             .clip(AppShapes.Chip)
-            .semantics {
-                role = Role.Tab
-                selected = isSelected
-                contentDescription = tabLabel
-            }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(bounded = true),
+                role = Role.Tab,
                 onClick = onClick,
             )
+            .semantics(mergeDescendants = true) {
+                selected = isSelected
+                contentDescription = tabLabel
+            }
             .padding(horizontal = 2.dp, vertical = 2.dp),
     ) {
-        // No background plate on Home or More (or the other tabs).
-        // Selection is expressed through label weight/tint, never an icon bubble.
         Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
             if (item.iconRes != null) {
                 DfDecorImage(
                     resId = item.iconRes,
                     size = if (isCenter) DfDecorSize.NavCenter else DfDecorSize.NavSide,
                     contentDescription = null,
-                    alpha = if (isSelected) 1f else 0.92f,
+                    alpha = if (isSelected) 1f else 0.72f,
                 )
             } else if (item.icon != null) {
                 Icon(
                     imageVector = item.icon,
                     contentDescription = null,
                     tint = tint,
-                    modifier = Modifier.size(if (isCenter) 28.dp else 22.dp),
+                    modifier = Modifier.size(if (isCenter) 26.dp else 22.dp),
                 )
             }
             item.badge?.takeIf { it > 0 }?.let { count ->
@@ -190,8 +189,16 @@ private fun DfSideNavItem(
                 .padding(top = 1.dp)
                 .fillMaxWidth(),
         )
-        Box(Modifier.padding(top = 2.dp).size(width = 18.dp, height = 3.dp)
-            .clip(CircleShape).background(if (isSelected) tint else Color.Transparent))
+        Box(
+            modifier = Modifier
+                .padding(top = 3.dp)
+                .size(
+                    width = AppSpacing.bottomNavIndicatorWidth,
+                    height = AppSpacing.bottomNavIndicatorHeight,
+                )
+                .clip(CircleShape)
+                .background(if (isSelected) tint else Color.Transparent),
+        )
     }
 }
 
