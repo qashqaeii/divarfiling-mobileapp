@@ -423,17 +423,7 @@ private fun InputAndPreviewStep(
             } else {
                 null
             },
-            examplesContent = if (exampleChips.isNotEmpty() && state.parseResult == null) {
-                {
-                    SmartCommandExampleSuggestions(
-                        chips = exampleChips,
-                        onSelect = onExampleSelect,
-                        modifier = Modifier.padding(horizontal = AppSpacing.xs),
-                    )
-                }
-            } else {
-                null
-            },
+            examplesContent = null,
         )
         if (showWrongIntent) {
             val wrong = state.wrongIntent!!
