@@ -139,6 +139,12 @@ class SpeechRecognizerManager @Inject constructor(
             startLocalDictation(local, onFinal, onError, onListeningChanged, onAudioLevel, onProcessing, onCaptureReady)
             return
         }
+        // Never silently send audio to a platform recognizer after opting into
+        // the explicitly local-only inference mode.
+        if (ir.divarfiling.mobile.BuildConfig.ENABLE_LOCAL_ASR) {
+            onError(VoiceSpeechError.Unavailable)
+            return
+        }
         val activity = findActivity(activityContext ?: context)
         if (activity == null || activity.isFinishing || activity.isDestroyed ||
             !SpeechRecognizer.isRecognitionAvailable(context)) {
