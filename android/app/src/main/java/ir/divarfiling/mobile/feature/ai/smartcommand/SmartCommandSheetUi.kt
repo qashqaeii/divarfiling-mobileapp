@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -258,6 +259,7 @@ fun SmartCommandComposer(
     minLines: Int,
     voicePhase: VoiceInputPhase,
     audioLevel: Float,
+    voicePreparing: Boolean,
     sttAvailable: Boolean,
     onMicClick: () -> Unit,
     onMicStop: () -> Unit,
@@ -339,7 +341,9 @@ fun SmartCommandComposer(
                         unfocusedTextColor = DfThemeColors.textPrimary(),
                     ),
                 )
-                if (listening) {
+                if (listening && voicePreparing) {
+                    VoiceEngineLoadingPanel()
+                } else if (listening) {
                     SmartCommandListeningBadge()
                     SmartCommandVoiceWaveform(audioLevel)
                 }
@@ -368,6 +372,32 @@ fun SmartCommandComposer(
     }
 }
 
+
+@Composable
+private fun VoiceEngineLoadingPanel() {
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(DfThemeColors.primaryContainer())
+            .padding(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(25.dp),
+            strokeWidth = 2.5.dp,
+            color = DfThemeColors.primary(),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("در حال راه‌اندازی تشخیص گفتار فارسی…",
+                style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+            Text("مدل‌های صوتی در حال بارگذاری هستند. اولین بار ممکن است کمی طول بکشد؛ دفعات بعد معمولاً سریع‌تر است.",
+                style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+            Text("پس از نمایش «در حال دریافت صدا» شروع به صحبت کنید.",
+                style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+        }
+    }
+}
 
 @Composable
 private fun SmartCommandVoiceWaveform(audioLevel: Float) {
