@@ -21,8 +21,8 @@ android {
 
         // Disabled until signed, SHA-256 pinned model assets and JNI library are deployed.
         buildConfigField("boolean", "ENABLE_LOCAL_ASR", "false")
-        buildConfigField("String", "LOCAL_ASR_SHA256", "\\"\\\"")
-        buildConfigField("String", "LOCAL_VAD_SHA256", "\\"\\\"")
+        buildConfigField("String", "LOCAL_ASR_SHA256", "\""+ "\""+ "\""+")
+        buildConfigField("String", "LOCAL_VAD_SHA256", "\""+ "\""+ "\""+")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
