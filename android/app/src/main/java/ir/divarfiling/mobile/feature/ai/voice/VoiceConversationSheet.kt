@@ -54,6 +54,7 @@ private fun rememberVoiceManager(onBackground: () -> Unit): SpeechRecognizerMana
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val manager = remember(context) { SpeechRecognizerManager(context) }
+    manager.attachActivity(context)
     val latestBackground by androidx.compose.runtime.rememberUpdatedState(onBackground)
     DisposableEffect(lifecycleOwner, manager) {
         val observer = LifecycleEventObserver { _, event ->
