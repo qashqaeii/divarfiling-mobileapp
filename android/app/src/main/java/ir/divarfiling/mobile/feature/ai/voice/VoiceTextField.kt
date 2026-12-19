@@ -80,9 +80,6 @@ fun VoiceTextField(
     var committedVoice by remember { mutableStateOf("") }
     var audioLevel by remember { mutableStateOf(0f) }
     var voicePreparing by remember { mutableStateOf(false) }
-    var installingModel by remember { mutableStateOf(false) }
-    var modelProgress by remember { mutableStateOf(0) }
-    var modelName by remember { mutableStateOf("") }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -139,7 +136,7 @@ fun VoiceTextField(
                 audioLevel = 0f
                 voicePhase = VoiceInputPhase.Error
                 voicePreparing = false
-                voiceError = manager.lastLocalFailureMessage ?: err.userMessage
+                voiceError = err.userMessage
             },
             onListeningChanged = { listening ->
                 audioLevel = 0f
@@ -178,10 +175,6 @@ fun VoiceTextField(
     }
 
     Column(modifier = modifier) {
-        if (installingModel) {
-            Text("دریافت مدل $modelName: $modelProgress٪", color = DfThemeColors.textSecondary())
-            LinearProgressIndicator(progress = { modelProgress / 100f }, modifier = Modifier.fillMaxWidth())
-        }
         if (voicePhase == VoiceInputPhase.RequestingPermission) {
             Text(
                 "برای ثبت فرمان صوتی، دسترسی میکروفن لازم است.",
