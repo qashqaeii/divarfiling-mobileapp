@@ -81,6 +81,8 @@ class SpeechRecognizerManager @Inject constructor(
             VoiceEnginePolicy.trustedOrigin(uri.toString())
     }
 
+    fun hasLocalModels(): Boolean = localModelPaths() != null
+
     fun isAvailable(): Boolean = if (ir.divarfiling.mobile.BuildConfig.ENABLE_LOCAL_ASR) {
         android.os.Build.SUPPORTED_ABIS.contains("arm64-v8a")
     } else SpeechRecognizer.isRecognitionAvailable(context)
