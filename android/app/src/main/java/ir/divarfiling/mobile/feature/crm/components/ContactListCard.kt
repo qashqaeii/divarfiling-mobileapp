@@ -96,240 +96,82 @@ fun ContactListCard(
     val tagsLabel = contact.tags?.takeIf { it.isNotBlank() }
         ?.let { parseContactAreas(it).take(2).joinToString("، ").takeIf { joined -> joined.isNotBlank() } }
 
+    val channels = contact.activeChannels.toSet()
+    val social = CrmContactChannels.socialNetworks.filter {
+        it.key in channels && !contact.socialLinks[it.key].isNullOrBlank()
+    }
     Surface(
-        onClick = {
-            if (selectionMode) {
-                onToggleSelect?.invoke()
-            } else {
-                onClick()
-            }
-        },
-        modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.SoftScale).semantics { if (selectionMode) this.selected = selected },
-        shape = FilingChrome.shape,
-        color = if (selected) {
-            androidx.compose.ui.graphics.lerp(DfThemeColors.surface(), DfThemeColors.primary(), 0.08f)
-        } else {
-            FilingChrome.surface()
-        },
+        onClick = { if (selectionMode) onToggleSelect?.invoke() else onClick() },
+        modifier = modifier.fillMaxWidth().semantics { if (selectionMode) this.selected = selected },
+        shape = FilingChrome.shapeSmall,
+        color = if (selected) DfThemeColors.primaryContainer() else FilingChrome.surface(),
+        border = FilingChrome.border(emphasized = selected),
         shadowElevation = 0.dp,
-        border = androidx.compose.foundation.BorderStroke(
-            if (selected) 1.5.dp else 1.dp,
-            if (selected) DfThemeColors.primary() else DfThemeColors.cardOutline(),
-        ),
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (selectionMode) {
-                        ContactSelectMark(
-                            selected = selected,
-                            onClick = { onToggleSelect?.invoke() },
-                        )
-                    }
-                    AppContactAvatar(contact = contact, size = AppAvatarSize.Medium)
-                    Column(
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (selectionMode) ContactSelectMark(selected = selected, onClick = { onToggleSelect?.invoke() })
+            AppContactAvatar(contact = contact, size = AppAvatarSize.Small)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(
+                        contact.fullName, style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary(),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            text = contact.fullName,
-                            style = AppTypography.cardTitle,
-                            fontWeight = FontWeight.Bold,
-                            color = DfThemeColors.textPrimary(),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        contact.phone?.takeIf { it.isNotBlank() }?.let { phone ->
-                            Text(
-                                text = phone,
-                                style = AppTypography.meta,
-                                fontWeight = FontWeight.SemiBold,
-                                color = DfThemeColors.textSecondary(),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        if (archived) {
-                            contact.archiveReason?.takeIf { it.isNotBlank() }?.let { reason ->
-                                Text(
-                                    text = reason,
-                                    style = AppTypography.meta,
-                                    color = DfThemeColors.textSecondary(),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            contact.customerType?.takeIf { it.isNotBlank() }?.let { type ->
-                                ContactMetaChip(
-                                    text = type,
-                                    color = typeVisual.accent,
-                                    background = typeVisual.container.copy(alpha = 0.55f),
-                                    icon = typeVisual.icon,
-                                )
-                            }
-                            priorityLabel?.let { priority ->
-                                ContactMetaChip(
-                                    text = priority,
-                                    color = DfThemeColors.onWarning(),
-                                    background = DfThemeColors.warningContainer(),
-                                )
-                            }
-                        }
+                    )
+                    contact.customerType?.takeIf { it.isNotBlank() }?.let {
+                        Text(it, style = AppTypography.labelSmall, color = typeVisual.accent, maxLines = 1)
                     }
                 }
-                if (archived || statusText.isNotBlank()) {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
-                    ) {
-                        if (archived && !statusText.contains("بایگانی")) {
-                            ContactSoftBadge(
-                                text = "بایگانی",
-                                color = DfThemeColors.textSecondary(),
-                                background = DfThemeColors.surfaceVariant(),
-                            )
-                        }
-                        if (statusText.isNotBlank()) {
-                            ContactSoftBadge(
-                                text = statusText,
-                                color = statusStyle.second,
-                                background = statusStyle.third,
-                                showDot = true,
-                                dotColor = statusStyle.first,
-                            )
-                        }
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        contact.phone.orEmpty().ifBlank { statusText },
+                        style = AppTypography.meta, color = DfThemeColors.textSecondary(),
+                        maxLines = 1, modifier = Modifier.weight(1f), overflow = TextOverflow.Ellipsis,
+                    )
+                    if (followUpLabel != null) {
+                        Text(followUpLabel, style = AppTypography.labelSmall,
+                            color = DfThemeColors.warning(), maxLines = 1,
+                            overflow = TextOverflow.Ellipsis)
                     }
                 }
-
-                val detailChips = buildList {
-                    budgetLabel?.let { add("بودجه $it") }
-                    sourceLabel?.let { add(it) }
-                    tagsLabel?.let { add(it) }
-                }
-                if (detailChips.isNotEmpty()) {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        detailChips.forEach { chip ->
-                            ContactMetaChip(
-                                text = chip,
-                                color = DfThemeColors.textSecondary(),
-                                background = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
-                            )
-                        }
+            }
+            if (!selectionMode) {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (!contact.phone.isNullOrBlank() && (channels.isEmpty() || "phone" in channels)) {
+                        ContactCompactAction(DfIcons.Phone, "تماس", DfThemeColors.primary(), onCallClick)
                     }
-                }
-
-                if (!selectionMode) {
-                    val enabledChannels = contact.activeChannels.toSet()
-                    val social = CrmContactChannels.socialNetworks.filter { channel ->
-                        channel.key in enabledChannels &&
-                            !contact.socialLinks[channel.key].isNullOrBlank()
+                    val primarySocial = social.take(2)
+                    primarySocial.forEach { channel ->
+                        ContactCompactAction(channel.icon, channel.label, channel.accent) { onSocialClick(channel.key) }
                     }
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        if (contact.phone?.isNotBlank() == true && (enabledChannels.isEmpty() || "phone" in enabledChannels)) {
-                            ContactActionWell(
-                                label = "تماس", icon = DfIcons.Phone,
-                                tint = DfThemeColors.primary(), onClick = onCallClick,
-                                emphasized = true,
-                            )
-                        }
-                        if (contact.phone?.isNotBlank() == true && "sms" in enabledChannels && onSmsClick != null) {
-                            ContactActionWell(
-                                label = "پیامک", icon = DfIcons.MessageSquare,
-                                tint = DfThemeColors.textSecondary(), onClick = onSmsClick,
-                            )
-                        }
-                        if (contact.phone?.isNotBlank() == true && "whatsapp" in enabledChannels) {
-                            ContactActionWell(
-                                label = "واتساپ", icon = DfIcons.MessageCircle,
-                                tint = DfThemeColors.success(), onClick = onWhatsAppClick,
-                            )
-                        }
-                        social.forEach { channel ->
-                            ContactActionWell(
-                                label = channel.label,
-                                icon = channel.icon,
-                                tint = channel.accent,
-                                onClick = { onSocialClick(channel.key) },
-                            )
-                        }
-                        if (canSuggest && onSuggestClick != null) {
-                            ContactActionWell(
-                                label = "پیشنهاد", icon = DfIcons.WandSparkles,
-                                tint = DfThemeColors.warning(), onClick = onSuggestClick,
-                            )
-                        }
+                    if (primarySocial.isEmpty() && "whatsapp" in channels && !contact.phone.isNullOrBlank()) {
+                        ContactCompactAction(DfIcons.MessageCircle, "واتساپ", DfThemeColors.success(), onWhatsAppClick)
                     }
-                }
-
-                when {
-                    followUpLabel != null -> {
-                        val followTint = if (archived) archiveDueColor else DfThemeColors.warning()
-                        Surface(
-                            onClick = { if (archived) onArchiveDueClick?.invoke() },
-                            enabled = archived && onArchiveDueClick != null,
-                            shape = RoundedCornerShape(100.dp),
-                            color = followTint.copy(alpha = 0.10f),
-                            shadowElevation = 0.dp,
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    imageVector = DfIcons.Clock,
-                                    contentDescription = null,
-                                    tint = followTint,
-                                    modifier = Modifier.size(13.dp),
-                                )
-                                Text(
-                                    text = followUpLabel,
-                                    style = AppTypography.meta,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = followTint,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                if (archived) {
-                                    contact.archiveDueStatus?.jalali?.takeIf { it.isNotBlank() }?.let { jalali ->
-                                        Text(
-                                            text = "· $jalali",
-                                            style = AppTypography.labelSmall,
-                                            color = DfThemeColors.textSecondary(),
-                                            maxLines = 1,
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                    if (social.size > 2 || canSuggest || (social.isEmpty() && "sms" in channels)) {
+                        ContactCompactAction(DfIcons.ChevronLeft, "جزئیات و سایر راه‌ها", DfThemeColors.textSecondary(), onClick)
                     }
-                    else -> ContactUpdatedLabel(updatedAt = contact.updatedAt)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ContactCompactAction(
+    icon: ImageVector, label: String, tint: Color, onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(19.dp))
     }
 }
 
