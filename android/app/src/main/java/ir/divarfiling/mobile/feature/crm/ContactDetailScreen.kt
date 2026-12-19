@@ -192,10 +192,10 @@ fun ContactDetailScreen(
                         modifier = Modifier.fillMaxSize(),
                         state = contactListState,
                         contentPadding = PaddingValues(
-                            top = AppSpacing.xs,
+                            top = 4.dp,
                             bottom = AppSpacing.xl,
                         ),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         item {
                             ContactDetailHero(
@@ -226,8 +226,8 @@ fun ContactDetailScreen(
                             }
                         }
                         item(key = "contact-sections") {
-                            DfDetailSectionSelector(listOf("overview" to "پرونده مخاطب", "followup" to "پیگیری و معاملات",
-                                "files" to "املاک و فایل‌ها", "history" to "مدارک و سوابق"), section, { section = it },
+                            DfDetailSectionSelector(listOf("overview" to "پرونده", "followup" to "پیگیری",
+                                "files" to "املاک", "history" to "سوابق"), section, { section = it },
                                 Modifier.padding(horizontal = AppSpacing.screenHorizontal))
                         }
                         if(section == "overview") {
@@ -256,9 +256,6 @@ fun ContactDetailScreen(
                                 enabled = !contactInfo.isArchived && detail.canEdit,
                             )
                         }
-                        item { ContactDetailInsightStrip(contact = contactInfo) }
-
-                        item { ContactDetailSectionHeader("پرونده مخاطب") }
                         item {
                             ContactProfileDossier(contact = contactInfo)
                         }
