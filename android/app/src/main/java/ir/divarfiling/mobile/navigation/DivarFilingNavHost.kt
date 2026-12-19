@@ -40,7 +40,7 @@ import androidx.navigation.navArgument
 import android.net.Uri
 import ir.divarfiling.mobile.core.UrlQueryEncoding
 import ir.divarfiling.mobile.core.design.components.DfBottomNavigation
-import ir.divarfiling.mobile.core.design.components.DfDecorIcons
+import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.components.DfNavItem
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.feature.auth.LoginScreen
@@ -311,11 +311,11 @@ fun DivarFilingNavHost(
                 onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
             }
             val bottomItems = listOf(
-                DfNavItem(Routes.FILING, "فایلینگ", iconRes = DfDecorIcons.Folder),
-                DfNavItem(Routes.CRM_CONTACTS, "مخاطبین", iconRes = DfDecorIcons.Users),
-                DfNavItem(Routes.HOME, "میزکار", iconRes = DfDecorIcons.House, isCenter = true),
-                DfNavItem(Routes.CRM_PROPERTIES, "شخصی", iconRes = DfDecorIcons.Building),
-                DfNavItem(Routes.MORE, "بیشتر", iconRes = DfDecorIcons.Layers),
+                DfNavItem(Routes.FILING, "فایلینگ", icon = DfIcons.Folder),
+                DfNavItem(Routes.CRM_CONTACTS, "مخاطبین", icon = DfIcons.Users),
+                DfNavItem(Routes.HOME, "میزکار", icon = DfIcons.Home, isCenter = true),
+                DfNavItem(Routes.CRM_PROPERTIES, "شخصی", icon = DfIcons.Building),
+                DfNavItem(Routes.MORE, "بیشتر", icon = DfIcons.Layers),
             )
             val navBackStack by navController.currentBackStackEntryAsState()
             val currentRoute = navBackStack?.destination?.route
