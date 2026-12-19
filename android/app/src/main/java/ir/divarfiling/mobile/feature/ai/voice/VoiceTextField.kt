@@ -64,7 +64,8 @@ fun VoiceTextField(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val manager = speechManager ?: remember { SpeechRecognizerManager(context) }
+    val manager = speechManager ?: remember(context) { SpeechRecognizerManager(context) }
+    manager.attachActivity(context)
     var voicePhase by remember { mutableStateOf(VoiceInputPhase.Idle) }
     var voiceError by remember { mutableStateOf<String?>(null) }
     var pendingStart by remember { mutableStateOf(false) }
