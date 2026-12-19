@@ -61,7 +61,7 @@ class SpeechRecognizerManager @Inject constructor(
     companion object {
         private const val ENGINE = VoiceEnginePolicy.URL
         private const val MAX_SESSION_MS = 360_000L
-        private const val ENGINE_START_TIMEOUT_MS = 18_000L
+        private const val ENGINE_START_TIMEOUT_MS = 90_000L
         private var active: SpeechRecognizerManager? = null
 
         internal fun trustedOrigin(uri: Uri): Boolean =
@@ -229,7 +229,7 @@ class SpeechRecognizerManager @Inject constructor(
             view.loadUrl(ENGINE)
             fun poll() {
                 if (generation != token || web !== view) return
-                if (stopping && SystemClock.elapsedRealtime() - stopRequestedAt > 9_000L) {
+                if (stopping && SystemClock.elapsedRealtime() - stopRequestedAt > 20_000L) {
                     if (lastPartial.isNotBlank() && !finalReceived) onFinal(lastPartial)
                     if (lastPartial.isBlank() && !finalReceived) fail("empty")
                     else { cancel(); onState("ready") }
