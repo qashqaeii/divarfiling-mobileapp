@@ -1,13 +1,6 @@
 package ir.divarfiling.mobile.feature.home.components
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,17 +38,11 @@ fun HomeDashboardCard(
     @DrawableRes iconRes: Int? = null,
     content: @Composable () -> Unit,
 ) {
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = tween(250),
-        label = "homeCardChevron",
-    )
-
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = AppSpacing.screenHorizontal),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -110,15 +96,11 @@ fun HomeDashboardCard(
                         tint = DfThemeColors.textMuted(),
                         modifier = Modifier
                             .size(20.dp)
-                            .rotate(chevronRotation),
+                             ,
                     )
                 }
 
-                AnimatedVisibility(
-                    visible = expanded,
-                    enter = expandVertically() + fadeIn(tween(250)),
-                    exit = shrinkVertically() + fadeOut(tween(200)),
-                ) {
+                if (expanded) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -134,7 +116,7 @@ fun HomeDashboardCard(
                                 .fillMaxWidth()
                                 .clickable(onClick = onFooterClick)
                                 .defaultMinSize(minHeight = 48.dp)
-                                .padding(vertical = AppSpacing.xs),
+                                .padding(vertical = AppSpacing.xxs),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
