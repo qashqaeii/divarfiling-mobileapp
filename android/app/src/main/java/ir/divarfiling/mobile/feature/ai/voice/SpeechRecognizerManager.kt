@@ -241,18 +241,24 @@ class SpeechRecognizerManager @Inject constructor(
         session.prepare(models.first, models.second,
             onReady = {
                 if (token == generation && localAsrSession === session) {
-                    session.start(
-                        onLevel = { if (token == generation) onAudioLevel(it) },
-                        onError = {
-                            if (token == generation) {
-                                cancel()
-                                onListeningChanged(false)
-                                onError(VoiceSpeechError.Generic)
-                            }
-                        },
-                    )
-                    onListeningChanged(true)
-                    onCaptureReady()
+                    try {
+                        session.start(
+                            onLevel = { if (token == generation) onAudioLevel(it) },
+                            onError = {
+                                if (token == generation) {
+                                    cancel()
+                                    onListeningChanged(false)
+                                    onError(VoiceSpeechError.Generic)
+                                }
+                            },
+                        )
+                        onListeningChanged(true)
+                        onCaptureReady()
+                    } catch (_: Exception) {
+                        cancel()
+                        onListeningChanged(false)
+                        onError(VoiceSpeechError.Unavailable)
+                    }
                 }
             },
             onError = {
