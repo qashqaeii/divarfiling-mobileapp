@@ -226,134 +226,70 @@ private fun HomeKpiHeroCard(
     val displayRemaining = rememberDfCount(remaining, entrance.started)
     val animatedProgress = rememberKpiProgress(progress, entrance.started && showProgress)
     val displayProgress = kotlin.math.round(animatedProgress * 100f).toInt().coerceIn(0, 100)
-    val compactArtwork = LocalConfiguration.current.screenWidthDp < 380 || LocalDensity.current.fontScale >= 1.2f
-    val hideArtwork = LocalDensity.current.fontScale >= 1.5f
     val doneLabel = DateUtils.toPersianDigits(completed.toString())
     val totalLabel = DateUtils.toPersianDigits(total.toString())
-    val gradient = Brush.linearGradient(
-        colors = listOf(
-            Color(0xFF6B5CE7),
-            Color(0xFF4F3FC4),
-            Color(0xFF2A1868),
-        ),
-    )
     Surface(
-        modifier = modifier
-            .heightIn(min = 158.dp)
-            .dfReveal(entrance),
+        modifier = modifier.heightIn(min = 136.dp),
         shape = HomeChrome.shape,
-        shadowElevation = HomeChrome.elevationRaised,
-        color = Color.Transparent,
+        color = HomeChrome.surface(),
+        border = HomeChrome.border(),
+        shadowElevation = 0.dp,
     ) {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(gradient, HomeChrome.shape)
-                .clip(HomeChrome.shape),
+                .padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 14.dp, end = 0.dp, top = 8.dp, bottom = 8.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(0.dp),
             ) {
-                Column(
+                Icon(
+                    imageVector = DfIcons.BarChart,
+                    contentDescription = null,
+                    tint = DfThemeColors.primary(),
+                    modifier = Modifier.size(22.dp),
+                )
+                Text(
+                    text = "کارهای باقی‌مانده امروز",
+                    style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textPrimary(),
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = DateUtils.toPersianDigits(displayRemaining.toString()),
+                    style = AppTypography.statNumber.copy(fontSize = 30.sp, lineHeight = 34.sp),
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.textPrimary(),
+                )
+            }
+            Text(
+                text = meta,
+                style = AppTypography.meta,
+                color = DfThemeColors.textSecondary(),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (showProgress) {
+                LinearProgressIndicator(
+                    progress = { animatedProgress },
                     modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 2.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(100.dp),
-                            color = Color.White.copy(alpha = 0.14f),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
-                        ) {
-                            Text(
-                                text = "امروز",
-                                style = AppTypography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            )
-                        }
-                        Text(
-                            text = "باقی‌مانده",
-                            style = AppTypography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White.copy(alpha = 0.9f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        Icon(
-                            imageVector = DfIcons.BarChart,
-                            contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.85f),
-                            modifier = Modifier.size(15.dp),
-                        )
-                    }
-                    Text(
-                        text = DateUtils.toPersianDigits(displayRemaining.toString()),
-                        style = AppTypography.statNumber.copy(fontSize = 34.sp, lineHeight = 38.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        maxLines = 1,
-                    )
-                    Text(
-                        text = meta,
-                        style = AppTypography.meta,
-                        color = Color.White.copy(alpha = 0.78f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (showProgress) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        LinearProgressIndicator(
-                            progress = { animatedProgress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(100.dp)),
-                            color = Color(0xFFD4CBFF),
-                            trackColor = Color.White.copy(alpha = 0.16f),
-                            drawStopIndicator = {},
-                            gapSize = 0.dp,
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Icon(
-                                imageVector = DfIcons.TrendingUp,
-                                contentDescription = null,
-                                tint = Color(0xFFC4B5FD),
-                                modifier = Modifier.size(12.dp),
-                            )
-                            Text(
-                                text = if (completed == 0) "هنوز تکمیل نشده · ۰ از $totalLabel"
-                                else "$doneLabel از $totalLabel کار · ${DateUtils.toPersianDigits(displayProgress.toString())}٪",
-                                style = AppTypography.labelSmall,
-                                fontWeight = FontWeight.Medium,
-                                color = Color.White.copy(alpha = 0.86f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-
-                if (!hideArtwork) {
-                    KpiHouseVisual(
-                        modifier = Modifier
-                            .width(if (compactArtwork) 88.dp else 132.dp)
-                            .height(if (compactArtwork) 100.dp else 132.dp),
-                    )
-                }
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(100.dp)),
+                    color = DfThemeColors.primary(),
+                    trackColor = DfThemeColors.surfaceVariant(),
+                    drawStopIndicator = {},
+                    gapSize = 0.dp,
+                )
+                Text(
+                    text = "$doneLabel از $totalLabel کار · ${DateUtils.toPersianDigits(displayProgress.toString())}٪",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary(),
+                )
             }
         }
     }
