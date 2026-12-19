@@ -67,7 +67,9 @@ fun HomePrioritySection(
     hideEmpty: Boolean = false,
 ) {
     val actions = remember(stats, tasks, notifications, recentFilesCount, excludeToday) {
-        buildPriorityActions(stats, tasks, notifications, recentFilesCount).filterNot { excludeToday && it.kind == HomePriorityKind.Today }.take(2)
+        buildPriorityActions(stats, tasks, notifications, recentFilesCount)
+            .filterNot { excludeToday && it.kind == HomePriorityKind.Today }
+            .take(2)
     }
     if(hideEmpty && actions.isEmpty()) return
 
@@ -92,9 +94,10 @@ fun HomePrioritySection(
                     when (item.kind) {
                         HomePriorityKind.Today -> onToday()
                         HomePriorityKind.Notifications -> {
-                            item.deepLink?.let { link ->
-                                DeepLinkParser.parse(Uri.parse(link))?.let(onNotificationDeepLink)
-                            } ?: onNotifications()
+                            val target = item.deepLink?.let { link ->
+                                runCatching { DeepLinkParser.parse(Uri.parse(link)) }.getOrNull()
+                            }
+                            if (target != null) onNotificationDeepLink(target) else onNotifications()
                         }
                         HomePriorityKind.Filing -> onFiling()
                         HomePriorityKind.Contacts -> onContacts()
@@ -150,14 +153,14 @@ private fun HomePriorityActionCard(
                     style = AppTypography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = DfThemeColors.textPrimary(),
-                    maxLines = 1,
+                    maxLines = if (compact) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = item.subtitle,
                     style = AppTypography.meta,
                     color = DfThemeColors.textSecondary(),
-                    maxLines = 2,
+                    maxLines = if (compact) 3 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
