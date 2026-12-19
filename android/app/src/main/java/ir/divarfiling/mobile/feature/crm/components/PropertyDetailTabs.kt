@@ -639,8 +639,8 @@ private fun PropertyDetailTabBar(
     LazyRow(
         modifier = modifier.fillMaxWidth().selectableGroup(),
         state = listState,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp),
     ) {
         items(tabs.size) { index ->
             val tab = tabs[index]
@@ -648,19 +648,19 @@ private fun PropertyDetailTabBar(
             Surface(
                 onClick = { onTabSelect(tab) },
                 shape = AppShapes.Chip,
-                color = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant(),
+                color = if (selected) DfThemeColors.surfaceVariant() else Color.Transparent,
                 border = BorderStroke(
                     1.dp,
-                    if (selected) DfThemeColors.primary().copy(alpha = 0.32f) else DfThemeColors.outlineSubtle().copy(alpha = 0.6f),
+                    if (selected) DfThemeColors.outlineSubtle() else Color.Transparent,
                 ),
                 modifier = Modifier.defaultMinSize(minHeight = DfComponentSpec.MinTouchTargetDp.dp).semantics { this.selected = selected },
             ) {
                 Text(
                     text = tab.label,
-                    modifier = Modifier.padding(horizontal = 15.dp, vertical = 11.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                     style = AppTypography.labelLarge,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    color = if (selected) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary(),
+                    color = if (selected) DfThemeColors.textPrimary() else DfThemeColors.textSecondary(),
                     maxLines = 1,
                 )
             }
@@ -813,16 +813,16 @@ private fun PropertyAmenityTile(
     Surface(
         modifier = modifier,
         shape = AppShapes.CardSmall,
-        color = bg,
+        color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 10.dp),
+                .padding(horizontal = 6.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            DfDecorImage(resId = iconRes, size = 18.dp)
+            Icon(DfIcons.Info, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(16.dp))
             Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), maxLines = 1)
             Text(
                 PropertyAmenityResolver.label(value),
@@ -843,10 +843,10 @@ private fun PropertyDossierGroup(
     iconRes: Int? = null,
 ) {
     if (rows.isEmpty()) return
-    var expanded by rememberSaveable(title) { mutableStateOf(title == "معامله و قیمت") }
+    var expanded by rememberSaveable(title) { mutableStateOf(false) }
     DfPremiumCard(modifier = modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(AppSpacing.sm),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Surface(
@@ -855,13 +855,13 @@ private fun PropertyDossierGroup(
                 modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     when {
                         iconRes != null -> DfDecorImage(resId = iconRes, size = 18.dp)
-                        icon != null -> Icon(icon, null, tint = DfThemeColors.primary(), modifier = Modifier.size(18.dp))
+                        icon != null -> Icon(icon, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
                     }
                     Text(
                         title,
