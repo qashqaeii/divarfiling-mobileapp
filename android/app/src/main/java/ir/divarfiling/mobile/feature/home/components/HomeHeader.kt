@@ -121,32 +121,28 @@ fun HomeHeader(
                 )
                 if (!agencyName.isNullOrBlank()) {
                     // The agency entry remains available without adding a tall third header row.
-                    Surface(
-                        onClick = onAgencyClick,
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-                        color = DfThemeColors.primaryContainer(),
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                    Row(
+                        modifier = Modifier
+                            .clickable(onClick = onAgencyClick)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .padding(vertical = AppSpacing.xxs),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = AppSpacing.xs, vertical = AppSpacing.xxs),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
-                        ) {
-                            Icon(
-                                imageVector = DfIcons.Building,
-                                contentDescription = null,
-                                tint = DfThemeColors.primary(),
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(
-                                text = agencyName,
-                                style = AppTypography.labelSmall,
-                                color = DfThemeColors.primary(),
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                        Icon(
+                            imageVector = DfIcons.Building,
+                            contentDescription = null,
+                            tint = DfThemeColors.primary(),
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = agencyName,
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.primary(),
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
