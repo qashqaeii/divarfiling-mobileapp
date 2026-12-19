@@ -607,24 +607,37 @@ fun ContactDetailStatusBar(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    Column(
+    Surface(
         modifier = modifier.contactDetailGutter(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        shape = FilingChrome.shapeSmall,
+        color = FilingChrome.surface(),
+        border = FilingChrome.border(),
+        shadowElevation = 0.dp,
     ) {
-        ContactDetailSectionLabel(text = "مرحله پیگیری")
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = FilingChrome.shape,
-            color = FilingChrome.surface(),
-            border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
-            shadowElevation = 0.dp,
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 10.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "مرحله پیگیری",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary(),
+                )
+                Text(
+                    text = currentStatus?.takeIf { it.isNotBlank() } ?: "ثبت نشده",
+                    style = AppTypography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textPrimary(),
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 CrmConstants.COMMUNICATION_STATUSES.forEach { status ->
                     val selected = status == currentStatus
@@ -632,44 +645,20 @@ fun ContactDetailStatusBar(
                     Surface(
                         onClick = { if (enabled && !selected) onStatusChange(status) },
                         enabled = enabled,
-                        shape = RoundedCornerShape(100.dp),
-                        color = if (selected) {
-                            colors.first.copy(alpha = if (DfThemeColors.isDark()) 0.26f else 0.15f)
-                        } else {
-                            DfThemeColors.surfaceVariant().copy(alpha = 0.45f)
-                        },
-                        border = if (selected) {
-                            BorderStroke(1.5.dp, colors.first.copy(alpha = 0.80f))
-                        } else {
-                            null
-                        },
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (selected) colors.first.copy(alpha = 0.12f)
+                            else DfThemeColors.surfaceVariant().copy(alpha = 0.35f),
+                        border = if (selected) BorderStroke(1.dp, colors.first.copy(alpha = 0.5f)) else null,
                         shadowElevation = 0.dp,
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (selected) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.first),
-                                )
-                            }
-                            Text(
-                                text = status,
-                                style = AppTypography.labelSmall,
-                                color = when {
-                                    !enabled -> DfThemeColors.textMuted()
-                                    selected -> colors.first
-                                    else -> DfThemeColors.textSecondary()
-                                },
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                maxLines = 1,
-                            )
-                        }
+                        Text(
+                            text = status,
+                            style = AppTypography.labelSmall,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (selected) colors.first else DfThemeColors.textSecondary(),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            maxLines = 1,
+                        )
                     }
                 }
             }
