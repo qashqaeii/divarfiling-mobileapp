@@ -3,9 +3,6 @@ package ir.divarfiling.mobile.feature.auth
 import ir.divarfiling.mobile.core.design.components.DfRevealPattern
 import ir.divarfiling.mobile.core.design.components.dfMotionReveal
 
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import ir.divarfiling.mobile.core.design.components.DfAdaptiveKpiRow
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -51,7 +48,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -102,17 +98,16 @@ fun LoginScreen(
                     .widthIn(max = 460.dp)
                     .fillMaxWidth()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.md),
+                    .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.xs),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
                 LoginHeroSection()
-                LoginFeatureChips()
 
                 DfCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     ) {
                     Text(
                         text = when (state.step) {
@@ -160,7 +155,11 @@ fun LoginScreen(
                                 }
                             }
                         } else {
-                        DfAdaptiveKpiRow(preferredColumns = 3) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             AuthModeChip(
                                 label = "رمز عبور",
                                 selected = state.mode == AuthMode.Password,
@@ -171,13 +170,13 @@ fun LoginScreen(
                                 label = "کد پیامکی",
                                 selected = state.mode == AuthMode.Otp,
                                 onClick = { viewModel.selectMode(AuthMode.Otp) },
-                                modifier = Modifier.weight(1.18f),
+                                modifier = Modifier.weight(1f),
                             )
                             AuthModeChip(
                                 label = "ثبت‌نام",
                                 selected = state.mode == AuthMode.Register,
                                 onClick = { viewModel.selectMode(AuthMode.Register) },
-                                modifier = Modifier.weight(0.88f),
+                                modifier = Modifier.weight(1f),
                             )
                         }
                         }
@@ -376,8 +375,10 @@ private fun AuthModeChip(
                 style = AppTypography.labelSmall,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 color = if (selected) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary(),
-                maxLines = 2,
+                maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
             )
         }
     }
@@ -420,69 +421,32 @@ private fun PasswordField(
 
 @Composable
 private fun LoginHeroSection() {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-    ) {
-        // Brand artwork is the focal point: no heavy card, border, or shadow.
-        // Keep the original asset uncropped and let the wallpaper breathe around it.
-        Box(
-            modifier = Modifier.size(104.dp).dfMotionReveal(DfRevealPattern.SoftScale),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                painter = painterResource(R.drawable.logo_divarfiling),
-                contentDescription = "لوگوی فایلینگ دیوار",
-                modifier = Modifier.size(96.dp),
-                contentScale = ContentScale.Fit,
-            )
-        }
-        Text(
-            "فایلینگ دیوار",
-            modifier = Modifier.dfMotionReveal(DfRevealPattern.Split, 1),
-            style = AppTypography.pageTitle,
-            fontWeight = FontWeight.Bold,
-            color = DfThemeColors.primary(),
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            "همراه هوشمند مشاور املاک",
-            modifier = Modifier.dfMotionReveal(DfRevealPattern.Split, 2),
-            style = AppTypography.bodyDescription,
-            color = DfThemeColors.textSecondary(),
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun LoginFeatureChips() {
-    FlowRow(
+    // Compact branding leaves the credential form visible without an initial scroll.
+    Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm, Alignment.CenterHorizontally),
     ) {
-        LoginFeatureChip(icon = DfIcons.Folder, label = "فایلینگ")
-        LoginFeatureChip(icon = DfIcons.Users, label = "مشتریان")
-        LoginFeatureChip(icon = DfIcons.Zap, label = "استخراج")
-    }
-}
-
-@Composable
-private fun LoginFeatureChip(label: String, icon: ImageVector) {
-    Surface(
-        shape = AppShapes.Chip,
-        color = DfThemeColors.surface().copy(alpha = 0.7f),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(icon, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(15.dp))
-            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+        Image(
+            painter = painterResource(R.drawable.logo_divarfiling),
+            contentDescription = "لوگوی فایلینگ دیوار",
+            modifier = Modifier.size(56.dp),
+            contentScale = ContentScale.Fit,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                "فایلینگ دیوار",
+                style = AppTypography.sectionTitle,
+                fontWeight = FontWeight.Bold,
+                color = DfThemeColors.primary(),
+            )
+            Text(
+                "همراه هوشمند مشاور املاک",
+                style = AppTypography.labelSmall,
+                color = DfThemeColors.textSecondary(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
