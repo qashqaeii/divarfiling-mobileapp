@@ -130,6 +130,8 @@ private fun SmartCommandSheet(
     var pendingMic by remember { mutableStateOf(false) }
     var voiceAudioLevel by remember { mutableStateOf(0f) }
     var voicePreparing by remember { mutableStateOf(false) }
+    var modelLoadStage by remember { mutableStateOf("initializing") }
+    var modelLoadPercent by remember { mutableStateOf<Int?>(null) }
     var voiceReply by remember { mutableStateOf(false) }
     var playbackPhase by remember { mutableStateOf("idle") }
     var playbackError by remember { mutableStateOf<String?>(null) }
@@ -166,7 +168,9 @@ private fun SmartCommandSheet(
             playbackPhase = "idle"
             voiceReply = true
             voicePreparing = true
-            startSmartCommandVoice(speechManager, viewModel, onCaptureReady = { voicePreparing = false }) { voiceAudioLevel = it }
+            modelLoadPercent = null
+            modelLoadStage = "initializing"
+            startSmartCommandVoice(speechManager, viewModel, onCaptureReady = { voicePreparing = false }, onProgress = { stage, percent -> modelLoadStage = stage; modelLoadPercent = percent }) { voiceAudioLevel = it }
         }
     }
     // Reply only to an explicitly spoken request, never confirm an action by voice.
@@ -203,6 +207,8 @@ private fun SmartCommandSheet(
                 sttAvailable = sttAvailable,
                 audioLevel = voiceAudioLevel,
                 voicePreparing = voicePreparing,
+                modelLoadStage = modelLoadStage,
+                modelLoadPercent = modelLoadPercent,
                 playbackPhase = playbackPhase,
                 playbackError = playbackError,
                 onStopPlayback = { speechManager.cancel(); playbackPhase = "idle" },
@@ -236,7 +242,9 @@ private fun SmartCommandSheet(
                     } else {
                         voiceReply = true
                         voicePreparing = true
-                        startSmartCommandVoice(speechManager, viewModel, onCaptureReady = { voicePreparing = false }) { voiceAudioLevel = it }
+                        modelLoadPercent = null
+                        modelLoadStage = "initializing"
+                        startSmartCommandVoice(speechManager, viewModel, onCaptureReady = { voicePreparing = false }, onProgress = { stage, percent -> modelLoadStage = stage; modelLoadPercent = percent }) { voiceAudioLevel = it }
                     }
                 },
                 onMicStop = {
@@ -263,6 +271,8 @@ private fun InputAndPreviewStep(
     sttAvailable: Boolean,
     audioLevel: Float,
     voicePreparing: Boolean,
+    modelLoadStage: String,
+    modelLoadPercent: Int?,
     playbackPhase: String,
     playbackError: String?,
     onStopPlayback: () -> Unit,
@@ -392,6 +402,8 @@ private fun InputAndPreviewStep(
             voicePhase = state.voicePhase,
             audioLevel = audioLevel,
             voicePreparing = voicePreparing,
+            modelLoadStage = modelLoadStage,
+            modelLoadPercent = modelLoadPercent,
             sttAvailable = sttAvailable,
             onMicClick = onMicClick,
             onMicStop = onMicStop,
@@ -796,6 +808,7 @@ private fun startSmartCommandVoice(
     manager: SpeechRecognizerManager,
     viewModel: SmartCommandViewModel,
     onCaptureReady: () -> Unit,
+    onProgress: (String, Int) -> Unit,
     onAudioLevel: (Float) -> Unit,
 ) {
     if (!manager.isAvailable()) return
@@ -814,6 +827,7 @@ private fun startSmartCommandVoice(
         onAudioLevel = onAudioLevel,
         onProcessing = { viewModel.onVoicePhase(VoiceInputPhase.ProcessingSpeech) },
         onCaptureReady = onCaptureReady,
+        onLoadProgress = onProgress,
     )
 
 }
