@@ -1653,13 +1653,13 @@ private fun PropertyWorkspaceAction(
         ) {
             Surface(
                 shape = FilingChrome.shapeSmall,
-                color = DfThemeColors.primary().copy(alpha = 0.08f),
+                color = DfThemeColors.outlineSubtle().copy(alpha = 0.35f),
             ) {
                 Box(modifier = Modifier.size(36.dp), contentAlignment = Alignment.Center) {
                     Icon(
                         icon,
                         contentDescription = null,
-                        tint = DfThemeColors.primary(),
+                        tint = DfThemeColors.textPrimary(),
                         modifier = Modifier.size(18.dp),
                     )
                 }
