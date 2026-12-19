@@ -1630,16 +1630,66 @@ private fun copyToClipboard(context: Context, text: String) {
 }
 
 @Composable
-private fun PropertyWorkspaceAction(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = FilingChrome.shapeSmall, color = FilingChrome.surface(), border = FilingChrome.border()) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(icon, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(22.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
-                Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textSecondary())
+private fun PropertyWorkspaceAction(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = FilingChrome.shapeSmall,
+        color = FilingChrome.surface(),
+        border = FilingChrome.border(),
+        shadowElevation = 0.dp,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .heightIn(min = 54.dp)
+                .padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Surface(
+                shape = FilingChrome.shapeSmall,
+                color = DfThemeColors.primary().copy(alpha = 0.08f),
+            ) {
+                Box(modifier = Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                    Icon(
+                        icon,
+                        contentDescription = null,
+                        tint = DfThemeColors.primary(),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
-            Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    title,
+                    style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textPrimary(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    subtitle,
+                    style = AppTypography.meta,
+                    color = DfThemeColors.textSecondary(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(
+                DfIcons.ChevronLeft,
+                contentDescription = null,
+                tint = DfThemeColors.textMuted(),
+                modifier = Modifier.size(16.dp),
+            )
         }
     }
 }
