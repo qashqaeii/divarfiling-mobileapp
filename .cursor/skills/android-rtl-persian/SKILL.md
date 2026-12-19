@@ -42,3 +42,6 @@ description: Implement Persian RTL-first Compose UX for Iranian real-estate work
 ## v3 compact RTL
 - کاهش فاصله با start/end، نه کاهش فونت/قطع قیمت، تلفن، نام، وضعیت یا واحد. برای عنوان/آدرس طولانی wrap یا expand قابل لمس و accessible؛ bidi segmentهای phone/URL/ID مستقل؛ اعداد صرفاً در presentation. فرم با numeric keyboard و Jalali picker در 360dp/IME و text scale 1.3/1.5/2.0 کنترل شود.
 - واژه‌نامه و قراردادهای قیمت را از داده واقعی و formatter موجود تایید کن؛ «رهن و اجاره» و گونه‌های معامله واقعی را از API بخوان. تغییر داده canonical ممنوع. معیارهای `docs/android-v3/DESIGN_STANDARD.md` اعمال شود.
+
+## Minimal Persian copy
+Use short action-first labels, remove repeated explanatory subtitles and marketing copy from daily workflows, but retain contextual guidance where it prevents mistakes. Never truncate a price, mobile number, contract status or required field. Keep Persian/Latin isolation, Jalali dates and the existing formatting contracts. A compact one-row control is desirable at normal scale; allow adaptive growth for accessibility rather than forcing broken bidi/wrapping.
