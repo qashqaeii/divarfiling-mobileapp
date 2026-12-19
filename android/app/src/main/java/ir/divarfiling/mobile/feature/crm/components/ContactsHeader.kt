@@ -47,7 +47,7 @@ fun ContactsHeader(
     subtitle: String? = null,
     title: String = "مخاطبین",
     onAddContact: (() -> Unit)? = null,
-    onVoiceAssistant: (() -> Unit)? = null,
+    voiceAssistant: (@Composable () -> Unit)? = null,
 ) {
     val firstName = userName.trim().substringBefore(' ').ifBlank { userName.trim() }
     val reveal = rememberDfReveal(index = 0, offsetY = 8f, initialScale = 0.985f)
@@ -129,12 +129,7 @@ fun ContactsHeader(
                         tint = DfThemeColors.primary(), modifier = Modifier.size(21.dp))
                 }
             }
-            if (onVoiceAssistant != null) {
-                IconButton(onClick = onVoiceAssistant, modifier = Modifier.size(40.dp)) {
-                    Icon(DfIcons.Mic, contentDescription = "دستیار صوتی مخاطبین",
-                        tint = iconTint, modifier = Modifier.size(21.dp))
-                }
-            }
+            voiceAssistant?.invoke()
             ContactsHeaderBellButton(
                 notificationCount = notificationCount,
                 iconTint = iconTint,
