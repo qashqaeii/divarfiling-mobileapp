@@ -182,15 +182,6 @@ fun PropertyDetailTabbedContent(
         }
 
         item {
-            PropertyDetailTabBar(
-                tabs = tabs,
-                selectedTab = selectedTab,
-                onTabSelect = onTabSelect,
-                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-            )
-        }
-
-        item {
             PropertyDetailQuickActions(
                 onEdit = if (detail.canEdit) onEdit else null,
                 onShare = onShare,
@@ -203,6 +194,16 @@ fun PropertyDetailTabbedContent(
                 onTeamShare = if (detail.canEdit) onTeamShare else null,
                 onAgencySpace = onAgencySpace,
                 onContentStudio = onOpenContentStudio,
+                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+            )
+        }
+
+
+        item {
+            PropertyDetailTabBar(
+                tabs = tabs,
+                selectedTab = selectedTab,
+                onTabSelect = onTabSelect,
                 modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
             )
         }
