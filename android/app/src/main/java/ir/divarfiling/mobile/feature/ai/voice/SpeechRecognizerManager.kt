@@ -47,6 +47,7 @@ class SpeechRecognizerManager @Inject constructor(
     private val handler = Handler(Looper.getMainLooper())
     private var web: WebView? = null
     private var nativeRecognizer: SpeechRecognizer? = null
+    private var localAsrSession: NativeAsrSession? = null
     private var nativeFinal: ((String) -> Unit)? = null
     private var nativeError: ((VoiceSpeechError) -> Unit)? = null
     private var nativeState: ((Boolean) -> Unit)? = null
@@ -80,7 +81,24 @@ class SpeechRecognizerManager @Inject constructor(
             VoiceEnginePolicy.trustedOrigin(uri.toString())
     }
 
-    fun isAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
+    fun isAvailable(): Boolean = localModelPaths() != null || SpeechRecognizer.isRecognitionAvailable(context)
+
+    /** Only SHA-256 verified private models are eligible for local inference. */
+    private fun localModelPaths(): Pair<String, String>? {
+        if (!ir.divarfiling.mobile.BuildConfig.ENABLE_LOCAL_ASR) return null
+        return runCatching {
+            val store = VoiceModelStore(context)
+            val asr = store.getVerified(VoiceModelStore.Model(
+                "lombalo.tzf", "https://divarfiling.ir/voice/models/lombalo.tzf",
+                ir.divarfiling.mobile.BuildConfig.LOCAL_ASR_SHA256, 100_000_000,
+            )) ?: return null
+            val vad = store.getVerified(VoiceModelStore.Model(
+                "silero_vad.onnx", "https://divarfiling.ir/voice/models/silero_vad.onnx",
+                ir.divarfiling.mobile.BuildConfig.LOCAL_VAD_SHA256, 20_000_000,
+            )) ?: return null
+            asr.absolutePath to vad.absolutePath
+        }.getOrNull()
+    }
 
     fun startContinuousListening(
         onPartial: (String) -> Unit,
@@ -116,6 +134,11 @@ class SpeechRecognizerManager @Inject constructor(
         onCaptureReady: () -> Unit,
     ) {
         cancel()
+        val local = localModelPaths()
+        if (local != null) {
+            startLocalDictation(local, onFinal, onError, onListeningChanged, onAudioLevel, onProcessing, onCaptureReady)
+            return
+        }
         val activity = findActivity(activityContext ?: context)
         if (activity == null || activity.isFinishing || activity.isDestroyed ||
             !SpeechRecognizer.isRecognitionAvailable(context)) {
@@ -187,6 +210,55 @@ class SpeechRecognizerManager @Inject constructor(
             onError(VoiceSpeechError.Unavailable)
         }
     }
+
+    private fun startLocalDictation(
+        models: Pair<String, String>,
+        onFinal: (String) -> Unit,
+        onError: (VoiceSpeechError) -> Unit,
+        onListeningChanged: (Boolean) -> Unit,
+        onAudioLevel: (Float) -> Unit,
+        onProcessing: () -> Unit,
+        onCaptureReady: () -> Unit,
+    ) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED) {
+            onError(VoiceSpeechError.PermissionDenied)
+            return
+        }
+        val token = ++generation
+        val session = NativeAsrSession(context, TinyAsrNativeRuntime())
+        localAsrSession = session
+        session.prepare(models.first, models.second,
+            onReady = {
+                if (token == generation && localAsrSession === session) {
+                    session.start(
+                        onLevel = { if (token == generation) onAudioLevel(it) },
+                        onError = {
+                            if (token == generation) {
+                                cancel()
+                                onListeningChanged(false)
+                                onError(VoiceSpeechError.Generic)
+                            }
+                        },
+                    )
+                    onListeningChanged(true)
+                    onCaptureReady()
+                }
+            },
+            onError = {
+                if (token == generation) {
+                    cancel()
+                    onError(VoiceSpeechError.Unavailable)
+                }
+            },
+        )
+        nativeFinal = onFinal
+        nativeError = onError
+        nativeState = onListeningChanged
+        localProcessing = onProcessing
+    }
+
+    private var localProcessing: (() -> Unit)? = null
 
     fun speak(text: String, onState: (String) -> Unit, onError: (String) -> Unit) {
         if (text.isBlank()) return
@@ -397,6 +469,29 @@ class SpeechRecognizerManager @Inject constructor(
     }
 
     fun stopListening() {
+        val session = localAsrSession
+        if (session != null) {
+            localProcessing?.invoke()
+            session.stop(
+                onFinal = { result ->
+                    val callback = nativeFinal
+                    val error = nativeError
+                    val state = nativeState
+                    cancel()
+                    state?.invoke(false)
+                    if (result.isNotBlank()) callback?.invoke(result)
+                    else error?.invoke(VoiceSpeechError.NoSpeech)
+                },
+                onError = {
+                    val error = nativeError
+                    val state = nativeState
+                    cancel()
+                    state?.invoke(false)
+                    error?.invoke(VoiceSpeechError.Generic)
+                },
+            )
+            return
+        }
         if (nativeRecognizer != null) {
             nativeRecognizer?.stopListening()
             return
@@ -420,6 +515,9 @@ class SpeechRecognizerManager @Inject constructor(
 
     fun cancel() {
         generation++
+        localAsrSession?.close()
+        localAsrSession = null
+        localProcessing = null
         nativeRecognizer?.let { recognizer ->
             runCatching { recognizer.cancel(); recognizer.destroy() }
         }
