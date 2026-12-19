@@ -374,15 +374,15 @@ private fun PropertyDetailMediaKpi(
 private fun PropertyDetailStatusChip(text: String, accent: Color) {
     Surface(
         shape = AppShapes.Chip,
-        color = accent.copy(alpha = 0.09f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.18f)),
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
             style = AppTypography.labelSmall,
-            color = accent,
-            fontWeight = FontWeight.SemiBold,
+            color = DfThemeColors.textSecondary(),
+            fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
