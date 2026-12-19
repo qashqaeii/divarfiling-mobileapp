@@ -53,7 +53,8 @@ import ir.divarfiling.mobile.core.design.components.rememberDfPressScale
 import ir.divarfiling.mobile.core.design.components.rememberDfReveal
 import ir.divarfiling.mobile.feature.home.RecentFileItem
 
-private val RecentFileCardHeight = 138.dp
+private val RecentFileCardHeight = 128.dp
+private val WindowsFolderYellow = Color(0xFFF4B942)
 
 private fun transactionLabel(file: RecentFileItem): String = when {
     file.transactionType?.contains("اجاره", ignoreCase = true) == true -> "رهن و اجاره"
@@ -154,6 +155,18 @@ private fun RecentFolderCard(
     onClick: () -> Unit,
 ) {
     val transaction = transactionLabel(file)
+    val isRental = transaction == "رهن و اجاره"
+    val dark = DfThemeColors.isDark()
+    val cardTint = if (isRental) {
+        if (dark) Color(0xFF172C36) else Color(0xFFF0F8FB)
+    } else {
+        if (dark) Color(0xFF2B2438) else Color(0xFFF7F3FD)
+    }
+    val countTint = if (isRental) {
+        if (dark) Color(0xFF82CDE1) else Color(0xFF276D86)
+    } else {
+        if (dark) Color(0xFFC8A9F6) else Color(0xFF6D4A9E)
+    }
     val date = DateUtils.formatForDisplay(file.createdAt).takeIf { it != "—" }
     val location = listOfNotNull(
         file.city?.takeIf { it.isNotBlank() },
@@ -166,8 +179,8 @@ private fun RecentFolderCard(
             .width(cardWidth)
             .height(RecentFileCardHeight),
         shape = AppShapes.Card,
-        color = DfThemeColors.surface(),
-        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        color = cardTint,
+        border = androidx.compose.foundation.BorderStroke(1.dp, countTint.copy(alpha = if (dark) 0.22f else 0.13f)),
         shadowElevation = 0.dp,
     ) {
         Column(
@@ -181,14 +194,12 @@ private fun RecentFolderCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
-                Surface(
-                    shape = AppShapes.IconContainer,
-                    color = DfThemeColors.primaryContainer(),
-                ) {
-                    Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                        Icon(DfIcons.Folder, null, tint = DfThemeColors.primary(), modifier = Modifier.size(22.dp))
-                    }
-                }
+                Icon(
+                    imageVector = DfIcons.Folder,
+                    contentDescription = null,
+                    tint = WindowsFolderYellow,
+                    modifier = Modifier.size(32.dp),
+                )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = fileTitle(file),
@@ -223,7 +234,7 @@ private fun RecentFolderCard(
                     text = "${DateUtils.toPersianDigits(file.itemCount.toString())} آگهی",
                     style = AppTypography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = DfThemeColors.primary(),
+                    color = countTint,
                 )
                 date?.let {
                     Text(
