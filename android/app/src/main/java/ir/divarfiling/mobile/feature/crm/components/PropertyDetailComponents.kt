@@ -337,8 +337,7 @@ private fun PropertyDetailMediaKpi(
     Surface(
         modifier = modifier,
         shape = AppShapes.CardSmall,
-        color = DfThemeColors.surface().copy(alpha = 0.88f),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.75f)),
+        color = Color.Transparent,
     ) {
         Column(
             modifier = Modifier
@@ -374,12 +373,11 @@ private fun PropertyDetailMediaKpi(
 private fun PropertyDetailStatusChip(text: String, accent: Color) {
     Surface(
         shape = AppShapes.Chip,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
             style = AppTypography.labelSmall,
             color = DfThemeColors.textSecondary(),
             fontWeight = FontWeight.Medium,
@@ -649,7 +647,7 @@ private fun PropertyPriceCell(label: String, value: String, color: Color, modifi
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-            Text(ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(value), style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = color, maxLines = 2)
+            Text(ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(value), style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary(), maxLines = 2)
         }
     }
 }
@@ -703,10 +701,10 @@ private fun PropertySpecTile(label: String, value: String, icon: ImageVector) {
                 modifier = Modifier
                     .size(28.dp)
                     .clip(AppShapes.IconContainer)
-                    .background(DfColors.PurpleContainer),
+                    .background(DfThemeColors.surfaceVariant()),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(icon, null, tint = DfColors.Purple, modifier = Modifier.size(14.dp))
+                Icon(icon, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(14.dp))
             }
             Column {
                 Text(label, style = AppTypography.labelSmall, color = DfColors.TextMuted)
@@ -1028,7 +1026,7 @@ private fun PropertyDetailInfoCard(
                 }
                 Text(title, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
             }
-            Text(body, style = AppTypography.bodyDescription, color = DfColors.TextSecondary)
+            Text(body, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
         }
     }
 }
