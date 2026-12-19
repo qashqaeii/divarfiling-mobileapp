@@ -19,20 +19,6 @@ android {
         versionCode = 62
         versionName = "2.7.12"
 
-        // Opt-in only when the native library AND both verified model hashes are provided.
-        val nativeAsr = providers.gradleProperty("enableTinyAsrNative").orNull == "true"
-        val asrHash = providers.gradleProperty("localAsrSha256").orNull.orEmpty()
-        val vadHash = providers.gradleProperty("localVadSha256").orNull.orEmpty()
-        if (nativeAsr) {
-            require(Regex("[a-fA-F0-9]{64}").matches(asrHash) &&
-                Regex("[a-fA-F0-9]{64}").matches(vadHash)) {
-                "Native ASR requires valid localAsrSha256 and localVadSha256 Gradle properties"
-            }
-        }
-        buildConfigField("boolean", "ENABLE_LOCAL_ASR", nativeAsr.toString())
-        buildConfigField("String", "LOCAL_ASR_SHA256", "\"$asrHash\"")
-        buildConfigField("String", "LOCAL_VAD_SHA256", "\"$vadHash\"")
-
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "API_BASE_URL", "\"https://divarfiling.ir/api/mobile/v1/\"")
@@ -93,28 +79,6 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
-    }
-
-    // Enable native TinyASR only when the pinned Android Rust archive and header are supplied.
-    // Normal builds remain unchanged until a verified ARM64 archive is available.
-    if (providers.gradleProperty("enableTinyAsrNative").orNull == "true") {
-        externalNativeBuild {
-            cmake {
-                path = file("src/main/cpp/CMakeLists.txt")
-                version = "3.22.1"
-            }
-        }
-        defaultConfig {
-            ndk { abiFilters += "arm64-v8a" }
-            externalNativeBuild {
-                cmake {
-                    arguments += listOf(
-                        "-DTINYASR_STATICLIB=${project.findProperty("tinyAsrStaticlib") ?: ""}",
-                        "-DTINYASR_INCLUDE=${project.findProperty("tinyAsrInclude") ?: ""}",
-                    )
-                }
-            }
-        }
     }
 
     buildFeatures {
