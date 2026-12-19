@@ -18,6 +18,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -222,7 +223,26 @@ fun VoiceTextField(
             else -> null
         },
     )
-    if (voicePhase == VoiceInputPhase.Listening) {
+    if (voicePhase == VoiceInputPhase.Listening && voicePreparing) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.xs),
+            color = DfThemeColors.primaryContainer(),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = DfThemeColors.primary())
+                Column {
+                    Text("در حال بارگذاری مدل گفتار فارسی…", color = DfThemeColors.textPrimary())
+                    Text("بار اول ممکن است طول بکشد؛ دفعات بعد معمولاً سریع‌تر است.", color = DfThemeColors.textSecondary())
+                }
+            }
+        }
+    }
+    if (voicePhase == VoiceInputPhase.Listening && !voicePreparing) {
         LinearProgressIndicator(
             progress = { audioLevel.coerceIn(0f, 1f) },
             modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.xs),
