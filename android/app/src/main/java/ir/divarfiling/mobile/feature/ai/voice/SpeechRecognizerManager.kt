@@ -80,6 +80,7 @@ class SpeechRecognizerManager @Inject constructor(
         onListeningChanged: (Boolean) -> Unit,
         onAudioLevel: (Float) -> Unit,
         onProcessing: () -> Unit,
+        onCaptureReady: () -> Unit = {},
     ) {
         onListeningChanged(true)
         open(
@@ -88,6 +89,7 @@ class SpeechRecognizerManager @Inject constructor(
             onState = { state ->
                 when (state) {
                     "ready" -> onListeningChanged(false)
+                    "listening" -> onCaptureReady()
                     "flushing", "processing" -> onProcessing()
                     else -> Unit
                 }

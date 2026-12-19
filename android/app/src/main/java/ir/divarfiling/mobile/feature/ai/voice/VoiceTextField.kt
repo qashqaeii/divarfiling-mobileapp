@@ -74,6 +74,7 @@ fun VoiceTextField(
     var voiceSessionBaseline by remember { mutableStateOf("") }
     var committedVoice by remember { mutableStateOf("") }
     var audioLevel by remember { mutableStateOf(0f) }
+    var voicePreparing by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -105,6 +106,7 @@ fun VoiceTextField(
         voiceSessionBaseline = value.trim()
         committedVoice = ""
         voicePhase = VoiceInputPhase.Listening
+        voicePreparing = true
         manager.startContinuousListening(
             onPartial = { partial ->
                 if (voicePhase != VoiceInputPhase.ProcessingSpeech) voicePhase = VoiceInputPhase.Listening
@@ -126,14 +128,17 @@ fun VoiceTextField(
             },
             onError = { err ->
                 voicePhase = VoiceInputPhase.Error
+                voicePreparing = false
                 voiceError = err.userMessage
             },
             onListeningChanged = { listening ->
                 audioLevel = 0f
+                if (!listening) voicePreparing = false
                 voicePhase = if (listening) VoiceInputPhase.Listening else VoiceInputPhase.Ready
             },
             onAudioLevel = { level -> audioLevel = level },
-            onProcessing = { voicePhase = VoiceInputPhase.ProcessingSpeech },
+            onProcessing = { voicePreparing = false; voicePhase = VoiceInputPhase.ProcessingSpeech },
+            onCaptureReady = { voicePreparing = false },
         )
     }
 
@@ -206,8 +211,10 @@ fun VoiceTextField(
             null
         },
         helperText = when {
+            voicePhase == VoiceInputPhase.Listening && voicePreparing ->
+                "در حال آماده‌سازی مدل گفتار… پس از آماده‌شدن صحبت کنید."
             voicePhase == VoiceInputPhase.Listening ->
-                "در حال آماده‌سازی یا گوش دادن… مکث بین جمله‌ها مجاز است؛ برای پایان میکروفن را بزنید."
+                "در حال گوش دادن… مکث بین جمله‌ها مجاز است؛ برای پایان میکروفن را بزنید."
             voicePhase == VoiceInputPhase.ProcessingSpeech ->
                 "در حال ثبت آخرین کلمات… متن شما حفظ می‌شود."
             voiceError != null -> voiceError

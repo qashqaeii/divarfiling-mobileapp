@@ -128,6 +128,7 @@ private fun SmartCommandSheet(
     val sttAvailable = remember { speechManager.isAvailable() }
     var pendingMic by remember { mutableStateOf(false) }
     var voiceAudioLevel by remember { mutableStateOf(0f) }
+    var voicePreparing by remember { mutableStateOf(false) }
     var voiceReply by remember { mutableStateOf(false) }
     var playbackPhase by remember { mutableStateOf("idle") }
     var playbackError by remember { mutableStateOf<String?>(null) }
@@ -163,7 +164,8 @@ private fun SmartCommandSheet(
             pendingMic = false
             playbackPhase = "idle"
             voiceReply = true
-            startSmartCommandVoice(speechManager, viewModel) { voiceAudioLevel = it }
+            voicePreparing = true
+            startSmartCommandVoice(speechManager, viewModel, onCaptureReady = { voicePreparing = false }) { voiceAudioLevel = it }
         }
     }
     // Reply only to an explicitly spoken request, never confirm an action by voice.
@@ -199,6 +201,7 @@ private fun SmartCommandSheet(
                 state = state,
                 sttAvailable = sttAvailable,
                 audioLevel = voiceAudioLevel,
+                voicePreparing = voicePreparing,
                 playbackPhase = playbackPhase,
                 playbackError = playbackError,
                 onStopPlayback = { speechManager.cancel(); playbackPhase = "idle" },
@@ -231,7 +234,8 @@ private fun SmartCommandSheet(
                         permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                     } else {
                         voiceReply = true
-                        startSmartCommandVoice(speechManager, viewModel) { voiceAudioLevel = it }
+                        voicePreparing = true
+                        startSmartCommandVoice(speechManager, viewModel, onCaptureReady = { voicePreparing = false }) { voiceAudioLevel = it }
                     }
                 },
                 onMicStop = {
@@ -257,6 +261,7 @@ private fun InputAndPreviewStep(
     state: SmartCommandUiState,
     sttAvailable: Boolean,
     audioLevel: Float,
+    voicePreparing: Boolean,
     playbackPhase: String,
     playbackError: String?,
     onStopPlayback: () -> Unit,
@@ -390,8 +395,10 @@ private fun InputAndPreviewStep(
             onMicStop = onMicStop,
             onMicCancel = onMicCancel,
             helperText = when {
+                state.voicePhase == VoiceInputPhase.Listening && voicePreparing ->
+                    "در حال آماده‌سازی مدل گفتار… پس از آماده‌شدن صحبت کنید."
                 state.voicePhase == VoiceInputPhase.Listening ->
-                    "در حال آماده‌سازی یا گوش دادن… برای پایان دکمه توقف را بزنید."
+                    "در حال گوش دادن… برای پایان دکمه توقف را بزنید."
                 state.voicePhase == VoiceInputPhase.ProcessingSpeech ->
                     "در حال ثبت آخرین کلمات… متن شما حفظ می‌شود."
                 state.voicePhase == VoiceInputPhase.Error && state.voiceError != null -> state.voiceError
@@ -786,6 +793,7 @@ private fun maskPhone(phone: String): String {
 private fun startSmartCommandVoice(
     manager: SpeechRecognizerManager,
     viewModel: SmartCommandViewModel,
+    onCaptureReady: () -> Unit,
     onAudioLevel: (Float) -> Unit,
 ) {
     if (!manager.isAvailable()) return
@@ -803,6 +811,7 @@ private fun startSmartCommandVoice(
         },
         onAudioLevel = onAudioLevel,
         onProcessing = { viewModel.onVoicePhase(VoiceInputPhase.ProcessingSpeech) },
+        onCaptureReady = onCaptureReady,
     )
 
 }
