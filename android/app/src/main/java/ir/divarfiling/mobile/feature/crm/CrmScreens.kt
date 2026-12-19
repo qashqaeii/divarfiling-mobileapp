@@ -457,7 +457,15 @@ fun ContactsScreen(
                         userName = state.userName,
                         notificationCount = state.notificationBadgeCount,
                         onNotificationsClick = onNavigateNotifications,
-                        onMenuClick = onNavigateSettings,
+                        onMenuClick = { showContactTools = true },
+                        onAddContact = { showCreateMenu = true },
+                        voiceAssistant = {
+                            SmartCommandHost(profile = SmartCommandProfileKey.CONTACTS,
+                                onNavigateContact = onContactClick, onNavigateProperty = onPropertyClick,
+                                onNavigateTodayContext = onSmartCommandNavigateToday,
+                                onNavigatePropertiesContext = onSmartCommandNavigateProperties,
+                                compactEntry = true)
+                        },
                         onBack = onBack,
                         title = if (ownerMode) "مالکین" else "مخاطبین",
                         subtitle = buildString {
@@ -523,20 +531,6 @@ fun ContactsScreen(
                                     )
                                 }
                             }
-                        }
-                    }
-                }
-                item(key = "contact_actions") {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        DfPrimaryButton(text = if(ownerMode) "مالک جدید" else "مخاطب جدید",
-                            onClick = { showCreateMenu = true }, modifier = Modifier.weight(1f))
-                        SmartCommandHost(profile = SmartCommandProfileKey.CONTACTS,
-                            onNavigateContact = onContactClick, onNavigateProperty = onPropertyClick,
-                            onNavigateTodayContext = onSmartCommandNavigateToday,
-                            onNavigatePropertiesContext = onSmartCommandNavigateProperties, compactEntry = true)
-                        IconButton(onClick = { contactFocus.clearFocus(); showContactTools = true }, modifier = Modifier.size(48.dp)) {
-                            Icon(DfIcons.MoreVertical, contentDescription = "ابزارهای مخاطبین", tint = DfThemeColors.textPrimary(), modifier = Modifier.size(22.dp))
                         }
                     }
                 }
