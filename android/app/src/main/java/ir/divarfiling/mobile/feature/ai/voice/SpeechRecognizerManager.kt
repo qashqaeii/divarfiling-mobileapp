@@ -61,6 +61,7 @@ class SpeechRecognizerManager @Inject constructor(
     companion object {
         private const val ENGINE = VoiceEnginePolicy.URL
         private const val MAX_SESSION_MS = 360_000L
+        private const val ENGINE_START_TIMEOUT_MS = 18_000L
         private var active: SpeechRecognizerManager? = null
 
         internal fun trustedOrigin(uri: Uri): Boolean =
@@ -229,11 +230,13 @@ class SpeechRecognizerManager @Inject constructor(
             fun poll() {
                 if (generation != token || web !== view) return
                 if (stopping && SystemClock.elapsedRealtime() - stopRequestedAt > 9_000L) {
-                    // A stuck browser STT flush must not trap the form in processing forever.
                     if (lastPartial.isNotBlank() && !finalReceived) onFinal(lastPartial)
-                    cancel()
-                    onState("ready")
+                    if (lastPartial.isBlank() && !finalReceived) fail("empty")
+                    else { cancel(); onState("ready") }
                     return
+                }
+                if (!commandSent && SystemClock.elapsedRealtime() - startedAt > ENGINE_START_TIMEOUT_MS) {
+                    fail("unavailable"); return
                 }
                 if (SystemClock.elapsedRealtime() - startedAt > MAX_SESSION_MS) {
                     fail("timeout"); return
