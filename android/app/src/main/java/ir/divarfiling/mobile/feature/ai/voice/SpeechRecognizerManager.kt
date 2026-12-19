@@ -49,6 +49,8 @@ class SpeechRecognizerManager @Inject constructor(
     private var generation = 0
     private var task: Runnable? = null
     private var startedAt = 0L
+    private var lastModelProgressAt = 0L
+    private var modelDownloading = false
     private var commandSent = false
     private var microphoneAllowed = false
     private var lastPartial = ""
@@ -61,7 +63,8 @@ class SpeechRecognizerManager @Inject constructor(
     companion object {
         private const val ENGINE = VoiceEnginePolicy.URL
         private const val MAX_SESSION_MS = 360_000L
-        private const val ENGINE_START_TIMEOUT_MS = 90_000L
+        private const val ENGINE_START_TIMEOUT_MS = 240_000L
+        private const val DOWNLOAD_STALL_TIMEOUT_MS = 60_000L
         private var active: SpeechRecognizerManager? = null
 
         internal fun trustedOrigin(uri: Uri): Boolean =
@@ -112,6 +115,7 @@ class SpeechRecognizerManager @Inject constructor(
                     "permission" -> VoiceSpeechError.PermissionDenied
                     "unavailable" -> VoiceSpeechError.Unavailable
                     "timeout" -> VoiceSpeechError.Timeout
+                    "network" -> VoiceSpeechError.Network
                     "empty" -> VoiceSpeechError.NoSpeech
                     else -> VoiceSpeechError.Generic
                 })
@@ -167,6 +171,8 @@ class SpeechRecognizerManager @Inject constructor(
         microphoneAllowed = mic
         notifyState = onState
         startedAt = SystemClock.elapsedRealtime()
+        lastModelProgressAt = startedAt
+        modelDownloading = false
         onState("preparing")
 
         fun fail(code: String) {
@@ -238,7 +244,16 @@ class SpeechRecognizerManager @Inject constructor(
                     else { cancel(); onState("ready") }
                     return
                 }
-                if (!commandSent && SystemClock.elapsedRealtime() - startedAt > ENGINE_START_TIMEOUT_MS) {
+                if (commandSent && lastState == "preparing") {
+                    val elapsed = SystemClock.elapsedRealtime()
+                    if (modelDownloading && elapsed - lastModelProgressAt > DOWNLOAD_STALL_TIMEOUT_MS) {
+                        fail("network"); return
+                    }
+                    if (elapsed - startedAt > ENGINE_START_TIMEOUT_MS) {
+                        fail("timeout"); return
+                    }
+                }
+                if (!commandSent && SystemClock.elapsedRealtime() - startedAt > 30_000L) {
                     fail("unavailable"); return
                 }
                 if (SystemClock.elapsedRealtime() - startedAt > MAX_SESSION_MS) {
@@ -273,10 +288,12 @@ class SpeechRecognizerManager @Inject constructor(
                             when (event.optString("type")) {
                                 "load_progress" -> {
                                     val progress = runCatching { JSONObject(value) }.getOrNull()
-                                    if (progress != null) onLoadProgress(
-                                        progress.optString("stage"),
-                                        progress.optInt("percent", 0).coerceIn(0, 100),
-                                    )
+                                    if (progress != null) {
+                                        val stage = progress.optString("stage")
+                                        modelDownloading = stage == "downloading"
+                                        lastModelProgressAt = SystemClock.elapsedRealtime()
+                                        onLoadProgress(stage, progress.optInt("percent", 0).coerceIn(0, 100))
+                                    }
                                 }
                                 "final" -> { finalReceived = true; onFinal(value) }
                                 "answer" -> onAnswer(value)
@@ -342,6 +359,8 @@ class SpeechRecognizerManager @Inject constructor(
         finalReceived = false
         lastPartial = ""
         lastState = ""
+        modelDownloading = false
+        lastModelProgressAt = 0L
         notifyState = null
         val view = web
         web = null
