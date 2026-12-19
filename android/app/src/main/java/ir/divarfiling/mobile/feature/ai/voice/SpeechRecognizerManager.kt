@@ -258,6 +258,20 @@ class SpeechRecognizerManager @Inject constructor(
         localProcessing = onProcessing
     }
 
+    /** Run from a background thread; only SHA-256 verified model files are installed. */
+    fun installLocalModels(onProgress: (String, Int) -> Unit = { _, _ -> }): Boolean {
+        if (!ir.divarfiling.mobile.BuildConfig.ENABLE_LOCAL_ASR) return false
+        val store = VoiceModelStore(context)
+        val specs = listOf(
+            VoiceModelStore.Model("lombalo.tzf", "https://divarfiling.ir/voice/models/lombalo.tzf",
+                ir.divarfiling.mobile.BuildConfig.LOCAL_ASR_SHA256, 100_000_000),
+            VoiceModelStore.Model("silero_vad.onnx", "https://divarfiling.ir/voice/models/silero_vad.onnx",
+                ir.divarfiling.mobile.BuildConfig.LOCAL_VAD_SHA256, 20_000_000),
+        )
+        specs.forEach { model -> store.install(model) { onProgress(model.name, it) } }
+        return localModelPaths() != null
+    }
+
     private var localProcessing: (() -> Unit)? = null
 
     fun speak(text: String, onState: (String) -> Unit, onError: (String) -> Unit) {
