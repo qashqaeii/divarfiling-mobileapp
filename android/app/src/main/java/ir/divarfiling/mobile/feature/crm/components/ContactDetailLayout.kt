@@ -92,270 +92,112 @@ fun ContactDetailHero(
     moreActions: List<ContactQuickActionItem> = emptyList(),
 ) {
     val typeVisual = ContactTypeVisuals.visualFor(contact.customerType)
-    val statusText = contact.displayStatus?.takeIf { it.isNotBlank() }
-        ?: contact.status.orEmpty()
-    val statusStyle = contactStatusColors(statusText)
-    val followUpLabel = contact.nextFollowUpAt?.let { next ->
-        DateUtils.formatRelativeTimeUntil(next)
-            ?: DateUtils.formatJalaliDateTime(next)
-            ?: DateUtils.formatJalaliDate(next)
-    }?.let { "پیگیری $it" }
-    val archived = contact.isArchived
+    val statusText = contact.displayStatus?.takeIf { it.isNotBlank() } ?: contact.status.orEmpty()
+    val followUp = contact.nextFollowUpAt?.let {
+        DateUtils.formatRelativeTimeUntil(it) ?: DateUtils.formatJalaliDate(it)
+    }
     var showMore by remember { mutableStateOf(false) }
-    val washTop = typeVisual.accent.copy(alpha = if (DfThemeColors.isDark()) 0.24f else 0.16f)
-    val washMid = typeVisual.container.copy(alpha = if (DfThemeColors.isDark()) 0.30f else 0.58f)
-    val typeLabel = contact.customerType?.takeIf { it.isNotBlank() }
 
     Surface(
         modifier = modifier.contactDetailGutter(),
-        shape = FilingChrome.shape,
+        shape = FilingChrome.shapeSmall,
         color = FilingChrome.surface(),
+        border = FilingChrome.border(),
         shadowElevation = 0.dp,
-        border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.65f)),
     ) {
-        Box(Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                DfGlassIconButton(
+                    icon = DfIcons.ChevronLeft,
+                    contentDescription = "بازگشت",
+                    onClick = onBack,
+                )
+                AppContactAvatar(contact = contact, size = AppAvatarSize.Medium)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        contact.fullName, style = AppTypography.sectionTitle,
+                        fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary(),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        DfGlassIconButton(
-                            icon = DfIcons.ChevronLeft,
-                            contentDescription = "بازگشت",
-                            onClick = onBack,
-                        )
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (archived) {
-                                ContactSoftBadge(
-                                    text = "بایگانی",
-                                    color = DfThemeColors.textSecondary(),
-                                    background = DfThemeColors.surface().copy(alpha = 0.78f),
-                                )
-                            }
-                            if (statusText.isNotBlank()) {
-                                ContactSoftBadge(
-                                    text = statusText,
-                                    color = statusStyle.second,
-                                    background = DfThemeColors.surface().copy(alpha = 0.82f),
-                                    showDot = true,
-                                    dotColor = statusStyle.first,
-                                )
-                            }
-                            if (showEdit) {
-                                DfGlassIconButton(
-                                    icon = DfIcons.Pencil,
-                                    contentDescription = "ویرایش",
-                                    onClick = onEdit,
-                                )
-                            }
+                        contact.customerType?.takeIf { it.isNotBlank() }?.let {
+                            Text(it, style = AppTypography.labelSmall, color = typeVisual.accent, maxLines = 1)
+                        }
+                        if (statusText.isNotBlank()) {
+                            Text("· $statusText", style = AppTypography.labelSmall,
+                                color = DfThemeColors.textSecondary(), maxLines = 1)
                         }
                     }
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(contentAlignment = Alignment.BottomEnd) {
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.Transparent,
-                                border = BorderStroke(0.8.dp, typeVisual.accent.copy(alpha = 0.25f)),
-                                shadowElevation = 0.dp,
-                            ) {
-                                Box(modifier = Modifier.padding(3.dp)) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = Color.Transparent,
-                                        border = BorderStroke(1.dp, typeVisual.accent.copy(alpha = 0.16f)),
-                                        shadowElevation = 0.dp,
-                                    ) {
-                                        Box(modifier = Modifier.padding(2.dp)) {
-                                            AppContactAvatar(contact = contact, size = AppAvatarSize.XLarge)
-                                        }
-                                    }
-                                }
-                            }
-                            Surface(
-                                shape = CircleShape,
-                                color = typeVisual.container,
-                                border = BorderStroke(0.8.dp, FilingChrome.surface()),
-                                modifier = Modifier.size(26.dp),
-                                shadowElevation = 0.dp,
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = typeVisual.icon,
-                                        contentDescription = null,
-                                        tint = typeVisual.accent,
-                                        modifier = Modifier.size(13.dp),
-                                    )
-                                }
-                            }
-                        }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp),
-                        ) {
-                            if (typeLabel != null) {
-                                Text(
-                                    text = typeLabel,
-                                    style = AppTypography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = typeVisual.accent,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            Text(
-                                text = contact.fullName,
-                                style = AppTypography.sectionTitle,
-                                fontWeight = FontWeight.Bold,
-                                color = DfThemeColors.textPrimary(),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            contact.phone?.takeIf { it.isNotBlank() }?.let { phone ->
-                                Text(
-                                    text = phone,
-                                    style = AppTypography.bodyDescription,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = DfThemeColors.textSecondary(),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            ContactDetailMetaFlow(
-                                contact = contact,
-                                typeAccent = typeVisual.accent,
-                                typeContainer = typeVisual.container,
-                                typeIcon = typeVisual.icon,
-                                hideType = true,
-                            )
-                        }
+                    contact.phone?.takeIf { it.isNotBlank() }?.let {
+                        Text(it, style = AppTypography.meta,
+                            color = DfThemeColors.textSecondary(), maxLines = 1)
                     }
-
-                    if (followUpLabel != null || !contact.notes.isNullOrBlank()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            if (followUpLabel != null) {
-                                Surface(
-                                    shape = RoundedCornerShape(100.dp),
-                                    color = DfThemeColors.warning().copy(alpha = 0.10f),
-                                    border = BorderStroke(1.dp, DfThemeColors.warning().copy(alpha = 0.18f)),
-                                    shadowElevation = 0.dp,
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Icon(
-                                            imageVector = DfIcons.Clock,
-                                            contentDescription = null,
-                                            tint = DfThemeColors.warning(),
-                                            modifier = Modifier.size(13.dp),
-                                        )
-                                        Text(
-                                            text = followUpLabel,
-                                            style = AppTypography.meta,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = DfThemeColors.warning(),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                }
-                            }
-                            contact.notes?.takeIf { it.isNotBlank() }?.let { notes ->
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = FilingChrome.shapeSmall,
-                                    color = DfThemeColors.surface().copy(alpha = 0.72f),
-                                    border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
-                                    shadowElevation = 0.dp,
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .padding(top = 2.dp)
-                                                .width(2.dp)
-                                                .height(28.dp)
-                                                .clip(RoundedCornerShape(100.dp))
-                                                .background(typeVisual.accent.copy(alpha = 0.45f)),
-                                        )
-                                        Text(
-                                            text = notes,
-                                            style = AppTypography.bodyDescription,
-                                            color = DfThemeColors.textSecondary(),
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                }
+                if (showEdit) {
+                    DfGlassIconButton(
+                        icon = DfIcons.Pencil,
+                        contentDescription = "ویرایش مخاطب",
+                        onClick = onEdit,
+                    )
+                }
+            }
+            if (contact.isArchived || followUp != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (contact.isArchived) {
+                        Text("بایگانی‌شده", style = AppTypography.labelSmall,
+                            color = DfThemeColors.textSecondary())
                     }
-
-                    if (visibleActions.isNotEmpty() || moreActions.isNotEmpty()) {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = FilingChrome.shapeSmall,
-                            color = DfThemeColors.surface().copy(
-                                alpha = if (DfThemeColors.isDark()) 0.55f else 0.84f,
-                            ),
-                            border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
-                            shadowElevation = 0.dp,
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 6.dp, vertical = 6.dp),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
-                                verticalAlignment = Alignment.Top,
-                            ) {
-                                visibleActions.forEachIndexed { index, action ->
-                                    ContactDetailActionWell(
-                                        action = action,
-                                        emphasized = index == 0,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                                if (moreActions.isNotEmpty()) {
-                                    ContactDetailActionWell(
-                                        action = ContactQuickActionItem(
-                                            label = "بیشتر",
-                                            tint = DfThemeColors.textSecondary(),
-                                            icon = DfIcons.MoreVertical,
-                                            onClick = { showMore = true },
-                                        ),
-                                        emphasized = false,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                            }
-                        }
+                    if (followUp != null) {
+                        Text("پیگیری $followUp", style = AppTypography.labelSmall,
+                            color = DfThemeColors.warning(), maxLines = 1)
                     }
                 }
             }
+            if (visibleActions.isNotEmpty() || moreActions.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    visibleActions.take(4).forEachIndexed { index, action ->
+                        ContactDetailActionWell(
+                            action = action,
+                            emphasized = index == 0,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (moreActions.isNotEmpty() || visibleActions.size > 4) {
+                        ContactDetailActionWell(
+                            action = ContactQuickActionItem(
+                                label = "بیشتر",
+                                tint = DfThemeColors.textSecondary(),
+                                icon = DfIcons.MoreVertical,
+                                onClick = { showMore = true },
+                            ),
+                            emphasized = false,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
     }
 
-    if (moreActions.isNotEmpty()) {
+    if (moreActions.isNotEmpty() || visibleActions.size > 4) {
         DfMoreActionsSheet(
             visible = showMore,
             onDismiss = { showMore = false },
-            actions = moreActions.map { action ->
+            actions = (visibleActions.drop(4) + moreActions).map { action ->
                 DfMoreAction(label = action.label, onClick = action.onClick, icon = action.icon)
             },
         )
