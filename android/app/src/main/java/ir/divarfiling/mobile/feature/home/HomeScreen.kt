@@ -131,7 +131,7 @@ fun HomeScreen(
                 // Scaffold already clears the bottom bar; keep a calm end inset for the last section.
                 bottom = AppSpacing.lg,
             ),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             item {
                 HomeHeader(
@@ -186,9 +186,6 @@ fun HomeScreen(
                 }
             }
 
-            item(key = "website-builder-entry") {
-                HomeWebsiteBuilderCard(onClick = onNavigateWebsiteBuilder)
-            }
             item(key = "today-entry") {
                 val ready = !state.isLoading && state.error == null
                 val overdue = maxOf(state.stats.overdueFollowups, state.stats.overdueCount)
@@ -214,6 +211,9 @@ fun HomeScreen(
                         onNavigateExtract = onNavigateExtract, onNavigateFiling = onNavigateFiling, onNavigateTeam = onNavigateTeam,
                         onNavigateProperties = onNavigateProperties, onNavigateContacts = onNavigateContacts))
                 }
+            }
+            item(key = "website-builder-entry") {
+                HomeWebsiteBuilderCard(onClick = onNavigateWebsiteBuilder)
             }
             if(!state.isLoading && state.error == null) item(key = "priority") {
                 HomePrioritySection(stats = state.stats, tasks = state.todayTasks, notifications = state.notifications,
