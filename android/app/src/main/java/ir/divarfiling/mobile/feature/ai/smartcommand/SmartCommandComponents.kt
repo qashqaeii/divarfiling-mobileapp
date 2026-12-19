@@ -391,6 +391,7 @@ private fun InputAndPreviewStep(
             minLines = if (hasStructuredPreview) 2 else 3,
             voicePhase = state.voicePhase,
             audioLevel = audioLevel,
+            voicePreparing = voicePreparing,
             sttAvailable = sttAvailable,
             onMicClick = onMicClick,
             onMicStop = onMicStop,
