@@ -116,7 +116,7 @@ fun ContactDetailHero(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 DfGlassIconButton(
-                    icon = DfIcons.ChevronLeft,
+                    icon = DfIcons.ChevronRight,
                     contentDescription = "بازگشت",
                     onClick = onBack,
                 )
