@@ -343,7 +343,7 @@ private fun buildQuickActions(
     val second = if (hasAgency) {
         QuickAction("آژانس", onNavigateTeam, icon = DfIcons.Users)
     } else {
-        QuickAction("فایلینگ", onNavigateFiling, icon = DfIcons.Folder)
+        QuickAction("فایلینگ", onNavigateFiling, icon = DfIcons.Folder, tint = androidx.compose.ui.graphics.Color(0xFFE0A52C))
     }
     return listOf(
         QuickAction("استخراج جدید", onNavigateExtract, icon = DfIcons.Sparkles),
