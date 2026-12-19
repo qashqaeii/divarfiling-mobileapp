@@ -5,6 +5,8 @@ import ir.divarfiling.mobile.core.design.components.dfMotionReveal
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -54,7 +56,7 @@ import ir.divarfiling.mobile.feature.crm.CrmConstants
 import ir.divarfiling.mobile.feature.crm.CrmContactChannels
 import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun ContactListCard(
     contact: ContactDto,
@@ -68,6 +70,7 @@ fun ContactListCard(
     selectionMode: Boolean = false,
     selected: Boolean = false,
     onToggleSelect: (() -> Unit)? = null,
+    onLongPressSelect: (() -> Unit)? = null,
     onArchiveDueClick: (() -> Unit)? = null,
 ) {
     val archived = contact.isArchived
@@ -102,8 +105,13 @@ fun ContactListCard(
         it.key in channels && !contact.socialLinks[it.key].isNullOrBlank()
     }
     Surface(
-        onClick = { if (selectionMode) onToggleSelect?.invoke() else onClick() },
-        modifier = modifier.fillMaxWidth().semantics { if (selectionMode) this.selected = selected },
+        modifier = modifier.fillMaxWidth()
+            .combinedClickable(
+                onClick = { if (selectionMode) onToggleSelect?.invoke() else onClick() },
+                onLongClick = { onLongPressSelect?.invoke() },
+                onLongClickLabel = "انتخاب مخاطب",
+            )
+            .semantics { if (selectionMode) this.selected = selected },
         shape = FilingChrome.shapeSmall,
         color = if (selected) DfThemeColors.primaryContainer() else FilingChrome.surface(),
         border = FilingChrome.border(emphasized = selected),
