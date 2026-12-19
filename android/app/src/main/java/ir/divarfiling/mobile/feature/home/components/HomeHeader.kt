@@ -1,7 +1,6 @@
 package ir.divarfiling.mobile.feature.home.components
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,13 +64,6 @@ fun HomeHeader(
             withStyle(SpanStyle(color = primary, fontWeight = FontWeight.Bold)) {
                 append(firstName)
             }
-        }
-    }
-    val subtitle = buildString {
-        append(dateLabel)
-        agencyName?.takeIf { it.isNotBlank() }?.let { agency ->
-            append(" · ")
-            append(agency)
         }
     }
     val resolvedAvatar = AvatarResolver.resolveUser(
