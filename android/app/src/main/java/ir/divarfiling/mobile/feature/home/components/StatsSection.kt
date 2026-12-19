@@ -1,74 +1,37 @@
 package ir.divarfiling.mobile.feature.home.components
 
-import ir.divarfiling.mobile.core.design.components.rememberDfCount
-
-import ir.divarfiling.mobile.core.design.components.LocalDfMotionAllowed
-
-import androidx.compose.runtime.saveable.rememberSaveable
-
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import ir.divarfiling.mobile.core.design.AppColors
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
-import ir.divarfiling.mobile.core.design.DfAnimation
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
-import ir.divarfiling.mobile.core.design.components.DfDecorIcons
-import ir.divarfiling.mobile.core.design.components.DfShimmerBox
 import ir.divarfiling.mobile.core.design.components.DfAdaptiveKpiRow
-import ir.divarfiling.mobile.core.design.components.dfReveal
-import ir.divarfiling.mobile.core.design.components.rememberDfReveal
+import ir.divarfiling.mobile.core.design.components.DfShimmerBox
 import ir.divarfiling.mobile.feature.home.DashboardStats
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @Composable
 fun StatsSection(
@@ -77,353 +40,149 @@ fun StatsSection(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppSpacing.screenHorizontal),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+        modifier = modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
     ) {
         if (isLoading) {
-            KpiLoadingPlaceholders()
-            return
-        }
-
-        val progress = stats.dailyProgressPercent.coerceIn(0, 100)
-        val overdue = maxOf(stats.overdueFollowups, stats.overdueCount)
-        val remaining = stats.todayTasksRemaining
-        val heroMeta = when {
-            overdue > 0 ->
-                "${DateUtils.toPersianDigits(overdue.toString())} پیگیری معوق"
-            stats.todayTasksTotal > 0 ->
-                "${DateUtils.toPersianDigits(stats.todayTasksDone.toString())} از ${DateUtils.toPersianDigits(stats.todayTasksTotal.toString())} انجام‌شده"
-            else -> "برنامه کاری امروز"
-        }
-
-        HomeKpiHeroCard(
-            remaining = remaining,
-            meta = heroMeta,
-            progress = progress,
-            completed = stats.todayTasksDone,
-            total = stats.todayTasksTotal,
-            showProgress = stats.todayTasksTotal > 0,
-            entranceIndex = 0,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        DfAdaptiveKpiRow {
-            HomeKpiMiniCard(
-                label = "انجام‌شده",
-                value = stats.todayTasksDone,
-                caption = if (stats.todayTasksTotal > 0) {
-                    "از ${DateUtils.toPersianDigits(stats.todayTasksTotal.toString())}"
-                } else {
-                    "امروز"
-                },
-                icon = DfIcons.CircleCheck,
-                iconTint = DfThemeColors.success(),
-                entranceIndex = 1,
-                modifier = Modifier.weight(1f),
-            )
-            HomeKpiMiniCard(
-                label = "یادآور",
-                value = stats.activeReminders,
-                caption = if (overdue > 0) {
-                    "${DateUtils.toPersianDigits(overdue.toString())} معوق"
-                } else {
-                    "فعال"
-                },
-                icon = DfIcons.Bell,
-                iconTint = if (overdue > 0) DfThemeColors.warning() else AppColors.Amber,
-                captionEmphasized = overdue > 0,
-                entranceIndex = 2,
-                modifier = Modifier.weight(1f),
-            )
-            HomeKpiMiniCard(
-                label = "مخاطب",
-                value = stats.contacts,
-                caption = if (stats.contactsDelta > 0) {
-                    "+${DateUtils.toPersianDigits(stats.contactsDelta.toString())} جدید"
-                } else {
-                    "دفترچه"
-                },
-                icon = DfIcons.Users,
-                iconTint = DfThemeColors.primary(),
-                captionPositive = stats.contactsDelta > 0,
-                entranceIndex = 3,
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun KpiLoadingPlaceholders() {
-    val alphas = remember { List(4) { Animatable(0f) } }
-    LaunchedEffect(Unit) {
-        alphas.forEachIndexed { index, anim ->
-            launch {
-                delay(index * DfAnimation.Stagger.toLong())
-                anim.animateTo(1f, DfAnimation.tweenMedium)
+            DfShimmerBox(modifier = Modifier.fillMaxWidth().height(136.dp))
+            DfAdaptiveKpiRow {
+                repeat(3) {
+                    DfShimmerBox(modifier = Modifier.weight(1f).height(96.dp))
+                }
             }
-        }
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap)) {
-        DfShimmerBox(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(148.dp)
-                .graphicsLayer { alpha = alphas[0].value },
-        )
-        DfAdaptiveKpiRow {
-            repeat(3) { index ->
-                DfShimmerBox(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(86.dp)
-                        .graphicsLayer { alpha = alphas[index + 1].value },
-                )
+        } else {
+            val overdue = maxOf(stats.overdueFollowups, stats.overdueCount)
+            val total = stats.todayTasksTotal.coerceAtLeast(0)
+            val done = stats.todayTasksDone.coerceAtLeast(0)
+            val remaining = stats.todayTasksRemaining.coerceAtLeast(0)
+            val progress = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
+            Surface(
+                modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 136.dp),
+                shape = HomeChrome.shape,
+                color = HomeChrome.surface(),
+                border = HomeChrome.border(),
+                shadowElevation = 0.dp,
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = DfIcons.ListTodo,
+                            contentDescription = null,
+                            tint = DfThemeColors.primary(),
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Text(
+                            text = "کارهای باقی‌مانده امروز",
+                            style = AppTypography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = DfThemeColors.textPrimary(),
+                            modifier = Modifier.weight(1f),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = DateUtils.toPersianDigits(remaining.toString()),
+                            style = AppTypography.statNumber.copy(fontSize = 30.sp, lineHeight = 36.sp),
+                            color = DfThemeColors.textPrimary(),
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    Text(
+                        text = when {
+                            overdue > 0 -> "${DateUtils.toPersianDigits(overdue.toString())} پیگیری معوق"
+                            total > 0 -> "${DateUtils.toPersianDigits(done.toString())} از ${DateUtils.toPersianDigits(total.toString())} کار انجام‌شده"
+                            else -> "هنوز کاری برای امروز ثبت نشده",
+                        },
+                        style = AppTypography.meta,
+                        color = if (overdue > 0) DfThemeColors.warning() else DfThemeColors.textSecondary(),
+                    )
+                    if (total > 0) {
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier.fillMaxWidth().height(6.dp),
+                            color = DfThemeColors.primary(),
+                            trackColor = DfThemeColors.surfaceVariant(),
+                            drawStopIndicator = {},
+                            gapSize = 0.dp,
+                        )
+                        Text(
+                            text = "${DateUtils.toPersianDigits((progress * 100).toInt().toString())}٪ پیشرفت امروز",
+                            style = AppTypography.labelSmall,
+                            color = DfThemeColors.textSecondary(),
+                        )
+                    }
+                }
+            }
+            DfAdaptiveKpiRow {
+                CompactKpi("انجام‌شده", done, if (total > 0) "از ${DateUtils.toPersianDigits(total.toString())}" else "امروز",
+                    DfIcons.CircleCheck, DfThemeColors.success(), Modifier.weight(1f))
+                CompactKpi("یادآور", stats.activeReminders, if (overdue > 0) "${DateUtils.toPersianDigits(overdue.toString())} معوق" else "فعال",
+                    DfIcons.Bell, if (overdue > 0) DfThemeColors.warning() else DfThemeColors.primary(), Modifier.weight(1f))
+                CompactKpi("مخاطب", stats.contacts, if (stats.contactsDelta > 0) "+${DateUtils.toPersianDigits(stats.contactsDelta.toString())} جدید" else "دفترچه",
+                    DfIcons.Users, DfThemeColors.primary(), Modifier.weight(1f))
             }
         }
     }
 }
 
-
-
 @Composable
-private fun rememberKpiProgress(targetPercent: Int, play: Boolean): Float {
-    val allowed = LocalDfMotionAllowed.current
-    var hasEntered by rememberSaveable { mutableStateOf(false) }
-    val target = targetPercent.coerceIn(0, 100) / 100f
-    val anim = remember { Animatable(if (hasEntered || !allowed) target else 0f) }
-    LaunchedEffect(play, target, allowed) {
-        when {
-            !allowed -> {
-                hasEntered = true
-                anim.snapTo(target)
-            }
-            !play -> anim.snapTo(if (hasEntered) target else 0f)
-            !hasEntered -> {
-                hasEntered = true
-                anim.animateTo(target, tween(360, easing = FastOutSlowInEasing))
-            }
-            else -> anim.animateTo(target, DfAnimation.tweenFast)
-        }
-    }
-    return if (allowed) anim.value else target
-}
-
-@Composable
-private fun HomeKpiHeroCard(
-    remaining: Int,
-    meta: String,
-    progress: Int,
-    completed: Int,
-    total: Int,
-    showProgress: Boolean,
-    entranceIndex: Int,
+private fun CompactKpi(
+    label: String,
+    value: Int,
+    caption: String,
+    icon: ImageVector,
+    tint: Color,
     modifier: Modifier = Modifier,
 ) {
-    val entrance = rememberDfReveal(index = entranceIndex)
-    val displayRemaining = rememberDfCount(remaining, entrance.started)
-    val animatedProgress = rememberKpiProgress(progress, entrance.started && showProgress)
-    val displayProgress = kotlin.math.round(animatedProgress * 100f).toInt().coerceIn(0, 100)
-    val doneLabel = DateUtils.toPersianDigits(completed.toString())
-    val totalLabel = DateUtils.toPersianDigits(total.toString())
     Surface(
-        modifier = modifier.heightIn(min = 136.dp),
-        shape = HomeChrome.shape,
+        modifier = modifier.defaultMinSize(minHeight = 96.dp),
+        shape = HomeChrome.shapeSmall,
         color = HomeChrome.surface(),
         border = HomeChrome.border(),
         shadowElevation = 0.dp,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.xs, vertical = AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = DfIcons.BarChart,
-                    contentDescription = null,
-                    tint = DfThemeColors.primary(),
-                    modifier = Modifier.size(22.dp),
-                )
-                Text(
-                    text = "کارهای باقی‌مانده امروز",
-                    style = AppTypography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = DfThemeColors.textPrimary(),
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = DateUtils.toPersianDigits(displayRemaining.toString()),
-                    style = AppTypography.statNumber.copy(fontSize = 30.sp, lineHeight = 34.sp),
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
-                )
+                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+                Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Text(
-                text = meta,
-                style = AppTypography.meta,
-                color = DfThemeColors.textSecondary(),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (showProgress) {
-                LinearProgressIndicator(
-                    progress = { animatedProgress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(100.dp)),
-                    color = DfThemeColors.primary(),
-                    trackColor = DfThemeColors.surfaceVariant(),
-                    drawStopIndicator = {},
-                    gapSize = 0.dp,
-                )
-                Text(
-                    text = "$doneLabel از $totalLabel کار · ${DateUtils.toPersianDigits(displayProgress.toString())}٪",
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textSecondary(),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun KpiHouseVisual(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier,
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 4.dp)
-                .size(132.dp)
-                .background(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color(0x66C4B5FD),
-                            Color(0x338B5CF6),
-                            Color.Transparent,
-                        ),
-                    ),
-                    shape = CircleShape,
-                ),
-        )
-        // No Screen blend — keeps house sharp and dimensional on the dark card.
-        Image(
-            painter = painterResource(DfDecorIcons.KpiHouse),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            // Slightly enlarge the house without shrinking the KPI text area.
-            modifier = Modifier.fillMaxSize().graphicsLayer {
-                scaleX = 1.20f
-                scaleY = 1.20f
-            },
-        )
-    }
-}
-
-@Composable
-private fun HomeKpiMiniCard(
-    label: String,
-    value: Int,
-    caption: String,
-    icon: ImageVector,
-    iconTint: Color,
-    entranceIndex: Int,
-    modifier: Modifier = Modifier,
-    captionPositive: Boolean = false,
-    captionEmphasized: Boolean = false,
-) {
-    val entrance = rememberDfReveal(index = entranceIndex)
-    val displayValue = rememberDfCount(value, entrance.started)
-    Surface(
-        modifier = modifier
-            .defaultMinSize(minHeight = 84.dp)
-            .dfReveal(entrance),
-        shape = HomeChrome.shapeSmall,
-        color = HomeChrome.surface(),
-        border = if (captionEmphasized) {
-            BorderStroke(1.dp, DfThemeColors.warning().copy(alpha = 0.28f))
-        } else {
-            HomeChrome.border()
-        },
-        shadowElevation = HomeChrome.elevation,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = label,
-                    style = AppTypography.labelSmall,
-                    fontWeight = FontWeight.Medium,
-                    color = DfThemeColors.textSecondary(),
-                    modifier = Modifier.weight(1f, fill = false),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Text(
-                text = DateUtils.toPersianDigits(displayValue.toString()),
-                style = AppTypography.statNumber.copy(fontSize = 22.sp, lineHeight = 28.sp),
+                text = DateUtils.toPersianDigits(value.coerceAtLeast(0).toString()),
+                style = AppTypography.statNumber.copy(fontSize = 23.sp, lineHeight = 28.sp),
                 fontWeight = FontWeight.Bold,
                 color = DfThemeColors.textPrimary(),
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = caption,
-                style = AppTypography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = when {
-                    captionEmphasized -> DfThemeColors.warning()
-                    captionPositive -> DfThemeColors.success()
-                    else -> DfThemeColors.textSecondary()
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Text(caption, style = AppTypography.labelSmall, color = tint,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 @Preview(showBackground = true, widthDp = 360)
+@Preview(showBackground = true, widthDp = 320, fontScale = 1.3f)
+@Preview(showBackground = true, widthDp = 390, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun StatsSectionPreview() {
     DivarFilingTheme {
         StatsSection(
-            stats = DashboardStats(
-                todayTasksDone = 12,
-                todayTasksRemaining = 4,
-                todayTasksTotal = 16,
-                dailyProgressPercent = 75,
-                activeReminders = 11,
-                contacts = 80,
-                contactsDelta = 3,
-                overdueFollowups = 4,
-            ),
+            stats = DashboardStats(todayTasksDone = 12, todayTasksRemaining = 4,
+                todayTasksTotal = 16, activeReminders = 11, contacts = 80,
+                contactsDelta = 3, overdueFollowups = 4),
             isLoading = false,
         )
     }
