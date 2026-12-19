@@ -52,13 +52,16 @@ fun QuickActionsRow(
     actions: List<QuickAction>,
     modifier: Modifier = Modifier,
 ) {
-    val iconTint = DfThemeColors.primary()
-    DfAdaptiveFieldRow(modifier = modifier) {
-        actions.forEachIndexed { index, action ->
+    // Four compact destinations, always in one row on ordinary phones.
+    // Text can use two lines while the entire tile stays accessible.
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        verticalAlignment = Alignment.Top,
+    ) {
+        actions.forEach { action ->
             QuickActionItem(
                 action = action,
-                iconTint = iconTint,
-                entranceIndex = index,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -69,62 +72,44 @@ fun QuickActionsRow(
 @Composable
 private fun QuickActionItem(
     action: QuickAction,
-    iconTint: Color,
-    entranceIndex: Int,
     modifier: Modifier = Modifier,
 ) {
-    val reveal = rememberDfReveal(index = entranceIndex)
-    val interaction = remember { MutableInteractionSource() }
-    val pressScale = rememberDfPressScale(interaction)
     Surface(
         onClick = action.onClick,
-        modifier = modifier
-            .defaultMinSize(minHeight = 48.dp)
-            .dfReveal(reveal)
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            },
-        shape = HomeChrome.shapeSmall,
-        color = HomeChrome.surface(),
-        border = HomeChrome.border(),
+        modifier = modifier.defaultMinSize(minHeight = 72.dp),
+        shape = ir.divarfiling.mobile.core.design.AppShapes.CardSmall,
+        color = DfThemeColors.surface(),
+        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
-        interactionSource = interaction,
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+                .padding(horizontal = AppSpacing.xxs, vertical = AppSpacing.xs),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(22.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                when {
-                    action.icon != null -> Icon(
-                        imageVector = action.icon,
-                        contentDescription = null,
-                        tint = iconTint,
-                        modifier = Modifier.size(17.dp),
-                    )
-                    action.iconRes != null -> DfDecorImage(
-                        resId = action.iconRes,
-                        size = 17.dp,
-                        contentDescription = null,
-                    )
-                }
+            when {
+                action.icon != null -> Icon(
+                    imageVector = action.icon,
+                    contentDescription = null,
+                    tint = DfThemeColors.primary(),
+                    modifier = Modifier.size(22.dp),
+                )
+                action.iconRes != null -> DfDecorImage(
+                    resId = action.iconRes,
+                    size = 22.dp,
+                    contentDescription = null,
+                )
             }
             Text(
                 text = action.label,
-                style = AppTypography.labelLarge,
+                style = AppTypography.labelSmall,
                 color = DfThemeColors.textPrimary(),
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
     }
