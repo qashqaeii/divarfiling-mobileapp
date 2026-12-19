@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,6 +57,7 @@ fun QuickActionsRow(
             actions.chunked(columns).forEach { rowActions ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
                     rowActions.forEach { action ->
@@ -80,7 +83,7 @@ private fun QuickActionItem(
     val tint = if (action.tint == Color.Unspecified) DfThemeColors.primary() else action.tint
     Surface(
         onClick = action.onClick,
-        modifier = modifier.defaultMinSize(minHeight = 80.dp),
+        modifier = modifier.heightIn(min = 82.dp),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
@@ -108,11 +111,11 @@ private fun QuickActionItem(
                 )
             }
             Text(
-                text = action.label,
+                text = if (action.label == "استخراج جدید") "استخراج" else action.label,
                 style = AppTypography.labelSmall,
                 color = DfThemeColors.textPrimary(),
                 fontWeight = FontWeight.Medium,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
