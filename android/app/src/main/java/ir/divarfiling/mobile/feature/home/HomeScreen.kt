@@ -279,9 +279,10 @@ private fun HomeTodaySummary(
 ) {
     val done = stats.todayTasksDone.coerceAtLeast(0)
     val remaining = stats.todayTasksRemaining.coerceAtLeast(0)
-    val overdue = maxOf(stats.overdueFollowups, stats.overdueCount).coerceAtLeast(0)
     val total = stats.todayTasksTotal.coerceAtLeast(done + remaining)
+    val overdue = maxOf(stats.overdueFollowups, stats.overdueCount).coerceAtLeast(0)
     val percent = if (total > 0) (done * 100 / total).coerceIn(0, 100) else 0
+    val digits: (Int) -> String = { DateUtils.toPersianDigits(it.toString()) }
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
@@ -290,30 +291,49 @@ private fun HomeTodaySummary(
         border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Column(
-            modifier = Modifier.padding(AppSpacing.sm),
+            modifier = Modifier.padding(AppSpacing.md),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                 Icon(DfIcons.ListTodo, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(21.dp))
-                Text("خلاصه امروز", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold,
+                Text("برنامه کاری امروز", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold,
                     color = DfThemeColors.textPrimary(), modifier = Modifier.weight(1f))
-                Text("مشاهده میزکار", style = AppTypography.labelSmall, color = DfThemeColors.primary())
+                Text("میزکار", style = AppTypography.labelSmall, color = DfThemeColors.primary())
                 Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs), modifier = Modifier.fillMaxWidth()) {
-                HomeTodayMetric("باقی‌مانده", if (isLoading) "—" else DateUtils.toPersianDigits(remaining.toString()),
-                    DfThemeColors.primary(), Modifier.weight(1f))
-                HomeTodayMetric("معوق", if (isLoading) "—" else DateUtils.toPersianDigits(overdue.toString()),
-                    if (overdue > 0) DfThemeColors.warning() else DfThemeColors.textSecondary(), Modifier.weight(1f))
-                HomeTodayMetric("پیشرفت", if (isLoading) "—" else "${DateUtils.toPersianDigits(percent.toString())}٪",
-                    DfThemeColors.success(), Modifier.weight(1f))
+                HomeTodayMetric("برنامه امروز", if (isLoading) "—" else digits(total),
+                    "کل کارهای امروز", DfThemeColors.primary(), Modifier.weight(1f))
+                HomeTodayMetric("انجام‌شده", if (isLoading) "—" else digits(done),
+                    "تکمیل‌شده امروز", DfThemeColors.success(), Modifier.weight(1f))
+                HomeTodayMetric("پیگیری معوق", if (isLoading) "—" else digits(overdue),
+                    "گذشته از موعد", if (overdue > 0) DfThemeColors.warning() else DfThemeColors.textSecondary(), Modifier.weight(1f))
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("تکمیل برنامه امروز", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                Text(
+                    if (isLoading) "—" else if (total == 0) "برنامه‌ای ثبت نشده" else "${digits(done)} از ${digits(total)} کار · ${digits(percent)}٪",
+                    style = AppTypography.labelSmall, fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textPrimary(),
+                )
             }
             androidx.compose.material3.LinearProgressIndicator(
                 progress = { if (isLoading) 0f else percent / 100f },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(6.dp),
                 color = DfThemeColors.primary(),
                 trackColor = DfThemeColors.surfaceVariant(),
             )
+            if (!isLoading && total > 0) {
+                Text(
+                    "${digits(remaining)} کار از برنامه امروز هنوز انجام نشده است.",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textMuted(),
+                )
+            }
         }
     }
 }
@@ -322,6 +342,7 @@ private fun HomeTodaySummary(
 private fun HomeTodayMetric(
     label: String,
     value: String,
+    caption: String,
     tint: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier,
 ) {
@@ -329,11 +350,14 @@ private fun HomeTodayMetric(
         Column(
             modifier = Modifier.padding(vertical = AppSpacing.sm, horizontal = AppSpacing.xxs),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(value, style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold,
                 color = tint, maxLines = 1)
-            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), maxLines = 1)
+            Text(label, style = AppTypography.labelSmall, fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.textPrimary(), maxLines = 1)
+            Text(caption, style = AppTypography.meta, color = DfThemeColors.textSecondary(),
+                maxLines = 1)
         }
     }
 }
