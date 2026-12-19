@@ -266,13 +266,12 @@ fun HomeScreen(
 
 @Composable
 private fun HomeWebsiteBuilderCard(onClick: () -> Unit) {
-    // A secondary destination should not dominate the dashboard viewport.
     Surface(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = AppSpacing.screenHorizontal)
-            .heightIn(min = 56.dp),
+            .heightIn(min = 68.dp),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
@@ -281,7 +280,7 @@ private fun HomeWebsiteBuilderCard(onClick: () -> Unit) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+                .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
@@ -289,22 +288,24 @@ private fun HomeWebsiteBuilderCard(onClick: () -> Unit) {
                 imageVector = DfIcons.LayoutGrid,
                 contentDescription = null,
                 tint = DfThemeColors.primary(),
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(24.dp),
             )
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
             ) {
                 Text(
-                    "سایت‌ساز املاک",
+                    text = "سایت‌ساز املاک",
                     style = AppTypography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = DfThemeColors.textPrimary(),
+                    maxLines = 2,
                 )
                 Text(
-                    "مدیریت وب‌سایت اختصاصی",
+                    text = "ساخت و مدیریت وب‌سایت اختصاصی",
                     style = AppTypography.meta,
                     color = DfThemeColors.textSecondary(),
+                    maxLines = 2,
                 )
             }
             Icon(
@@ -314,6 +315,16 @@ private fun HomeWebsiteBuilderCard(onClick: () -> Unit) {
                 modifier = Modifier.size(18.dp),
             )
         }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 320, fontScale = 1.4f, name = "Website builder narrow")
+@Preview(showBackground = true, widthDp = 390, name = "Website builder light")
+@Preview(showBackground = true, widthDp = 390, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES, name = "Website builder dark")
+@Composable
+private fun HomeWebsiteBuilderCardPreview() {
+    DivarFilingTheme {
+        HomeWebsiteBuilderCard(onClick = {})
     }
 }
 
