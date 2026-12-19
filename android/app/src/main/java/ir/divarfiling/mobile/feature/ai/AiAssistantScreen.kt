@@ -82,10 +82,6 @@ fun AiAssistantScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val phone = PhoneNormalizer.normalize(state.contactPhone)
-    var voiceConversationOpen by remember { androidx.compose.runtime.mutableStateOf(false) }
-    if (voiceConversationOpen) {
-        ir.divarfiling.mobile.feature.ai.voice.VoiceConversationSheet(onDismiss = { voiceConversationOpen = false })
-    }
 
     if (state.showContactPicker) {
         ContactPickerSheet(
@@ -154,7 +150,6 @@ fun AiAssistantScreen(
                     }
 
                     item {
-                        DfSecondaryButton(text = "مکالمه صوتی", onClick = { voiceConversationOpen = true }, modifier = Modifier.fillMaxWidth().padding(horizontal = pad))
                         SmartCommandHost(
                             profile = SmartCommandProfileKey.GLOBAL,
                             modifier = Modifier.padding(horizontal = pad),
@@ -506,7 +501,6 @@ private fun AiResultCard(
                 singleLine = false,
                 minLines = 4,
             )
-            ir.divarfiling.mobile.feature.ai.voice.VoicePlaybackButton(text = body)
             DfSecondaryButton(text = copyLabel, onClick = onCopy)
             if (phone.isNotBlank()) {
                 DfPrimaryButton(text = "ارسال واتساپ", onClick = onWhatsApp)
