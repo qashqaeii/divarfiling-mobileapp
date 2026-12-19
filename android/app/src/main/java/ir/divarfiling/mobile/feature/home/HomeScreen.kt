@@ -227,7 +227,7 @@ fun HomeScreen(
                     footerLabel = "همه اعلان‌ها (${DateUtils.toPersianDigits(state.notificationBadgeCount.coerceAtLeast(state.notifications.size).toString())})",
                     onFooterClick = onNavigateNotifications) {
                     NotificationsSectionContent(notifications = state.notifications, onNotificationClick = { item ->
-                        val target = item.deepLink?.let { DeepLinkParser.parse(Uri.parse(it)) }
+                        val target = item.deepLink?.let { runCatching { DeepLinkParser.parse(Uri.parse(it)) }.getOrNull() }
                         if(target != null) onNotificationDeepLink(target) else onNavigateNotifications()
                     })
                 }
@@ -391,7 +391,7 @@ internal fun HomeScreenContentPreview() {
             top = AppSpacing.xxs,
             bottom = AppSpacing.lg,
         ),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
     ) {
         item {
             HomeHeader(
@@ -403,19 +403,19 @@ internal fun HomeScreenContentPreview() {
             )
         }
         item {
-            StatsSection(
-                stats = DashboardStats(
-                    todayTasksDone = 12,
-                    todayTasksRemaining = 8,
-                    todayTasksTotal = 20,
-                    dailyProgressPercent = 65,
-                    tasksDoneDelta = 3,
-                    activeReminders = 4,
-                    contacts = 48,
-                    overdueFollowups = 2,
-                ),
-                isLoading = false,
-            )
+            HomeWorkRow("میزکار امروز", "۲ معوق · ۸ کار باقی‌مانده", DfIcons.ListTodo, {})
+        }
+        item {
+            HomeDashboardCard(
+                title = "برنامه امروز",
+                icon = DfIcons.Clock,
+                expanded = false,
+                onToggle = {},
+                footerLabel = "همه کارها (۲۰)",
+                onFooterClick = {},
+            ) {
+                TodayTasksSectionContent(tasks = emptyList(), onViewAll = {})
+            }
         }
         item {
             Column(
@@ -435,6 +435,7 @@ internal fun HomeScreenContentPreview() {
                 )
             }
         }
+        item { HomeWebsiteBuilderCard(onClick = {}) }
         item {
             HomePrioritySection(
                 stats = DashboardStats(
@@ -450,30 +451,9 @@ internal fun HomeScreenContentPreview() {
                 onFiling = {},
                 onContacts = {},
                 onNotificationDeepLink = {},
+                excludeToday = true,
+                hideEmpty = true,
             )
-        }
-        item {
-            HomeDashboardCard(
-                title = "کارهای امروز",
-                icon = DfIcons.ListTodo,
-                expanded = true,
-                onToggle = {},
-                footerLabel = "مشاهده همه کارها (8)",
-                onFooterClick = {},
-            ) {
-                TodayTasksSectionContent(
-                    tasks = listOf(
-                        HomeTaskItem(
-                            id = "1",
-                            time = "09:00",
-                            title = "پیگیری مشتریان جدید",
-                            subtitle = "خریدار — منطقه ونک",
-                            type = HomeTaskType.Call,
-                        ),
-                    ),
-                    onViewAll = {},
-                )
-            }
         }
         item {
             RecentListingsSection(
