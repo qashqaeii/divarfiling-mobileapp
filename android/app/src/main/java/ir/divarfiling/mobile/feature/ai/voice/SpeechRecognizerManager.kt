@@ -37,9 +37,8 @@ enum class VoiceInputPhase {
 }
 
 /**
- * Native lifecycle/controller for the first-party Lombalo + TinyAva runtime.
- * The old name is retained for all existing callers. No Android SpeechRecognizer
- * cycle, JavascriptInterface, raw audio upload, or access to CRM tokens.
+ * Android SpeechRecognizer drives native dictation fields; the separate first-party
+ * WebView voice conversation retains its own lifecycle and permissions.
  */
 class SpeechRecognizerManager @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -117,8 +116,6 @@ class SpeechRecognizerManager @Inject constructor(
         onCaptureReady: () -> Unit,
     ) {
         cancel()
-        // Restore the previous Android SpeechRecognizer implementation for all APKs.
-        // The bundled TinyASR runtime is no longer selected for dictation.
         val activity = findActivity(activityContext ?: context)
         if (activity == null || activity.isFinishing || activity.isDestroyed ||
             !SpeechRecognizer.isRecognitionAvailable(context)) {
@@ -156,10 +153,17 @@ class SpeechRecognizerManager @Inject constructor(
                 override fun onError(error: Int) {
                     if (token != generation) return
                     val mapped = SpeechErrorMapper.fromAndroidCode(error)
+                    val partial = nativePartial.trim()
                     val state = nativeState
                     cancel()
                     state?.invoke(false)
-                    onError(mapped)
+                    // Keep dictated words when the service fails after returning a partial.
+                    if (partial.isNotEmpty() && (mapped == VoiceSpeechError.NoSpeech ||
+                            mapped == VoiceSpeechError.Network || mapped == VoiceSpeechError.Timeout)) {
+                        onFinal(partial)
+                    } else {
+                        onError(mapped)
+                    }
                 }
                 override fun onResults(results: Bundle?) {
                     if (token != generation) return
@@ -188,6 +192,9 @@ class SpeechRecognizerManager @Inject constructor(
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                // Hints only: providers may ignore silence controls and end sooner.
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1800L)
+                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1100L)
             }
             onListeningChanged(true)
             recognizer.startListening(intent)
