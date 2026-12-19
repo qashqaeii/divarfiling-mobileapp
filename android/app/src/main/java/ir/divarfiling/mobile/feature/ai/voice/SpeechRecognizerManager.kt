@@ -11,6 +11,10 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.speech.SpeechRecognizer
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.content.Intent
+import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.PermissionRequest
@@ -42,6 +46,11 @@ class SpeechRecognizerManager @Inject constructor(
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private var web: WebView? = null
+    private var nativeRecognizer: SpeechRecognizer? = null
+    private var nativeFinal: ((String) -> Unit)? = null
+    private var nativeError: ((VoiceSpeechError) -> Unit)? = null
+    private var nativeState: ((Boolean) -> Unit)? = null
+    private var nativePartial = ""
     private var activityContext: Context? = null
 
     /** Attach the foreground Compose Activity; injected managers may hold only app context. */
@@ -71,9 +80,7 @@ class SpeechRecognizerManager @Inject constructor(
             VoiceEnginePolicy.trustedOrigin(uri.toString())
     }
 
-    fun isAvailable(): Boolean = try {
-        WebView.getCurrentWebViewPackage() != null
-    } catch (_: Exception) { false }
+    fun isAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
 
     fun startContinuousListening(
         onPartial: (String) -> Unit,
@@ -93,34 +100,92 @@ class SpeechRecognizerManager @Inject constructor(
         onCaptureReady: () -> Unit = {},
         onLoadProgress: (String, Int) -> Unit = { _, _ -> },
     ) {
-        open(
-            command = "start('dictation')",
-            mic = true,
-            onState = { state ->
-                when (state) {
-                    "ready" -> onListeningChanged(false)
-                    "preparing" -> onListeningChanged(true)
-                    "listening" -> onCaptureReady()
-                    "flushing", "processing" -> onProcessing()
-                    else -> Unit
-                }
-            },
-            onPartial = onPartial,
-            onLevel = onAudioLevel,
-            onLoadProgress = onLoadProgress,
-            onFinal = onFinal,
-            onError = { code ->
-                onListeningChanged(false)
-                onError(when (code) {
-                    "permission" -> VoiceSpeechError.PermissionDenied
-                    "unavailable" -> VoiceSpeechError.Unavailable
-                    "timeout" -> VoiceSpeechError.Timeout
-                    "network" -> VoiceSpeechError.Network
-                    "empty" -> VoiceSpeechError.NoSpeech
-                    else -> VoiceSpeechError.Generic
-                })
-            },
+        startNativeDictation(
+            onPartial, onFinal, onError, onListeningChanged, onAudioLevel,
+            onProcessing, onCaptureReady,
         )
+    }
+
+    private fun startNativeDictation(
+        onPartial: (String) -> Unit,
+        onFinal: (String) -> Unit,
+        onError: (VoiceSpeechError) -> Unit,
+        onListeningChanged: (Boolean) -> Unit,
+        onAudioLevel: (Float) -> Unit,
+        onProcessing: () -> Unit,
+        onCaptureReady: () -> Unit,
+    ) {
+        cancel()
+        val activity = findActivity(activityContext ?: context)
+        if (activity == null || activity.isFinishing || activity.isDestroyed ||
+            !SpeechRecognizer.isRecognitionAvailable(context)) {
+            onError(VoiceSpeechError.Unavailable); return
+        }
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
+            != PackageManager.PERMISSION_GRANTED) {
+            onError(VoiceSpeechError.PermissionDenied); return
+        }
+        val token = ++generation
+        nativePartial = ""
+        try {
+            val recognizer = SpeechRecognizer.createSpeechRecognizer(activity)
+            nativeRecognizer = recognizer
+            nativeFinal = onFinal
+            nativeError = onError
+            nativeState = onListeningChanged
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {
+                    if (token != generation) return
+                    onListeningChanged(true)
+                    onCaptureReady()
+                }
+                override fun onBeginningOfSpeech() = Unit
+                override fun onRmsChanged(rmsdB: Float) {
+                    if (token == generation) onAudioLevel(((rmsdB + 2f) / 12f).coerceIn(0f, 1f))
+                }
+                override fun onBufferReceived(buffer: ByteArray?) = Unit
+                override fun onEndOfSpeech() {
+                    if (token == generation) onProcessing()
+                }
+                override fun onError(error: Int) {
+                    if (token != generation) return
+                    val mapped = SpeechErrorMapper.fromAndroidCode(error)
+                    cancel()
+                    onError(mapped)
+                }
+                override fun onResults(results: Bundle?) {
+                    if (token != generation) return
+                    val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull().orEmpty().trim().ifBlank { nativePartial }
+                    cancel()
+                    if (text.isNotBlank()) onFinal(text)
+                    else onError(VoiceSpeechError.NoSpeech)
+                    onListeningChanged(false)
+                }
+                override fun onPartialResults(partialResults: Bundle?) {
+                    if (token != generation) return
+                    val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull().orEmpty().trim()
+                    if (text.isNotBlank()) {
+                        nativePartial = text
+                        onPartial(text)
+                    }
+                }
+                override fun onEvent(eventType: Int, params: Bundle?) = Unit
+            })
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "fa-IR")
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            }
+            onListeningChanged(true)
+            recognizer.startListening(intent)
+        } catch (_: Exception) {
+            cancel()
+            onError(VoiceSpeechError.Unavailable)
+        }
     }
 
     fun speak(text: String, onState: (String) -> Unit, onError: (String) -> Unit) {
@@ -332,6 +397,10 @@ class SpeechRecognizerManager @Inject constructor(
     }
 
     fun stopListening() {
+        if (nativeRecognizer != null) {
+            nativeRecognizer?.stopListening()
+            return
+        }
         if (stopping) return
         stopping = true
         stopRequestedAt = SystemClock.elapsedRealtime()
@@ -351,6 +420,14 @@ class SpeechRecognizerManager @Inject constructor(
 
     fun cancel() {
         generation++
+        nativeRecognizer?.let { recognizer ->
+            runCatching { recognizer.cancel(); recognizer.destroy() }
+        }
+        nativeRecognizer = null
+        nativeFinal = null
+        nativeError = null
+        nativeState = null
+        nativePartial = ""
         task?.let(handler::removeCallbacks);task = null
         microphoneAllowed = false
         commandSent = false
