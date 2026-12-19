@@ -42,6 +42,10 @@ class SpeechRecognizerManager @Inject constructor(
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private var web: WebView? = null
+    private var activityContext: Context? = null
+
+    /** Attach the foreground Compose Activity; injected managers may hold only app context. */
+    fun attachActivity(context: Context) { activityContext = context }
     private var generation = 0
     private var task: Runnable? = null
     private var startedAt = 0L
@@ -50,6 +54,8 @@ class SpeechRecognizerManager @Inject constructor(
     private var lastPartial = ""
     private var lastState = ""
     private var stopping = false
+    private var stopRequestedAt = 0L
+    private var finalReceived = false
     private var notifyState: ((String) -> Unit)? = null
 
     companion object {
@@ -82,13 +88,13 @@ class SpeechRecognizerManager @Inject constructor(
         onProcessing: () -> Unit,
         onCaptureReady: () -> Unit = {},
     ) {
-        onListeningChanged(true)
         open(
             command = "start('dictation')",
             mic = true,
             onState = { state ->
                 when (state) {
                     "ready" -> onListeningChanged(false)
+                    "preparing" -> onListeningChanged(true)
                     "listening" -> onCaptureReady()
                     "flushing", "processing" -> onProcessing()
                     else -> Unit
@@ -140,7 +146,7 @@ class SpeechRecognizerManager @Inject constructor(
     ) {
         cancel()
         active?.interrupt()
-        val activity = findActivity(context)
+        val activity = findActivity(activityContext ?: context)
         if (mic && ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
             != PackageManager.PERMISSION_GRANTED) {
             onError("permission")
@@ -222,6 +228,13 @@ class SpeechRecognizerManager @Inject constructor(
             view.loadUrl(ENGINE)
             fun poll() {
                 if (generation != token || web !== view) return
+                if (stopping && SystemClock.elapsedRealtime() - stopRequestedAt > 9_000L) {
+                    // A stuck browser STT flush must not trap the form in processing forever.
+                    if (lastPartial.isNotBlank() && !finalReceived) onFinal(lastPartial)
+                    cancel()
+                    onState("ready")
+                    return
+                }
                 if (SystemClock.elapsedRealtime() - startedAt > MAX_SESSION_MS) {
                     fail("timeout"); return
                 }
@@ -252,7 +265,7 @@ class SpeechRecognizerManager @Inject constructor(
                             val event = events.optJSONObject(i) ?: continue
                             val value = event.optString("value")
                             when (event.optString("type")) {
-                                "final" -> onFinal(value)
+                                "final" -> { finalReceived = true; onFinal(value) }
                                 "answer" -> onAnswer(value)
                                 "empty" -> { fail("empty"); return@evaluateJavascript }
                                 "error" -> { fail(value); return@evaluateJavascript }
@@ -291,8 +304,10 @@ class SpeechRecognizerManager @Inject constructor(
     fun stopListening() {
         if (stopping) return
         stopping = true
+        stopRequestedAt = SystemClock.elapsedRealtime()
         microphoneAllowed = false
         if (!commandSent) {
+            // The engine has not started; do not report a successful transcription.
             val callback = notifyState
             cancel(); callback?.invoke("ready")
         } else web?.evaluateJavascript("window.dfNativeVoice?.stop()", null)
@@ -310,6 +325,8 @@ class SpeechRecognizerManager @Inject constructor(
         microphoneAllowed = false
         commandSent = false
         stopping = false
+        stopRequestedAt = 0L
+        finalReceived = false
         lastPartial = ""
         lastState = ""
         notifyState = null
