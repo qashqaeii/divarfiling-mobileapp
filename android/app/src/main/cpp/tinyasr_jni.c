@@ -2,6 +2,24 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
+
+static uint8_t *read_model(const char *path, size_t *length) {
+    FILE *file = fopen(path, "rb");
+    if (!file) return NULL;
+    if (fseek(file, 0, SEEK_END) != 0) { fclose(file); return NULL; }
+    long bytes = ftell(file);
+    if (bytes <= 0 || bytes > 250000000 || fseek(file, 0, SEEK_SET) != 0) {
+        fclose(file); return NULL;
+    }
+    uint8_t *buffer = malloc((size_t)bytes);
+    if (!buffer) { fclose(file); return NULL; }
+    size_t count = fread(buffer, 1, (size_t)bytes, file);
+    fclose(file);
+    if (count != (size_t)bytes) { free(buffer); return NULL; }
+    *length = count;
+    return buffer;
+}
 #include "tinyasr.h"
 
 typedef struct {
@@ -26,7 +44,17 @@ Java_ir_divarfiling_mobile_feature_ai_voice_TinyAsrJni_open(
         return 0;
     }
     char error[512] = {0};
-    tinyasr_models *models = tinyasr_load_file(asr, vad, error, sizeof(error));
+    size_t asr_length = 0, vad_length = 0;
+    uint8_t *asr_data = read_model(asr, &asr_length);
+    uint8_t *vad_data = read_model(vad, &vad_length);
+    tinyasr_models *models = NULL;
+    if (asr_data && vad_data) {
+        models = tinyasr_load(asr_data, asr_length, vad_data, vad_length, error, sizeof(error));
+    } else {
+        snprintf(error, sizeof(error), "Unable to read verified ASR/VAD model files");
+    }
+    free(asr_data);
+    free(vad_data);
     (*env)->ReleaseStringUTFChars(env, asr_path, asr);
     (*env)->ReleaseStringUTFChars(env, vad_path, vad);
     if (!models) {
