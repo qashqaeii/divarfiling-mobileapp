@@ -1,6 +1,16 @@
 package ir.divarfiling.mobile.feature.crm.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DfThemeColors
+import ir.divarfiling.mobile.feature.crm.CrmContactChannels
+import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,6 +32,7 @@ import ir.divarfiling.mobile.feature.crm.MoneyMode
 fun ContactProfileDossier(
     contact: ContactDto,
     modifier: Modifier = Modifier,
+    onCommunicationClick: (String, String) -> Unit = { _, _ -> },
 ) {
     val profile = CrmTypeProfiles.profileFor(contact.customerType)
     val sections = buildContactDossierSections(contact, profile.moneyMode)
@@ -31,6 +42,10 @@ fun ContactProfileDossier(
         verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
     ) {
         sections.forEachIndexed { index, section ->
+            if (section.title == "راه‌های ارتباطی") {
+                ContactCommunicationPanel(contact, onCommunicationClick)
+                return@forEachIndexed
+            }
             DossierGroupPanel(
                 title = section.title,
                 rows = section.rows,
@@ -40,6 +55,54 @@ fun ContactProfileDossier(
                 initiallyExpanded = index == 0 || (sections.size == 2 && index == 1),
                 modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
             )
+        }
+    }
+}
+
+@Composable
+private fun ContactCommunicationPanel(
+    contact: ContactDto,
+    onClick: (String, String) -> Unit,
+) {
+    val rows = buildList {
+        contact.phone?.takeIf { it.isNotBlank() }?.let { add(Triple("تلفن اصلی", it, "phone")) }
+        contact.phoneAlt?.takeIf { it.isNotBlank() }?.let { add(Triple("تلفن دوم", it, "phone")) }
+        contact.email?.takeIf { it.isNotBlank() }?.let { add(Triple("ایمیل", it, "email")) }
+        CrmContactChannels.socialNetworks.forEach { network ->
+            contact.socialLinks[network.key]?.takeIf { it.isNotBlank() }?.let {
+                add(Triple(network.label, it, network.key))
+            }
+        }
+        if ("whatsapp" in contact.activeChannels && !contact.phone.isNullOrBlank()) {
+            add(Triple("واتساپ", contact.phone.orEmpty(), "whatsapp"))
+        }
+        if ("sms" in contact.activeChannels && !contact.phone.isNullOrBlank()) {
+            add(Triple("پیامک", contact.phone.orEmpty(), "sms"))
+        }
+    }
+    if (rows.isEmpty()) return
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+        shape = FilingChrome.shapeSmall,
+        color = FilingChrome.surface(),
+        border = FilingChrome.border(),
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("راه‌های ارتباطی", style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
+            rows.forEach { (label, value, channel) ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { onClick(channel, value) }
+                        .padding(vertical = 10.dp, horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.textMuted())
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                        Text(value, style = AppTypography.bodyDescription, color = DfThemeColors.textPrimary())
+                    }
+                }
+            }
         }
     }
 }
