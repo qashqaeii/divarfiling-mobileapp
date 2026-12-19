@@ -96,9 +96,21 @@ jobs:
             -PtinyAsrStaticlib=/tmp/tinyasr/target/aarch64-linux-android/release/libtinyasr.a \
             -PtinyAsrInclude=/tmp/tinyasr/include
           test -s app/build/outputs/apk/direct/debug/app-direct-debug.apk
-          unzip -l app/build/outputs/apk/direct/debug/app-direct-debug.apk | grep -q "lib/arm64-v8a/libdf_tinyasr.so"
-          unzip -l app/build/outputs/apk/direct/debug/app-direct-debug.apk | grep -q "assets/voice-models/lombalo.tzf"
-          unzip -l app/build/outputs/apk/direct/debug/app-direct-debug.apk | grep -q "assets/voice-models/silero_vad.onnx"
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          apk = "app/build/outputs/apk/direct/debug/app-direct-debug.apk"
+          expected = {
+              "lib/arm64-v8a/libdf_tinyasr.so",
+              "assets/voice-models/lombalo.tzf",
+              "assets/voice-models/silero_vad.onnx",
+          }
+          with ZipFile(apk) as z:
+              names = set(z.namelist())
+              missing = expected - names
+              assert not missing, f"Native APK missing required files: {sorted(missing)}"
+              for path in expected:
+                  assert z.getinfo(path).file_size > 100_000, f"Invalid APK asset: {path}"
+          PY
           mkdir -p ../out/apk
           cp app/build/outputs/apk/direct/debug/app-direct-debug.apk ../out/apk/divarfiling-persian-asr-arm64-debug.apk
       - name: Upload installable native APK
