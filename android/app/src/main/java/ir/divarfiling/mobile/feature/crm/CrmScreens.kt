@@ -688,6 +688,13 @@ fun ContactsScreen(
                             selectionMode = state.selectMode,
                             selected = contact.id in state.selectedContactIds,
                             onToggleSelect = { viewModel.toggleContactSelected(contact.id) },
+                            onLongPressSelect = {
+                                haptics.tick()
+                                if (!state.selectMode) viewModel.toggleSelectMode()
+                                if (!state.selectMode || contact.id !in state.selectedContactIds) {
+                                    viewModel.toggleContactSelected(contact.id)
+                                }
+                            },
                             onArchiveDueClick = if (contact.isArchived && !state.selectMode) {
                                 { viewModel.openArchiveDueSheet(contact) }
                             } else {
