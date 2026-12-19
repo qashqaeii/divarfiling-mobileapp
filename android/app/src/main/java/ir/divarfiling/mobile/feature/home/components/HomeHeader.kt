@@ -125,7 +125,7 @@ fun HomeHeader(
                         onClick = onAgencyClick,
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
                         color = DfThemeColors.primaryContainer(),
-                        modifier = Modifier.defaultMinSize(minHeight = 36.dp),
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = AppSpacing.xs, vertical = AppSpacing.xxs),
