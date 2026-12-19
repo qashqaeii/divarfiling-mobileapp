@@ -49,7 +49,7 @@ private fun palette(
 ): DfHeaderTheme {
     return if (dark) {
         // Dark backgrounds require a brighter foreground than the light-theme accent.
-        val accessibleAccent = lerp(accent, DfColors.Dark.TextPrimary, 0.48f)
+        val accessibleAccent = lerp(accent, DfThemeColors.textPrimary(), 0.48f)
         DfHeaderTheme(
             accent = accessibleAccent,
             iconBackground = accessibleAccent.copy(alpha = 0.14f),
