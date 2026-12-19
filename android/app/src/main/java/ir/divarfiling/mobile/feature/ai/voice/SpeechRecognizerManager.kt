@@ -148,12 +148,17 @@ class SpeechRecognizerManager @Inject constructor(
                 }
                 override fun onBufferReceived(buffer: ByteArray?) = Unit
                 override fun onEndOfSpeech() {
-                    if (token == generation) onProcessing()
+                    if (token == generation) {
+                        onListeningChanged(false)
+                        onProcessing()
+                    }
                 }
                 override fun onError(error: Int) {
                     if (token != generation) return
                     val mapped = SpeechErrorMapper.fromAndroidCode(error)
+                    val state = nativeState
                     cancel()
+                    state?.invoke(false)
                     onError(mapped)
                 }
                 override fun onResults(results: Bundle?) {
@@ -181,12 +186,15 @@ class SpeechRecognizerManager @Inject constructor(
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "fa-IR")
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             }
             onListeningChanged(true)
             recognizer.startListening(intent)
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            android.util.Log.w("DfVoiceSpeech", "Android speech recognizer could not start", error)
             cancel()
+            onListeningChanged(false)
             onError(VoiceSpeechError.Unavailable)
         }
     }
