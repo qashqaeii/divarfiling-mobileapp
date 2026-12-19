@@ -116,7 +116,7 @@ fun PropertyListCard(
                 }
                 Box(
                     modifier = Modifier
-                        .size(width = if (compact) 80.dp else 96.dp, height = if (compact) 96.dp else 108.dp)
+                        .size(width = if (compact) 80.dp else 96.dp, height = if (compact) 80.dp else 96.dp)
                         .clip(AppShapes.CardSmall),
                 ) {
                     DfListingImage(
@@ -163,7 +163,7 @@ fun PropertyListCard(
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
@@ -192,15 +192,6 @@ fun PropertyListCard(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-
-                    val metadata = listOfNotNull(
-                        property.propertyCode?.takeIf { it.isNotBlank() }?.let { "کد: $it" },
-                        property.acquisitionSource?.takeIf { it.isNotBlank() },
-                    ).joinToString(" · ")
-                    if (metadata.isNotBlank()) {
-                        Text(metadata, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(),
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
 
                     if (location != "—") {
                         Row(
@@ -299,55 +290,7 @@ fun PropertyListCard(
 
 
 
-                    // Price gets the full text width; the update date lives on its own row.
-                    // Rental amounts are intentionally split to avoid ellipsis on narrow phones.
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        val rental = PropertyFilters.isRentalDeal(property) ||
-                            (!PropertyFilters.isSaleDeal(property) &&
-                                (property.deposit ?: 0L) > 0L)
-                        if (rental) {
-                            val deposit = property.deposit?.takeIf { it > 0L }
-                            val rent = property.rent?.takeIf { it > 0L }
-                            val priceLines = buildList {
-                                deposit?.let { add("رهن ${ir.divarfiling.mobile.core.design.FormatUtils.formatPriceShort(it)} تومان") }
-                                rent?.let { add("اجاره ${ir.divarfiling.mobile.core.design.FormatUtils.formatPriceShort(it)} تومان") }
-                            }
-                            (priceLines.ifEmpty { listOf("مبلغ رهن و اجاره ثبت نشده") }).forEach { line ->
-                                Text(
-                                    text = line,
-                                    style = AppTypography.cardTitle,
-                                    fontWeight = FontWeight.Bold,
-                                    color = DfThemeColors.textPrimary(),
-                                    maxLines = 2,
-                                )
-                            }
-                        } else {
-                            Text(
-                                text = PropertyFilters.priceSummary(property),
-                                style = AppTypography.cardTitle,
-                                fontWeight = FontWeight.Bold,
-                                color = DfThemeColors.textPrimary(),
-                                maxLines = 2,
-                            )
-                        }
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            PropertyFilters.jalaliUpdated(property)?.let { updated ->
-                                Text(
-                                    text = updated,
-                                    style = AppTypography.labelSmall,
-                                    color = DfThemeColors.textSecondary(),
-                                    maxLines = 1,
-                                )
-                            }
-                        }
-                    }
+
                 }
 
                 if (!selectionMode) {
@@ -396,6 +339,47 @@ fun PropertyListCard(
                     }
                 }
             }
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 10.dp), color = DfThemeColors.outlineSubtle())
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                val rental = PropertyFilters.isRentalDeal(property) ||
+                    (!PropertyFilters.isSaleDeal(property) && (property.deposit ?: 0L) > 0L)
+                if (rental) {
+                    val prices = buildList {
+                        property.deposit?.takeIf { it > 0L }?.let {
+                            add("رهن" to ir.divarfiling.mobile.core.design.FormatUtils.formatPriceShort(it))
+                        }
+                        property.rent?.takeIf { it > 0L }?.let {
+                            add("اجاره" to ir.divarfiling.mobile.core.design.FormatUtils.formatPriceShort(it))
+                        }
+                    }
+                    if (prices.isEmpty()) {
+                        Text("مبلغ ثبت نشده", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                    } else {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            prices.forEach { (label, amount) ->
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                                    Text("$amount تومان", style = AppTypography.bodyDescription,
+                                        fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary())
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Text(PropertyFilters.priceSummary(property), style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary())
+                }
+                val metadata = listOfNotNull(
+                    property.propertyCode?.takeIf { it.isNotBlank() }?.let { "کد: $it" },
+                    property.acquisitionSource?.takeIf { it.isNotBlank() },
+                    PropertyFilters.jalaliUpdated(property),
+                ).joinToString(" · ")
+                if (metadata.isNotBlank()) Text(metadata, style = AppTypography.labelSmall,
+                    color = DfThemeColors.textMuted(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }
@@ -432,7 +416,7 @@ private fun PropertyBadge(text: String, color: Color, bg: Color) {
     Surface(shape = AppShapes.Chip, color = bg) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             style = AppTypography.labelSmall,
             color = color,
             fontWeight = FontWeight.SemiBold,
