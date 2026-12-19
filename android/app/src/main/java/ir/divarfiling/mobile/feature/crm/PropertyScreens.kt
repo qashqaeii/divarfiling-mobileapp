@@ -619,7 +619,7 @@ fun PropertiesScreen(
             showPropertyFilters = false
         }
         DfModalBottomSheet(onDismissRequest = { showPropertyFilters = false }) {
-            DfSheetScaffold(title = "فیلتر حرفه‌ای فایل‌ها", subtitle = "موقعیت، معامله، نوع و وضعیت ملک",
+            DfSheetScaffold(title = "فیلتر املاک", subtitle = "موقعیت، نوع معامله و وضعیت فایل",
                 onClose = { showPropertyFilters = false }, compactContent = true, bodyHeightFraction = .88f,
                 footer = {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -658,6 +658,7 @@ fun PropertiesScreen(
         DfModalBottomSheet(onDismissRequest = { showPropertyTools = false }) {
             DfSheetScaffold(
                 title = "ابزارهای املاک من",
+                subtitle = "ثبت، سازمان‌دهی و مدیریت فایل‌ها",
                 onClose = { showPropertyTools = false },
                 compactContent = true,
                 bodyHeightFraction = .78f,
@@ -742,7 +743,7 @@ fun PropertiesScreen(
     }
     if(showFilingOrganizer) {
         DfModalBottomSheet(onDismissRequest = { showFilingOrganizer = false }) {
-            DfSheetScaffold(title = "کمد و زونکن", onClose = { showFilingOrganizer = false }, compactContent = true, bodyHeightFraction = .86f,
+            DfSheetScaffold(title = "کمد و زونکن", subtitle = "مدیریت دسته‌بندی و پوشه‌های املاک", onClose = { showFilingOrganizer = false }, compactContent = true, bodyHeightFraction = .86f,
                 footer = { DfPrimaryButton(text = "نمایش فایل‌ها", onClick = { showFilingOrganizer = false }, modifier = Modifier.fillMaxWidth()) }) {
                 PropertyFilingNav(
                         cabinets = state.propertyCabinets,
