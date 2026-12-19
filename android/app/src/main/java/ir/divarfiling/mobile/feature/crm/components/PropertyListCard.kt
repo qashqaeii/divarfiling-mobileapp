@@ -347,7 +347,20 @@ fun PropertyListCard(
                         )
                     }
                 }
-                        if (onDuplicate != null) {
+                        if (onArchiveDueClick != null && archived && !selectionMode) {
+                            IconButton(
+                                onClick = onArchiveDueClick,
+                                modifier = Modifier.size(36.dp),
+                            ) {
+                                Icon(
+                                    imageVector = DfIcons.Clock,
+                                    contentDescription = "مدیریت سررسید بایگانی",
+                                    tint = DfThemeColors.warning(),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                        if (onDuplicate != null && !selectionMode) {
                             IconButton(
                                 onClick = onDuplicate,
                                 modifier = Modifier.size(36.dp),
