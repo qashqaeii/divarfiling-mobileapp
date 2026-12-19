@@ -236,138 +236,55 @@ fun ContactDetailNextStepCard(
     Surface(
         onClick = onClick,
         modifier = modifier.contactDetailGutter(),
-        shape = FilingChrome.shape,
+        shape = FilingChrome.shapeSmall,
         color = FilingChrome.surface(),
-        border = BorderStroke(0.7.dp, DfThemeColors.primary().copy(alpha = 0.25f)),
+        border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .fillMaxHeight()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                colors.accent,
-                                colors.accent.copy(alpha = 0.35f),
-                            ),
-                        ),
-                    ),
+            Icon(
+                imageVector = tone.defaultIcon(),
+                contentDescription = null,
+                tint = colors.accent,
+                modifier = Modifier.size(20.dp),
             )
-            Box(modifier = Modifier.weight(1f)) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(
-                                    colors.accent.copy(alpha = if (DfThemeColors.isDark()) 0.18f else 0.09f),
-                                    colors.container.copy(alpha = if (DfThemeColors.isDark()) 0.10f else 0.35f),
-                                    Color.Transparent,
-                                ),
-                            ),
-                        ),
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = AppTypography.cardTitle,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textPrimary(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 10.dp, end = 10.dp)
-                        .size(72.dp)
-                        .clip(CircleShape)
-                        .background(colors.accent.copy(alpha = 0.06f)),
+                Text(
+                    text = subtitle,
+                    style = AppTypography.meta,
+                    color = DfThemeColors.textSecondary(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "قدم بعدی",
-                                style = AppTypography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.accent,
-                            )
-                        }
-                        Surface(
-                            shape = CircleShape,
-                            color = colors.container.copy(alpha = 0.90f),
-                            border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.20f)),
-                            modifier = Modifier.size(40.dp),
-                            shadowElevation = 0.dp,
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = tone.defaultIcon(),
-                                    contentDescription = null,
-                                    tint = colors.accent,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                    }
-
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = title,
-                            style = AppTypography.cardTitle,
-                            fontWeight = FontWeight.Bold,
-                            color = DfThemeColors.textPrimary(),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = subtitle,
-                            style = AppTypography.bodyDescription,
-                            color = DfThemeColors.textSecondary(),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        color = colors.accent,
-                        shadowElevation = 0.dp,
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = cta,
-                                style = AppTypography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                            )
-                            Icon(
-                                imageVector = DfIcons.ChevronLeft,
-                                contentDescription = null,
-                                tint = Color.White.copy(alpha = 0.92f),
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                }
             }
+            Text(
+                text = cta,
+                style = AppTypography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.accent,
+                maxLines = 1,
+            )
+            Icon(
+                imageVector = DfIcons.ChevronLeft,
+                contentDescription = null,
+                tint = DfThemeColors.textSecondary(),
+                modifier = Modifier.size(16.dp),
+            )
         }
     }
 }
