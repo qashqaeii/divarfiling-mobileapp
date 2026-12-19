@@ -29,6 +29,8 @@ class NativeAsrSession(
     private val captureStarted = AtomicBoolean(false)
     private val pendingFrames = java.util.concurrent.atomic.AtomicInteger(0)
     private val maxQueuedFrames = 30
+    private val captureReady = AtomicBoolean(false)
+    private val stopRequested = AtomicBoolean(false)
 
     fun prepare(modelPath: String, vadPath: String, onReady: () -> Unit, onError: (Throwable) -> Unit) {
         check(!closed.get())
@@ -51,6 +53,8 @@ class NativeAsrSession(
         check(prepared.get()) { "ASR model has not been prepared" }
         check(active.compareAndSet(false, true)) { "Recognition already active" }
         val generation = sessionGeneration.incrementAndGet()
+        stopRequested.set(false)
+        captureReady.set(false)
         executor.execute {
             try {
                 runtime.begin()
@@ -91,6 +95,8 @@ class NativeAsrSession(
                     },
                 )
                 captureStarted.set(true)
+                captureReady.set(true)
+                if (stopRequested.get()) capture.stop()
             } catch (error: Throwable) {
                 active.set(false)
                 main.post { if (!closed.get()) onError(error) }
@@ -100,15 +106,22 @@ class NativeAsrSession(
 
     fun stop(onFinal: (String) -> Unit, onError: (Throwable) -> Unit) {
         if (!active.compareAndSet(true, false)) return
+        stopRequested.set(true)
+        // Stop the microphone immediately if already opened. If capture.start()
+        // is still starting, its worker observes stopRequested and closes it.
         if (captureStarted.getAndSet(false)) capture.stop()
         val generation = sessionGeneration.get()
         executor.execute {
             try {
                 if (closed.get() || sessionGeneration.get() != generation) return@execute
                 val result = runtime.finish()
-                main.post { if (!closed.get()) onFinal(result) }
+                main.post {
+                    if (!closed.get() && sessionGeneration.get() == generation) onFinal(result)
+                }
             } catch (error: Throwable) {
-                main.post { if (!closed.get()) onError(error) }
+                main.post {
+                    if (!closed.get() && sessionGeneration.get() == generation) onError(error)
+                }
             }
         }
     }
@@ -116,6 +129,7 @@ class NativeAsrSession(
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         active.set(false)
+        stopRequested.set(true)
         sessionGeneration.incrementAndGet()
         if (captureStarted.getAndSet(false)) capture.stop()
         executor.execute { runtime.close() }
