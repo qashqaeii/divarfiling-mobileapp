@@ -70,6 +70,7 @@ class NativeVoicePlayback {
         } finally {
             playing.set(false)
             runCatching { audio.pause(); audio.flush(); audio.release() }
+            Thread.interrupted() // Clear cancellation so a pooled inference thread can be reused.
             if (track === audio) track = null
             if (playbackThread === Thread.currentThread()) playbackThread = null
         }
