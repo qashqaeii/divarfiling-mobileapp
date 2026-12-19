@@ -60,7 +60,7 @@ fun PropertiesHeader(
             }
             if (onSelectClick != null) {
                 IconButton(onClick = onSelectClick, modifier = Modifier.size(40.dp)) {
-                    Icon(DfIcons.CheckSquare, contentDescription = "انتخاب چند ملک",
+                    Icon(DfIcons.ClipboardList, contentDescription = "انتخاب چند ملک",
                         tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
                 }
             }
