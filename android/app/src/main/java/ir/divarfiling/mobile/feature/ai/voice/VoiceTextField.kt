@@ -64,7 +64,7 @@ fun VoiceTextField(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val manager = speechManager ?: remember { SpeechRecognizerManager(context.applicationContext) }
+    val manager = speechManager ?: remember { SpeechRecognizerManager(context) }
     var voicePhase by remember { mutableStateOf(VoiceInputPhase.Idle) }
     var voiceError by remember { mutableStateOf<String?>(null) }
     var pendingStart by remember { mutableStateOf(false) }
@@ -133,6 +133,7 @@ fun VoiceTextField(
                 voicePhase = if (listening) VoiceInputPhase.Listening else VoiceInputPhase.Ready
             },
             onAudioLevel = { level -> audioLevel = level },
+            onProcessing = { voicePhase = VoiceInputPhase.ProcessingSpeech },
         )
     }
 
@@ -141,8 +142,8 @@ fun VoiceTextField(
             if (event == Lifecycle.Event.ON_STOP &&
                 (voicePhase == VoiceInputPhase.Listening || voicePhase == VoiceInputPhase.ProcessingSpeech)
             ) {
-                manager.stopListening()
-                voicePhase = VoiceInputPhase.ProcessingSpeech
+                manager.cancel()
+                voicePhase = VoiceInputPhase.Ready
                 audioLevel = 0f
             }
         }
@@ -153,9 +154,11 @@ fun VoiceTextField(
         }
     }
 
-    if (pendingStart) {
-        pendingStart = false
-        startListening()
+    androidx.compose.runtime.LaunchedEffect(pendingStart) {
+        if (pendingStart) {
+            pendingStart = false
+            startListening()
+        }
     }
 
     Column(modifier = modifier) {
@@ -204,7 +207,7 @@ fun VoiceTextField(
         },
         helperText = when {
             voicePhase == VoiceInputPhase.Listening ->
-                "در حال گوش دادن… مکث بین جمله‌ها مجاز است؛ برای پایان میکروفن را بزنید."
+                "در حال آماده‌سازی یا گوش دادن… مکث بین جمله‌ها مجاز است؛ برای پایان میکروفن را بزنید."
             voicePhase == VoiceInputPhase.ProcessingSpeech ->
                 "در حال ثبت آخرین کلمات… متن شما حفظ می‌شود."
             voiceError != null -> voiceError

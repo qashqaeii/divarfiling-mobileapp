@@ -123,11 +123,14 @@ private fun SmartCommandSheet(
     onNavigateTodayContext: () -> Unit,
 ) {
     val context = LocalContext.current
-    val speechManager = remember { SpeechRecognizerManager(context.applicationContext) }
+    val speechManager = remember { SpeechRecognizerManager(context) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val sttAvailable = remember { speechManager.isAvailable() }
     var pendingMic by remember { mutableStateOf(false) }
     var voiceAudioLevel by remember { mutableStateOf(0f) }
+    var voiceReply by remember { mutableStateOf(false) }
+    var playbackPhase by remember { mutableStateOf("idle") }
+    var playbackError by remember { mutableStateOf<String?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -137,9 +140,13 @@ private fun SmartCommandSheet(
 
     DisposableEffect(lifecycleOwner, speechManager, state.voicePhase) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP && state.voicePhase == VoiceInputPhase.Listening) {
-                speechManager.stopListening()
-                viewModel.onVoicePhase(VoiceInputPhase.ProcessingSpeech)
+            if (event == Lifecycle.Event.ON_STOP) {
+                speechManager.cancel()
+                voiceReply = false
+                playbackPhase = "idle"
+                if (state.voicePhase == VoiceInputPhase.Listening || state.voicePhase == VoiceInputPhase.ProcessingSpeech) {
+                    viewModel.onVoicePhase(VoiceInputPhase.Ready)
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -151,9 +158,23 @@ private fun SmartCommandSheet(
         onDispose { speechManager.destroy() }
     }
 
-    if (pendingMic) {
-        pendingMic = false
-        startSmartCommandVoice(speechManager, viewModel) { voiceAudioLevel = it }
+    LaunchedEffect(pendingMic) {
+        if (pendingMic) {
+            pendingMic = false
+            playbackPhase = "idle"
+            voiceReply = true
+            startSmartCommandVoice(speechManager, viewModel) { voiceAudioLevel = it }
+        }
+    }
+    // Reply only to an explicitly spoken request, never confirm an action by voice.
+    LaunchedEffect(state.phase, state.parseResult, state.successMessage) {
+        if (voiceReply && state.phase in listOf(SmartCommandPhase.Preview, SmartCommandPhase.ResolvingContact, SmartCommandPhase.Success)) {
+            voiceReply = false
+            val reply = (state.successMessage ?: state.wrongIntent?.message ?: state.statusMessage
+                ?: if (state.parseResult?.canConfirm == true) "درخواست آماده است. جزئیات را بررسی و در صورت تمایل تأیید کنید." else "لطفاً جزئیات درخواست را بررسی کنید.")
+            playbackError = null
+            speechManager.speak(reply, { playbackPhase = it }, { playbackPhase = "error"; playbackError = "پخش پاسخ صوتی ناموفق بود." })
+        }
     }
 
     DfModalBottomSheet(onDismissRequest = onDismiss, dismissOnScrimOrSwipe = false) {
@@ -178,6 +199,9 @@ private fun SmartCommandSheet(
                 state = state,
                 sttAvailable = sttAvailable,
                 audioLevel = voiceAudioLevel,
+                playbackPhase = playbackPhase,
+                playbackError = playbackError,
+                onStopPlayback = { speechManager.cancel(); playbackPhase = "idle" },
                 onDismiss = onDismiss,
                 onInputChange = viewModel::onInputChange,
                 onParse = { viewModel.parse() },
@@ -195,6 +219,9 @@ private fun SmartCommandSheet(
                     viewModel.dismissSheet()
                 },
                 onMicClick = {
+                    playbackPhase = "idle"
+                    playbackError = null
+                    speechManager.cancel()
                     val granted = ContextCompat.checkSelfPermission(
                         context,
                         Manifest.permission.RECORD_AUDIO,
@@ -203,6 +230,7 @@ private fun SmartCommandSheet(
                         viewModel.onVoicePhase(VoiceInputPhase.RequestingPermission)
                         permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                     } else {
+                        voiceReply = true
                         startSmartCommandVoice(speechManager, viewModel) { voiceAudioLevel = it }
                     }
                 },
@@ -213,6 +241,7 @@ private fun SmartCommandSheet(
                 },
                 onMicCancel = {
                     voiceAudioLevel = 0f
+                    voiceReply = false
                     speechManager.cancel()
                     viewModel.onVoicePhase(VoiceInputPhase.Idle)
                 },
@@ -228,6 +257,9 @@ private fun InputAndPreviewStep(
     state: SmartCommandUiState,
     sttAvailable: Boolean,
     audioLevel: Float,
+    playbackPhase: String,
+    playbackError: String?,
+    onStopPlayback: () -> Unit,
     onDismiss: () -> Unit,
     onInputChange: (String) -> Unit,
     onParse: () -> Unit,
@@ -286,6 +318,7 @@ private fun InputAndPreviewStep(
                     state.phase != SmartCommandPhase.Parsing &&
                     state.blockReason == null &&
                     state.inputText.isNotBlank() &&
+                    state.voicePhase !in listOf(VoiceInputPhase.Listening, VoiceInputPhase.ProcessingSpeech, VoiceInputPhase.RequestingPermission) &&
                     !showUnknown &&
                     !showWrongIntent,
                 isSubmitting = state.phase == SmartCommandPhase.Parsing || state.confirmInFlight,
@@ -311,6 +344,10 @@ private fun InputAndPreviewStep(
             )
         }
         state.errorMessage?.let { DfErrorBanner(it, modifier = Modifier.fillMaxWidth()) }
+        playbackError?.let { Text(it, style = AppTypography.meta, color = DfThemeColors.error()) }
+        if (playbackPhase in listOf("preparing", "synthesizing", "speaking")) {
+            DfSecondaryButton(text = "توقف پخش پاسخ", onClick = onStopPlayback)
+        }
         if (state.voicePhase == VoiceInputPhase.RequestingPermission) {
             SmartCommandStatusRow(
                 message = "برای ثبت فرمان صوتی، دسترسی میکروفن لازم است.",
@@ -354,7 +391,7 @@ private fun InputAndPreviewStep(
             onMicCancel = onMicCancel,
             helperText = when {
                 state.voicePhase == VoiceInputPhase.Listening ->
-                    "در حال گوش دادن… برای پایان دکمه توقف را بزنید."
+                    "در حال آماده‌سازی یا گوش دادن… برای پایان دکمه توقف را بزنید."
                 state.voicePhase == VoiceInputPhase.ProcessingSpeech ->
                     "در حال ثبت آخرین کلمات… متن شما حفظ می‌شود."
                 state.voicePhase == VoiceInputPhase.Error && state.voiceError != null -> state.voiceError
@@ -765,6 +802,7 @@ private fun startSmartCommandVoice(
             )
         },
         onAudioLevel = onAudioLevel,
+        onProcessing = { viewModel.onVoicePhase(VoiceInputPhase.ProcessingSpeech) },
     )
 
 }
