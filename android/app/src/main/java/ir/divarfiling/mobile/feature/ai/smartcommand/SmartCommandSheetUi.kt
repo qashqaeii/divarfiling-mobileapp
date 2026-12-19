@@ -2,6 +2,7 @@ package ir.divarfiling.mobile.feature.ai.smartcommand
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -432,9 +433,9 @@ private fun VoiceEngineLoadingPanel(stage: String, percent: Int?) {
 
 @Composable
 private fun SmartCommandVoiceWaveform(audioLevel: Float) {
-    val level = audioLevel.coerceIn(0f, 1f)
+    val level by animateFloatAsState(targetValue = audioLevel.coerceIn(0f, 1f), animationSpec = tween(140), label = "voice_level")
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+        modifier = Modifier.fillMaxWidth().height(52.dp).padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -442,7 +443,7 @@ private fun SmartCommandVoiceWaveform(audioLevel: Float) {
             val distance = kotlin.math.abs(index - 11) / 11f
             val envelope = 1f - distance * 0.62f
             val ripple = if (index % 3 == 0) 1f else if (index % 2 == 0) 0.75f else 0.55f
-            val barHeight = (5f + level * 30f * envelope * ripple).dp
+            val barHeight = (5f + level * 28f * envelope * ripple).dp
             Box(
                 Modifier.padding(horizontal = 2.dp)
                     .size(width = 3.dp, height = barHeight)
