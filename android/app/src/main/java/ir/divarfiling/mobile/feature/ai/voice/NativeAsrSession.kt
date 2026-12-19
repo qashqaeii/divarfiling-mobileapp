@@ -39,7 +39,6 @@ class NativeAsrSession(
 
     fun start(
         onLevel: (Float) -> Unit,
-        onFinal: (String) -> Unit,
         onError: (Throwable) -> Unit,
     ) {
         check(!closed.get())
