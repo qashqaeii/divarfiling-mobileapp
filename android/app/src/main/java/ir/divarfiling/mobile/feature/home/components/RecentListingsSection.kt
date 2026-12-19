@@ -53,7 +53,7 @@ import ir.divarfiling.mobile.core.design.components.rememberDfPressScale
 import ir.divarfiling.mobile.core.design.components.rememberDfReveal
 import ir.divarfiling.mobile.feature.home.RecentFileItem
 
-private val RecentFileCardHeight = 128.dp
+private val RecentFileCardHeight = 104.dp
 private val WindowsFolderYellow = Color(0xFFF4B942)
 
 private fun transactionLabel(file: RecentFileItem): String = when {
@@ -168,10 +168,7 @@ private fun RecentFolderCard(
         if (dark) Color(0xFFC8A9F6) else Color(0xFF6D4A9E)
     }
     val date = DateUtils.formatForDisplay(file.createdAt).takeIf { it != "—" }
-    val location = listOfNotNull(
-        file.city?.takeIf { it.isNotBlank() },
-        file.district?.takeIf { it.isNotBlank() && it != fileTitle(file) },
-    ).joinToString(" · ").ifBlank { "موقعیت ثبت نشده" }
+
 
     Surface(
         onClick = onClick,
@@ -218,13 +215,6 @@ private fun RecentFolderCard(
                 }
                 Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(18.dp))
             }
-            Text(
-                text = location,
-                style = AppTypography.meta,
-                color = DfThemeColors.textSecondary(),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
