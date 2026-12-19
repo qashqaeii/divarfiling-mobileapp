@@ -492,6 +492,40 @@ fun ContactsScreen(
                 item(key = "contact_scope") {
                     ContactsArchiveScopeBar(selected = state.archiveScope, onSelect = viewModel::onArchiveScopeChange)
                 }
+                if (state.archiveScope == ContactArchiveScope.ACTIVE) {
+                    item(key = "contact_quick_filters") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth()
+                                .padding(horizontal = AppSpacing.screenHorizontal),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            listOf(
+                                ContactsFilters.QuickFilter.ALL to "همه",
+                                ContactsFilters.QuickFilter.FOLLOW_UP to "پیگیری",
+                                ContactsFilters.QuickFilter.NEW to "جدید",
+                                ContactsFilters.QuickFilter.TODAY to "امروز",
+                            ).forEach { (filter, label) ->
+                                val selected = quickFilter == filter
+                                Surface(
+                                    onClick = { quickFilter = filter },
+                                    modifier = Modifier.weight(1f),
+                                    shape = FilingChrome.shapeSmall,
+                                    color = if (selected) DfThemeColors.primaryContainer() else FilingChrome.surface(),
+                                    border = FilingChrome.border(emphasized = selected),
+                                ) {
+                                    Text(
+                                        text = label,
+                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 11.dp),
+                                        style = AppTypography.labelSmall,
+                                        color = if (selected) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
                 item(key = "contact_actions") {
                     Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
                         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
