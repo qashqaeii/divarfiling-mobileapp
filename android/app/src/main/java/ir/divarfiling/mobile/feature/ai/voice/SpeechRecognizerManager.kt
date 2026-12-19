@@ -274,10 +274,9 @@ class SpeechRecognizerManager @Inject constructor(
 
     private var localProcessing: (() -> Unit)? = null
 
+    /** Text-to-speech is intentionally not supported in the Android voice feature. */
     fun speak(text: String, onState: (String) -> Unit, onError: (String) -> Unit) {
-        if (text.isBlank()) return
-        open("speak(${JSONObject.quote(text.take(12_000))})", false,
-            onState = onState, onError = onError)
+        onError("tts_disabled")
     }
 
     fun startConversation(
