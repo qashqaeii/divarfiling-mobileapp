@@ -123,8 +123,7 @@ fun HomeHeader(
                 }
             }
         } else {
-    // The dashboard header belongs to the page chrome, not a second card.
-    // This keeps the first actionable section visible on compact devices.
+    // Single-line identity keeps actions visible without an extra agency-name row.
     Row(
             modifier = modifier
                 .fillMaxWidth()
@@ -164,32 +163,7 @@ fun HomeHeader(
                     color = DfThemeColors.textSecondary(),
                     maxLines = 1,
                 )
-                if (!agencyName.isNullOrBlank()) {
-                    // The agency entry remains available without adding a tall third header row.
-                    Row(
-                        modifier = Modifier
-                            .clickable(onClick = onAgencyClick)
-                            .defaultMinSize(minHeight = 48.dp)
-                            .padding(vertical = AppSpacing.xxs),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
-                    ) {
-                        Icon(
-                            imageVector = DfIcons.Building,
-                            contentDescription = null,
-                            tint = DfThemeColors.primary(),
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            text = agencyName,
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.primary(),
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
+
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 HomeHeaderActions(agencyName, toggleTheme, onAgencyClick,
