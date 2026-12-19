@@ -29,7 +29,6 @@ class NativeAsrSession(
     private val captureStarted = AtomicBoolean(false)
     private val pendingFrames = java.util.concurrent.atomic.AtomicInteger(0)
     private val maxQueuedFrames = 30
-    private val captureReady = AtomicBoolean(false)
     private val stopRequested = AtomicBoolean(false)
 
     fun prepare(modelPath: String, vadPath: String, onReady: () -> Unit, onError: (Throwable) -> Unit) {
@@ -54,7 +53,6 @@ class NativeAsrSession(
         check(active.compareAndSet(false, true)) { "Recognition already active" }
         val generation = sessionGeneration.incrementAndGet()
         stopRequested.set(false)
-        captureReady.set(false)
         executor.execute {
             try {
                 runtime.begin()
@@ -95,7 +93,6 @@ class NativeAsrSession(
                     },
                 )
                 captureStarted.set(true)
-                captureReady.set(true)
                 if (stopRequested.get()) capture.stop()
             } catch (error: Throwable) {
                 active.set(false)
