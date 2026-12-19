@@ -707,7 +707,7 @@ private fun PropertySpecTile(label: String, value: String, icon: ImageVector) {
                 Icon(icon, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(14.dp))
             }
             Column {
-                Text(label, style = AppTypography.labelSmall, color = DfColors.TextMuted)
+                Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                 Text(value, style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold, color = DfColors.TextPrimary)
             }
         }
@@ -967,36 +967,52 @@ fun PropertyTxStatusSection(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    var expanded by remember { mutableStateOf(false) }
     Surface(
+        onClick = { expanded = true },
+        enabled = enabled && !isSubmitting,
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("وضعیت معامله", style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold, color = DfThemeColors.textSecondary())
-            if (isSubmitting) {
-                Text("در حال به‌روزرسانی…", style = AppTypography.labelSmall, color = DfThemeColors.primary())
-            }
+            Icon(DfIcons.Handshake, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
+            Text("وضعیت معامله", style = AppTypography.labelLarge, modifier = Modifier.weight(1f))
+            Text(if (isSubmitting) "در حال ذخیره…" else currentStatus,
+                style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+            if (enabled) Icon(DfIcons.ChevronLeft, null, modifier = Modifier.size(16.dp),
+                tint = DfThemeColors.textMuted())
         }
-        DfDropdown(
-            label = "انتخاب وضعیت",
-            value = currentStatus,
-            options = CrmConstants.PROPERTY_TX_STATUSES,
-            enabled = enabled && !isSubmitting,
-            onSelect = { status ->
-                if (status != currentStatus) onStatusChange(status)
-            },
-        )
     }
+    if (expanded && enabled && !isSubmitting) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { expanded = false },
+            title = { Text("وضعیت معامله", style = AppTypography.cardTitle) },
+            text = {
+                Column {
+                    CrmConstants.PROPERTY_TX_STATUSES.forEach { status ->
+                        Surface(onClick = {
+                            expanded = false
+                            if (status != currentStatus) onStatusChange(status)
+                        }, color = Color.Transparent) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                androidx.compose.material3.RadioButton(selected = status == currentStatus, onClick = null)
+                                Text(status, modifier = Modifier.padding(horizontal = 12.dp))
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { expanded = false }) { Text("بستن") } },
+        )
     }
 }
 
@@ -1040,7 +1056,7 @@ private fun PropertyDetailMetaCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Card,
-        color = DfColors.SurfaceVariant.copy(alpha = 0.45f),
+        color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
     ) {
         Row(
             modifier = Modifier
@@ -1050,11 +1066,11 @@ private fun PropertyDetailMetaCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column {
-                Text("شناسه فایل", style = AppTypography.labelSmall, color = DfColors.TextMuted)
+                Text("شناسه فایل", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                 Text(token, style = AppTypography.bodyDescription, fontWeight = FontWeight.Medium)
             }
             updatedLabel?.let {
-                Text(it, style = AppTypography.labelSmall, color = DfColors.TextMuted)
+                Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
             }
         }
     }
