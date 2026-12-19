@@ -196,11 +196,7 @@ fun DfTextButton(
 
 @Composable
 fun DfScreenGradient(): Brush = Brush.verticalGradient(
-    colors = listOf(
-        DfColors.PurpleLight.copy(alpha = 0.28f),
-        DfColors.Background,
-        DfColors.Background,
-    ),
+    colors = listOf(DfThemeColors.background(), DfThemeColors.background()),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -252,20 +248,20 @@ fun DfProgressBlock(
     label: String = "در حال استخراج…",
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = DfColors.TextSecondary)
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = DfThemeColors.textSecondary())
         if (total > 0) {
             LinearProgressIndicator(
                 progress = { current.toFloat() / total },
                 modifier = Modifier.fillMaxWidth(),
-                color = DfColors.Purple,
+                color = DfThemeColors.primary(),
             )
             Text(
                 "$current / $total آگهی",
                 style = MaterialTheme.typography.labelLarge,
-                color = DfColors.PurpleDark,
+                color = DfThemeColors.onPrimaryContainer(),
             )
         } else {
-            CircularProgressIndicator(color = DfColors.Purple)
+            CircularProgressIndicator(color = DfThemeColors.primary())
         }
     }
 }
@@ -275,20 +271,20 @@ fun DfStatChip(label: String, value: String, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier,
         shape = DfShapes.Chip,
-        colors = CardDefaults.cardColors(containerColor = DfColors.PurpleContainer),
+        colors = CardDefaults.cardColors(containerColor = DfThemeColors.primaryContainer()),
     ) {
-        Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+        Column(Modifier.padding(horizontal = AppSpacing.xs, vertical = AppSpacing.xxs)) {
             Text(
                 value,
                 fontWeight = FontWeight.Bold,
-                color = DfColors.PurpleDark,
+                color = DfThemeColors.onPrimaryContainer(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 label,
                 style = MaterialTheme.typography.labelSmall,
-                color = DfColors.TextSecondary,
+                color = DfThemeColors.textSecondary(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -317,7 +313,7 @@ fun DfSearchField(
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = DfThemeColors.primary(),
             focusedLabelColor = DfThemeColors.primary(),
-            unfocusedBorderColor = DfThemeColors.outline(),
+            unfocusedBorderColor = DfThemeColors.controlOutline(),
             focusedTextColor = DfThemeColors.textPrimary(),
             unfocusedTextColor = DfThemeColors.textPrimary(),
             focusedContainerColor = DfThemeColors.surface(),
@@ -380,7 +376,7 @@ fun DfEmptyState(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.xl),
+            .padding(horizontal = AppSpacing.md, vertical = AppSpacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
@@ -441,7 +437,7 @@ fun DfBadge(
     ) {
         Text(
             text,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = AppSpacing.xs, vertical = 2.dp),
             style = AppTypography.labelSmall,
             fontWeight = FontWeight.Medium,
             color = textColor,
@@ -560,36 +556,36 @@ fun DfListingRow(
                 price?.let {
                     DfBadge(
                         text = FormatUtils.formatPriceShort(it),
-                        color = DfColors.Purple.copy(alpha = 0.1f),
-                        textColor = DfColors.PurpleDark,
+                        color = DfThemeColors.primaryContainer(),
+                        textColor = DfThemeColors.onPrimaryContainer(),
                     )
                 }
                 deposit?.let {
                     DfBadge(
                         text = "ودیعه ${FormatUtils.formatPriceShort(it)}",
-                        color = DfColors.Blue.copy(alpha = 0.1f),
-                        textColor = DfColors.Blue,
+                        color = DfThemeColors.infoContainer(),
+                        textColor = DfThemeColors.onInfo(),
                     )
                 }
                 rent?.let {
                     DfBadge(
                         text = "اجاره ${FormatUtils.formatPriceShort(it)}",
-                        color = DfColors.Green.copy(alpha = 0.12f),
-                        textColor = DfColors.Green,
+                        color = DfThemeColors.successContainer(),
+                        textColor = DfThemeColors.onSuccess(),
                     )
                 }
                 area?.let {
                     DfBadge(
                         text = FormatUtils.formatArea(it),
-                        color = DfColors.SurfaceVariant,
-                        textColor = DfColors.TextSecondary,
+                        color = DfThemeColors.surfaceVariant(),
+                        textColor = DfThemeColors.textSecondary(),
                     )
                 }
                 rooms?.let {
                     DfBadge(
                         text = FormatUtils.formatRooms(it),
-                        color = DfColors.SurfaceVariant,
-                        textColor = DfColors.TextSecondary,
+                        color = DfThemeColors.surfaceVariant(),
+                        textColor = DfThemeColors.textSecondary(),
                     )
                 }
             }
@@ -602,7 +598,7 @@ fun DfListingRow(
                     Text(
                         it,
                         style = MaterialTheme.typography.bodySmall,
-                        color = DfColors.TextSecondary,
+                        color = DfThemeColors.textSecondary(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -612,8 +608,8 @@ fun DfListingRow(
                     Spacer(Modifier.width(8.dp))
                     DfBadge(
                         text = it,
-                        color = if (it.contains("مشاور")) DfColors.Blue.copy(alpha = 0.12f) else DfColors.Green.copy(alpha = 0.12f),
-                        textColor = if (it.contains("مشاور")) DfColors.Blue else DfColors.Green,
+                        color = if (it.contains("مشاور")) DfThemeColors.infoContainer() else DfThemeColors.successContainer(),
+                        textColor = if (it.contains("مشاور")) DfThemeColors.onInfo() else DfThemeColors.onSuccess(),
                     )
                 }
             }
@@ -635,7 +631,7 @@ fun DfContactRow(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.iconTextGap),
         ) {
             AppAvatar(
                 resolved = ir.divarfiling.mobile.core.avatar.AvatarResolver.resolveContact(name, photoUrl, avatarKey),
@@ -654,7 +650,7 @@ fun DfContactRow(
                     Text(
                         it,
                         style = MaterialTheme.typography.bodySmall,
-                        color = DfColors.TextSecondary,
+                        color = DfThemeColors.textSecondary(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -665,8 +661,8 @@ fun DfContactRow(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    status?.let { DfBadge(text = it, color = DfColors.PurpleContainer, textColor = DfColors.PurpleDark) }
-                    customerType?.let { DfBadge(text = it, color = DfColors.SurfaceVariant, textColor = DfColors.TextSecondary) }
+                    status?.let { DfBadge(text = it, color = DfThemeColors.primaryContainer(), textColor = DfThemeColors.onPrimaryContainer()) }
+                    customerType?.let { DfBadge(text = it, color = DfThemeColors.surfaceVariant(), textColor = DfThemeColors.textSecondary()) }
                 }
             }
         }

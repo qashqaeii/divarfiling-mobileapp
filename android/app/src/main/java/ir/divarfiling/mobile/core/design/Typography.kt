@@ -22,32 +22,32 @@ object AppTypography {
     val pageTitle = TextStyle(
         fontFamily = VazirmatnFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 23.sp,
-        lineHeight = 34.sp,
+        fontSize = 20.sp,
+        lineHeight = 28.sp,
     )
     val sectionTitle = TextStyle(
         fontFamily = VazirmatnFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 17.sp,
-        lineHeight = 26.sp,
+        lineHeight = 24.sp,
     )
     val cardTitle = TextStyle(
         fontFamily = VazirmatnFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp,
-        lineHeight = 25.sp,
+        lineHeight = 23.sp,
     )
     val body = TextStyle(
         fontFamily = VazirmatnFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 15.sp,
-        lineHeight = 24.sp,
+        lineHeight = 22.sp,
     )
     val bodyDescription = TextStyle(
         fontFamily = VazirmatnFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
-        lineHeight = 22.sp,
+        lineHeight = 20.sp,
     )
     val meta = TextStyle(
         fontFamily = VazirmatnFamily,
@@ -77,7 +77,7 @@ object AppTypography {
         fontFamily = VazirmatnFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 14.sp,
-        lineHeight = 21.sp,
+        lineHeight = 20.sp,
     )
     val timeLabel = TextStyle(
         fontFamily = VazirmatnFamily,
@@ -89,7 +89,7 @@ object AppTypography {
         fontFamily = VazirmatnFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
-        lineHeight = 24.sp,
+        lineHeight = 22.sp,
     )
 }
 
@@ -107,6 +107,7 @@ val DfTypography = Typography(
         fontSize = 28.sp,
         lineHeight = 36.sp,
     ),
+    displaySmall = AppTypography.statNumber,
     headlineLarge = AppTypography.statNumber,
     headlineMedium = TextStyle(
         fontFamily = VazirmatnFamily,
@@ -127,6 +128,6 @@ val DfTypography = Typography(
     bodyMedium = AppTypography.bodyDescription,
     bodySmall = AppTypography.meta,
     labelLarge = AppTypography.labelLarge,
-    labelMedium = AppTypography.bottomNav,
+    labelMedium = AppTypography.labelSmall,
     labelSmall = AppTypography.labelSmall,
 )

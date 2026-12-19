@@ -1,12 +1,7 @@
 package ir.divarfiling.mobile.core.design.components
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -40,8 +35,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -233,7 +226,8 @@ fun DfPremiumCard(
     containerColor: Color = DfThemeColors.surface(),
     content: @Composable () -> Unit,
 ) {
-    val cardModifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.SoftScale)
+    // Cards can be repeated in long lists; avoid per-item reveal transforms.
+    val cardModifier = modifier.fillMaxWidth()
     val elevation = AppElevations.none
     if (onClick != null) {
         Surface(
@@ -344,29 +338,12 @@ fun DfSectionTitle(
 fun DfShimmerBox(
     modifier: Modifier = Modifier,
 ) {
-    val transition = rememberInfiniteTransition(label = "shimmer")
-    val offset by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1000f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "shimmerOffset",
-    )
-    val brush = Brush.linearGradient(
-        colors = listOf(
-            DfThemeColors.surfaceVariant(),
-            DfThemeColors.outlineSubtle(),
-            DfThemeColors.surfaceVariant(),
-        ),
-        start = Offset(offset - 300f, 0f),
-        end = Offset(offset, 0f),
-    )
+    // Static skeleton: loading remains explicit, with no per-item infinite animation.
+    // Legacy name retained for callers; reduced-motion users see the same calm placeholder.
     Box(
         modifier = modifier
             .clip(AppShapes.CardSmall)
-            .background(brush),
+            .background(DfThemeColors.surfaceVariant()),
     )
 }
 

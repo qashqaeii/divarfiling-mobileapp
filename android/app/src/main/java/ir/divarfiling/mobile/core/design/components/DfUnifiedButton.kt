@@ -32,7 +32,7 @@ fun dfButtonPalette(kind: DfButtonKind, dark: Boolean, enabled: Boolean = true):
         DfButtonKind.Secondary -> DfButtonPalette(
             if (dark) AppColors.Dark.Surface else AppColors.Surface,
             if (dark) AppColors.Dark.TextPrimary else AppColors.TextPrimary,
-            Color(0xFF64748B))
+            if (dark) AppColors.Dark.ControlOutline else AppColors.ControlOutline)
         DfButtonKind.Tonal -> DfButtonPalette(
             if (dark) AppColors.Dark.PurpleContainer else AppColors.PurpleContainer,
             if (dark) AppColors.Dark.OnPurpleContainer else AppColors.PurpleDark)
@@ -52,8 +52,8 @@ fun dfButtonPalette(kind: DfButtonKind, dark: Boolean, enabled: Boolean = true):
 
 @Composable
 internal fun dfAccentButtonKind(accent: Color): DfButtonKind = when (accent) {
-    AppColors.Rose, AppColors.Dark.Rose, AppColors.OnError, AppColors.Dark.OnError -> DfButtonKind.Destructive
-    AppColors.Green, AppColors.Dark.Green, AppColors.OnSuccess, AppColors.Dark.OnSuccess -> DfButtonKind.Success
+    AppColors.Rose, AppColors.Error, AppColors.Dark.Rose, AppColors.OnError, AppColors.Dark.OnError -> DfButtonKind.Destructive
+    AppColors.Green, AppColors.Success, AppColors.Dark.Green, AppColors.OnSuccess, AppColors.Dark.OnSuccess -> DfButtonKind.Success
     AppColors.Amber, AppColors.Dark.Amber, AppColors.OnWarning, AppColors.Dark.OnWarning -> DfButtonKind.Warning
     AppColors.Blue, AppColors.Dark.Blue, AppColors.OnInfo, AppColors.Dark.OnInfo -> DfButtonKind.Info
     else -> DfButtonKind.Tonal
@@ -80,6 +80,7 @@ fun DfUnifiedButton(
         onClick = onClick,
         enabled = enabled && !loading,
         modifier = modifier
+            .widthIn(min = DfComponentSpec.MinTouchTargetDp.dp)
             .heightIn(min = (if (compact) DfComponentSpec.CompactButtonMinHeightDp else DfComponentSpec.PrimaryButtonMinHeightDp).dp)
             .then(if (loading) Modifier.semantics { stateDescription = "در حال انجام" } else Modifier),
         shape = AppShapes.Button,
@@ -91,7 +92,7 @@ fun DfUnifiedButton(
         ),
         border = palette.border?.let { BorderStroke(1.dp, it) },
         elevation = null,
-        contentPadding = PaddingValues(horizontal = if (compact) 12.dp else 16.dp, vertical = 10.dp),
+        contentPadding = PaddingValues(horizontal = if (compact) AppSpacing.sm else AppSpacing.md, vertical = AppSpacing.xs),
     ) {
         if (loading) {
             CircularProgressIndicator(Modifier.size(18.dp), color = disabled.content, strokeWidth = 2.dp)

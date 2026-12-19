@@ -107,7 +107,7 @@ fun DfStatusBanner(
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 48.dp)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
         ) {
             val narrow = maxWidth.value / LocalDensity.current.fontScale.coerceAtLeast(1f) < 300f
             val action: @Composable () -> Unit = {

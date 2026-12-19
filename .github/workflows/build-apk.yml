@@ -3,7 +3,7 @@ name: Build Release APK
 # Push/PR: debug QA. Manual dispatch: signed APK (fast or full verification).
 on:
   push:
-    branches: [main]
+    branches: [main, feature/android-v3-rebuild]
   pull_request:
     branches: [main]
   workflow_dispatch:

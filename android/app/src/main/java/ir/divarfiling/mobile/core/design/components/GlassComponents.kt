@@ -1,6 +1,5 @@
 package ir.divarfiling.mobile.core.design.components
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,12 +34,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import ir.divarfiling.mobile.core.design.DateUtils
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import ir.divarfiling.mobile.R
 import ir.divarfiling.mobile.core.design.AppElevations
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
@@ -123,58 +119,16 @@ fun Modifier.liquidGlassSurface(
         )
 }
 
-/**
- * Fixed mobile workspace canvas — portrait assets from
- * `androidBG.webp` / `androidBG-DARK.webp` (Quiet Luxury, clear center for UI).
- */
+/** Neutral, opaque workspace canvas. No decorative artwork or extra scrim layer. */
 @Composable
 fun DfLiquidBackground(modifier: Modifier = Modifier) {
-    val isDark = DfThemeColors.isDark()
-    val bg = DfThemeColors.background()
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(bg),
-    ) {
-        Image(
-            painter = painterResource(
-                if (isDark) R.drawable.bg_workspace_dark else R.drawable.bg_workspace_light,
-            ),
-            contentDescription = null,
-            // Portrait assets — Crop preserves framing without stretch
-            contentScale = ContentScale.Crop,
-            alignment = Alignment.Center,
-            modifier = Modifier.fillMaxSize(),
-        )
-        // Whisper scrub so cards stay readable; art stays visible in corners
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = if (isDark) {
-                            listOf(
-                                bg.copy(alpha = 0.28f),
-                                bg.copy(alpha = 0.18f),
-                                bg.copy(alpha = 0.36f),
-                            )
-                        } else {
-                            listOf(
-                                bg.copy(alpha = 0.06f),
-                                Color.Transparent,
-                                bg.copy(alpha = 0.10f),
-                            )
-                        },
-                    ),
-                ),
-        )
-    }
+    Box(modifier = modifier.fillMaxSize().background(DfThemeColors.background()))
 }
 
 @Composable
 fun DfGlassCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 16.dp,
+    cornerRadius: Dp = DfComponentSpec.CardCornerRadius.dp,
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -232,7 +186,7 @@ fun DfGlassIconButton(
     }
     val palette = dfButtonPalette(kind, DfThemeColors.isDark())
     androidx.compose.material3.Surface(
-        onClick = onClick, modifier = modifier.size(size.coerceAtLeast(48.dp)),
+        onClick = onClick, modifier = modifier.size(size.coerceAtLeast(DfComponentSpec.MinTouchTargetDp.dp)),
         shape = AppShapes.Button, color = palette.container, contentColor = palette.content,
         border = palette.border?.let { androidx.compose.foundation.BorderStroke(1.dp, it) },
     ) {
@@ -264,11 +218,11 @@ fun DfGlassChip(
 ) {
     val palette = dfButtonPalette(if (selected) DfButtonKind.Tonal else DfButtonKind.Secondary, DfThemeColors.isDark())
     androidx.compose.material3.Surface(
-        onClick = onClick, modifier = modifier.defaultMinSize(minHeight = 48.dp).semantics { this.selected = selected },
+        onClick = onClick, modifier = modifier.defaultMinSize(minWidth = DfComponentSpec.MinTouchTargetDp.dp, minHeight = DfComponentSpec.MinTouchTargetDp.dp).semantics { this.selected = selected },
         shape = AppShapes.Chip, color = palette.container, contentColor = palette.content,
         border = palette.border?.let { androidx.compose.foundation.BorderStroke(1.dp, it) },
     ) {
-        Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs), contentAlignment = Alignment.Center) {
             Text(text, style = AppTypography.labelLarge, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
         }
     }

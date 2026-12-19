@@ -23,7 +23,7 @@ fun DfListSkeleton(
     count: Int = 5,
     modifier: Modifier = Modifier,
     itemHeight: Dp = 72.dp,
-    spacedBy: Dp = 10.dp,
+    spacedBy: Dp = AppSpacing.cardGap,
 ) {
     Column(
         modifier = modifier.fillMaxWidth().semantics { contentDescription = "در حال بارگذاری" },
@@ -46,7 +46,7 @@ fun DfContactListSkeleton(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
     ) {
         repeat(count.coerceAtLeast(0)) {
             Row(

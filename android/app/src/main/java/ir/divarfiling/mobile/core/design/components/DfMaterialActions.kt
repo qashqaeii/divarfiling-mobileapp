@@ -5,6 +5,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
@@ -16,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DfComponentSpec
+import ir.divarfiling.mobile.core.design.AppSpacing
 
 @Composable
 private fun actionColors(kind: DfButtonKind): ButtonColors {
@@ -38,11 +40,11 @@ fun DfMaterialButton(
     colors: ButtonColors = actionColors(DfButtonKind.Primary),
     elevation: ButtonElevation? = null,
     border: BorderStroke? = null,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = AppSpacing.md, vertical = AppSpacing.xs),
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
-    Button(onClick = onClick, modifier = modifier.heightIn(min = DfComponentSpec.MinTouchTargetDp.dp), enabled = enabled,
+    Button(onClick = onClick, modifier = modifier.widthIn(min = DfComponentSpec.MinTouchTargetDp.dp).heightIn(min = DfComponentSpec.MinTouchTargetDp.dp), enabled = enabled,
         shape = shape, colors = colors, elevation = elevation, border = border,
         contentPadding = contentPadding, interactionSource = interactionSource, content = content)
 }
@@ -56,7 +58,7 @@ fun DfMaterialOutlinedButton(
     colors: ButtonColors = actionColors(DfButtonKind.Secondary),
     elevation: ButtonElevation? = null,
     border: BorderStroke? = dfButtonPalette(DfButtonKind.Secondary, DfThemeColors.isDark(), enabled).border?.let { BorderStroke(1.dp, it) },
-    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = AppSpacing.md, vertical = AppSpacing.xs),
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -72,7 +74,7 @@ fun DfMaterialTextButton(
     colors: ButtonColors = actionColors(DfButtonKind.Text),
     elevation: ButtonElevation? = null,
     border: BorderStroke? = null,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) {

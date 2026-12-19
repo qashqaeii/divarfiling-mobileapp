@@ -7,12 +7,12 @@ import androidx.compose.ui.unit.dp
 object AppElevations {
     val none: Dp = 0.dp
     val subtle: Dp = 1.dp
-    val card: Dp = 1.5.dp
-    val raised: Dp = 3.dp
+    val card: Dp = none
+    val raised: Dp = 2.dp
     val floating: Dp = 4.dp
     val navBar: Dp = 6.dp
-    val listingCard: Dp = 2.dp
-    val sheet: Dp = 8.dp
+    val listingCard: Dp = none
+    val sheet: Dp = 4.dp
 }
 
 typealias DfElevation = AppElevations

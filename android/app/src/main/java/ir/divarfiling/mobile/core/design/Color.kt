@@ -37,6 +37,8 @@ object AppColors {
     val SurfaceVariant = Color(0xFFF1F5F9)
     val Outline = Color(0xFFE2E8F0)
     val OutlineSubtle = Color(0xFFF1F5F9)
+    // Controls need a stronger visible boundary than decorative card dividers.
+    val ControlOutline = Color(0xFF64748B)
 
     val TextPrimary = Color(0xFF0F172A)
     val TextSecondary = Color(0xFF475569)
@@ -61,13 +63,13 @@ object AppColors {
     val OverdueBackground = Color(0xFFFFF1F2)
 
     // Semantic — light
-    val Success = Green
+    val Success = Color(0xFF047857)
     val SuccessContainer = GreenLight
     val OnSuccess = Color(0xFF065F46)
-    val Warning = Amber
+    val Warning = Color(0xFF92400E)
     val WarningContainer = AmberLight
     val OnWarning = Color(0xFF92400E)
-    val Error = Rose
+    val Error = Color(0xFFBE123C)
     val ErrorContainer = RoseLight
     val OnError = Color(0xFF9F1239)
     val Info = Blue
@@ -94,6 +96,7 @@ object AppColors {
         val SurfaceVariant = Color(0xFF1E2A3D)
         val Outline = Color(0xFF334155)
         val OutlineSubtle = Color(0xFF243044)
+        val ControlOutline = Color(0xFF94A3B8)
 
         val TextPrimary = Color(0xFFF1F5F9)
         val TextSecondary = Color(0xFFB0BDCE)
@@ -156,15 +159,19 @@ object DfThemeColors {
     @ReadOnlyComposable
     fun outlineSubtle(): Color = if (isDark()) AppColors.Dark.OutlineSubtle else AppColors.OutlineSubtle
 
-    /** Surface boundaries use existing tokens, not translucent strokes over workspace art. */
+    @Composable
+    @ReadOnlyComposable
+    fun controlOutline(): Color = if (isDark()) AppColors.Dark.ControlOutline else AppColors.ControlOutline
+
+    /** Surface boundaries use subtle existing tokens; input controls use controlOutline. */
     @Composable
     @ReadOnlyComposable
     fun cardOutline(emphasized: Boolean = false): Color = dfCardOutline(isDark(), emphasized)
 
-    /** Near-opaque workspace cards keep the original artwork visible without muddy text. */
+    /** Opaque cards on the neutral workspace canvas. */
     @Composable
     @ReadOnlyComposable
-    fun workspaceCardSurface(): Color = surface().copy(alpha = if (isDark()) 0.97f else 0.98f)
+    fun workspaceCardSurface(): Color = surface()
 
     @Composable
     @ReadOnlyComposable

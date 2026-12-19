@@ -128,7 +128,7 @@ fun DfSheetDragHandle(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = AppSpacing.xs, bottom = AppSpacing.xs),
+            .padding(top = AppSpacing.xxs, bottom = AppSpacing.xxs),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
     ) {
@@ -226,10 +226,10 @@ fun DfSheetScaffold(
                     },
                 )
                 .padding(horizontal = horizontalInset)
-                .padding(bottom = if (footer == null && !compactHeader) AppSpacing.xl else AppSpacing.md)
+                .padding(bottom = AppSpacing.sm)
             Column(
                 modifier = bodyModifier,
-                verticalArrangement = Arrangement.spacedBy(if (compactHeader) AppSpacing.sm else AppSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 content = content,
             )
             footer?.let {
@@ -262,7 +262,7 @@ fun DfSheetHeader(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = if (compact || LocalConfiguration.current.screenWidthDp < 360) AppSpacing.sm else AppSpacing.md)
-                    .padding(bottom = if (compact) AppSpacing.sm else AppSpacing.md),
+                    .padding(bottom = AppSpacing.xs),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = if (compact) Alignment.CenterVertically else Alignment.Top,
             ) {
@@ -363,7 +363,7 @@ fun DfSheetNotice(
         shadowElevation = 0.dp,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.Top,
         ) {
@@ -479,8 +479,8 @@ fun DfSheetSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                .padding(AppSpacing.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -532,7 +532,7 @@ fun DfSheetFooter(
                 .imePadding()
                 .background(DfThemeColors.surface())
                 .padding(horizontal = if (LocalConfiguration.current.screenWidthDp < 360) AppSpacing.sm else AppSpacing.md)
-                .padding(top = AppSpacing.xs, bottom = AppSpacing.sm)
+                .padding(vertical = AppSpacing.xs)
                 .dfMotionReveal(DfRevealPattern.FinalCta, 2),
         ) {
             content()

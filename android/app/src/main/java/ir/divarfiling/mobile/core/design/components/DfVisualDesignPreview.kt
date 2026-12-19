@@ -13,21 +13,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
 
-@Preview(name = "Visual system 320", widthDp = 320, heightDp = 850, showBackground = true)
-@Preview(name = "Visual system light", widthDp = 390, heightDp = 850, showBackground = true)
-@Preview(name = "Visual system dark", widthDp = 390, heightDp = 850, uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
+@Preview(name = "Compact • 360", widthDp = 360, heightDp = 800, showBackground = true)
+@Preview(name = "Visual system light", widthDp = 393, heightDp = 852, showBackground = true)
+@Preview(name = "Visual system dark", widthDp = 393, heightDp = 852, uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
 @Preview(name = "Visual system large text", widthDp = 360, heightDp = 1000, fontScale = 1.5f, showBackground = true)
+@Preview(name = "Compact • tablet", widthDp = 600, heightDp = 900, showBackground = true)
+@Preview(name = "Compact • 2x font", widthDp = 360, heightDp = 800, fontScale = 2f, showBackground = true)
 @Composable
 private fun DfVisualDesignPreview() {
     DivarFilingTheme {
         DfScreenBackground {
             Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(AppSpacing.screenHorizontal),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
             ) {
                 Text("میزکار حرفه‌ای", style = AppTypography.pageTitle, color = DfThemeColors.textPrimary())
                 DfSectionHeader(
@@ -40,6 +43,9 @@ private fun DfVisualDesignPreview() {
                     Text("۱۲٬۵۰۰٬۰۰۰٬۰۰۰ تومان", style = AppTypography.statNumber, color = DfThemeColors.textPrimary())
                     Text("مبلغ پیشنهادی، نه قیمت قطعی معامله", style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
                 }
+                DfSearchField("ونک", {}, onSearch = {})
+                DfUnifiedButton("ثبت مخاطب", {}, compact = true, icon = DfIcons.Home)
+                DfStatusBanner("نمونه پیام خطا و تلاش مجدد", actionLabel = "تلاش مجدد", onAction = {})
                 DfPillChip("فایل‌های فعال", true, {})
                 DfConfidenceRing(86, "کیفیت تطبیق", "بر اساس اطلاعات ثبت‌شده")
                 DfSheetHeader(

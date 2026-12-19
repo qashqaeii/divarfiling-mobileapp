@@ -15,6 +15,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import ir.divarfiling.mobile.core.design.AppShapes
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DfComponentSpec
 import ir.divarfiling.mobile.core.design.DfThemeColors
 
 /**
@@ -47,7 +48,7 @@ fun DfTextField(
         value = value,
         onValueChange = onValueChange,
         textStyle = textStyle,
-        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = DfComponentSpec.FieldMinHeightDp.dp),
         enabled = enabled,
         readOnly = readOnly,
         singleLine = singleLine,
@@ -79,7 +80,7 @@ fun DfTextField(
         shape = AppShapes.Field,
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = DfThemeColors.primary(),
-            unfocusedBorderColor = DfThemeColors.outline(),
+            unfocusedBorderColor = DfThemeColors.controlOutline(),
             errorBorderColor = DfThemeColors.error(),
             focusedLabelColor = DfThemeColors.primary(),
             unfocusedLabelColor = DfThemeColors.textSecondary(),
