@@ -654,24 +654,88 @@ fun PropertiesScreen(
         }
     }
 
-    if(showPropertyTools) {
+    if (showPropertyTools) {
         DfModalBottomSheet(onDismissRequest = { showPropertyTools = false }) {
-            DfSheetScaffold(title = "ابزارهای املاک من", onClose = { showPropertyTools = false },
-                compactContent = true, bodyHeightFraction = .86f) {
-                PropertyWorkspaceAction("افزودن از لینک دیوار", "ثبت آگهی با لینک", DfIcons.Plus) { showPropertyTools = false; showDivarImport = true }
-                if(onNavigateImport != null) PropertyWorkspaceAction("ورود گروهی", "ورود گروهی اطلاعات از فایل", DfIcons.Upload) { showPropertyTools = false; onNavigateImport() }
-                PropertyWorkspaceAction("کمد و زونکن", "انتخاب، ساخت و مدیریت پوشه‌ها", DfIcons.Folder) { showPropertyTools = false; showFilingOrganizer = true }
-                PropertyWorkspaceAction("بازار املاک", "مشاهده و مدیریت انتشار", DfIcons.Building) { showPropertyTools = false; onNavigateMarketplace() }
-                if(state.properties.isNotEmpty() && state.archiveScope == PropertyArchiveScope.ACTIVE) {
-                    PropertyWorkspaceAction("دریافت خروجی", "Excel، JSON یا CSV", DfIcons.Download) { showPropertyTools = false; viewModel.openExportSheet() }
-                    Text("آمار فایل‌های بارگذاری‌شده", style = AppTypography.labelLarge, fontWeight = FontWeight.Bold)
-                    PropertiesStatsRow(totalCount = PropertyFilters.totalCount(state.properties), saleCount = PropertyFilters.saleCount(state.properties),
-                        rentCount = PropertyFilters.rentCount(state.properties), activeCount = PropertyFilters.activeCount(state.properties))
+            DfSheetScaffold(
+                title = "ابزارهای املاک من",
+                onClose = { showPropertyTools = false },
+                compactContent = true,
+                bodyHeightFraction = .78f,
+            ) {
+                Text(
+                    "ثبت و ورود فایل",
+                    style = AppTypography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textSecondary(),
+                    modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
+                )
+                PropertyWorkspaceAction("افزودن ملک", "ثبت فایل جدید در املاک من", DfIcons.Plus) {
+                    showPropertyTools = false
+                    viewModel.toggleCreate(true)
                 }
-                if(state.archiveScope == PropertyArchiveScope.ARCHIVED) {
-                    state.archiveKpi?.let { kpi -> ArchiveSmartKpiGrid(kpi = kpi, selectedFilter = state.archiveDueFilter,
-                        onFilterSelect = { viewModel.onArchiveDueFilterChange(it); showPropertyTools = false }) }
-                    ArchiveDueFilterStrip(selectedFilter = state.archiveDueFilter, onFilterSelect = { viewModel.onArchiveDueFilterChange(it); showPropertyTools = false })
+                PropertyWorkspaceAction("افزودن از لینک دیوار", "ثبت سریع آگهی از لینک", DfIcons.Building) {
+                    showPropertyTools = false
+                    showDivarImport = true
+                }
+                if (onNavigateImport != null) {
+                    PropertyWorkspaceAction("ورود گروهی", "وارد کردن چند فایل به‌صورت یکجا", DfIcons.Upload) {
+                        showPropertyTools = false
+                        onNavigateImport()
+                    }
+                }
+                Text(
+                    "سازمان‌دهی و انتشار",
+                    style = AppTypography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textSecondary(),
+                    modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+                )
+                PropertyWorkspaceAction("کمد و زونکن", "دسته‌بندی و مدیریت پوشه‌های املاک", DfIcons.Folder) {
+                    showPropertyTools = false
+                    showFilingOrganizer = true
+                }
+                PropertyWorkspaceAction("بازار املاک", "مدیریت فایل‌های منتشرشده", DfIcons.Building) {
+                    showPropertyTools = false
+                    onNavigateMarketplace()
+                }
+                if (state.properties.isNotEmpty() && state.archiveScope == PropertyArchiveScope.ACTIVE) {
+                    Text(
+                        "گزارش و خروجی",
+                        style = AppTypography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = DfThemeColors.textSecondary(),
+                        modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+                    )
+                    PropertyWorkspaceAction("دریافت خروجی", "Excel، JSON یا CSV", DfIcons.Download) {
+                        showPropertyTools = false
+                        viewModel.openExportSheet()
+                    }
+                }
+                if (state.archiveScope == PropertyArchiveScope.ARCHIVED) {
+                    Text(
+                        "پیگیری بایگانی",
+                        style = AppTypography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = DfThemeColors.textSecondary(),
+                        modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+                    )
+                    state.archiveKpi?.let { kpi ->
+                        ArchiveSmartKpiGrid(
+                            kpi = kpi,
+                            selectedFilter = state.archiveDueFilter,
+                            onFilterSelect = {
+                                viewModel.onArchiveDueFilterChange(it)
+                                showPropertyTools = false
+                            },
+                        )
+                    }
+                    ArchiveDueFilterStrip(
+                        selectedFilter = state.archiveDueFilter,
+                        onFilterSelect = {
+                            viewModel.onArchiveDueFilterChange(it)
+                            showPropertyTools = false
+                        },
+                    )
                 }
             }
         }
