@@ -827,7 +827,6 @@ fun PropertyDetailQuickActions(
     var showMore by remember { mutableStateOf(false) }
     val moreActions = buildList {
         onEdit?.let { add(DfMoreAction("ویرایش", it, DfIcons.Pencil, group = "مدیریت فایل")) }
-        onCreateDeal?.let { add(DfMoreAction("معامله جدید", it, DfIcons.Handshake, group = "مدیریت فایل")) }
         onTeamShare?.let { add(DfMoreAction("اشتراک با تیم", it, DfIcons.Users, group = "همکاری و اشتراک")) }
         onAgencySpace?.let { add(DfMoreAction("فضای آژانس", it, DfIcons.Layers, group = "همکاری و اشتراک")) }
         onDuplicate?.let { add(DfMoreAction("کپی فایل", it, DfIcons.ClipboardList, group = "کپی و لینک")) }
@@ -867,6 +866,16 @@ fun PropertyDetailQuickActions(
             onClick = onWhatsApp,
             modifier = Modifier.weight(1f),
         )
+        onCreateDeal?.let { createDeal ->
+            PropertyQuickAction(
+                label = "معامله",
+                icon = DfIcons.Handshake,
+                bg = DfThemeColors.surface(),
+                tint = DfThemeColors.textPrimary(),
+                onClick = createDeal,
+                modifier = Modifier.weight(1f),
+            )
+        }
         PropertyQuickAction(
             label = "بیشتر",
             icon = DfIcons.MoreVertical,
