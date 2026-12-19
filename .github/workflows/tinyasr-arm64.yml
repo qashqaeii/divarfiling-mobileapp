@@ -58,6 +58,51 @@ jobs:
           mkdir -p out/arm64-v8a
           cp /tmp/tinyasr-jni-build/libdf_tinyasr.so out/arm64-v8a/
           sha256sum out/arm64-v8a/libdf_tinyasr.so > out/arm64-v8a/SHA256SUMS
+      - name: Bundle verified Persian models
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p android/app/src/main/assets/voice-models
+          curl --fail --location --retry 3 --max-time 240 \
+            'https://huggingface.co/lombalo/persian-lombalo/resolve/main/en-fa.tzf' \
+            -o android/app/src/main/assets/voice-models/lombalo.tzf
+          curl --fail --location --retry 3 --max-time 240 \
+            'https://huggingface.co/lombalo/persian-lombalo/resolve/main/silero_vad.onnx' \
+            -o android/app/src/main/assets/voice-models/silero_vad.onnx
+          test "$(stat -c %s android/app/src/main/assets/voice-models/lombalo.tzf)" -gt 10000000
+          test "$(stat -c %s android/app/src/main/assets/voice-models/silero_vad.onnx)" -gt 100000
+          sha256sum android/app/src/main/assets/voice-models/* | tee out/arm64-v8a/MODEL_SHA256SUMS
+          echo "ASR_SHA=$(sha256sum android/app/src/main/assets/voice-models/lombalo.tzf | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          echo "VAD_SHA=$(sha256sum android/app/src/main/assets/voice-models/silero_vad.onnx | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: Set up JDK for native APK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build offline Persian ARM64 debug APK
+        working-directory: android
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew assembleDirectDebug --no-daemon \
+            -PenableTinyAsrNative=true \
+            -PlocalAsrSha256="$ASR_SHA" \
+            -PlocalVadSha256="$VAD_SHA" \
+            -PtinyAsrStaticlib=/tmp/tinyasr/target/aarch64-linux-android/release/libtinyasr.a \
+            -PtinyAsrInclude=/tmp/tinyasr/include
+          test -s app/build/outputs/apk/direct/debug/app-direct-debug.apk
+          mkdir -p ../out/apk
+          cp app/build/outputs/apk/direct/debug/app-direct-debug.apk ../out/apk/divarfiling-persian-asr-arm64-debug.apk
+      - name: Upload installable native APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: divarfiling-persian-asr-arm64-debug
+          path: out/apk/divarfiling-persian-asr-arm64-debug.apk
+          retention-days: 14
+          if-no-files-found: error
       - name: Upload ARM64 JNI library
         uses: actions/upload-artifact@v4
         with:
