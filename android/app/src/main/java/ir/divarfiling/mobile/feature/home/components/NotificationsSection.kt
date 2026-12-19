@@ -1,18 +1,14 @@
 package ir.divarfiling.mobile.feature.home.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.ui.graphics.Color
 import ir.divarfiling.mobile.core.design.DfIcons
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -23,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -47,7 +44,7 @@ fun NotificationsSection(
     var expanded by rememberSaveable { mutableStateOf(false) }
     HomeDashboardCard(
         title = "اعلان‌ها",
-        iconRes = DfDecorIcons.Bell,
+        icon = DfIcons.Bell,
         expanded = expanded,
         onToggle = { expanded = !expanded },
         footerLabel = "مشاهده همه اعلان‌ها (${notifications.size})",
@@ -66,9 +63,10 @@ fun NotificationsSectionContent(
     notifications: List<HomeNotificationItem>,
     onNotificationClick: (HomeNotificationItem) -> Unit = {},
 ) {
-    notifications.take(3).forEachIndexed { index, item ->
+    val visible = notifications.take(3)
+    visible.forEachIndexed { index, item ->
         NotificationRow(item, onClick = { onNotificationClick(item) })
-        if (index < notifications.take(3).lastIndex) {
+        if (index < visible.lastIndex) {
             HorizontalDivider(
                 modifier = Modifier.padding(vertical = AppSpacing.xs),
                 color = DfThemeColors.outlineSubtle(),
@@ -84,6 +82,15 @@ private fun NotificationRow(item: HomeNotificationItem, onClick: () -> Unit) {
         HomeNotificationType.PriceDrop, HomeNotificationType.FollowUp, HomeNotificationType.License -> DfThemeColors.warning()
         else -> DfThemeColors.primary()
     }
+    val icon = when (item.type) {
+        HomeNotificationType.ExtractSuccess -> DfIcons.CircleCheck
+        HomeNotificationType.NewMatch -> DfIcons.Folder
+        HomeNotificationType.PriceDrop -> DfIcons.TrendingDown
+        HomeNotificationType.FollowUp -> DfIcons.Phone
+        HomeNotificationType.License -> DfIcons.AlertCircle
+        else -> DfIcons.Bell
+    }
+    val largeText = LocalDensity.current.fontScale >= 1.3f
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -93,10 +100,11 @@ private fun NotificationRow(item: HomeNotificationItem, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .background(accent, CircleShape),
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(22.dp),
         )
         Column(
             modifier = Modifier.weight(1f),
@@ -112,7 +120,7 @@ private fun NotificationRow(item: HomeNotificationItem, onClick: () -> Unit) {
                     style = AppTypography.bodyDescription,
                     fontWeight = FontWeight.SemiBold,
                     color = DfThemeColors.textPrimary(),
-                    maxLines = 1,
+                    maxLines = if (largeText) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
@@ -128,7 +136,7 @@ private fun NotificationRow(item: HomeNotificationItem, onClick: () -> Unit) {
                     text = body,
                     style = AppTypography.meta,
                     color = DfThemeColors.textSecondary(),
-                    maxLines = 2,
+                    maxLines = if (largeText) 3 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -143,6 +151,8 @@ private fun NotificationRow(item: HomeNotificationItem, onClick: () -> Unit) {
 }
 
 @Preview(showBackground = true, widthDp = 360)
+@Preview(showBackground = true, widthDp = 320, fontScale = 1.3f)
+@Preview(showBackground = true, widthDp = 390, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun NotificationsSectionPreview() {
     DivarFilingTheme {
