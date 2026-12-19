@@ -83,7 +83,7 @@ private fun QuickActionItem(
     val tint = if (action.tint == Color.Unspecified) DfThemeColors.primary() else action.tint
     Surface(
         onClick = action.onClick,
-        modifier = modifier.heightIn(min = 82.dp),
+        modifier = modifier.heightIn(min = 76.dp),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
@@ -92,7 +92,7 @@ private fun QuickActionItem(
         Column(
             modifier = Modifier.fillMaxWidth().padding(
                 horizontal = AppSpacing.xs,
-                vertical = AppSpacing.sm,
+                vertical = AppSpacing.xs,
             ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
