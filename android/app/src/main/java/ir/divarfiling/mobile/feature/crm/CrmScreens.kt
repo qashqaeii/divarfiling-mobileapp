@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.feature.crm
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -497,16 +498,32 @@ fun ContactsScreen(
                         }
                     }
                 }
-                item(key = "contact_scope") {
-                    ContactsArchiveScopeBar(selected = state.archiveScope, onSelect = viewModel::onArchiveScopeChange)
-                }
-                if (state.archiveScope == ContactArchiveScope.ACTIVE) {
-                    item(key = "contact_quick_filters") {
-                        Row(
-                            modifier = Modifier.fillMaxWidth()
-                                .padding(horizontal = AppSpacing.screenHorizontal),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
+                item(key = "contact_compact_filters") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(horizontal = AppSpacing.screenHorizontal)
+                            .horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ContactArchiveScope.entries.forEach { scope ->
+                            val selected = state.archiveScope == scope
+                            Surface(
+                                onClick = { viewModel.onArchiveScopeChange(scope) },
+                                shape = FilingChrome.shapeSmall,
+                                color = if (selected) DfThemeColors.surfaceVariant() else FilingChrome.surface(),
+                                border = FilingChrome.border(emphasized = selected),
+                            ) {
+                                Text(
+                                    scope.label,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                    style = AppTypography.labelSmall,
+                                    color = if (selected) DfThemeColors.textPrimary() else DfThemeColors.textSecondary(),
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                        if (state.archiveScope == ContactArchiveScope.ACTIVE) {
                             listOf(
                                 ContactsFilters.QuickFilter.ALL to "همه",
                                 ContactsFilters.QuickFilter.FOLLOW_UP to "پیگیری",
@@ -516,17 +533,15 @@ fun ContactsScreen(
                                 val selected = quickFilter == filter
                                 Surface(
                                     onClick = { quickFilter = filter },
-                                    modifier = Modifier.weight(1f),
                                     shape = FilingChrome.shapeSmall,
-                                    color = if (selected) DfThemeColors.primaryContainer() else FilingChrome.surface(),
+                                    color = if (selected) DfThemeColors.surfaceVariant() else FilingChrome.surface(),
                                     border = FilingChrome.border(emphasized = selected),
                                 ) {
                                     Text(
-                                        text = label,
-                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 11.dp),
+                                        label,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
                                         style = AppTypography.labelSmall,
-                                        color = if (selected) DfThemeColors.primary() else DfThemeColors.textSecondary(),
-                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        color = if (selected) DfThemeColors.textPrimary() else DfThemeColors.textSecondary(),
                                         maxLines = 1,
                                     )
                                 }
