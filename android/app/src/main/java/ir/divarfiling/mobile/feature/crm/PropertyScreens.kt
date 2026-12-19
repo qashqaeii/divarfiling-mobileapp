@@ -424,8 +424,10 @@ fun PropertiesScreen(
                         userName = state.userName,
                         notificationCount = state.notificationBadgeCount,
                         onNotificationsClick = onNavigateNotifications,
-                        onMenuClick = onNavigateSettings,
+                        onMenuClick = { showPropertyTools = true },
                         onBack = onBack,
+                        onAddClick = { viewModel.toggleCreate(true) },
+                        onSelectClick = viewModel::toggleSelectMode,
                     )
                 }
                 item(key = "property_search") {
