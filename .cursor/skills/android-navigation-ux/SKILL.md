@@ -47,3 +47,6 @@ description: Improve Divar Filing Android navigation hierarchy, 5-tab bottom nav
 ## v3
 - مرجع ۷۲ مقصد واقعی و گروه‌بندی: `docs/android-v3/SCREEN_CHECKLIST.md`. تعداد را در هر تغییر با NavHost به‌روز کن؛ route aliases/parameters را با screen مستقل اشتباه نگیر. نوار پایین فشرده 56–64dp محتوا + inset واقعی؛ پنج تب و state/back stack حفظ. آیکون هم‌خانواده، center tab بدون برجستگی حجیم، CTA تکراری ممنوع.
 - variantهای Web bridge، popup، alert sheet و deep link را جداگانه smoke کن. keyboard نوار پایین را به روش موجود مخفی نگه دارد؛ sticky action bar و safe area دوباره padding نخورند.
+
+## Five-tab minimal navigation
+Keep exact existing routes/order/behavior; reference screenshots are not permission to replace the nav structure. Flat bottom surface, one subtle divider, five equally sized destinations, small selected indicator and accessible role/selected state. No floating center hero, oversized selected pill, double nav inset or decorative gradient. Ensure 48dp hit target and readable label at 360dp, IME hide behavior, deep links, back stack and saved tab state. Secondary segmented tabs should stay in one row at normal scale; overflow can scroll horizontally instead of wrapping. Test 1.5× text scaling without clipped text.
