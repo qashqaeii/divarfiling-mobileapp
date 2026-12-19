@@ -25,12 +25,14 @@ class NativeAsrSession(
     private val closed = AtomicBoolean(false)
     private val active = AtomicBoolean(false)
     private val sessionGeneration = java.util.concurrent.atomic.AtomicInteger(0)
+    private val prepared = AtomicBoolean(false)
 
     fun prepare(modelPath: String, vadPath: String, onReady: () -> Unit, onError: (Throwable) -> Unit) {
         check(!closed.get())
         executor.execute {
             try {
                 runtime.prepare(modelPath, vadPath)
+                prepared.set(true)
                 main.post { if (!closed.get()) onReady() }
             } catch (error: Throwable) {
                 main.post { if (!closed.get()) onError(error) }
@@ -43,6 +45,7 @@ class NativeAsrSession(
         onError: (Throwable) -> Unit,
     ) {
         check(!closed.get())
+        check(prepared.get()) { "ASR model has not been prepared" }
         check(active.compareAndSet(false, true)) { "Recognition already active" }
         val generation = sessionGeneration.incrementAndGet()
         executor.execute {
