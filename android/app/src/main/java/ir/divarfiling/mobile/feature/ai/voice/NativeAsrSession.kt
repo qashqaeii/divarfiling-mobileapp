@@ -24,6 +24,7 @@ class NativeAsrSession(
     private val main = Handler(Looper.getMainLooper())
     private val closed = AtomicBoolean(false)
     private val active = AtomicBoolean(false)
+    private val sessionGeneration = java.util.concurrent.atomic.AtomicInteger(0)
 
     fun prepare(modelPath: String, vadPath: String, onReady: () -> Unit, onError: (Throwable) -> Unit) {
         check(!closed.get())
@@ -43,15 +44,16 @@ class NativeAsrSession(
     ) {
         check(!closed.get())
         check(active.compareAndSet(false, true)) { "Recognition already active" }
+        val generation = sessionGeneration.incrementAndGet()
         executor.execute {
             try {
                 runtime.begin()
-                if (!active.get() || closed.get()) return@execute
+                if (!active.get() || closed.get() || sessionGeneration.get() != generation) return@execute
                 capture.start(
                     onFrame = { pcm, rms ->
-                        if (active.get() && !closed.get()) {
+                        if (active.get() && !closed.get() && sessionGeneration.get() == generation) {
                             executor.execute {
-                                if (active.get() && !closed.get()) {
+                                if (!closed.get() && sessionGeneration.get() == generation) {
                                     try { runtime.accept(pcm) }
                                     catch (error: Throwable) {
                                         active.set(false)
@@ -60,7 +62,7 @@ class NativeAsrSession(
                                     }
                                 }
                             }
-                            main.post { if (active.get() && !closed.get()) onLevel(rms) }
+                            main.post { if (active.get() && !closed.get() && sessionGeneration.get() == generation) onLevel(rms) }
                         }
                     },
                     onFailure = { error ->
@@ -78,8 +80,10 @@ class NativeAsrSession(
     fun stop(onFinal: (String) -> Unit, onError: (Throwable) -> Unit) {
         if (!active.compareAndSet(true, false)) return
         capture.stop()
+        val generation = sessionGeneration.get()
         executor.execute {
             try {
+                if (closed.get() || sessionGeneration.get() != generation) return@execute
                 val result = runtime.finish()
                 main.post { if (!closed.get()) onFinal(result) }
             } catch (error: Throwable) {
@@ -91,6 +95,7 @@ class NativeAsrSession(
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         active.set(false)
+        sessionGeneration.incrementAndGet()
         capture.stop()
         executor.execute { runtime.close() }
         executor.shutdown()
