@@ -71,7 +71,7 @@ fun PropertyListCard(
     onToggleSelect: (() -> Unit)? = null,
     onArchiveDueClick: (() -> Unit)? = null,
 ) {
-    var actionsExpanded by remember { mutableStateOf(false) }
+    var actionsExpanded by remember(property.id) { mutableStateOf(false) }
     val compact = LocalConfiguration.current.screenWidthDp < 380 || LocalDensity.current.fontScale >= 1.25f || selectionMode
     val txStatus = property.transactionStatus ?: "فعال"
     val archived = property.isArchived
@@ -116,7 +116,7 @@ fun PropertyListCard(
                 }
                 Box(
                     modifier = Modifier
-                        .size(width = if (compact) 80.dp else 96.dp, height = if (compact) 80.dp else 96.dp)
+                        .size(width = if (compact) 80.dp else 88.dp, height = if (compact) 80.dp else 88.dp)
                         .clip(AppShapes.CardSmall),
                 ) {
                     DfListingImage(
@@ -187,7 +187,7 @@ fun PropertyListCard(
                     Text(
                         text = property.title,
                         style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         color = DfThemeColors.textPrimary(),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -284,7 +284,7 @@ fun PropertyListCard(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Text(metrics.take(3).joinToString(" · "), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                            Text(metrics.take(3).joinToString(" · "), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
 
@@ -297,7 +297,7 @@ fun PropertyListCard(
                     Box {
                         IconButton(
                             onClick = { actionsExpanded = true },
-                            modifier = Modifier.size(40.dp),
+                            modifier = Modifier.size(48.dp),
                         ) {
                             Icon(
                                 imageVector = DfIcons.MoreVertical,
@@ -342,7 +342,7 @@ fun PropertyListCard(
             HorizontalDivider(modifier = Modifier.padding(horizontal = 10.dp), color = DfThemeColors.outlineSubtle())
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 val rental = PropertyFilters.isRentalDeal(property) ||
                     (!PropertyFilters.isSaleDeal(property) && (property.deposit ?: 0L) > 0L)
@@ -362,7 +362,7 @@ fun PropertyListCard(
                             prices.forEach { (label, amount) ->
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                                    Text("$amount تومان", style = AppTypography.bodyDescription,
+                                    Text(DateUtils.toPersianDigits("$amount تومان"), style = AppTypography.bodyDescription,
                                         fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary())
                                 }
                             }
