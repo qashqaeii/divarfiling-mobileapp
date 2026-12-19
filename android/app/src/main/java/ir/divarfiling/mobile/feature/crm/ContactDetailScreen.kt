@@ -257,7 +257,33 @@ fun ContactDetailScreen(
                             )
                         }
                         item {
-                            ContactProfileDossier(contact = contactInfo)
+                            ContactProfileDossier(
+                                contact = contactInfo,
+                                onCommunicationClick = { channel, value ->
+                                    when (channel) {
+                                        "phone" -> {
+                                            val number = ir.divarfiling.mobile.core.util.PhoneNormalizer.normalize(value)
+                                            if (number.isNotBlank()) {
+                                                runCatching {
+                                                    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")))
+                                                }
+                                            }
+                                        }
+                                        "email" -> runCatching {
+                                            context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${Uri.encode(value)}")))
+                                        }
+                                        "sms" -> runCatching {
+                                            context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${Uri.encode(value)}")))
+                                        }
+                                        "whatsapp" -> DossierShareActions.openWhatsApp(
+                                            context,
+                                            DossierShareActions.greetingForContact(contactInfo.fullName),
+                                            value,
+                                        )
+                                        else -> ContactSocialShare.openContactProfile(context, channel, value)
+                                    }
+                                },
+                            )
                         }
 
                         }
