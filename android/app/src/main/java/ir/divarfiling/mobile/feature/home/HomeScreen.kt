@@ -255,10 +255,83 @@ fun HomeScreen(
     }
     if(statsOpen) {
         DfModalBottomSheet(onDismissRequest = { statsOpen = false }) {
-            DfSheetScaffold(title = "آمار و عملکرد", onClose = { statsOpen = false }, compactContent = true, bodyHeightFraction = .88f) {
-                StatsSection(stats = state.stats, isLoading = state.isLoading)
-                if(!state.isLoading && state.error == null) HomePerformanceChartSection(stats = state.stats)
+            DfSheetScaffold(title = "آمار و عملکرد", onClose = { statsOpen = false }, compactContent = true, bodyHeightFraction = .72f) {
+                HomeCompactStats(stats = state.stats)
                 if(state.error != null) DfErrorBanner(message = state.error.orEmpty(), onRetry = viewModel::refresh)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeCompactStats(stats: DashboardStats) {
+    val done = stats.todayTasksDone.coerceAtLeast(0)
+    val remaining = stats.todayTasksRemaining.coerceAtLeast(0)
+    val total = stats.todayTasksTotal.coerceAtLeast(done + remaining)
+    val overdue = maxOf(stats.overdueFollowups, stats.overdueCount)
+    val progress = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = AppShapes.CardSmall,
+            color = DfThemeColors.surface(),
+            border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        ) {
+            Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                    Icon(DfIcons.ListTodo, null, tint = DfThemeColors.primary(), modifier = Modifier.size(22.dp))
+                    Text("کارهای امروز", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text("${DateUtils.toPersianDigits((progress * 100).toInt().toString())}٪", style = AppTypography.sectionTitle, color = DfThemeColors.primary(), fontWeight = FontWeight.Bold)
+                }
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = DfThemeColors.primary(),
+                    trackColor = DfThemeColors.surfaceVariant(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                    Text("${DateUtils.toPersianDigits(done.toString())} انجام‌شده", style = AppTypography.meta, color = DfThemeColors.success())
+                    Text("${DateUtils.toPersianDigits(remaining.toString())} باقی‌مانده", style = AppTypography.meta, color = DfThemeColors.textSecondary())
+                    if (overdue > 0) Text("${DateUtils.toPersianDigits(overdue.toString())} معوق", style = AppTypography.meta, color = DfThemeColors.warning())
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+            HomeCompactMetric("یادآورها", stats.activeReminders, DfIcons.Bell, Modifier.weight(1f))
+            HomeCompactMetric("مخاطبین", stats.contacts, DfIcons.Users, Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+            HomeCompactMetric("املاک", stats.properties, DfIcons.Building, Modifier.weight(1f))
+            HomeCompactMetric("معاملات", stats.deals, DfIcons.Handshake, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun HomeCompactMetric(
+    title: String,
+    value: Int,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = AppShapes.CardSmall,
+        color = DfThemeColors.surface(),
+        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        ) {
+            Icon(icon, null, tint = DfThemeColors.primary(), modifier = Modifier.size(19.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, style = AppTypography.meta, color = DfThemeColors.textSecondary(), maxLines = 1)
+                Text(DateUtils.toPersianDigits(value.coerceAtLeast(0).toString()), style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
             }
         }
     }
