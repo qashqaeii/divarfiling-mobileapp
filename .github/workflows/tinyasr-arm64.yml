@@ -38,7 +38,7 @@ jobs:
           NDK="$ANDROID_HOME/ndk/27.2.12479018"
           export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
           cd /tmp/tinyasr
-          cargo build --locked --release --target aarch64-linux-android --features c-api
+          cargo build --release --target aarch64-linux-android --features c-api
           test -s target/aarch64-linux-android/release/libtinyasr.a
           file target/aarch64-linux-android/release/libtinyasr.a
       - name: Link JNI library for Android ARM64
