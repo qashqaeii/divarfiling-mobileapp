@@ -52,7 +52,13 @@ class SpeechRecognizerManager @Inject constructor(
     private var nativeError: ((VoiceSpeechError) -> Unit)? = null
     private var nativeState: ((Boolean) -> Unit)? = null
     private var nativePartial = ""
+    var lastLocalFailureMessage: String? = null
+        private set
+
     private fun reportLocalFailure(stage: String, error: Throwable): VoiceSpeechError {
+        val detail = generateSequence(error) { it.cause }.lastOrNull()?.message
+            ?.take(180)?.replace(Regex("[\\r\\n]+"), " ") ?: error.javaClass.simpleName
+        lastLocalFailureMessage = "خطای موتور آفلاین ($stage): $detail"
         android.util.Log.e("DfVoiceASR", "Offline ASR failure at $stage", error)
         return VoiceSpeechError.LocalEngineFailure
     }
@@ -142,6 +148,7 @@ class SpeechRecognizerManager @Inject constructor(
         onCaptureReady: () -> Unit,
     ) {
         cancel()
+        lastLocalFailureMessage = null
         val local = localModelPaths()
         if (local != null) {
             startLocalDictation(local, onFinal, onError, onListeningChanged, onAudioLevel, onProcessing, onCaptureReady)
@@ -150,7 +157,8 @@ class SpeechRecognizerManager @Inject constructor(
         // Never silently send audio to a platform recognizer after opting into
         // the explicitly local-only inference mode.
         if (ir.divarfiling.mobile.BuildConfig.ENABLE_LOCAL_ASR) {
-            onError(VoiceSpeechError.Unavailable)
+            lastLocalFailureMessage = "مدل‌های آفلاین تأیید نشده‌اند یا در حافظه برنامه نصب نیستند."
+            onError(VoiceSpeechError.LocalEngineFailure)
             return
         }
         val activity = findActivity(activityContext ?: context)
