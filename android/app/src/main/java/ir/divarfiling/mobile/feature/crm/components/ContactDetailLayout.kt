@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -115,11 +116,14 @@ fun ContactDetailHero(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                DfGlassIconButton(
-                    icon = DfIcons.ChevronRight,
-                    contentDescription = "بازگشت",
-                    onClick = onBack,
-                )
+                androidx.compose.material3.IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = DfIcons.ChevronLeft,
+                        contentDescription = "بازگشت",
+                        modifier = Modifier.rotate(180f),
+                        tint = DfThemeColors.textPrimary(),
+                    )
+                }
                 Text(
                     text = "جزئیات مخاطب",
                     modifier = Modifier.weight(1f),
