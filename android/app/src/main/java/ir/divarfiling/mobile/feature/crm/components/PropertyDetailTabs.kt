@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -1466,11 +1467,19 @@ fun PropertyRentalRenewalSection(
                 }
             }
             if (cta != null && onSetup != null) {
-                DfSecondaryButton(
-                    text = cta,
-                    onClick = onSetup,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                Surface(onClick = onSetup, color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
+                    shape = AppShapes.CardSmall) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(cta, style = AppTypography.labelLarge, modifier = Modifier.weight(1f),
+                            color = DfThemeColors.textPrimary())
+                        Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.textSecondary(),
+                            modifier = Modifier.size(16.dp))
+                    }
+                }
             }
         }
     }
