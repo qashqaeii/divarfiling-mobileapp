@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -96,7 +97,7 @@ fun HomeDashboardCard(
                         tint = DfThemeColors.textMuted(),
                         modifier = Modifier
                             .size(20.dp)
-                             ,
+                            .rotate(if (expanded) 180f else 0f),
                     )
                 }
 
