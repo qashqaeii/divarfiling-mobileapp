@@ -2,6 +2,11 @@ name: TinyASR ARM64 native library
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/tinyasr-arm64.yml'
+      - 'android/app/src/main/cpp/**'
 
 permissions:
   contents: read
@@ -33,8 +38,9 @@ jobs:
           NDK="$ANDROID_HOME/ndk/27.2.12479018"
           export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
           cd /tmp/tinyasr
-          cargo build --release --target aarch64-linux-android --features c-api
+          cargo build --locked --release --target aarch64-linux-android --features c-api
           test -s target/aarch64-linux-android/release/libtinyasr.a
+          file target/aarch64-linux-android/release/libtinyasr.a
       - name: Link JNI library for Android ARM64
         shell: bash
         run: |
@@ -57,4 +63,5 @@ jobs:
         with:
           name: tinyasr-arm64-native
           path: out/arm64-v8a/
-          retention-days: 14
+          retention-days: 30
+          if-no-files-found: error
