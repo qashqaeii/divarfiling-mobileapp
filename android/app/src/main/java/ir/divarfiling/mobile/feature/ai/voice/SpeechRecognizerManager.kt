@@ -47,7 +47,6 @@ class SpeechRecognizerManager @Inject constructor(
     private val handler = Handler(Looper.getMainLooper())
     private var web: WebView? = null
     private var nativeRecognizer: SpeechRecognizer? = null
-    private var localAsrSession: NativeAsrSession? = null
     private var nativeFinal: ((String) -> Unit)? = null
     private var nativeError: ((VoiceSpeechError) -> Unit)? = null
     private var nativeState: ((Boolean) -> Unit)? = null
@@ -55,13 +54,6 @@ class SpeechRecognizerManager @Inject constructor(
     var lastLocalFailureMessage: String? = null
         private set
 
-    private fun reportLocalFailure(stage: String, error: Throwable): VoiceSpeechError {
-        val detail = generateSequence(error) { it.cause }.lastOrNull()?.message
-            ?.take(180)?.replace(Regex("[\\r\\n]+"), " ") ?: error.javaClass.simpleName
-        lastLocalFailureMessage = "خطای موتور آفلاین ($stage): $detail"
-        android.util.Log.e("DfVoiceASR", "Offline ASR failure at $stage", error)
-        return VoiceSpeechError.LocalEngineFailure
-    }
     private var activityContext: Context? = null
 
     /** Attach the foreground Compose Activity; injected managers may hold only app context. */
@@ -91,26 +83,7 @@ class SpeechRecognizerManager @Inject constructor(
             VoiceEnginePolicy.trustedOrigin(uri.toString())
     }
 
-    fun hasLocalModels(): Boolean = localModelPaths() != null
-
     fun isAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
-
-    /** Only SHA-256 verified private models are eligible for local inference. */
-    private fun localModelPaths(): Pair<String, String>? {
-        if (!ir.divarfiling.mobile.BuildConfig.ENABLE_LOCAL_ASR) return null
-        return runCatching {
-            val store = VoiceModelStore(context)
-            val asr = store.getVerified(VoiceModelStore.Model(
-                "lombalo.tzf", "https://divarfiling.ir/voice/models/lombalo.tzf",
-                ir.divarfiling.mobile.BuildConfig.LOCAL_ASR_SHA256, 100_000_000,
-            )) ?: return null
-            val vad = store.getVerified(VoiceModelStore.Model(
-                "silero_vad.onnx", "https://divarfiling.ir/voice/models/silero_vad.onnx",
-                ir.divarfiling.mobile.BuildConfig.LOCAL_VAD_SHA256, 20_000_000,
-            )) ?: return null
-            asr.absolutePath to vad.absolutePath
-        }.getOrNull()
-    }
 
     fun startContinuousListening(
         onPartial: (String) -> Unit,
@@ -220,75 +193,6 @@ class SpeechRecognizerManager @Inject constructor(
             onError(VoiceSpeechError.Unavailable)
         }
     }
-
-    private fun startLocalDictation(
-        models: Pair<String, String>,
-        onFinal: (String) -> Unit,
-        onError: (VoiceSpeechError) -> Unit,
-        onListeningChanged: (Boolean) -> Unit,
-        onAudioLevel: (Float) -> Unit,
-        onProcessing: () -> Unit,
-        onCaptureReady: () -> Unit,
-    ) {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) !=
-            PackageManager.PERMISSION_GRANTED) {
-            onError(VoiceSpeechError.PermissionDenied)
-            return
-        }
-        val token = ++generation
-        val session = NativeAsrSession(context, TinyAsrNativeRuntime())
-        localAsrSession = session
-        session.prepare(models.first, models.second,
-            onReady = {
-                if (token == generation && localAsrSession === session) {
-                    try {
-                        session.start(
-                            onLevel = { if (token == generation) onAudioLevel(it) },
-                            onError = {
-                                if (token == generation) {
-                                    cancel()
-                                    onListeningChanged(false)
-                                    onError(reportLocalFailure("capture", it))
-                                }
-                            },
-                        )
-                        onListeningChanged(true)
-                        onCaptureReady()
-                    } catch (error: Throwable) {
-                        cancel()
-                        onListeningChanged(false)
-                        onError(reportLocalFailure("start", error))
-                    }
-                }
-            },
-            onError = { error ->
-                if (token == generation) {
-                    cancel()
-                    onError(reportLocalFailure("prepare", error))
-                }
-            },
-        )
-        nativeFinal = onFinal
-        nativeError = onError
-        nativeState = onListeningChanged
-        localProcessing = onProcessing
-    }
-
-    /** Run from a background thread; only SHA-256 verified model files are installed. */
-    fun installLocalModels(onProgress: (String, Int) -> Unit = { _, _ -> }): Boolean {
-        if (!ir.divarfiling.mobile.BuildConfig.ENABLE_LOCAL_ASR) return false
-        val store = VoiceModelStore(context)
-        val specs = listOf(
-            VoiceModelStore.Model("lombalo.tzf", "https://divarfiling.ir/voice/models/lombalo.tzf",
-                ir.divarfiling.mobile.BuildConfig.LOCAL_ASR_SHA256, 100_000_000),
-            VoiceModelStore.Model("silero_vad.onnx", "https://divarfiling.ir/voice/models/silero_vad.onnx",
-                ir.divarfiling.mobile.BuildConfig.LOCAL_VAD_SHA256, 20_000_000),
-        )
-        specs.forEach { model -> store.install(model) { onProgress(model.name, it) } }
-        return localModelPaths() != null
-    }
-
-    private var localProcessing: (() -> Unit)? = null
 
     /** Text-to-speech is intentionally not supported in the Android voice feature. */
     fun speak(text: String, onState: (String) -> Unit, onError: (String) -> Unit) {
@@ -544,9 +448,6 @@ class SpeechRecognizerManager @Inject constructor(
 
     fun cancel() {
         generation++
-        localAsrSession?.close()
-        localAsrSession = null
-        localProcessing = null
         nativeRecognizer?.let { recognizer ->
             runCatching { recognizer.cancel(); recognizer.destroy() }
         }
@@ -592,7 +493,6 @@ enum class VoiceSpeechError(val userMessage: String) {
     PermissionDenied("برای استفاده از میکروفن، دسترسی ضبط صدا لازم است."),
     Timeout("زمان گوش دادن تمام شد. دوباره امتحان کنید."),
     Generic("خطا در تشخیص گفتار. دوباره امتحان کنید."),
-    LocalEngineFailure("موتور آفلاین گفتار فارسی راه‌اندازی نشد. گزارش خطای DfVoiceASR را بررسی کنید."),
 }
 
 object SpeechErrorMapper {
