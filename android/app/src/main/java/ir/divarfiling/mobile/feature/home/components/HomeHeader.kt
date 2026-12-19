@@ -35,6 +35,7 @@ import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
+import ir.divarfiling.mobile.core.design.LocalToggleAppTheme
 import ir.divarfiling.mobile.core.design.components.AppAvatar
 import ir.divarfiling.mobile.core.design.components.AppAvatarSize
 import ir.divarfiling.mobile.core.network.UserDto
@@ -54,6 +55,7 @@ fun HomeHeader(
     avatarKey: String? = null,
     hasCustomAvatar: Boolean = false,
 ) {
+    val toggleTheme = LocalToggleAppTheme.current
     val firstName = userName.trim().substringBefore(' ').ifBlank { userName.trim() }
     val dateLabel = DateUtils.todayJalaliLabel()
     val primary = DfThemeColors.primary()
@@ -147,6 +149,7 @@ fun HomeHeader(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
+                HomeHeaderShortcut(DfIcons.Moon, "تغییر تم روشن و تاریک", toggleTheme)
                 if (!agencyName.isNullOrBlank()) {
                     HomeHeaderShortcut(DfIcons.Building, "مدیریت آژانس", onAgencyClick)
                 } else {
