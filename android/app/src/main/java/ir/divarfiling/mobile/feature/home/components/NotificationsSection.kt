@@ -10,11 +10,17 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
+import ir.divarfiling.mobile.core.design.DfIcons
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -38,11 +44,12 @@ fun NotificationsSection(
 ) {
     if (notifications.isEmpty()) return
 
+    var expanded by rememberSaveable { mutableStateOf(false) }
     HomeDashboardCard(
         title = "اعلان‌ها",
         iconRes = DfDecorIcons.Bell,
-        expanded = true,
-        onToggle = {},
+        expanded = expanded,
+        onToggle = { expanded = !expanded },
         footerLabel = "مشاهده همه اعلان‌ها (${notifications.size})",
         onFooterClick = onViewAll,
         modifier = modifier,
@@ -59,9 +66,9 @@ fun NotificationsSectionContent(
     notifications: List<HomeNotificationItem>,
     onNotificationClick: (HomeNotificationItem) -> Unit = {},
 ) {
-    notifications.forEachIndexed { index, item ->
+    notifications.take(3).forEachIndexed { index, item ->
         NotificationRow(item, onClick = { onNotificationClick(item) })
-        if (index < notifications.lastIndex) {
+        if (index < notifications.take(3).lastIndex) {
             HorizontalDivider(
                 modifier = Modifier.padding(vertical = AppSpacing.xs),
                 color = DfThemeColors.outlineSubtle(),
@@ -72,50 +79,65 @@ fun NotificationsSectionContent(
 
 @Composable
 private fun NotificationRow(item: HomeNotificationItem, onClick: () -> Unit) {
+    val accent = when (item.type) {
+        HomeNotificationType.ExtractSuccess, HomeNotificationType.NewMatch -> DfThemeColors.success()
+        HomeNotificationType.PriceDrop, HomeNotificationType.FollowUp, HomeNotificationType.License -> DfThemeColors.warning()
+        else -> DfThemeColors.primary()
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .defaultMinSize(minHeight = 52.dp)
-            .padding(vertical = AppSpacing.xxs),
+            .defaultMinSize(minHeight = 64.dp)
+            .padding(vertical = AppSpacing.xs),
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .background(DfThemeColors.primary().copy(alpha = 0.85f), CircleShape),
+                .background(accent, CircleShape),
         )
-
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
         ) {
-            Text(
-                text = item.title,
-                style = AppTypography.bodyDescription,
-                fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.textPrimary(),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = item.title,
+                    style = AppTypography.bodyDescription,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textPrimary(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = item.timeAgo,
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textMuted(),
+                    maxLines = 1,
+                )
+            }
             item.body?.takeIf { it.isNotBlank() }?.let { body ->
                 Text(
                     text = body,
                     style = AppTypography.meta,
                     color = DfThemeColors.textSecondary(),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        Text(
-            text = item.timeAgo,
-            style = AppTypography.labelSmall,
-            color = DfThemeColors.textMuted(),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(64.dp),
+        Icon(
+            imageVector = DfIcons.ChevronLeft,
+            contentDescription = null,
+            tint = DfThemeColors.textMuted(),
+            modifier = Modifier.size(16.dp),
         )
     }
 }
