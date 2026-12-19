@@ -93,9 +93,7 @@ class SpeechRecognizerManager @Inject constructor(
 
     fun hasLocalModels(): Boolean = localModelPaths() != null
 
-    fun isAvailable(): Boolean = if (ir.divarfiling.mobile.BuildConfig.ENABLE_LOCAL_ASR) {
-        android.os.Build.SUPPORTED_ABIS.contains("arm64-v8a")
-    } else SpeechRecognizer.isRecognitionAvailable(context)
+    fun isAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
 
     /** Only SHA-256 verified private models are eligible for local inference. */
     private fun localModelPaths(): Pair<String, String>? {
