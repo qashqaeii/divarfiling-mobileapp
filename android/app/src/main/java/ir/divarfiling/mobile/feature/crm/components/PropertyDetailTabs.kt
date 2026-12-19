@@ -349,8 +349,8 @@ fun PropertyDetailTabbedContent(
                     var confirmAddress by rememberSaveable(geo.formattedAddress) { mutableStateOf(false) }
                     DfFeatureCard(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal).fillMaxWidth()) {
                         Column(
-                            modifier = Modifier.padding(AppSpacing.md),
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                            modifier = Modifier.padding(AppSpacing.sm),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                         ) {
                             DfFeatureSection("آدرس هوشمند ملک", icon = DfIcons.MapPin)
                             Text(
@@ -822,7 +822,13 @@ private fun PropertyAmenityTile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Icon(DfIcons.Info, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(16.dp))
+            Icon(
+                when (label) {
+                    "پارکینگ" -> DfIcons.Car
+                    "انباری" -> DfIcons.Inbox
+                    else -> DfIcons.Layers
+                }, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp)
+            )
             Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), maxLines = 1)
             Text(
                 PropertyAmenityResolver.label(value),
@@ -1282,7 +1288,7 @@ fun PropertyLinkContactSheet(
             .fillMaxWidth()
             .padding(horizontal = AppSpacing.screenHorizontal)
             .padding(bottom = AppSpacing.lg),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
