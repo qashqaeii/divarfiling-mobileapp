@@ -95,7 +95,7 @@ fun HomeScreen(
     val updateViewModel: AppUpdateViewModel = hiltViewModel(activity)
     val updateState by updateViewModel.uiState.collectAsStateWithLifecycle()
     val usesInAppApkUpdate = UpdateDistribution.usesInAppApkUpdate
-    var todayExpanded by rememberSaveable { mutableStateOf(true) }
+    var todayExpanded by rememberSaveable { mutableStateOf(false) }
     var notificationsExpanded by rememberSaveable { mutableStateOf(false) }
     var statsOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
