@@ -544,32 +544,54 @@ private fun ContactPreviewSection(edit: ContactPreviewEdit, onChange: (ContactPr
         accent = if (needsCompletion) "نیاز به تکمیل" else null,
     ) {
         SmartCommandPreviewRow("نام", edit.name)
-        SmartCommandPreviewRow("شماره", edit.phone)
-        SmartCommandPreviewRow("نوع", edit.customerType)
-        SmartCommandPreviewRow("شرکت", edit.companyName)
-        SmartCommandPreviewRow("محدوده", edit.areas)
-        SmartCommandPreviewRow("توضیحات", edit.notes)
+        SmartCommandPreviewRow("شماره تماس", edit.phone)
+        SmartCommandPreviewRow("نوع مخاطب", edit.customerType.ifBlank { "سرنخ" })
+        if (edit.areas.isNotBlank()) SmartCommandPreviewRow("محدوده", edit.areas)
+        if (edit.notes.isNotBlank()) SmartCommandPreviewRow("یادداشت", edit.notes)
     }
     DfSheetExpandableSection(
-        title = if (needsCompletion) "تکمیل اطلاعات مخاطب" else "ویرایش جزئیات",
+        title = if (needsCompletion) "تکمیل اطلاعات ضروری" else "ویرایش جزئیات",
         expanded = showEdit,
         onToggle = { showEdit = !showEdit },
     ) {
-        DfTextField(edit.name, { onChange(edit.copy(name = it)) }, label = "نام و نام خانوادگی")
-        DfTextField(edit.phone, { onChange(edit.copy(phone = it)) }, label = "شماره تماس")
-        DfTextField(
-            edit.customerType,
-            { onChange(edit.copy(customerType = it)) },
-            label = "نوع مخاطب",
-            placeholder = "مثلاً خریدار، مالک، مستأجر",
+        Text(
+            "نام و شماره تماس ضروری هستند؛ سایر اطلاعات را می‌توانید بعداً تکمیل کنید.",
+            style = AppTypography.labelSmall,
+            color = DfThemeColors.textSecondary(),
         )
-        DfTextField(edit.companyName, { onChange(edit.copy(companyName = it)) }, label = "شرکت (اختیاری)")
-        DfTextField(edit.areas, { onChange(edit.copy(areas = it)) }, label = "مناطق / محدوده")
+        DfTextField(
+            edit.name,
+            { onChange(edit.copy(name = it)) },
+            label = "نام و نام خانوادگی *",
+            singleLine = true,
+        )
+        DfTextField(
+            edit.phone,
+            { onChange(edit.copy(phone = it)) },
+            label = "شماره تماس *",
+            singleLine = true,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone,
+            ),
+        )
+        ir.divarfiling.mobile.core.design.components.DfDropdown(
+            label = "نوع مخاطب",
+            value = edit.customerType.ifBlank { "سرنخ" },
+            options = ir.divarfiling.mobile.feature.crm.CrmConstants.CUSTOMER_TYPES,
+            enabled = true,
+            onSelect = { onChange(edit.copy(customerType = it)) },
+        )
+        DfTextField(
+            edit.areas,
+            { onChange(edit.copy(areas = it)) },
+            label = "محدوده موردنظر (اختیاری)",
+            singleLine = true,
+        )
         VoiceTextField(
             value = edit.notes,
             onValueChange = { onChange(edit.copy(notes = it)) },
-            label = "توضیحات",
-            placeholder = "نیاز، بودجه، یادداشت…",
+            label = "یادداشت (اختیاری)",
+            placeholder = "نیاز یا نکات مهم مکالمه…",
             singleLine = false,
             minLines = 2,
         )
