@@ -43,3 +43,7 @@ description: Standardize motion, loading, skeletons, errors, retries, empty and 
 
 ## خروجی
 برای هر screen فقط stateهایی را که واقعاً ساختی و اثبات کردی گزارش کن؛ phrase «تمام حالت‌ها تست شد» بدون execution log ممنوع.
+
+## v3 عملکرد و state
+- قبل/بعد scroll با dataset یکسان؛ از LazyColumn/Grid، stable key و contentType متناسب، pagination موجود، حفظ scroll/query؛ expensive formatting/image sizing خارج از recomposition داغ. از ترکیب gradient/blur/animation دائمی و list eagerly composed دوری کن. اثر runtime را با device profiler/trace یا benchmark تکرارپذیر ثبت کن؛ اگر انجام نشد NOT RUN. وابستگی جدید فقط با مجوز.
+- در refresh یا filter پیشین content و state را بدون نمایش داده کهنه به‌عنوان تازه نگه دار؛ خطا، locked، offline، stale، progress واقعی و cancel/retry مطابق state موجود. کاهش motion با preference سیستم و منطق فعلی؛ modal و loading نباید viewport فهرست را بی‌دلیل اشغال کنند.

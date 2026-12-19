@@ -12,3 +12,4 @@ alwaysApply: true
 - مرورگر را بدون اجازه باز نکن؛ بدون تأیید push/deploy/release یا تغییر پکیج/وابستگی انجام نده.
 - مراحل کوچک و قابل تست؛ Audit فقط روی screen مرتبط؛ قبل از ساخت کامپوننت جدید `core/design/components/` را بررسی کن.
 - در پایان هر slice: فایل‌ها، اثر UX، تست واقعاً اجراشده/اجرانشده و ریسک باقی‌مانده را کوتاه بنویس.
+- v3: در شاخه `feature/android-v3-rebuild` منابع واحد `docs/android-v3/DESIGN_STANDARD.md`، `ROADMAP.md` و `SCREEN_CHECKLIST.md` هستند؛ مطابق مرحله درخواستی عمل کن. Compact UI یعنی حذف chrome و فضای زائد، نه حذف قابلیت یا کاهش لمس 48dp. هر slice را جداگانه با گزارش PASS/FAIL/NOT RUN و checklist مدیریت کن؛ main/release/deploy ممنوع مگر درخواست صریح.

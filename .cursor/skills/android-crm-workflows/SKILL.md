@@ -54,3 +54,7 @@ description: Redesign complex Divar Filing CRM journeys in native Jetpack Compos
 - معامله → تغییر stage/یادداشت/امور مالی/قرارداد و بازگشت بدون از دست رفتن state.
 
 برای checkهای صفحه‌به‌صفحه: `references/CRM_SCENARIOS.md`.
+
+## v3 تراکم CRM
+- baseline مخاطبین/املاک: تعداد row کامل، ارتفاع row و فاصله تا CTA؛ هدف حدود ۳–۵ row در 393×852dp با داده یکسان و متن معمولی، بدون پنهان کردن وضعیت/قیمت/نوع و اطلاعات اصلی. تماس و عملیات ضروری در 48dp hit area؛ عملیات کم‌کاربرد در overflow مشخص، جزئیات کامل در dossier. هر form/section واقعی موجود را در inventory ثبت کن.
+- پیشنهاد ملک: انتخاب/ارسال/صفحه‌بندی و رد پیشنهاد جدید در main حفظ شود؛ reject فقط با behavior واقعی و feedback. حالت‌های current/archive/bulk، source، ملک شخصی و آگهی استخراجی، role و license حفظ شوند. قبل از تیک، CRUD، بازگشت، فرم dirty و sync را کنترل کن.

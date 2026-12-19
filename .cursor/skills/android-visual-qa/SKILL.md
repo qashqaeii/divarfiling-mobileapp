@@ -11,8 +11,8 @@ QA هدفمند، نه audit بی‌پایان. بررسی کیفیت خروجی
 
 ## راه‌اندازی فعلی
 - Android root `android/`، Kotlin/Compose/Gradle، JDK17، SDK API35.
-- کد فعلی ۳۱ Unit Test در `android/app/src/test/...` دارد؛ در snapshot `androidTest` source folder پیدا نشد.
-- `.github/workflows/build-apk.yml`: برای PR `lintDebug` و push به main `lintDirectRelease` + signed APK.
+- تعداد تست‌ها و وجود androidTest را از source و taskهای فعلی تعیین کن؛ آمار snapshot قدیمی معیار نیست.
+- `.github/workflows/build-apk.yml`: برای PR به main `lintDirectDebug testDirectDebugUnitTest assembleDirectDebug` و push main `lintDirectRelease testDirectReleaseUnitTest` + signed APK.
 - موفقیت build ⇏ تأیید UX. اگر دستگاه/emulator نیست فقط static/preview/test evidence گزارش کن.
 
 ## Quality Gate ثابت
@@ -28,8 +28,8 @@ QA هدفمند، نه audit بی‌پایان. بررسی کیفیت خروجی
 
 ## Gate سریع (به‌ترتیب)
 1. `git diff --check`; فقط scope فعلی را review کن.
-2. `cd android` و در محیط دارای SDK/JDK `./gradlew :app:compileDebugKotlin` یا `gradlew.bat :app:compileDebugKotlin`؛ متناسب با پلتفرم.
-3. `./gradlew :app:testDebugUnitTest` برای unitهای مرتبط؛ در صورت تغییر shared اساسی `lintDebug` نیز.
+2. `cd android` و در محیط دارای SDK/JDK `./gradlew :app:compileDirectDebugKotlin` یا `gradlew.bat :app:compileDirectDebugKotlin`؛ متناسب با پلتفرم.
+3. `./gradlew :app:testDirectDebugUnitTest` برای unitهای مرتبط؛ در صورت تغییر shared اساسی `lintDirectDebug` نیز.
 4. Compose Previews با فارسی واقعی، تم روشن/تاریک؛ در IDE نمایش/اسکرین‌شات اگر ابزار واقعی موجود باشد.
 5. UI smoke/Manual scenarios مربوط به همان صفحه؛ اگر test runner آماده نبود اضافه کردن تست instrumentation برای مسیرهای اولویت بالا را پیشنهاد یا به تدریج راه‌اندازی کن.
 6. نتایج را صریح گزارش کن: PASS / FAIL / NOT RUN؛ با دلیل در NOT RUN.
@@ -55,3 +55,8 @@ Next slice: ...
 ```
 
 در صورت نیاز: `references/TEST_MATRIX.md`.
+
+## v3 Regression gate
+- `docs/android-v3/DESIGN_STANDARD.md` مبنای پذیرش؛ هر ردیف `SCREEN_CHECKLIST.md` بعد از بررسی source، زیرصفحات، stateها و gate تکمیل شود. شمار screen/route باید با NavHost سازگار بماند.
+- baseline/after همان دستگاه، داده ساختگی فقط test/preview، viewport و font scale یکسان؛ ثبت تعداد row کامل، ارتفاع header/card، swipe تا CTA و هر استثنا. چک 360/393/600dp، dark/light، 1/1.3/1.5 و 2.0 در مسیرهای مهم، IME، TalkBack و performance با evidence؛ اگر محیط نیست NOT RUN.
+- CI واقعی direct flavor: `./gradlew :app:compileDirectDebugKotlin :app:testDirectDebugUnitTest :app:lintDirectDebug :app:assembleDirectDebug --no-daemon`. main یا PR به main workflow را اجرا می‌کند؛ branch مستقل به معنی build سبز نیست. هر slice diff و regression scenarios مرتبط؛ build/lint/unit/preview/device/CI را جدا PASS/FAIL/NOT RUN اعلام کن. بدون تغییر نسخه/امضا یا اجرای release.

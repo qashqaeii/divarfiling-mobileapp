@@ -12,7 +12,7 @@ description: Audit and improve native Android Compose responsive layouts, text s
 ## وضعیت شناخته‌شده پروژه
 - `MainActivity.kt` از `enableEdgeToEdge()` استفاده می‌کند.
 - ریشه در Theme RTL است.
-- `AppSpacing.screenHorizontal = 20.dp`، `bottomNavHeight = 72.dp`.
+- `AppSpacing.screenHorizontal = 16.dp`، `bottomNavHeight = 64.dp` در snapshot نسخه 2.7.12؛ هر بار source را تأیید کن.
 - `WindowSizeClass` در snapshot مخزن شناسایی نشد؛ پیش از افزودن dependency از `BoxWithConstraints` و patternهای فعلی در صورت کفایت استفاده کن.
 - از `Dp`, `sp` و semantic color موجود استفاده کن.
 
@@ -41,3 +41,7 @@ description: Audit and improve native Android Compose responsive layouts, text s
 
 ## تعریف Done
 یا تست/preview واقعی یا «بررسی کد بدون تست runtime» را صادقانه گزارش بده؛ درخواست کاربر برای UI/UX به‌خودی‌خود اجازه تغییر لایسنس/پرداخت یا API نیست.
+
+## v3 compact بدون افت دسترس‌پذیری
+- baseline/default های جدید از `docs/android-v3/DESIGN_STANDARD.md`؛ 360/393/600dp، font scale 1/1.3/1.5 و 2.0 در مسیرهای مهم، keyboard، screen reader. 48×48dp واقعی، بدون هم‌پوشانی هدف لمس؛ اندازه ظاهری آیکون می‌تواند 20–24dp باشد.
+- density با حذف padding/decoration و چیدمان اولویت‌دار، نه height ثابت، truncation بی‌جبران یا فشرده کردن خوانایی. برای متن بلند و Persian/BiDi تست واقعی بگیر. contrast اندازه‌گیری و focus order به تفکیک action؛ preview جای TalkBack و runtime نیست.

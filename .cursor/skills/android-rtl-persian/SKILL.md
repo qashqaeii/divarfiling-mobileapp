@@ -38,3 +38,7 @@ description: Implement Persian RTL-first Compose UX for Iranian real-estate work
 
 ## Done
 پیش از پایان، سه مثال واقعی عدد/قیمت/تاریخ از feature بررسی‌شده در Preview یا تست ارائه کن؛ **بدون اطلاعات خصوصی واقعی**.
+
+## v3 compact RTL
+- کاهش فاصله با start/end، نه کاهش فونت/قطع قیمت، تلفن، نام، وضعیت یا واحد. برای عنوان/آدرس طولانی wrap یا expand قابل لمس و accessible؛ bidi segmentهای phone/URL/ID مستقل؛ اعداد صرفاً در presentation. فرم با numeric keyboard و Jalali picker در 360dp/IME و text scale 1.3/1.5/2.0 کنترل شود.
+- واژه‌نامه و قراردادهای قیمت را از داده واقعی و formatter موجود تایید کن؛ «رهن و اجاره» و گونه‌های معامله واقعی را از API بخوان. تغییر داده canonical ممنوع. معیارهای `docs/android-v3/DESIGN_STANDARD.md` اعمال شود.

@@ -10,8 +10,8 @@ description: Improve Divar Filing Android navigation hierarchy, 5-tab bottom nav
 تغییر Tab Bar، صفحه Hub، منوی «بیشتر»، navigation از کارت، Back/DeepLink، ناوبری بین مخاطب/ملک/معامله/آگهی، مسیر انتقال به Web.
 
 ## واقعیت کد
-- `navigation/DivarFilingNavHost.kt` دارای `Routes` و `composable` برای ۵۲ مقصد است.
-- Tab های فعلی: `HOME` میزکار، `FILING` فایلینگ، `CRM_CONTACTS` مخاطبین، `CRM_TODAY` امروز، `MORE` بیشتر.
+- `navigation/DivarFilingNavHost.kt` دارای `Routes` و `composable` برای ۷۲ مقصد (snapshot نسخه 2.7.12؛ هر بار از کد تأیید شود) است.
+- Tab های فعلی: `HOME` میزکار، `FILING` فایلینگ، `CRM_CONTACTS` مخاطبین، `CRM_PROPERTIES` شخصی، `MORE` بیشتر.
 - `core/design/components/PremiumComponents.kt`: `DfBottomNavigation` / `DfSideNavItem`.
 - `navigation/DeepLinkParser.kt`, `DeepLinkNavigator.kt`: مسیر اعلان، لینک و ورود مستقیم.
 - `feature/more/MoreHubScreen.kt`: گروه‌بندی مقصدهای کمتر استفاده‌شده.
@@ -43,3 +43,7 @@ description: Improve Divar Filing Android navigation hierarchy, 5-tab bottom nav
 
 ## خروجی
 قبل/بعد مسیر user journey در حداکثر ۵ مرحله و فهرست routeهای تغییرکرده؛ بدون بازنویسی ناوبری مگر ضرورت مستند.
+
+## v3
+- مرجع ۷۲ مقصد واقعی و گروه‌بندی: `docs/android-v3/SCREEN_CHECKLIST.md`. تعداد را در هر تغییر با NavHost به‌روز کن؛ route aliases/parameters را با screen مستقل اشتباه نگیر. نوار پایین فشرده 56–64dp محتوا + inset واقعی؛ پنج تب و state/back stack حفظ. آیکون هم‌خانواده، center tab بدون برجستگی حجیم، CTA تکراری ممنوع.
+- variantهای Web bridge، popup، alert sheet و deep link را جداگانه smoke کن. keyboard نوار پایین را به روش موجود مخفی نگه دارد؛ sticky action bar و safe area دوباره padding نخورند.

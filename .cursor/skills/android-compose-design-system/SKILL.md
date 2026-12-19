@@ -53,3 +53,8 @@ description: Build and maintain the Divar Filing Jetpack Compose Material 3 desi
 hero gradient + ۴ KPI + ۶ کارت + floating CTA در هر صفحه = عدم رعایت سبک. ظاهر لوکس از سلسله‌مراتب، تایپوگرافی و فاصله می‌آید.
 
 برای نمونه code review دقیق و قرارداد کامپوننت: `references/COMPONENT_CONTRACTS.md`.
+
+## Compact UI v3
+- مرجع عددی یکپارچه: `docs/android-v3/DESIGN_STANDARD.md`؛ توکن‌های موجود را در Foundation به‌تدریج همسو کن. 56dp header، 12–16dp حاشیه، 8dp gap، 12dp card padding، 48dp hit target (نه fixed height محتوا)، متن خوانا و wrap/adaptive. از card-in-card و padding چندباره خودداری کن.
+- برای list، row فشرده با سه سطح متن، CTA اصلی روشن، اکشن ثانویه در overflow. یک کارت hero فقط در صورت ارزش واقعی. پس‌زمینه ساده، تصاویر واقعی ملک محفوظ. کاهش ارتفاع را با نمونه قبل/بعد ثابت بررسی کن.
+- در shared component، callerهای تمام featureها را فهرست و قبل از تغییر API کامپوننت بررسی کن؛ اندازه ثابت ارتفاع/عرض برای text scale ممنوع. نسخه جدید موازی توکن/Theme نساز.
