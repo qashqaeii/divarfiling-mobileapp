@@ -114,6 +114,53 @@ fun PropertyListCard(
                         onCheckedChange = { onToggleSelect?.invoke() },
                     )
                 }
+                Box(
+                    modifier = Modifier
+                        .size(width = if (compact) 80.dp else 96.dp, height = if (compact) 96.dp else 108.dp)
+                        .clip(AppShapes.CardSmall),
+                ) {
+                    DfListingImage(
+                        thumbnailUrl = cover,
+                        images = property.images,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                        shape = AppShapes.CardSmall,
+                    )
+                    // Show contrast treatment only when the photo count is displayed.
+                    if (property.images.size > 1 && cover != null) Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(28.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f)),
+                                ),
+                            ),
+                    )
+                    property.publishStatus?.takeIf { it.isNotBlank() }?.let { pub ->
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(6.dp)
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(PropertyFilters.publishDotColor(pub)),
+                        )
+                    }
+                    if (property.images.size > 1 && cover != null) {
+                        Text(
+                            text = "${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(property.images.size.toString())} عکس",
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(6.dp),
+                            style = AppTypography.labelSmall,
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -142,7 +189,7 @@ fun PropertyListCard(
                         style = AppTypography.cardTitle,
                         fontWeight = FontWeight.Bold,
                         color = DfThemeColors.textPrimary(),
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
 
@@ -242,7 +289,7 @@ fun PropertyListCard(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            metrics.take(3).forEach { PropertyMetricChip(label = it) }
+                            Text(metrics.take(3).joinToString(" · "), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                         }
                     }
 
@@ -287,7 +334,7 @@ fun PropertyListCard(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            val priceLabel = PropertyFilters.priceLabel(property)
+                            val priceLabel = ""
                             if (priceLabel.isNotBlank()) {
                                 Text(
                                     text = priceLabel,
@@ -307,53 +354,6 @@ fun PropertyListCard(
                     }
                 }
 
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 76.dp, height = 88.dp)
-                        .clip(AppShapes.CardSmall),
-                ) {
-                    DfListingImage(
-                        thumbnailUrl = cover,
-                        images = property.images,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop,
-                        shape = AppShapes.CardSmall,
-                    )
-                    // Show contrast treatment only when the photo count is displayed.
-                    if (property.images.size > 1 && cover != null) Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .height(28.dp)
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f)),
-                                ),
-                            ),
-                    )
-                    property.publishStatus?.takeIf { it.isNotBlank() }?.let { pub ->
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(6.dp)
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(PropertyFilters.publishDotColor(pub)),
-                        )
-                    }
-                    if (property.images.size > 1 && cover != null) {
-                        Text(
-                            text = "${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(property.images.size.toString())} عکس",
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(6.dp),
-                            style = AppTypography.labelSmall,
-                            color = Color.White,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
                 if (!selectionMode) {
                     Box {
                         IconButton(
@@ -398,7 +398,6 @@ fun PropertyListCard(
                             }
                         }
                     }
-                }
                 }
             }
         }
