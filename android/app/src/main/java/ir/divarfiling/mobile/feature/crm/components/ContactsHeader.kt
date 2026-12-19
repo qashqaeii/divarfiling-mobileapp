@@ -46,6 +46,8 @@ fun ContactsHeader(
     onBack: (() -> Unit)? = null,
     subtitle: String? = null,
     title: String = "مخاطبین",
+    onAddContact: (() -> Unit)? = null,
+    onVoiceAssistant: (() -> Unit)? = null,
 ) {
     val firstName = userName.trim().substringBefore(' ').ifBlank { userName.trim() }
     val reveal = rememberDfReveal(index = 0, offsetY = 8f, initialScale = 0.985f)
@@ -121,6 +123,18 @@ fun ContactsHeader(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (onAddContact != null) {
+                IconButton(onClick = onAddContact, modifier = Modifier.size(40.dp)) {
+                    Icon(DfIcons.UserPlus, contentDescription = "مخاطب جدید",
+                        tint = DfThemeColors.primary(), modifier = Modifier.size(21.dp))
+                }
+            }
+            if (onVoiceAssistant != null) {
+                IconButton(onClick = onVoiceAssistant, modifier = Modifier.size(40.dp)) {
+                    Icon(DfIcons.Mic, contentDescription = "دستیار صوتی مخاطبین",
+                        tint = iconTint, modifier = Modifier.size(21.dp))
+                }
+            }
             ContactsHeaderBellButton(
                 notificationCount = notificationCount,
                 iconTint = iconTint,
@@ -129,7 +143,7 @@ fun ContactsHeader(
             IconButton(
                 onClick = onMenuClick,
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(40.dp)
                     .semantics { contentDescription = "تنظیمات و گزینه‌ها" },
             ) {
                 Icon(
@@ -152,7 +166,7 @@ private fun ContactsHeaderBellButton(
     Box {
         IconButton(
             onClick = onClick,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(40.dp),
         ) {
             Icon(
                 imageVector = DfIcons.Bell,
