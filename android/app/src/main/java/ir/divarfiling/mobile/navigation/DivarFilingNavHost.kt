@@ -314,7 +314,7 @@ fun DivarFilingNavHost(
                 DfNavItem(Routes.FILING, "فایلینگ", icon = DfIcons.Folder),
                 DfNavItem(Routes.CRM_CONTACTS, "مخاطبین", icon = DfIcons.Users),
                 DfNavItem(Routes.HOME, "میزکار", icon = DfIcons.Home, isCenter = true),
-                DfNavItem(Routes.CRM_PROPERTIES, "شخصی", icon = DfIcons.Building),
+                DfNavItem(Routes.CRM_PROPERTIES, "املاک من", icon = DfIcons.Building),
                 DfNavItem(Routes.MORE, "بیشتر", icon = DfIcons.Layers),
             )
             val navBackStack by navController.currentBackStackEntryAsState()
