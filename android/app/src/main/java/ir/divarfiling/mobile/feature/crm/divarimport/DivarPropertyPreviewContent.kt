@@ -39,12 +39,12 @@ internal fun DivarPropertyPreviewContent(
             ?.filter { it.startsWith("https://") }?.distinct().orEmpty()
     }
     var expanded by remember(preview.previewId) { mutableStateOf(false) }
-    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = DfThemeColors.surface(), contentColor = DfThemeColors.textPrimary(), border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
         Column(Modifier.fillMaxWidth().padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             if (images.isNotEmpty()) {
                 DfImageGallery(images, modifier = Modifier.clip(RoundedCornerShape(14.dp)), heroHeight = 190.dp)
             }
-            Text("پیش‌نمایش آگهی", style = AppTypography.meta, color = DfThemeColors.primary())
+            Text("مشخصات دریافت‌شده", style = AppTypography.meta, color = DfThemeColors.textSecondary())
             Text(property.value("title").orEmpty(), style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
             Text(listOfNotNull(property.value("deal_mode"), property.value("property_type")).joinToString(" · "),
                 style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
@@ -53,9 +53,10 @@ internal fun DivarPropertyPreviewContent(
             val prices = listOf("sale_price" to "قیمت فروش", "deposit" to "ودیعه", "monthly_rent" to "اجاره ماهانه")
             prices.forEach { (key, label) ->
                 property.value(key)?.let {
-                    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
+                    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp),
+                        color = DfThemeColors.surface(),
+                        contentColor = DfThemeColors.textPrimary(),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(label, style = AppTypography.meta)
                             Text(formattedNumber(it) + " تومان", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
@@ -69,9 +70,10 @@ internal fun DivarPropertyPreviewContent(
                 .chunked(2).forEach { pair ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                         pair.forEach { (label, value) ->
-                            Surface(Modifier.weight(1f), shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant) {
+                            Surface(Modifier.weight(1f), shape = RoundedCornerShape(10.dp),
+                                color = DfThemeColors.surface(),
+                                contentColor = DfThemeColors.textPrimary(),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
                                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(label, style = AppTypography.meta)
                                     Text(value, style = AppTypography.cardTitle)
