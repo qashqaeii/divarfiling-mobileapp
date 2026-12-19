@@ -103,37 +103,6 @@ fun VoiceTextField(
 
     fun startListening() {
         if (!sttAvailable) return
-        if (ir.divarfiling.mobile.BuildConfig.ENABLE_LOCAL_ASR && !manager.hasLocalModels()) {
-            if (installingModel) return
-            installingModel = true
-            voicePhase = VoiceInputPhase.ProcessingSpeech
-            scope.launch {
-                try {
-                    val installed = withContext(Dispatchers.IO) {
-                        manager.installLocalModels { name, progress ->
-                            val stage = if (name.endsWith(".tzf")) "تشخیص گفتار" else "تشخیص سکوت"
-                            scope.launch {
-                                modelName = stage
-                                modelProgress = progress
-                            }
-                        }
-                    }
-                    if (installed) {
-                        voicePhase = VoiceInputPhase.Idle
-                        pendingStart = true
-                    } else {
-                        voicePhase = VoiceInputPhase.Error
-                        voiceError = "مدل گفتار فارسی در دسترس نیست."
-                    }
-                } catch (error: Exception) {
-                    voicePhase = VoiceInputPhase.Error
-                    voiceError = "نصب مدل گفتار ناموفق بود: ${error.message?.take(140) ?: "خطای نامشخص"}"
-                } finally {
-                    installingModel = false
-                }
-            }
-            return
-        }
         voiceError = null
         audioLevel = 0f
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
