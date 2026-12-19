@@ -87,7 +87,7 @@ fun HomePrioritySection(
                 onAction = onContacts,
             )
         } else {
-            actions.take(2).forEachIndexed { index, item ->
+            actions.take(2).forEach { item ->
                 val onClick = {
                     when (item.kind) {
                         HomePriorityKind.Today -> onToday()
@@ -102,8 +102,6 @@ fun HomePrioritySection(
                 }
                 HomePriorityActionCard(
                     item = item,
-                    emphasized = index == 0,
-                    entranceIndex = index,
                     onClick = onClick,
                 )
             }
@@ -115,103 +113,79 @@ fun HomePrioritySection(
 @Composable
 private fun HomePriorityActionCard(
     item: HomePriorityItem,
-    emphasized: Boolean,
-    entranceIndex: Int,
     onClick: () -> Unit,
 ) {
-    val reveal = rememberDfReveal(index = entranceIndex)
-    val interaction = remember { MutableInteractionSource() }
-    val pressScale = rememberDfPressScale(interaction)
     val colors = item.tone.colors()
-    val accent = colors.accent
-    val compact = LocalConfiguration.current.screenWidthDp < 360 || LocalDensity.current.fontScale >= 1.3f
+    val compact = LocalConfiguration.current.screenWidthDp < 360 ||
+        LocalDensity.current.fontScale >= 1.3f
     Surface(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = if (emphasized) 56.dp else 52.dp)
-            .dfReveal(reveal)
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            },
-        shape = HomeChrome.shape,
-        color = HomeChrome.surface(),
-        border = if (emphasized) {
-            BorderStroke(1.dp, accent.copy(alpha = 0.26f))
-        } else {
-            HomeChrome.border()
-        },
+            .defaultMinSize(minHeight = 64.dp),
+        shape = AppShapes.Card,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
-        interactionSource = interaction,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(HomeChrome.shape),
+                .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .defaultMinSize(minHeight = if (emphasized) 56.dp else 52.dp)
-                    .background(accent.copy(alpha = if (emphasized) 0.95f else 0.55f), RoundedCornerShape(0.dp)),
-            )
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Surface(
+                shape = AppShapes.IconContainer,
+                color = colors.container,
             ) {
-                Icon(
-                    imageVector = item.tone.defaultIcon(),
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(18.dp),
-                )
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                Box(
+                    modifier = Modifier.size(40.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = item.title,
-                        style = AppTypography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = DfThemeColors.textPrimary(),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = item.subtitle,
-                        style = AppTypography.meta,
-                        color = DfThemeColors.textSecondary(),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (compact) {
                     Icon(
-                        imageVector = DfIcons.ChevronLeft,
-                        contentDescription = item.cta,
-                        tint = DfThemeColors.textSecondary(),
-                        modifier = Modifier.size(18.dp),
+                        imageVector = item.tone.defaultIcon(),
+                        contentDescription = null,
+                        tint = colors.content,
+                        modifier = Modifier.size(20.dp),
                     )
-                } else {
-                    Surface(
-                        shape = AppShapes.Chip,
-                        color = colors.container,
-                    ) {
-                        Text(
-                            text = item.cta,
-                            style = AppTypography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.content,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        )
-                    }
                 }
             }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
+            ) {
+                Text(
+                    text = item.title,
+                    style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textPrimary(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = item.subtitle,
+                    style = AppTypography.meta,
+                    color = DfThemeColors.textSecondary(),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (!compact) {
+                Text(
+                    text = item.cta,
+                    style = AppTypography.labelSmall,
+                    color = colors.accent,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
+            }
+            Icon(
+                imageVector = DfIcons.ChevronLeft,
+                contentDescription = item.cta,
+                tint = DfThemeColors.textMuted(),
+                modifier = Modifier.size(18.dp),
+            )
         }
     }
 }
