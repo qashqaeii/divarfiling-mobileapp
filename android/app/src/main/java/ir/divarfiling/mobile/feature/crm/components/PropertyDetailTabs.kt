@@ -987,41 +987,37 @@ private fun PropertyContactCard(
     link: PropertyContactLinkDto,
     onClick: () -> Unit,
 ) {
-    val accent = DfThemeColors.primary()
     DfPremiumCard(onClick = onClick) {
-        Row(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Box(
-                modifier = Modifier
-                    .width(4.dp)
-                    .height(72.dp)
-                    .background(accent, AppShapes.Chip),
-            )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(AppSpacing.sm),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.size(36.dp).clip(AppShapes.IconContainer)
+                    .background(DfThemeColors.surfaceVariant()),
+                contentAlignment = Alignment.Center,
             ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(link.customerName, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
-                link.role?.let { DfBadge(it) }
+                Text(link.customerName.trim().take(1), style = AppTypography.cardTitle,
+                    color = DfThemeColors.textSecondary())
             }
-            link.phone?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = AppTypography.labelLarge, fontWeight = FontWeight.Medium, color = DfThemeColors.textSecondary())
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(link.customerName, style = AppTypography.cardTitle,
+                    fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary(),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val metadata = listOfNotNull(link.role, link.dealType, link.interestLevel,
+                    if (link.isPrimary) "اصلی" else null).filter { it.isNotBlank() }.joinToString(" · ")
+                if (metadata.isNotBlank()) Text(metadata, style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary())
+                link.phone?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textPrimary())
+                }
+                link.notes?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, style = AppTypography.bodyDescription, color = DfThemeColors.textMuted(),
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                link.dealType?.let { DfBadge(it) }
-                link.interestLevel?.takeIf { it.isNotBlank() }?.let { DfBadge(it) }
-                if (link.isPrimary) DfBadge("اصلی")
-            }
-            link.notes?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = AppTypography.bodyDescription, color = DfThemeColors.textMuted(), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-            }
+            Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -1206,20 +1202,20 @@ private fun PropertyDocumentCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(document.title, style = AppTypography.cardTitle)
+                Text(document.title, style = AppTypography.cardTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 document.uploadedAt?.let { uploadedAt ->
                     DateUtils.formatJalaliDateTime(uploadedAt)?.let { formatted ->
                         Text(
                             formatted,
                             style = AppTypography.labelSmall,
-                            color = DfColors.TextMuted,
+                            color = DfThemeColors.textMuted(),
                         )
                     }
                 }
             }
             if (canDelete) {
                 TextButton(onClick = onDelete) {
-                    Text("حذف", color = DfColors.OverdueAccent)
+                    Text("حذف", color = DfThemeColors.error())
                 }
             }
         }
