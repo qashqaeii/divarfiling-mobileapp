@@ -102,10 +102,10 @@ fun PropertyFormSheet(
 
     DfSheetScaffold(
         title = if (mode == PropertyFormMode.Create) "ملک جدید" else "ویرایش ملک",
-        subtitle = if (mode == PropertyFormMode.Create) "مشخصات ملک را وارد کنید و فایل جدیدتان را بسازید" else "اطلاعات ملک را به‌روزرسانی و تغییرات را ذخیره کنید",
+        subtitle = if (mode == PropertyFormMode.Create) "مشخصات فایل جدید" else "به‌روزرسانی مشخصات فایل",
         icon = DfIcons.Building,
-        iconContainerColor = if (mode == PropertyFormMode.Create) DfThemeColors.primaryContainer() else DfThemeColors.infoContainer(),
-        iconTint = if (mode == PropertyFormMode.Create) DfThemeColors.primary() else DfThemeColors.info(),
+        iconContainerColor = DfThemeColors.surfaceVariant(),
+        iconTint = DfThemeColors.textSecondary(),
         bodyHeightFraction = 0.92f,
         scrollable = true,
         onClose = onDismiss,
@@ -781,9 +781,11 @@ private fun PropertyChoiceChip(
     modifier: Modifier = Modifier,
     selectedColor: Color = DfThemeColors.primary(),
     selectedBackground: Color = DfThemeColors.primaryContainer(),
+    enabled: Boolean = true,
 ) {
     Surface(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier,
         shape = AppShapes.Chip,
         color = if (selected) selectedBackground else DfThemeColors.surfaceVariant(),
@@ -837,13 +839,13 @@ private fun PropertyAmenityTriRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(imageVector = icon, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
+            Icon(imageVector = icon, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(16.dp))
             Text(label, style = AppTypography.labelSmall, fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary())
         }
         Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-            PropertyChoiceChip("دارد", value == true, { onChange(true) }, Modifier.weight(1f), DfThemeColors.success(), DfThemeColors.successContainer())
-            PropertyChoiceChip("ندارد", value == false, { onChange(false) }, Modifier.weight(1f), DfThemeColors.error(), DfThemeColors.errorContainer())
-            PropertyChoiceChip("نامشخص", value == null, { onChange(null) }, Modifier.weight(1f))
+            PropertyChoiceChip("دارد", value == true, { onChange(true) }, Modifier.weight(1f), DfThemeColors.success(), DfThemeColors.successContainer(), enabled = enabled)
+            PropertyChoiceChip("ندارد", value == false, { onChange(false) }, Modifier.weight(1f), DfThemeColors.textPrimary(), DfThemeColors.surfaceVariant(), enabled = enabled)
+            PropertyChoiceChip("نامشخص", value == null, { onChange(null) }, Modifier.weight(1f), enabled = enabled)
         }
     }
 }
