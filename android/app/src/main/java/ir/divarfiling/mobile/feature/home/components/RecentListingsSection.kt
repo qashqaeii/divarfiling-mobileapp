@@ -53,24 +53,18 @@ import ir.divarfiling.mobile.core.design.components.rememberDfPressScale
 import ir.divarfiling.mobile.core.design.components.rememberDfReveal
 import ir.divarfiling.mobile.feature.home.RecentFileItem
 
-private val RecentFileCardHeight = 156.dp
-private val FolderVisualHeight = 78.dp
-private val FolderBodyWidth = 118.dp
+private val RecentFileCardHeight = 138.dp
 
 private fun transactionLabel(file: RecentFileItem): String = when {
-    file.transactionType?.contains("اجاره", ignoreCase = true) == true -> "اجاره"
-    file.transactionType?.contains("رهن", ignoreCase = true) == true -> "رهن"
+    file.transactionType?.contains("اجاره", ignoreCase = true) == true -> "رهن و اجاره"
+    file.transactionType?.contains("رهن", ignoreCase = true) == true -> "رهن و اجاره"
     else -> "فروش"
 }
 
-private fun fileTitle(file: RecentFileItem): String {
-    val district = file.district?.trim().orEmpty()
-    return when {
-        district.isNotBlank() -> district
-        file.city?.isNotBlank() == true -> file.city.orEmpty()
-        else -> "پوشه استخراج"
-    }
-}
+private fun fileTitle(file: RecentFileItem): String =
+    file.district?.takeIf { it.isNotBlank() }
+        ?: file.city?.takeIf { it.isNotBlank() }
+        ?: "پوشه استخراج"
 
 @Composable
 fun RecentListingsSection(
@@ -81,165 +75,70 @@ fun RecentListingsSection(
     modifier: Modifier = Modifier,
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-    val cardWidth = (screenWidth * 0.50f).coerceIn(156.dp, 188.dp)
+    val cardWidth = (screenWidth * 0.62f).coerceIn(200.dp, 252.dp)
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
-        HomeSectionTitle(
-            title = "آخرین پوشه‌های استخراج",
-            icon = DfIcons.Folder,
-            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-        )
-
-        if (isLoading) {
-            LazyRow(
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = AppSpacing.screenHorizontal),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        ) {
+            Text(
+                text = "آخرین پوشه‌های استخراج",
+                style = AppTypography.sectionTitle,
+                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.textPrimary(),
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!isLoading && files.isNotEmpty()) {
+                Surface(
+                    onClick = onViewAll,
+                    shape = AppShapes.Chip,
+                    color = DfThemeColors.surface(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .padding(horizontal = AppSpacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
+                    ) {
+                        Text("مشاهده همه", style = AppTypography.labelSmall, color = DfThemeColors.primary())
+                        Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+        }
+        when {
+            isLoading -> LazyRow(
                 contentPadding = PaddingValues(horizontal = AppSpacing.screenHorizontal),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 items(3) {
                     DfShimmerBox(modifier = Modifier.width(cardWidth).height(RecentFileCardHeight))
                 }
             }
-            return
-        }
-
-        if (files.isEmpty()) {
-            DfEmptyState(
+            files.isEmpty() -> DfEmptyState(
                 title = "هنوز پوشه‌ای ندارید",
-                subtitle = "از استخراج یا ویندوز یک پوشه بسازید",
+                subtitle = "پوشه‌های استخراج شما اینجا نمایش داده می‌شوند.",
                 modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
             )
-            return
-        }
-
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = AppSpacing.screenHorizontal),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
-        ) {
-            itemsIndexed(files.take(6), key = { _, file -> file.id }) { index, file ->
-                PremiumFolderCard(
-                    file = file,
-                    cardWidth = cardWidth,
-                    entranceIndex = index,
-                    onClick = { onFileClick(file.id) },
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onViewAll)
-                .defaultMinSize(minHeight = 44.dp)
-                .padding(vertical = AppSpacing.xxs),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "مشاهده همه پوشه‌ها",
-                style = AppTypography.bodyDescription,
-                fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.primary(),
-            )
-            Icon(
-                imageVector = DfIcons.ChevronLeft,
-                contentDescription = null,
-                tint = DfThemeColors.primary(),
-                modifier = Modifier.size(16.dp),
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PremiumFolderCard(
-    file: RecentFileItem,
-    cardWidth: Dp,
-    entranceIndex: Int,
-    onClick: () -> Unit,
-) {
-    val badgeLabel = transactionLabel(file)
-    val accent = when (badgeLabel) {
-        "اجاره" -> AppColors.Blue
-        "رهن" -> AppColors.Amber
-        else -> AppColors.Purple
-    }
-    val displayDate = DateUtils.formatForDisplay(file.createdAt).takeIf { it != "—" }
-    val location = listOfNotNull(
-        file.city?.takeIf { it.isNotBlank() },
-        file.district?.takeIf { it.isNotBlank() && it != fileTitle(file) },
-    ).joinToString(" · ").ifBlank { "بدون موقعیت" }
-    val interaction = remember { MutableInteractionSource() }
-    val pressScale = rememberDfPressScale(interaction)
-    val reveal = rememberDfReveal(index = entranceIndex.coerceIn(0, 4))
-
-    Surface(
-        onClick = onClick,
-        modifier = Modifier
-            .width(cardWidth)
-            .height(RecentFileCardHeight)
-            .dfReveal(reveal)
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            },
-        shape = HomeChrome.shape,
-        shadowElevation = HomeChrome.elevationRaised,
-        color = HomeChrome.surface(),
-        border = HomeChrome.border(),
-        interactionSource = interaction,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            PremiumFolderVisual(
-                accent = accent,
-                itemCount = file.itemCount,
-                badgeLabel = badgeLabel,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(FolderVisualHeight),
-            )
-            Text(
-                text = fileTitle(file),
-                style = AppTypography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = DfThemeColors.textPrimary(),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            else -> LazyRow(
+                contentPadding = PaddingValues(horizontal = AppSpacing.screenHorizontal),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
-                Icon(
-                    imageVector = DfIcons.MapPin,
-                    contentDescription = null,
-                    tint = DfThemeColors.primary(),
-                    modifier = Modifier.size(12.dp),
-                )
-                Text(
-                    text = location,
-                    style = AppTypography.meta,
-                    color = DfThemeColors.textSecondary(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                displayDate?.let {
-                    Text(
-                        text = it,
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                itemsIndexed(files.take(6), key = { _, file -> file.id }) { _, file ->
+                    RecentFolderCard(
+                        file = file,
+                        cardWidth = cardWidth,
+                        onClick = { onFileClick(file.id) },
                     )
                 }
             }
@@ -247,106 +146,92 @@ private fun PremiumFolderCard(
     }
 }
 
-/**
- * Taller Quiet Luxury folder glyph — type badge + ad count read clearly.
- */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PremiumFolderVisual(
-    accent: Color,
-    itemCount: Int,
-    badgeLabel: String,
-    modifier: Modifier = Modifier,
+private fun RecentFolderCard(
+    file: RecentFileItem,
+    cardWidth: Dp,
+    onClick: () -> Unit,
 ) {
-    val isDark = DfThemeColors.isDark()
-    val body = Brush.linearGradient(
-        listOf(
-            accent.copy(alpha = if (isDark) 0.88f else 0.95f),
-            accent.copy(alpha = if (isDark) 0.62f else 0.78f),
-        ),
-    )
-    Box(
-        modifier = modifier
-            .clip(AppShapes.CardSmall)
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        DfThemeColors.surfaceVariant().copy(alpha = if (isDark) 0.45f else 0.7f),
-                        DfThemeColors.surfaceVariant().copy(alpha = if (isDark) 0.28f else 0.42f),
-                    ),
-                ),
-            ),
-        contentAlignment = Alignment.Center,
+    val transaction = transactionLabel(file)
+    val date = DateUtils.formatForDisplay(file.createdAt).takeIf { it != "—" }
+    val location = listOfNotNull(
+        file.city?.takeIf { it.isNotBlank() },
+        file.district?.takeIf { it.isNotBlank() && it != fileTitle(file) },
+    ).joinToString(" · ").ifBlank { "موقعیت ثبت نشده" }
+
+    Surface(
+        onClick = onClick,
+        modifier = Modifier
+            .width(cardWidth)
+            .height(RecentFileCardHeight),
+        shape = AppShapes.Card,
+        color = DfThemeColors.surface(),
+        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        shadowElevation = 0.dp,
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 6.dp)
-                .size(72.dp)
-                .background(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            accent.copy(alpha = 0.28f),
-                            Color.Transparent,
-                        ),
-                    ),
-                    shape = CircleShape,
-                ),
-        )
-        Box(
-            modifier = Modifier
-                .width(FolderBodyWidth)
-                .height(66.dp),
+                .fillMaxSize()
+                .padding(AppSpacing.sm),
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 12.dp)
-                    .width(42.dp)
-                    .height(14.dp)
-                    .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-                    .background(accent.copy(alpha = if (isDark) 0.75f else 0.9f)),
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(50.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(body)
-                    .padding(horizontal = 12.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                Surface(
+                    shape = AppShapes.IconContainer,
+                    color = DfThemeColors.primaryContainer(),
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(
-                            text = DateUtils.toPersianDigits(itemCount.toString()),
-                            style = AppTypography.statNumber.copy(fontSize = 20.sp, lineHeight = 24.sp),
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            maxLines = 1,
-                        )
-                        Text(
-                            text = "آگهی",
-                            style = AppTypography.labelSmall,
-                            color = Color.White.copy(alpha = 0.82f),
-                            maxLines = 1,
-                        )
+                    Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                        Icon(DfIcons.Folder, null, tint = DfThemeColors.primary(), modifier = Modifier.size(22.dp))
                     }
-                    Surface(
-                        shape = AppShapes.Chip,
-                        color = Color.White.copy(alpha = 0.22f),
-                    ) {
-                        Text(
-                            text = badgeLabel,
-                            style = AppTypography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                        )
-                    }
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = fileTitle(file),
+                        style = AppTypography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = DfThemeColors.textPrimary(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = transaction,
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textSecondary(),
+                        maxLines = 1,
+                    )
+                }
+                Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(18.dp))
+            }
+            Text(
+                text = location,
+                style = AppTypography.meta,
+                color = DfThemeColors.textSecondary(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "${DateUtils.toPersianDigits(file.itemCount.toString())} آگهی",
+                    style = AppTypography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.primary(),
+                )
+                date?.let {
+                    Text(
+                        text = it,
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textMuted(),
+                        maxLines = 1,
+                    )
                 }
             }
         }
