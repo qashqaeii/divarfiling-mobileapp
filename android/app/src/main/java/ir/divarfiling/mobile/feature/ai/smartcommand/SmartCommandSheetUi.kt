@@ -343,21 +343,6 @@ fun SmartCommandComposer(
                         unfocusedTextColor = DfThemeColors.textPrimary(),
                     ),
                 )
-                if (listening && voicePreparing) {
-                    VoiceEngineLoadingPanel(modelLoadStage, modelLoadPercent)
-                } else if (listening) {
-                    SmartCommandListeningBadge()
-                    SmartCommandVoiceWaveform(audioLevel)
-                }
-                helperText?.let {
-                    Text(
-                        it,
-                        style = AppTypography.labelSmall,
-                        color = if (voicePhase == VoiceInputPhase.Error) DfThemeColors.error() else DfThemeColors.textMuted(),
-                        modifier = Modifier.padding(horizontal = AppSpacing.sm),
-                    )
-                }
-                examplesContent?.invoke()
                 charCounter?.let {
                     Text(
                         it,
@@ -371,6 +356,19 @@ fun SmartCommandComposer(
                 }
             }
         }
+        // Audio feedback lives outside the editor so its height never moves typed text.
+        if (listening && voicePreparing) {
+            VoiceEngineLoadingPanel(modelLoadStage, modelLoadPercent)
+        } else if (listening) {
+            SmartCommandListeningBadge()
+            SmartCommandVoiceWaveform(audioLevel)
+        }
+        helperText?.let {
+            Text(it, style = AppTypography.labelSmall,
+                color = if (voicePhase == VoiceInputPhase.Error) DfThemeColors.error() else DfThemeColors.textMuted())
+        }
+        examplesContent?.invoke()
+
     }
 }
 
