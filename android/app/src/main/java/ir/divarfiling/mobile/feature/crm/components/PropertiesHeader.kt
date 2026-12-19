@@ -24,20 +24,20 @@ fun PropertiesHeader(
     Surface(
         modifier = modifier.fillMaxWidth()
             .padding(horizontal = AppSpacing.screenHorizontal)
-            .padding(top = AppSpacing.xs, bottom = AppSpacing.xxs),
-        shape = FilingChrome.shape,
+            .padding(top = 2.dp, bottom = 2.dp),
+        shape = FilingChrome.shapeSmall,
         color = FilingChrome.surface(),
         border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
         shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth()
-                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.xxs),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                .padding(horizontal = 10.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onBack != null) {
-                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
                     Icon(DfIcons.ChevronLeft, contentDescription = "بازگشت",
                         tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
                 }
