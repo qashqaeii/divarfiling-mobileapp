@@ -171,9 +171,9 @@ fun PropertyListCard(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         property.dealMode?.let {
-                            PropertyBadge(text = it, color = dealAccent, bg = dealAccent.copy(alpha = 0.12f))
+                            PropertyBadge(text = it, color = DfThemeColors.textSecondary(), bg = DfThemeColors.surfaceVariant())
                         }
-                        PropertyBadge(text = txStatus, color = statusColor, bg = statusBg)
+                        PropertyBadge(text = txStatus, color = statusColor, bg = statusBg.copy(alpha = 0.55f))
                         if (archived) {
                             PropertyBadge(
                                 text = "بایگانی",
@@ -193,11 +193,13 @@ fun PropertyListCard(
                         overflow = TextOverflow.Ellipsis,
                     )
 
-                    if (!property.propertyCode.isNullOrBlank()) {
-                        Text("کد ملک: ${property.propertyCode}", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                    }
-                    if (!property.acquisitionSource.isNullOrBlank()) {
-                        Text("منبع فایل: ${property.acquisitionSource}", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                    val metadata = listOfNotNull(
+                        property.propertyCode?.takeIf { it.isNotBlank() }?.let { "کد: $it" },
+                        property.acquisitionSource?.takeIf { it.isNotBlank() },
+                    ).joinToString(" · ")
+                    if (metadata.isNotBlank()) {
+                        Text(metadata, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
 
                     if (location != "—") {
@@ -217,6 +219,8 @@ fun PropertyListCard(
                                 style = AppTypography.labelSmall,
                                 color = DfThemeColors.textSecondary(),
                                 modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -334,14 +338,6 @@ fun PropertyListCard(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            val priceLabel = ""
-                            if (priceLabel.isNotBlank()) {
-                                Text(
-                                    text = priceLabel,
-                                    style = AppTypography.labelSmall,
-                                    color = DfThemeColors.textSecondary(),
-                                )
-                            }
                             PropertyFilters.jalaliUpdated(property)?.let { updated ->
                                 Text(
                                     text = updated,
