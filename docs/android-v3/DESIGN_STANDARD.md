@@ -38,6 +38,6 @@
 3. Diff: حفظ تمام actions، gates، routes، فرم و schema؛ RTL/light-dark/adaptive/refresh/loading، خطا/آفلاین، Back و deep link.
 4. `git diff --check`؛ از android با JDK17/API35: `./gradlew :app:compileDirectDebugKotlin :app:testDirectDebugUnitTest :app:lintDirectDebug :app:assembleDirectDebug --no-daemon` (Windows: gradlew.bat). task واقعی CI: lintDirectDebug, testDirectDebugUnitTest, assembleDirectDebug. بررسی اجرای CI یا device به عنوان شواهد جدا.
 5. تصویر قبل/بعد با داده تست و متریک‌های تراکم، بررسی فونت/IME/TalkBack، list scroll و مسیر اصلی واقعی روی device/emulator یا preview؛ preview جای runtime نیست. نتیجه PASS/FAIL/NOT RUN با دلیل، نه ادعای موفقیت بدون اجرا.
-6. کامیت محدود به slice در feature/android-v3-rebuild؛ main/release/deploy دست‌نخورده. checklist فقط پس از پذیرش gate؛ ریسک‌ها و گام بعدی ثبت شود.
+6. کامیت محدود به slice در main؛ release/deploy بدون درخواست صریح دست‌نخورده. checklist فقط پس از پذیرش gate؛ ریسک‌ها و گام بعدی ثبت شود.
 
 مرجع اجرا: [چک‌لیست صفحات](SCREEN_CHECKLIST.md) و [نقشه راه](ROADMAP.md).

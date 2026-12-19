@@ -58,7 +58,7 @@ description: Orchestrate phased UX and UI redesign of the Divar Filing native An
 
 مطالعه اختیاری وقتی لازم بود: `references/SCREEN_AUDIT.md`.
 
-## قرارداد بازطراحی v3 (الزامی در شاخه feature/android-v3-rebuild)
+## قرارداد بازطراحی v3 (الزامی در شاخه main)
 - ابتدا `docs/android-v3/ROADMAP.md`، `DESIGN_STANDARD.md` و مقصد مرتبط در `SCREEN_CHECKLIST.md` را بخوان؛ این اسناد معیار واحد پروژه‌اند. مرحله صفر فقط اسناد/skills؛ از مرحله ۱ به بعد one slice per commit. اول Foundation سپس navigation، home، مخاطبین، املاک، فایلینگ؛ طبق نقشه راه.
 - برای هر صفحه، به‌جز route، تب‌ها/مودال‌ها و stateهای داخلی را از source پیدا و به inventory اضافه کن. تعداد مقصدهای composable را از کد تعیین کن؛ نه از آمار قدیمی. بهبود تراکم را با screenshot قبل/بعد، تعداد row کامل و height chrome/row بسنج. کوچک کردن hit area/متن ضروری یا حذف capability راه حل نیست.
 - پذیرش checklist فقط با گزارش Gate واقعی؛ بدون انتشار یا تغییر business logic، API، signing و version. برای Codex/Cursor اسکیل‌ها project-local هستند، نه نصب جهانی.
