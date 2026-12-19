@@ -13,11 +13,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 class NativeVoicePlayback {
     private val playing = AtomicBoolean(false)
     @Volatile private var track: AudioTrack? = null
+    @Volatile private var playbackThread: Thread? = null
 
     @Synchronized
     fun play(pcm: ShortArray, sampleRate: Int = 24_000) {
         require(sampleRate in 8_000..48_000)
-        check(!playing.get()) { "Audio playback already active" }
+        check(!playing.get() && playbackThread == null) { "Audio playback already active" }
         if (pcm.isEmpty()) return
         val minimum = AudioTrack.getMinBufferSize(
             sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT,
@@ -45,6 +46,7 @@ class NativeVoicePlayback {
             "AudioTrack initialization failed"
         }
         track = audio
+        playbackThread = Thread.currentThread()
         playing.set(true)
         try {
             audio.play()
@@ -69,6 +71,7 @@ class NativeVoicePlayback {
             playing.set(false)
             runCatching { audio.pause(); audio.flush(); audio.release() }
             if (track === audio) track = null
+            if (playbackThread === Thread.currentThread()) playbackThread = null
         }
     }
 
@@ -76,6 +79,7 @@ class NativeVoicePlayback {
         playing.set(false)
         runCatching { track?.pause() }
         runCatching { track?.flush() }
+        playbackThread?.interrupt()
     }
 
     fun isPlaying(): Boolean = playing.get()
