@@ -1,0 +1,60 @@
+name: TinyASR ARM64 native library
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build_native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0 ndk;27.2.12479018 cmake;3.22.1'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Fetch pinned TinyASR source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none https://github.com/dkaraush/tinyasr.git /tmp/tinyasr
+          git -C /tmp/tinyasr checkout 4171b3adb0b5fbeb99864435910d21cc40057652
+          test "$(git -C /tmp/tinyasr rev-parse HEAD)" = 4171b3adb0b5fbeb99864435910d21cc40057652
+          grep -q 'tinyasr_session_push' /tmp/tinyasr/include/tinyasr.h
+      - name: Build Rust Android staticlib
+        shell: bash
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_HOME/ndk/27.2.12479018"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
+          cd /tmp/tinyasr
+          cargo build --release --target aarch64-linux-android --features c-api --locked
+          test -s target/aarch64-linux-android/release/libtinyasr.a
+      - name: Link JNI library for Android ARM64
+        shell: bash
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_HOME/ndk/27.2.12479018"
+          cmake -S android/app/src/main/cpp -B /tmp/tinyasr-jni-build \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DTINYASR_STATICLIB=/tmp/tinyasr/target/aarch64-linux-android/release/libtinyasr.a \
+            -DTINYASR_INCLUDE=/tmp/tinyasr/include
+          cmake --build /tmp/tinyasr-jni-build --parallel 2
+          test -s /tmp/tinyasr-jni-build/libdf_tinyasr.so
+          "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h /tmp/tinyasr-jni-build/libdf_tinyasr.so | grep -q AArch64
+          mkdir -p out/arm64-v8a
+          cp /tmp/tinyasr-jni-build/libdf_tinyasr.so out/arm64-v8a/
+          sha256sum out/arm64-v8a/libdf_tinyasr.so > out/arm64-v8a/SHA256SUMS
+      - name: Upload ARM64 JNI library
+        uses: actions/upload-artifact@v4
+        with:
+          name: tinyasr-arm64-native
+          path: out/arm64-v8a/
+          retention-days: 14
