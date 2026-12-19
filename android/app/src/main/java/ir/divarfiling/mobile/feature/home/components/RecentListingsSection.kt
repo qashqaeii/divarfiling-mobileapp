@@ -54,7 +54,7 @@ import ir.divarfiling.mobile.core.design.components.rememberDfPressScale
 import ir.divarfiling.mobile.core.design.components.rememberDfReveal
 import ir.divarfiling.mobile.feature.home.RecentFileItem
 
-private val RecentFileCardHeight = 108.dp
+private val RecentFileCardHeight = 100.dp
 private val WindowsFolderYellow = Color(0xFFF4B942)
 
 private fun transactionLabel(file: RecentFileItem): String = when {
@@ -83,7 +83,7 @@ fun RecentListingsSection(
     modifier: Modifier = Modifier,
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-    val cardWidth = (screenWidth * 0.68f).coerceIn(196.dp, 264.dp)
+    val cardWidth = (screenWidth * 0.56f).coerceIn(172.dp, 218.dp)
     val largeText = LocalDensity.current.fontScale >= 1.3f
 
     Column(
@@ -184,7 +184,7 @@ private fun RecentFolderCard(
         onClick = onClick,
         modifier = Modifier
             .width(cardWidth)
-            .defaultMinSize(minHeight = if (largeText) 132.dp else RecentFileCardHeight),
+            .defaultMinSize(minHeight = if (largeText) 124.dp else RecentFileCardHeight),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
@@ -205,7 +205,7 @@ private fun RecentFolderCard(
                     imageVector = DfIcons.Folder,
                     contentDescription = null,
                     tint = WindowsFolderYellow,
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier.size(24.dp),
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -223,7 +223,7 @@ private fun RecentFolderCard(
                         maxLines = 1,
                     )
                 }
-                Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(18.dp))
+
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
