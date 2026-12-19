@@ -52,6 +52,10 @@ class SpeechRecognizerManager @Inject constructor(
     private var nativeError: ((VoiceSpeechError) -> Unit)? = null
     private var nativeState: ((Boolean) -> Unit)? = null
     private var nativePartial = ""
+    private fun reportLocalFailure(stage: String, error: Throwable): VoiceSpeechError {
+        android.util.Log.e("DfVoiceASR", "Offline ASR failure at $stage", error)
+        return VoiceSpeechError.LocalEngineFailure
+    }
     private var activityContext: Context? = null
 
     /** Attach the foreground Compose Activity; injected managers may hold only app context. */
@@ -248,23 +252,23 @@ class SpeechRecognizerManager @Inject constructor(
                                 if (token == generation) {
                                     cancel()
                                     onListeningChanged(false)
-                                    onError(VoiceSpeechError.Generic)
+                                    onError(reportLocalFailure("capture", it))
                                 }
                             },
                         )
                         onListeningChanged(true)
                         onCaptureReady()
-                    } catch (_: Exception) {
+                    } catch (error: Throwable) {
                         cancel()
                         onListeningChanged(false)
-                        onError(VoiceSpeechError.Unavailable)
+                        onError(reportLocalFailure("start", error))
                     }
                 }
             },
-            onError = {
+            onError = { error ->
                 if (token == generation) {
                     cancel()
-                    onError(VoiceSpeechError.Unavailable)
+                    onError(reportLocalFailure("prepare", error))
                 }
             },
         )
@@ -516,7 +520,7 @@ class SpeechRecognizerManager @Inject constructor(
                     val state = nativeState
                     cancel()
                     state?.invoke(false)
-                    error?.invoke(VoiceSpeechError.Generic)
+                    error?.invoke(reportLocalFailure("finish", it))
                 },
             )
             return
@@ -592,6 +596,7 @@ enum class VoiceSpeechError(val userMessage: String) {
     PermissionDenied("برای استفاده از میکروفن، دسترسی ضبط صدا لازم است."),
     Timeout("زمان گوش دادن تمام شد. دوباره امتحان کنید."),
     Generic("خطا در تشخیص گفتار. دوباره امتحان کنید."),
+    LocalEngineFailure("موتور آفلاین گفتار فارسی راه‌اندازی نشد. گزارش خطای DfVoiceASR را بررسی کنید."),
 }
 
 object SpeechErrorMapper {
