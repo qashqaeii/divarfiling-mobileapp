@@ -19,10 +19,19 @@ android {
         versionCode = 62
         versionName = "2.7.12"
 
-        // Disabled until signed, SHA-256 pinned model assets and JNI library are deployed.
-        buildConfigField("boolean", "ENABLE_LOCAL_ASR", "false")
-        buildConfigField("String", "LOCAL_ASR_SHA256", "\"\"")
-        buildConfigField("String", "LOCAL_VAD_SHA256", "\"\"")
+        // Opt-in only when the native library AND both verified model hashes are provided.
+        val nativeAsr = providers.gradleProperty("enableTinyAsrNative").orNull == "true"
+        val asrHash = providers.gradleProperty("localAsrSha256").orNull.orEmpty()
+        val vadHash = providers.gradleProperty("localVadSha256").orNull.orEmpty()
+        if (nativeAsr) {
+            require(Regex("[a-fA-F0-9]{64}").matches(asrHash) &&
+                Regex("[a-fA-F0-9]{64}").matches(vadHash)) {
+                "Native ASR requires valid localAsrSha256 and localVadSha256 Gradle properties"
+            }
+        }
+        buildConfigField("boolean", "ENABLE_LOCAL_ASR", nativeAsr.toString())
+        buildConfigField("String", "LOCAL_ASR_SHA256", "\"$asrHash\"")
+        buildConfigField("String", "LOCAL_VAD_SHA256", "\"$vadHash\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
