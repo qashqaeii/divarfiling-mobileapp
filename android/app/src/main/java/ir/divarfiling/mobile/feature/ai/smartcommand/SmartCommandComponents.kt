@@ -123,7 +123,8 @@ private fun SmartCommandSheet(
     onNavigateTodayContext: () -> Unit,
 ) {
     val context = LocalContext.current
-    val speechManager = remember { SpeechRecognizerManager(context) }
+    val speechManager = remember(context) { SpeechRecognizerManager(context) }
+    speechManager.attachActivity(context)
     val lifecycleOwner = LocalLifecycleOwner.current
     val sttAvailable = remember { speechManager.isAvailable() }
     var pendingMic by remember { mutableStateOf(false) }
