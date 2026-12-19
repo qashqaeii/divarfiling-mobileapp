@@ -61,7 +61,10 @@ fun HomePerformanceChartSection(
     val overdue = maxOf(stats.overdueFollowups, stats.overdueCount)
     val remainingClean = (stats.todayTasksRemaining - overdue).coerceAtLeast(0)
     val done = stats.todayTasksDone.coerceAtLeast(0)
-    val progressPercent = stats.dailyProgressPercent.coerceIn(0, 100)
+    val totalForProgress = stats.todayTasksTotal.coerceAtLeast(0)
+    val progressPercent = if (totalForProgress > 0) {
+        ((done.toFloat() / totalForProgress) * 100).toInt().coerceIn(0, 100)
+    } else 0
 
     val legend = remember(done, remainingClean, overdue) {
         listOf(
@@ -100,7 +103,7 @@ fun HomePerformanceChartSection(
             shape = HomeChrome.shape,
             color = HomeChrome.surface(),
             border = HomeChrome.border(),
-            shadowElevation = HomeChrome.elevation,
+            shadowElevation = 0.dp,
         ) {
             Column(
                 modifier = Modifier
@@ -110,11 +113,11 @@ fun HomePerformanceChartSection(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
-                        modifier = Modifier.size(96.dp),
+                        modifier = Modifier.size(88.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         // Progress ring — 0% shows empty track only (never a full colored ring).
@@ -123,7 +126,7 @@ fun HomePerformanceChartSection(
                             play = play,
                             trackColor = DfThemeColors.surfaceVariant(),
                             progressColor = AppColors.Purple,
-                            modifier = Modifier.size(96.dp),
+                            modifier = Modifier.size(88.dp),
                         )
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
@@ -184,7 +187,7 @@ fun HomePerformanceChartSection(
                         color = DfThemeColors.textSecondary(),
                     )
                     Text(
-                        text = "نسبت به بیشترین مقدار",
+                        text = "مقایسه تعداد",
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textMuted(),
                     )
@@ -259,7 +262,7 @@ private fun LegendRow(
     total: Int,
     progress: Float,
 ) {
-    val shown = (value * progress).toInt().coerceAtMost(value)
+    val shown = value
     val share = if (total > 0) ((value * 100f) / total).toInt() else 0
     Row(
         modifier = Modifier.fillMaxWidth(),
