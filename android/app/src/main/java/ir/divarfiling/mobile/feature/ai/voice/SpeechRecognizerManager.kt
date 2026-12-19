@@ -149,18 +149,8 @@ class SpeechRecognizerManager @Inject constructor(
     ) {
         cancel()
         lastLocalFailureMessage = null
-        val local = localModelPaths()
-        if (local != null) {
-            startLocalDictation(local, onFinal, onError, onListeningChanged, onAudioLevel, onProcessing, onCaptureReady)
-            return
-        }
-        // Never silently send audio to a platform recognizer after opting into
-        // the explicitly local-only inference mode.
-        if (ir.divarfiling.mobile.BuildConfig.ENABLE_LOCAL_ASR) {
-            lastLocalFailureMessage = "مدل‌های آفلاین تأیید نشده‌اند یا در حافظه برنامه نصب نیستند."
-            onError(VoiceSpeechError.LocalEngineFailure)
-            return
-        }
+        // Restore the previous Android SpeechRecognizer implementation for all APKs.
+        // The bundled TinyASR runtime is no longer selected for dictation.
         val activity = findActivity(activityContext ?: context)
         if (activity == null || activity.isFinishing || activity.isDestroyed ||
             !SpeechRecognizer.isRecognitionAvailable(context)) {
