@@ -7,6 +7,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.isSystemInDarkTheme
+import ir.divarfiling.mobile.core.design.LocalToggleAppTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dagger.hilt.android.AndroidEntryPoint
@@ -31,8 +34,21 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         consumeIntent(intent)
+        val appearancePrefs = getSharedPreferences("divarfiling_appearance", MODE_PRIVATE)
         setContent {
-            DivarFilingTheme {
+            val systemDark = isSystemInDarkTheme()
+            var darkOverride by androidx.compose.runtime.remember {
+                mutableStateOf(
+                    if (appearancePrefs.contains("dark_mode")) appearancePrefs.getBoolean("dark_mode", false)
+                    else null
+                )
+            }
+            DivarFilingTheme(darkTheme = darkOverride ?: systemDark) {
+                CompositionLocalProvider(LocalToggleAppTheme provides {
+                    val next = !(darkOverride ?: systemDark)
+                    darkOverride = next
+                    appearancePrefs.edit().putBoolean("dark_mode", next).apply()
+                }) {
                 NotificationPermissionGate(sessionStore = sessionStore) {
                     AppUpdateGate {
                         DivarFilingNavHost(
@@ -42,6 +58,7 @@ class MainActivity : ComponentActivity() {
                             onPostCallContactHandled = { pendingPostCallContactId = null },
                         )
                     }
+                }
                 }
             }
         }
