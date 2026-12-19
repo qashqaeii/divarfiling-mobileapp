@@ -69,7 +69,7 @@ fun HomePrioritySection(
     val actions = remember(stats, tasks, notifications, recentFilesCount, excludeToday) {
         buildPriorityActions(stats, tasks, notifications, recentFilesCount)
             .filterNot { excludeToday && it.kind == HomePriorityKind.Today }
-            .take(2)
+            .take(1)
     }
     if(hideEmpty && actions.isEmpty()) return
 
@@ -79,7 +79,7 @@ fun HomePrioritySection(
             .padding(horizontal = AppSpacing.screenHorizontal),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
     ) {
-        DfSectionTitle(title = "قدم بعدی")
+        DfSectionTitle(title = "اولویت بعدی")
         if (actions.isEmpty()) {
             DfEmptyState(
                 title = "امروز کاری ندارید",
@@ -89,7 +89,7 @@ fun HomePrioritySection(
                 onAction = onContacts,
             )
         } else {
-            actions.take(2).forEach { item ->
+            actions.take(1).forEach { item ->
                 val onClick = {
                     when (item.kind) {
                         HomePriorityKind.Today -> onToday()
