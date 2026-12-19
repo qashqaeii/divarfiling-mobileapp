@@ -20,6 +20,8 @@ fun PropertiesHeader(
     onMenuClick: () -> Unit,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    onAddClick: (() -> Unit)? = null,
+    onSelectClick: (() -> Unit)? = null,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth()
@@ -49,6 +51,18 @@ fun PropertiesHeader(
                 Text("املاک من", style = AppTypography.sectionTitle,
                     fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary(),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (onAddClick != null) {
+                IconButton(onClick = onAddClick, modifier = Modifier.size(40.dp)) {
+                    Icon(DfIcons.Plus, contentDescription = "افزودن ملک",
+                        tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
+                }
+            }
+            if (onSelectClick != null) {
+                IconButton(onClick = onSelectClick, modifier = Modifier.size(40.dp)) {
+                    Icon(DfIcons.CheckSquare, contentDescription = "انتخاب چند ملک",
+                        tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
+                }
             }
             Box {
                 IconButton(onClick = onNotificationsClick, modifier = Modifier.size(48.dp)) {
