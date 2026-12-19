@@ -99,7 +99,11 @@ fun VoiceTextField(
     }
 
     fun startListening() {
-        if (!sttAvailable) return
+        if (!sttAvailable) {
+            voicePhase = VoiceInputPhase.Error
+            voiceError = "سرویس تشخیص گفتار اندروید روی این گوشی فعال نیست. برنامه Google را نصب یا به‌روزرسانی و سرویس تایپ صوتی را فعال کنید."
+            return
+        }
         voiceError = null
         audioLevel = 0f
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
@@ -194,7 +198,7 @@ fun VoiceTextField(
         singleLine = singleLine,
         minLines = minLines,
         maxLines = maxLines,
-        trailingIcon = if (sttAvailable && enabled) {
+        trailingIcon = if (enabled) {
             {
                 VoiceMicButton(
                     phase = voicePhase,
@@ -222,10 +226,11 @@ fun VoiceTextField(
             voicePhase == VoiceInputPhase.Listening && voicePreparing ->
                 "در حال آماده‌سازی میکروفن… پس از آماده‌شدن صحبت کنید."
             voicePhase == VoiceInputPhase.Listening ->
-                "در حال گوش دادن… مکث بین جمله‌ها مجاز است؛ برای پایان میکروفن را بزنید."
+                "در حال گوش دادن… با مکث طولانی، تشخیص گفتار ممکن است خودکار پایان یابد."
             voicePhase == VoiceInputPhase.ProcessingSpeech ->
                 "در حال ثبت آخرین کلمات… متن شما حفظ می‌شود."
             voiceError != null -> voiceError
+            !sttAvailable -> "تشخیص گفتار روی این دستگاه در دسترس نیست؛ سرویس گفتار اندروید را فعال کنید."
             else -> null
         },
     )
