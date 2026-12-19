@@ -188,21 +188,27 @@ fun HomeScreen(
                 }
             }
 
-            item(key = "today-entry") {
-                val ready = !state.isLoading && state.error == null
-                val overdue = maxOf(state.stats.overdueFollowups, state.stats.overdueCount)
-                val remaining = state.stats.todayTasksRemaining.coerceAtLeast(state.todayTasks.size)
-                HomeWorkRow("میزکار امروز", when {
-                    !ready -> "مشاهده کارها و پیگیری‌ها"
-                    overdue > 0 -> "${DateUtils.toPersianDigits(overdue.toString())} معوق · ${DateUtils.toPersianDigits(remaining.toString())} کار باقی‌مانده"
-                    else -> "${DateUtils.toPersianDigits(remaining.toString())} کار باقی‌مانده"
-                }, DfIcons.ListTodo, onNavigateToday, accent = if(ready && overdue > 0) DfThemeColors.warning() else DfThemeColors.primary())
+            item(key = "today-summary") {
+                HomeTodaySummary(
+                    stats = state.stats,
+                    isLoading = state.isLoading,
+                    onClick = onNavigateToday,
+                )
             }
-            if(!state.isLoading && state.error == null) item(key = "priority") {
-                HomePrioritySection(stats = state.stats, tasks = state.todayTasks, notifications = state.notifications,
-                    recentFilesCount = state.recentFiles.size, onToday = onNavigateToday, onNotifications = onNavigateNotifications,
-                    onFiling = onNavigateFiling, onContacts = onNavigateContacts, onNotificationDeepLink = onNotificationDeepLink,
-                    excludeToday = true, hideEmpty = true)
+            if (!state.isLoading && state.error == null) item(key = "priority") {
+                HomePrioritySection(
+                    stats = state.stats,
+                    tasks = state.todayTasks,
+                    notifications = state.notifications,
+                    recentFilesCount = state.recentFiles.size,
+                    onToday = onNavigateToday,
+                    onNotifications = onNavigateNotifications,
+                    onFiling = onNavigateFiling,
+                    onContacts = onNavigateContacts,
+                    onNotificationDeepLink = onNotificationDeepLink,
+                    excludeToday = false,
+                    hideEmpty = true,
+                )
             }
             if(state.todayTasks.isNotEmpty()) item(key = "today-preview") {
                 HomeDashboardCard(title = "برنامه امروز", icon = DfIcons.Clock, expanded = todayExpanded,
@@ -261,6 +267,73 @@ fun HomeScreen(
                 HomeCompactStats(stats = state.stats)
                 if(state.error != null) DfErrorBanner(message = state.error.orEmpty(), onRetry = viewModel::refresh)
             }
+        }
+    }
+}
+
+@Composable
+private fun HomeTodaySummary(
+    stats: DashboardStats,
+    isLoading: Boolean,
+    onClick: () -> Unit,
+) {
+    val done = stats.todayTasksDone.coerceAtLeast(0)
+    val remaining = stats.todayTasksRemaining.coerceAtLeast(0)
+    val overdue = maxOf(stats.overdueFollowups, stats.overdueCount).coerceAtLeast(0)
+    val total = stats.todayTasksTotal.coerceAtLeast(done + remaining)
+    val percent = if (total > 0) (done * 100 / total).coerceIn(0, 100) else 0
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+        shape = AppShapes.CardSmall,
+        color = DfThemeColors.surface(),
+        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+    ) {
+        Column(
+            modifier = Modifier.padding(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                Icon(DfIcons.ListTodo, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(21.dp))
+                Text("خلاصه امروز", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textPrimary(), modifier = Modifier.weight(1f))
+                Text("مشاهده میزکار", style = AppTypography.labelSmall, color = DfThemeColors.primary())
+                Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs), modifier = Modifier.fillMaxWidth()) {
+                HomeTodayMetric("باقی‌مانده", if (isLoading) "—" else DateUtils.toPersianDigits(remaining.toString()),
+                    DfThemeColors.primary(), Modifier.weight(1f))
+                HomeTodayMetric("معوق", if (isLoading) "—" else DateUtils.toPersianDigits(overdue.toString()),
+                    if (overdue > 0) DfThemeColors.warning() else DfThemeColors.textSecondary(), Modifier.weight(1f))
+                HomeTodayMetric("پیشرفت", if (isLoading) "—" else "${DateUtils.toPersianDigits(percent.toString())}٪",
+                    DfThemeColors.success(), Modifier.weight(1f))
+            }
+            androidx.compose.material3.LinearProgressIndicator(
+                progress = { if (isLoading) 0f else percent / 100f },
+                modifier = Modifier.fillMaxWidth(),
+                color = DfThemeColors.primary(),
+                trackColor = DfThemeColors.surfaceVariant(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeTodayMetric(
+    label: String,
+    value: String,
+    tint: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier,
+) {
+    Surface(modifier = modifier, shape = AppShapes.CardSmall, color = DfThemeColors.surfaceVariant()) {
+        Column(
+            modifier = Modifier.padding(vertical = AppSpacing.sm, horizontal = AppSpacing.xxs),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
+        ) {
+            Text(value, style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold,
+                color = tint, maxLines = 1)
+            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), maxLines = 1)
         }
     }
 }
@@ -478,7 +551,7 @@ internal fun HomeScreenContentPreview() {
             )
         }
         item {
-            HomeWorkRow("میزکار امروز", "۲ معوق · ۸ کار باقی‌مانده", DfIcons.ListTodo, {})
+            HomeTodaySummary(stats = DashboardStats(todayTasksRemaining = 8, overdueCount = 2, todayTasksTotal = 12, todayTasksDone = 4), isLoading = false, onClick = {})
         }
         item {
             HomeDashboardCard(
