@@ -3,6 +3,7 @@ package ir.divarfiling.mobile.feature.home.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -28,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import ir.divarfiling.mobile.core.avatar.AvatarResolver
 import ir.divarfiling.mobile.core.design.AppColors
 import ir.divarfiling.mobile.core.design.AppSpacing
@@ -80,6 +82,47 @@ fun HomeHeader(
         ),
     )
 
+    // On narrow screens the actions move below the greeting instead of truncating it.
+    val largeText = LocalDensity.current.fontScale >= 1.3f
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        if (maxWidth < 360.dp || largeText) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(
+                    horizontal = AppSpacing.screenHorizontal,
+                    vertical = AppSpacing.xs,
+                ),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                    Box(
+                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .clickable(onClick = onMenuClick)
+                            .semantics { contentDescription = "پروفایل و تنظیمات" },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AppAvatar(resolved = resolvedAvatar, size = AppAvatarSize.Medium,
+                            placeholderInitials = AvatarResolver.initialsFromName(userName),
+                            contentDescription = "آواتار کاربر")
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(greeting, style = AppTypography.labelLarge,
+                            color = DfThemeColors.textPrimary(), maxLines = 1,
+                            overflow = TextOverflow.Ellipsis)
+                        Text(dateLabel, style = AppTypography.meta,
+                            color = DfThemeColors.textSecondary())
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    HomeHeaderActions(agencyName, toggleTheme, onAgencyClick,
+                        onContactsClick, onTodayClick, notificationCount, onNotificationsClick)
+                }
+            }
+        } else {
     // The dashboard header belongs to the page chrome, not a second card.
     // This keeps the first actionable section visible on compact devices.
     Row(
@@ -149,20 +192,36 @@ fun HomeHeader(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                HomeHeaderShortcut(
-                    if (DfThemeColors.isDark()) DfIcons.Sun else DfIcons.Moon,
-                    if (DfThemeColors.isDark()) "فعال‌کردن تم روشن" else "فعال‌کردن تم تاریک",
-                    toggleTheme,
-                )
-                if (!agencyName.isNullOrBlank()) {
-                    HomeHeaderShortcut(DfIcons.Building, "مدیریت آژانس", onAgencyClick)
-                } else {
-                    HomeHeaderShortcut(DfIcons.Users, "مخاطبین", onContactsClick)
-                }
-                HomeHeaderShortcut(DfIcons.Calendar, "برنامه امروز", onTodayClick)
-                HomeHeaderBellButton(notificationCount = notificationCount, onClick = onNotificationsClick)
+                HomeHeaderActions(agencyName, toggleTheme, onAgencyClick,
+                    onContactsClick, onTodayClick, notificationCount, onNotificationsClick)
             }
+        }
+        }
     }
+}
+
+@Composable
+private fun HomeHeaderActions(
+    agencyName: String?,
+    toggleTheme: () -> Unit,
+    onAgencyClick: () -> Unit,
+    onContactsClick: () -> Unit,
+    onTodayClick: () -> Unit,
+    notificationCount: Int,
+    onNotificationsClick: () -> Unit,
+) {
+    HomeHeaderShortcut(
+        if (DfThemeColors.isDark()) DfIcons.Sun else DfIcons.Moon,
+        if (DfThemeColors.isDark()) "فعال‌کردن تم روشن" else "فعال‌کردن تم تاریک",
+        toggleTheme,
+    )
+    if (!agencyName.isNullOrBlank()) {
+        HomeHeaderShortcut(DfIcons.Building, "مدیریت آژانس", onAgencyClick)
+    } else {
+        HomeHeaderShortcut(DfIcons.Users, "مخاطبین", onContactsClick)
+    }
+    HomeHeaderShortcut(DfIcons.Calendar, "برنامه امروز", onTodayClick)
+    HomeHeaderBellButton(notificationCount = notificationCount, onClick = onNotificationsClick)
 }
 
 @Composable
