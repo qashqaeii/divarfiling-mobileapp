@@ -8,6 +8,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.foundation.isSystemInDarkTheme
 import ir.divarfiling.mobile.core.design.LocalToggleAppTheme
 import androidx.compose.runtime.mutableStateOf
@@ -43,7 +46,15 @@ class MainActivity : ComponentActivity() {
                     else null
                 )
             }
-            DivarFilingTheme(darkTheme = darkOverride ?: systemDark) {
+            val darkMode = darkOverride ?: systemDark
+            val view = LocalView.current
+            SideEffect {
+                WindowCompat.getInsetsController(window, view).apply {
+                    isAppearanceLightStatusBars = !darkMode
+                    isAppearanceLightNavigationBars = !darkMode
+                }
+            }
+            DivarFilingTheme(darkTheme = darkMode) {
                 CompositionLocalProvider(LocalToggleAppTheme provides {
                     val next = !(darkOverride ?: systemDark)
                     darkOverride = next
