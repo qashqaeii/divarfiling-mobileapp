@@ -88,6 +88,7 @@ class SpeechRecognizerManager @Inject constructor(
         onAudioLevel: (Float) -> Unit,
         onProcessing: () -> Unit,
         onCaptureReady: () -> Unit = {},
+        onLoadProgress: (String, Int) -> Unit = { _, _ -> },
     ) {
         open(
             command = "start('dictation')",
@@ -103,6 +104,7 @@ class SpeechRecognizerManager @Inject constructor(
             },
             onPartial = onPartial,
             onLevel = onAudioLevel,
+            onLoadProgress = onLoadProgress,
             onFinal = onFinal,
             onError = { code ->
                 onListeningChanged(false)
@@ -141,6 +143,7 @@ class SpeechRecognizerManager @Inject constructor(
         onState: (String) -> Unit,
         onPartial: (String) -> Unit = {},
         onLevel: (Float) -> Unit = {},
+        onLoadProgress: (String, Int) -> Unit = { _, _ -> },
         onFinal: (String) -> Unit = {},
         onAnswer: (String) -> Unit = {},
         onError: (String) -> Unit,
@@ -268,6 +271,13 @@ class SpeechRecognizerManager @Inject constructor(
                             val event = events.optJSONObject(i) ?: continue
                             val value = event.optString("value")
                             when (event.optString("type")) {
+                                "load_progress" -> {
+                                    val progress = runCatching { JSONObject(value) }.getOrNull()
+                                    if (progress != null) onLoadProgress(
+                                        progress.optString("stage"),
+                                        progress.optInt("percent", 0).coerceIn(0, 100),
+                                    )
+                                }
                                 "final" -> { finalReceived = true; onFinal(value) }
                                 "answer" -> onAnswer(value)
                                 "empty" -> { fail("empty"); return@evaluateJavascript }
