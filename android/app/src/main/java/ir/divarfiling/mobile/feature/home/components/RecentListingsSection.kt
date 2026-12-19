@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -53,7 +54,7 @@ import ir.divarfiling.mobile.core.design.components.rememberDfPressScale
 import ir.divarfiling.mobile.core.design.components.rememberDfReveal
 import ir.divarfiling.mobile.feature.home.RecentFileItem
 
-private val RecentFileCardHeight = 104.dp
+private val RecentFileCardHeight = 108.dp
 private val WindowsFolderYellow = Color(0xFFF4B942)
 
 private fun transactionLabel(file: RecentFileItem): String = when {
@@ -82,7 +83,8 @@ fun RecentListingsSection(
     modifier: Modifier = Modifier,
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-    val cardWidth = (screenWidth * 0.62f).coerceIn(200.dp, 252.dp)
+    val cardWidth = (screenWidth * 0.68f).coerceIn(196.dp, 264.dp)
+    val largeText = LocalDensity.current.fontScale >= 1.3f
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -108,7 +110,7 @@ fun RecentListingsSection(
                 Surface(
                     onClick = onViewAll,
                     shape = AppShapes.Chip,
-                    color = DfThemeColors.surface(),
+                    color = Color.Transparent,
                 ) {
                     Row(
                         modifier = Modifier
@@ -145,6 +147,7 @@ fun RecentListingsSection(
                     RecentFolderCard(
                         file = file,
                         cardWidth = cardWidth,
+                        largeText = largeText,
                         onClick = { onFileClick(file.id) },
                     )
                 }
@@ -158,6 +161,7 @@ fun RecentListingsSection(
 private fun RecentFolderCard(
     file: RecentFileItem,
     cardWidth: Dp,
+    largeText: Boolean,
     onClick: () -> Unit,
 ) {
     val transaction = transactionLabel(file)
@@ -180,10 +184,10 @@ private fun RecentFolderCard(
         onClick = onClick,
         modifier = Modifier
             .width(cardWidth)
-            .height(RecentFileCardHeight),
+            .defaultMinSize(minHeight = if (largeText) 132.dp else RecentFileCardHeight),
         shape = AppShapes.Card,
-        color = cardTint,
-        border = androidx.compose.foundation.BorderStroke(1.dp, countTint.copy(alpha = if (dark) 0.22f else 0.13f)),
+        color = DfThemeColors.surface(),
+        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
     ) {
         Column(
@@ -201,7 +205,7 @@ private fun RecentFolderCard(
                     imageVector = DfIcons.Folder,
                     contentDescription = null,
                     tint = WindowsFolderYellow,
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(28.dp),
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -209,7 +213,7 @@ private fun RecentFolderCard(
                         style = AppTypography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = DfThemeColors.textPrimary(),
-                        maxLines = 1,
+                        maxLines = if (largeText) 2 else 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
