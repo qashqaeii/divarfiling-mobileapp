@@ -170,7 +170,7 @@ private fun DfSideNavItem(
                     Text(
                         text = if (count > 9) "۹+" else DateUtils.toPersianDigits(count.toString()),
                         style = AppTypography.labelSmall,
-                        color = DfThemeColors.onErrorContainer(),
+                        color = DfThemeColors.textPrimary(),
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                     )
