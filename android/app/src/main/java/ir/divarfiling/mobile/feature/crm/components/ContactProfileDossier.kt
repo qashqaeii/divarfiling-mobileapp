@@ -20,6 +20,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppSpacing
@@ -57,7 +61,7 @@ fun ContactProfileDossier(
                 iconRes = section.iconRes,
                 icon = section.icon,
                 accent = section.accent,
-                initiallyExpanded = index == 0 || (sections.size == 2 && index == 1),
+                initiallyExpanded = false,
                 modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
             )
         }
@@ -86,6 +90,7 @@ private fun ContactCommunicationPanel(
         }
     }
     if (rows.isEmpty()) return
+    var expanded by remember(contact.id) { mutableStateOf(false) }
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
         shape = FilingChrome.shapeSmall,
@@ -93,8 +98,21 @@ private fun ContactCommunicationPanel(
         border = FilingChrome.border(),
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("راه‌های ارتباطی", style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
-            rows.forEach { (label, value, channel) ->
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { expanded = !expanded },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(DfIcons.Phone, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
+                Text("راه‌های ارتباطی", style = AppTypography.cardTitle, modifier = Modifier.weight(1f),
+                    color = DfThemeColors.textPrimary())
+                Text("${DateUtils.toPersianDigits(rows.size.toString())} مورد", style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary())
+                Icon(if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
+                    contentDescription = if (expanded) "بستن راه‌های ارتباطی" else "باز کردن راه‌های ارتباطی",
+                    tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
+            }
+            if (expanded) rows.forEach { (label, value, channel) ->
                 val definition = CrmContactChannels.channelDef(channel)
                 Row(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
