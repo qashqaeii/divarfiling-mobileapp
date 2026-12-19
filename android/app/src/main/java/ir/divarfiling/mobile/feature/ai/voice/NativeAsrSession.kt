@@ -72,7 +72,7 @@ class NativeAsrSession(
                             } else {
                                 executor.execute {
                                     try {
-                                        if (!closed.get() && sessionGeneration.get() == generation) {
+                                        if (!closed.get() && active.get() && !stopRequested.get() && sessionGeneration.get() == generation) {
                                             runtime.accept(pcm)
                                         }
                                     } catch (error: Throwable) {
@@ -106,6 +106,7 @@ class NativeAsrSession(
         stopRequested.set(true)
         // Stop the microphone immediately if already opened. If capture.start()
         // is still starting, the start task checks stopRequested after opening.
+        // Stop immediately even if capture.start() is still completing.
         if (captureStarted.getAndSet(false)) capture.stop()
         val generation = sessionGeneration.get()
         executor.execute {
