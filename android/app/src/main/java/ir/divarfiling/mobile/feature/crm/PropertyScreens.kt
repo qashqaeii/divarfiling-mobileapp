@@ -455,11 +455,11 @@ fun PropertiesScreen(
                             PropertyArchiveScope.entries.forEach { scope ->
                                 val active = scope == state.archiveScope
                                 Surface(onClick = { viewModel.onArchiveScopeChange(scope) }, modifier = Modifier.weight(1f),
-                                    shape = FilingChrome.shapeSmall, color = if(active) DfThemeColors.primaryContainer() else DfThemeColors.surface()) {
-                                    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 3.dp, vertical = 5.dp),
+                                    shape = FilingChrome.shapeSmall, color = if(active) DfThemeColors.surfaceVariant() else DfThemeColors.surface()) {
+                                    Box(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 3.dp, vertical = 5.dp),
                                         contentAlignment = Alignment.Center) {
-                                        Text(scope.label, style = AppTypography.labelLarge, fontWeight = if(active) FontWeight.Bold else FontWeight.Medium,
-                                            color = if(active) DfThemeColors.primary() else DfThemeColors.textSecondary())
+                                        Text(scope.label, style = AppTypography.labelSmall, fontWeight = if(active) FontWeight.Bold else FontWeight.Medium,
+                                            color = if(active) DfThemeColors.textPrimary() else DfThemeColors.textSecondary())
                                     }
                                 }
                             }
@@ -469,18 +469,15 @@ fun PropertiesScreen(
                 item(key = "property_actions") {
                     Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
                         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        DfPrimaryButton(text = "فایل جدید", onClick = { viewModel.toggleCreate(true) }, modifier = Modifier.weight(1f))
+                        Text("ابزارهای فایل", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), modifier = Modifier.weight(1f))
                         IconButton(onClick = onNavigateMap, modifier = Modifier.size(48.dp)) {
-                            Icon(DfIcons.Map, contentDescription = "نقشه املاک من", tint = DfThemeColors.primary(), modifier = Modifier.size(22.dp))
+                            Icon(DfIcons.Map, contentDescription = "نقشه املاک من", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
                         }
                         SmartCommandHost(profile = SmartCommandProfileKey.PROPERTIES,
                             onNavigateContact = onContactClick, onNavigateProperty = onPropertyClick,
                             onNavigateTodayContext = onSmartCommandNavigateToday,
                             onNavigateContactsContext = onSmartCommandNavigateContacts,
                             compactEntry = true)
-                        IconButton(onClick = { focusManager.clearFocus(); showPropertyTools = true }, modifier = Modifier.size(48.dp)) {
-                            Icon(DfIcons.MoreVertical, contentDescription = "ابزارها و مدیریت فایل‌ها", tint = DfThemeColors.textPrimary(), modifier = Modifier.size(22.dp))
-                        }
                     }
                 }
                 if (organizerActive) item(key = "property_folder_scope") {
