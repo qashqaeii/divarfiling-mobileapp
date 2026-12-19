@@ -196,6 +196,12 @@ fun HomeScreen(
                     else -> "${DateUtils.toPersianDigits(remaining.toString())} کار باقی‌مانده"
                 }, DfIcons.ListTodo, onNavigateToday, accent = if(ready && overdue > 0) DfThemeColors.warning() else DfThemeColors.primary())
             }
+            if(!state.isLoading && state.error == null) item(key = "priority") {
+                HomePrioritySection(stats = state.stats, tasks = state.todayTasks, notifications = state.notifications,
+                    recentFilesCount = state.recentFiles.size, onToday = onNavigateToday, onNotifications = onNavigateNotifications,
+                    onFiling = onNavigateFiling, onContacts = onNavigateContacts, onNotificationDeepLink = onNotificationDeepLink,
+                    excludeToday = true, hideEmpty = true)
+            }
             if(state.todayTasks.isNotEmpty()) item(key = "today-preview") {
                 HomeDashboardCard(title = "برنامه امروز", icon = DfIcons.Clock, expanded = todayExpanded,
                     onToggle = { todayExpanded = !todayExpanded },
@@ -212,14 +218,9 @@ fun HomeScreen(
                         onNavigateProperties = onNavigateProperties, onNavigateContacts = onNavigateContacts))
                 }
             }
-            item(key = "website-builder-entry") {
-                HomeWebsiteBuilderCard(onClick = onNavigateWebsiteBuilder)
-            }
-            if(!state.isLoading && state.error == null) item(key = "priority") {
-                HomePrioritySection(stats = state.stats, tasks = state.todayTasks, notifications = state.notifications,
-                    recentFilesCount = state.recentFiles.size, onToday = onNavigateToday, onNotifications = onNavigateNotifications,
-                    onFiling = onNavigateFiling, onContacts = onNavigateContacts, onNotificationDeepLink = onNotificationDeepLink,
-                    excludeToday = true, hideEmpty = true)
+            item(key = "recent-files") {
+                RecentListingsSection(files = state.recentFiles, isLoading = state.isLoading && state.recentFiles.isEmpty(),
+                    onFileClick = onDatasetClick, onViewAll = onNavigateFiling)
             }
             if(state.notifications.isNotEmpty()) item(key = "notifications") {
                 HomeDashboardCard(title = "اعلان‌ها", icon = DfIcons.Bell, expanded = notificationsExpanded,
@@ -232,12 +233,11 @@ fun HomeScreen(
                     })
                 }
             }
-            item(key = "recent-files") {
-                RecentListingsSection(files = state.recentFiles, isLoading = state.isLoading && state.recentFiles.isEmpty(),
-                    onFileClick = onDatasetClick, onViewAll = onNavigateFiling)
-            }
             item(key = "dashboard-stats") {
                 HomeWorkRow("آمار و عملکرد", "شاخص‌ها و نمودار فعالیت", DfIcons.BarChart, { statsOpen = true })
+            }
+            item(key = "website-builder-entry") {
+                HomeWebsiteBuilderCard(onClick = onNavigateWebsiteBuilder)
             }
             if (state.showPostCallPromo) {
                 item {
