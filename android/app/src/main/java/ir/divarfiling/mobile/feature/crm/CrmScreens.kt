@@ -642,6 +642,12 @@ fun ContactsScreen(
                             } else {
                                 null
                             },
+                            onSocialClick = { channel ->
+                                haptics.tick()
+                                ContactSocialShare.openContactProfile(
+                                    context, channel, contact.socialLinks[channel],
+                                )
+                            },
                             onCallClick = {
                                 contact.phone?.let { phone ->
                                     haptics.tick()
