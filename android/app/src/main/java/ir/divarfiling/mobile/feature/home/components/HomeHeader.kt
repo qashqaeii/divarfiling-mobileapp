@@ -1,6 +1,7 @@
 package ir.divarfiling.mobile.feature.home.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,8 +40,6 @@ import ir.divarfiling.mobile.core.design.components.AppAvatar
 import ir.divarfiling.mobile.core.design.components.AppAvatarSize
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfDecorImage
-import ir.divarfiling.mobile.core.design.components.dfReveal
-import ir.divarfiling.mobile.core.design.components.rememberDfReveal
 import ir.divarfiling.mobile.core.network.UserDto
 
 @Composable
@@ -87,28 +86,19 @@ fun HomeHeader(
         ),
     )
 
-    val reveal = rememberDfReveal(index = 0, offsetY = 8f, initialScale = 0.985f)
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppSpacing.screenHorizontal)
-            .padding(top = AppSpacing.xs, bottom = AppSpacing.xxs)
-            .dfReveal(reveal),
-        shape = HomeChrome.shape,
-        color = HomeChrome.surface(),
-        shadowElevation = 0.dp,
-        border = HomeChrome.border(),
-    ) {
-        Row(
-            modifier = Modifier
+    // The dashboard header belongs to the page chrome, not a second card.
+    // This keeps the first actionable section visible on compact devices.
+    Row(
+            modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.xs),
+                .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.xs),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
                     .semantics { contentDescription = "پروفایل و تنظیمات" }
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .clickable(onClick = onMenuClick),
             ) {
                 AppAvatar(
@@ -170,7 +160,6 @@ fun HomeHeader(
                 notificationCount = notificationCount,
                 onClick = onNotificationsClick,
             )
-        }
     }
 }
 
@@ -182,7 +171,7 @@ private fun HomeHeaderBellButton(
     Box {
         IconButton(
             onClick = onClick,
-            modifier = Modifier.size(44.dp),
+            modifier = Modifier.size(48.dp),
         ) {
             DfDecorImage(
                 resId = DfDecorIcons.Bell,
