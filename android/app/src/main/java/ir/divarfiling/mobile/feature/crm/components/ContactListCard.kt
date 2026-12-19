@@ -50,6 +50,7 @@ import ir.divarfiling.mobile.core.design.components.AppContactAvatar
 import ir.divarfiling.mobile.core.network.ContactDto
 import ir.divarfiling.mobile.feature.crm.ContactTypeVisuals
 import ir.divarfiling.mobile.feature.crm.CrmConstants
+import ir.divarfiling.mobile.feature.crm.CrmContactChannels
 import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -59,6 +60,7 @@ fun ContactListCard(
     onClick: () -> Unit,
     onCallClick: () -> Unit,
     onWhatsAppClick: () -> Unit,
+    onSocialClick: (String) -> Unit = {},
     onSmsClick: (() -> Unit)? = null,
     onSuggestClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -236,43 +238,48 @@ fun ContactListCard(
                 }
 
                 if (!selectionMode) {
-                    Surface(modifier = Modifier.fillMaxWidth(), color = Color.Transparent, shadowElevation = 0.dp) {
-                        FlowRow(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 1.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
+                    val enabledChannels = contact.activeChannels.toSet()
+                    val social = CrmContactChannels.socialNetworks.filter { channel ->
+                        channel.key in enabledChannels &&
+                            !contact.socialLinks[channel.key].isNullOrBlank()
+                    }
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (contact.phone?.isNotBlank() == true && (enabledChannels.isEmpty() || "phone" in enabledChannels)) {
                             ContactActionWell(
-                                label = "تماس",
-                                icon = DfIcons.Phone,
-                                tint = DfThemeColors.primary(),
-                                onClick = onCallClick,
+                                label = "تماس", icon = DfIcons.Phone,
+                                tint = DfThemeColors.primary(), onClick = onCallClick,
                                 emphasized = true,
                             )
-                            if (onSmsClick != null) {
-                                ContactActionWell(
-                                    label = "پیامک",
-                                    icon = DfIcons.MessageSquare,
-                                    tint = DfThemeColors.textSecondary(),
-                                    onClick = onSmsClick,
-                                )
-                            }
+                        }
+                        if (contact.phone?.isNotBlank() == true && "sms" in enabledChannels && onSmsClick != null) {
                             ContactActionWell(
-                                label = "واتساپ",
-                                icon = DfIcons.MessageCircle,
-                                tint = DfThemeColors.success(),
-                                onClick = onWhatsAppClick,
+                                label = "پیامک", icon = DfIcons.MessageSquare,
+                                tint = DfThemeColors.textSecondary(), onClick = onSmsClick,
                             )
-                            if (canSuggest && onSuggestClick != null) {
-                                ContactActionWell(
-                                    label = "پیشنهاد",
-                                    icon = DfIcons.WandSparkles,
-                                    tint = DfThemeColors.warning(),
-                                    onClick = onSuggestClick,
-                                )
-                            }
+                        }
+                        if (contact.phone?.isNotBlank() == true && "whatsapp" in enabledChannels) {
+                            ContactActionWell(
+                                label = "واتساپ", icon = DfIcons.MessageCircle,
+                                tint = DfThemeColors.success(), onClick = onWhatsAppClick,
+                            )
+                        }
+                        social.forEach { channel ->
+                            ContactActionWell(
+                                label = channel.label,
+                                icon = channel.icon,
+                                tint = channel.accent,
+                                onClick = { onSocialClick(channel.key) },
+                            )
+                        }
+                        if (canSuggest && onSuggestClick != null) {
+                            ContactActionWell(
+                                label = "پیشنهاد", icon = DfIcons.WandSparkles,
+                                tint = DfThemeColors.warning(), onClick = onSuggestClick,
+                            )
                         }
                     }
                 }
