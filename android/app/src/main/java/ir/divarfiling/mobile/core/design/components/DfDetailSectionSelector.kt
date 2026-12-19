@@ -21,17 +21,17 @@ import ir.divarfiling.mobile.core.design.*
 fun DfDetailSectionSelector(sections: List<Pair<String, String>>, selectedKey: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
     if (sections.isEmpty()) return
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val columns = if (maxWidth.value / LocalDensity.current.fontScale.coerceAtLeast(1f) < 260f) 1 else 2
+        val columns = if (maxWidth.value / LocalDensity.current.fontScale.coerceAtLeast(1f) >= 280f) sections.size.coerceAtMost(4) else 2
         Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             sections.chunked(columns).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     row.forEach { (key, label) ->
                         val active = key == selectedKey
                         Surface(onClick = { if (!active) onSelect(key) }, modifier = Modifier.weight(1f).semantics { role = Role.Tab; selected = active },
-                            shape = AppShapes.CardSmall, color = if(active) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant().copy(alpha = .35f)) {
-                            Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(6.dp), contentAlignment = Alignment.Center) {
-                                Text(label, style = AppTypography.labelLarge, fontWeight = if(active) FontWeight.Bold else FontWeight.Medium,
-                                    color = if(active) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary(), textAlign = TextAlign.Center)
+                            shape = AppShapes.CardSmall, color = if(active) DfThemeColors.surfaceVariant() else DfThemeColors.surfaceVariant().copy(alpha = .12f)) {
+                            Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 2.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+                                Text(label, style = AppTypography.labelSmall, fontWeight = if(active) FontWeight.Bold else FontWeight.Medium,
+                                    color = if(active) DfThemeColors.textPrimary() else DfThemeColors.textSecondary(), textAlign = TextAlign.Center)
                             }
                         }
                     }
