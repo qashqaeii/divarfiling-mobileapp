@@ -297,7 +297,7 @@ fun SmartCommandComposer(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(ComposerShape)
-                    .background(DfColors.Surface)
+                    .background(DfThemeColors.surface())
                     .padding(horizontal = AppSpacing.xs, vertical = AppSpacing.xxs),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
             ) {
@@ -334,19 +334,14 @@ fun SmartCommandComposer(
                         disabledBorderColor = Color.Transparent,
                         focusedContainerColor = Color.Transparent,
                         unfocusedContainerColor = Color.Transparent,
-                        cursorColor = DfColors.Purple,
-                        focusedTextColor = DfColors.TextPrimary,
-                        unfocusedTextColor = DfColors.TextPrimary,
+                        cursorColor = DfThemeColors.primary(),
+                        focusedTextColor = DfThemeColors.textPrimary(),
+                        unfocusedTextColor = DfThemeColors.textPrimary(),
                     ),
                 )
                 if (listening) {
                     SmartCommandListeningBadge()
-                    if (audioLevel > 0f) {
-                        LinearProgressIndicator(
-                            progress = { audioLevel.coerceIn(0f, 1f) },
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.sm),
-                        )
-                    }
+                    SmartCommandVoiceWaveform(audioLevel)
                 }
                 helperText?.let {
                     Text(
@@ -373,19 +368,43 @@ fun SmartCommandComposer(
     }
 }
 
+
+@Composable
+private fun SmartCommandVoiceWaveform(audioLevel: Float) {
+    val level = audioLevel.coerceIn(0f, 1f)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(23) { index ->
+            val distance = kotlin.math.abs(index - 11) / 11f
+            val envelope = 1f - distance * 0.62f
+            val ripple = if (index % 3 == 0) 1f else if (index % 2 == 0) 0.75f else 0.55f
+            val barHeight = (5f + level * 30f * envelope * ripple).dp
+            Box(
+                Modifier.padding(horizontal = 2.dp)
+                    .size(width = 3.dp, height = barHeight)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(DfThemeColors.primary().copy(alpha = 0.45f + level * 0.55f)),
+            )
+        }
+    }
+}
+
 @Composable
 fun SmartCommandListeningBadge() {
     Row(
         modifier = Modifier
             .padding(horizontal = AppSpacing.sm)
             .clip(RoundedCornerShape(12.dp))
-            .background(DfColors.PurpleContainer.copy(alpha = 0.45f))
+            .background(DfThemeColors.primaryContainer())
             .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xxs),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(DfIcons.Mic, contentDescription = null, tint = DfColors.Purple, modifier = Modifier.size(14.dp))
-        Text("در حال شنیدن…", style = AppTypography.labelSmall, color = DfColors.Purple, fontWeight = FontWeight.Medium)
+        Icon(DfIcons.Mic, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(14.dp))
+        Text("در حال دریافت صدا…", style = AppTypography.labelSmall, color = DfThemeColors.primary(), fontWeight = FontWeight.Medium)
     }
 }
 
