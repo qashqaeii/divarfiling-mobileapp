@@ -81,6 +81,28 @@ android {
         jvmTarget = "17"
     }
 
+    // Enable native TinyASR only when the pinned Android Rust archive and header are supplied.
+    // Normal builds remain unchanged until a verified ARM64 archive is available.
+    if (providers.gradleProperty("enableTinyAsrNative").orNull == "true") {
+        externalNativeBuild {
+            cmake {
+                path = file("src/main/cpp/CMakeLists.txt")
+                version = "3.22.1"
+            }
+        }
+        defaultConfig {
+            ndk { abiFilters += "arm64-v8a" }
+            externalNativeBuild {
+                cmake {
+                    arguments += listOf(
+                        "-DTINYASR_STATICLIB=${project.findProperty("tinyAsrStaticlib") ?: ""}",
+                        "-DTINYASR_INCLUDE=${project.findProperty("tinyAsrInclude") ?: ""}",
+                    )
+                }
+            }
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
