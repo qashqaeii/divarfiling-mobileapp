@@ -143,11 +143,32 @@ fun ContactDetailHero(
                             color = DfThemeColors.textSecondary(), maxLines = 1)
                     }
                 }
+                // Keep the most frequent contact actions in the header, without a second toolbar.
+                visibleActions.take(2).forEach { action ->
+                    Surface(
+                        onClick = action.onClick,
+                        shape = RoundedCornerShape(11.dp),
+                        color = DfThemeColors.surface(),
+                        border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle()),
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            ContactQuickActionIcon(action = action, size = 19.dp)
+                        }
+                    }
+                }
                 if (showEdit) {
                     DfGlassIconButton(
                         icon = DfIcons.Pencil,
                         contentDescription = "ویرایش مخاطب",
                         onClick = onEdit,
+                    )
+                }
+                if (moreActions.isNotEmpty() || visibleActions.size > 2) {
+                    DfGlassIconButton(
+                        icon = DfIcons.MoreVertical,
+                        contentDescription = "سایر اقدامات مخاطب",
+                        onClick = { showMore = true },
                     )
                 }
             }
@@ -163,41 +184,15 @@ fun ContactDetailHero(
                     }
                 }
             }
-            if (visibleActions.isNotEmpty() || moreActions.isNotEmpty()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    visibleActions.take(4).forEachIndexed { index, action ->
-                        ContactDetailActionWell(
-                            action = action,
-                            emphasized = index == 0,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    if (moreActions.isNotEmpty() || visibleActions.size > 4) {
-                        ContactDetailActionWell(
-                            action = ContactQuickActionItem(
-                                label = "بیشتر",
-                                tint = DfThemeColors.textSecondary(),
-                                icon = DfIcons.MoreVertical,
-                                onClick = { showMore = true },
-                            ),
-                            emphasized = false,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
+
         }
     }
 
-    if (moreActions.isNotEmpty() || visibleActions.size > 4) {
+    if (moreActions.isNotEmpty() || visibleActions.size > 2) {
         DfMoreActionsSheet(
             visible = showMore,
             onDismiss = { showMore = false },
-            actions = (visibleActions.drop(4) + moreActions).map { action ->
+            actions = (visibleActions.drop(2) + moreActions).map { action ->
                 DfMoreAction(label = action.label, onClick = action.onClick, icon = action.icon)
             },
         )
