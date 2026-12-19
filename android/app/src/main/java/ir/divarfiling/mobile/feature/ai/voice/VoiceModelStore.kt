@@ -13,7 +13,7 @@ import java.security.MessageDigest
  * Never executes a model unless its pinned SHA-256 matches.
  * Network I/O must run on Dispatchers.IO, never the UI thread.
  */
-class VoiceModelStore(context: Context) {
+class VoiceModelStore(private val context: Context) {
     private val directory = File(context.filesDir, "voice-models").apply { mkdirs() }
 
     data class Model(
@@ -41,6 +41,35 @@ class VoiceModelStore(context: Context) {
     fun install(model: Model, onProgress: (Int) -> Unit = {}): File {
         getVerified(model)?.let { onProgress(100); return it }
         val target = File(directory, model.name)
+        // Native APKs can bundle verified models; this avoids network setup
+        // and ensures first-run offline transcription.
+        if (context.assets.list("voice-models")?.contains(model.name) == true) {
+            val bundled = File.createTempFile("voice-bundled-", ".part", directory)
+            try {
+                context.assets.open("voice-models/" + model.name).use { input ->
+                    FileOutputStream(bundled).use { output ->
+                        val buffer = ByteArray(32 * 1024)
+                        var total = 0L
+                        while (true) {
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            total += n
+                            require(total <= model.maxBytes) { "Bundled model too large" }
+                            output.write(buffer, 0, n)
+                        }
+                        output.fd.sync()
+                    }
+                }
+                require(bundled.length() > 0 && digest(bundled).equals(model.sha256, true)) {
+                    "Bundled model checksum mismatch"
+                }
+                require(bundled.renameTo(target)) { "Bundled model install failed" }
+                onProgress(100)
+                return target
+            } finally {
+                bundled.delete()
+            }
+        }
         val temporary = File.createTempFile("voice-", ".part", directory)
         try {
             val connection = URL(model.url).openConnection() as HttpURLConnection
