@@ -396,7 +396,7 @@ private fun VoiceEngineLoadingPanel(stage: String, percent: Int?) {
             )
             Text(
                 if (downloading) "در حال دریافت مدل گفتار فارسی"
-                else "در حال آماده‌سازی موتور تشخیص گفتار",
+                else "در حال فعال‌سازی تشخیص گفتار اندروید",
                 style = AppTypography.labelLarge,
                 color = DfThemeColors.textPrimary(),
             )
@@ -420,12 +420,12 @@ private fun VoiceEngineLoadingPanel(stage: String, percent: Int?) {
         }
         Text(
             if (downloading) "پیشرفت بر اساس حجم واقعی فایل‌های مدل است. پس از دریافت، مدل‌ها بررسی و راه‌اندازی می‌شوند."
-            else "مدل‌ها در حال بررسی و راه‌اندازی هستند. لطفاً تا آماده‌شدن میکروفن صبر کنید.",
+            else "در حال اتصال به سرویس تشخیص گفتار دستگاه هستیم. پس از آماده‌شدن میکروفن صحبت کنید.",
             style = AppTypography.labelSmall,
             color = DfThemeColors.textSecondary(),
         )
         Text(
-            "مدل‌ها معمولاً برای دفعات بعد ذخیره می‌شوند؛ ممکن است پس از پاک‌شدن داده‌ها دوباره دریافت شوند.",
+            "این حالت به دانلود مدل از سایت فایلینگ دیوار وابسته نیست؛ سرویس تشخیص گفتار دستگاه باید فعال باشد.",
             style = AppTypography.labelSmall,
             color = DfThemeColors.textSecondary(),
         )
