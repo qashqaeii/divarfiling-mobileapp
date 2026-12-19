@@ -111,8 +111,11 @@ fun VoiceTextField(
                 try {
                     val installed = withContext(Dispatchers.IO) {
                         manager.installLocalModels { name, progress ->
-                            modelName = if (name.endsWith(".tzf")) "تشخیص گفتار" else "تشخیص سکوت"
-                            modelProgress = progress
+                            val stage = if (name.endsWith(".tzf")) "تشخیص گفتار" else "تشخیص سکوت"
+                            scope.launch {
+                                modelName = stage
+                                modelProgress = progress
+                            }
                         }
                     }
                     if (installed) {
