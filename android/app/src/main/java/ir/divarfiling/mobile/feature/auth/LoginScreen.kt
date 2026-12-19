@@ -1,7 +1,5 @@
 package ir.divarfiling.mobile.feature.auth
 
-import ir.divarfiling.mobile.core.design.components.DfRevealPattern
-import ir.divarfiling.mobile.core.design.components.dfMotionReveal
 
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import androidx.compose.animation.AnimatedVisibility
@@ -71,7 +69,6 @@ import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfHaptics
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import ir.divarfiling.mobile.core.design.components.DfCard
 import ir.divarfiling.mobile.core.design.components.DfScreenBackground
 import ir.divarfiling.mobile.core.design.components.DfStatusBanner
 import ir.divarfiling.mobile.core.design.components.DfStatusTone
@@ -104,7 +101,8 @@ fun LoginScreen(
             ) {
                 LoginHeroSection()
 
-                DfCard(modifier = Modifier.fillMaxWidth()) {
+                // A single flat form surface avoids a nested decorative card.
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -459,5 +457,5 @@ private fun LoginSolidPrimaryButton(
     enabled: Boolean = true,
     loading: Boolean = false,
 ) {
-    DfPrimaryButton(text = text, onClick = onClick, modifier = modifier.dfMotionReveal(DfRevealPattern.FinalCta, 2), enabled = enabled, loading = loading)
+    DfPrimaryButton(text = text, onClick = onClick, modifier = modifier, enabled = enabled, loading = loading)
 }
