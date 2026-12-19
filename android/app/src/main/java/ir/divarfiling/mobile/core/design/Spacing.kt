@@ -20,6 +20,11 @@ object AppSpacing {
     val iconTextGap = xs
     val listRowMinHeight = 64.dp
     val bottomNavHeight = 64.dp
+    /** Minimum touch height for each primary navigation destination. */
+    val bottomNavItemMinHeight = 56.dp
+    /** Small selected-state indicator; no bulky icon background. */
+    val bottomNavIndicatorWidth = 20.dp
+    val bottomNavIndicatorHeight = 3.dp
     val fabClearance = 88.dp
     /** حداقل فاصله اسکرول لیست وقتی FAB extended روی همان Scaffold است */
     val listScrollBelowExtendedFab = fabClearance + md
