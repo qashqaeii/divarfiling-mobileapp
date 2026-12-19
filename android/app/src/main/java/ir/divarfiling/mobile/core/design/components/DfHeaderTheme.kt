@@ -1,6 +1,7 @@
 package ir.divarfiling.mobile.core.design.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import ir.divarfiling.mobile.core.design.DfColors
@@ -47,11 +48,13 @@ private fun palette(
     container: Color,
 ): DfHeaderTheme {
     return if (dark) {
+        // Dark backgrounds require a brighter foreground than the light-theme accent.
+        val accessibleAccent = lerp(accent, DfColors.Dark.TextPrimary, 0.48f)
         DfHeaderTheme(
-            accent = accent,
-            iconBackground = accent.copy(alpha = 0.14f),
-            iconTint = accent,
-            surfaceTint = accent.copy(alpha = 0.05f),
+            accent = accessibleAccent,
+            iconBackground = accessibleAccent.copy(alpha = 0.14f),
+            iconTint = accessibleAccent,
+            surfaceTint = accessibleAccent.copy(alpha = 0.05f),
         )
     } else {
         DfHeaderTheme(
