@@ -36,7 +36,6 @@ import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
 import ir.divarfiling.mobile.core.design.LocalToggleAppTheme
-import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.AppAvatar
 import ir.divarfiling.mobile.core.design.components.AppAvatarSize
 import ir.divarfiling.mobile.core.network.UserDto
