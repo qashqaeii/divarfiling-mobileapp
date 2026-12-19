@@ -6,11 +6,14 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import ir.divarfiling.mobile.core.design.components.LocalDfMotionAllowed
 import ir.divarfiling.mobile.core.design.components.rememberDfMotionAllowed
+
+val LocalToggleAppTheme = staticCompositionLocalOf<() -> Unit> { {} }
 
 private val LightColors = lightColorScheme(
     primary = AppColors.Purple,
