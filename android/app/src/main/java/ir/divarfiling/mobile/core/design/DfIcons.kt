@@ -53,6 +53,7 @@ object DfIcons {
     val Timer: ImageVector = LucideIcons.Timer
     val Cloud: ImageVector = LucideIcons.Cloud
     val Moon: ImageVector = LucideIcons.Moon
+    val Sun: ImageVector = LucideIcons.Sun
     val ArrowRight: ImageVector = LucideIcons.ArrowRight
     val WandSparkles: ImageVector = LucideIcons.WandSparkles
     val ClipboardList: ImageVector = LucideIcons.ClipboardList
