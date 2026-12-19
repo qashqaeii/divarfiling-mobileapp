@@ -45,3 +45,6 @@ description: Audit and improve native Android Compose responsive layouts, text s
 ## v3 compact بدون افت دسترس‌پذیری
 - baseline/default های جدید از `docs/android-v3/DESIGN_STANDARD.md`؛ 360/393/600dp، font scale 1/1.3/1.5 و 2.0 در مسیرهای مهم، keyboard، screen reader. 48×48dp واقعی، بدون هم‌پوشانی هدف لمس؛ اندازه ظاهری آیکون می‌تواند 20–24dp باشد.
 - density با حذف padding/decoration و چیدمان اولویت‌دار، نه height ثابت، truncation بی‌جبران یا فشرده کردن خوانایی. برای متن بلند و Persian/BiDi تست واقعی بگیر. contrast اندازه‌گیری و focus order به تفکیک action؛ preview جای TalkBack و runtime نیست.
+
+## Compact-but-accessible acceptance
+Minimize wasted vertical space by removing redundant text, hero art and nested padding, NEVER by reducing the 48×48dp tap target, truncating critical data or hard-coding fixed text heights. In portrait 360dp, primary actions should be visible early; at font scale 1.5/2.0 prefer expansion/scroll over illegible labels. Check status/nav/IME insets exactly once; fixed bottom CTA must not obscure fields. Preserve TalkBack role/selection/error descriptions, contrast and dark theme. Report actual screenshots vs untested assumptions.
