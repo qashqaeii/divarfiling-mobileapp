@@ -82,6 +82,7 @@ fun VoiceTextField(
     var voicePreparing by remember { mutableStateOf(false) }
     var installingModel by remember { mutableStateOf(false) }
     var modelProgress by remember { mutableStateOf(0) }
+    var modelName by remember { mutableStateOf("") }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -109,7 +110,10 @@ fun VoiceTextField(
             scope.launch {
                 try {
                     val installed = withContext(Dispatchers.IO) {
-                        manager.installLocalModels { _, progress -> modelProgress = progress }
+                        manager.installLocalModels { name, progress ->
+                            modelName = if (name.endsWith(".tzf")) "تشخیص گفتار" else "تشخیص سکوت"
+                            modelProgress = progress
+                        }
                     }
                     if (installed) {
                         voicePhase = VoiceInputPhase.Idle
@@ -203,7 +207,7 @@ fun VoiceTextField(
 
     Column(modifier = modifier) {
         if (installingModel) {
-            Text("دریافت مدل فارسی: $modelProgress٪", color = DfThemeColors.textSecondary())
+            Text("دریافت مدل $modelName: $modelProgress٪", color = DfThemeColors.textSecondary())
             LinearProgressIndicator(progress = { modelProgress / 100f }, modifier = Modifier.fillMaxWidth())
         }
         if (voicePhase == VoiceInputPhase.RequestingPermission) {
