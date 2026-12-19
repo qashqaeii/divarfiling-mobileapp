@@ -87,7 +87,7 @@ private fun NotificationRow(item: HomeNotificationItem, onClick: () -> Unit) {
         HomeNotificationType.NewMatch -> DfIcons.Folder
         HomeNotificationType.PriceDrop -> DfIcons.TrendingDown
         HomeNotificationType.FollowUp -> DfIcons.Phone
-        HomeNotificationType.License -> DfIcons.AlertCircle
+        HomeNotificationType.License -> DfIcons.Bell
         else -> DfIcons.Bell
     }
     val largeText = LocalDensity.current.fontScale >= 1.3f
