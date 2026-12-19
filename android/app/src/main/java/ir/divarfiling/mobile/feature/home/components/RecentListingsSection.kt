@@ -62,10 +62,16 @@ private fun transactionLabel(file: RecentFileItem): String = when {
     else -> "فروش"
 }
 
-private fun fileTitle(file: RecentFileItem): String =
-    file.district?.takeIf { it.isNotBlank() }
-        ?: file.city?.takeIf { it.isNotBlank() }
-        ?: "پوشه استخراج"
+private fun fileTitle(file: RecentFileItem): String {
+    val city = file.city?.trim()?.takeIf { it.isNotBlank() }
+    val district = file.district?.trim()?.takeIf { it.isNotBlank() }
+    return when {
+        city != null && district != null && city != district -> "$city · $district"
+        district != null -> district
+        city != null -> city
+        else -> "پوشه استخراج"
+    }
+}
 
 @Composable
 fun RecentListingsSection(
