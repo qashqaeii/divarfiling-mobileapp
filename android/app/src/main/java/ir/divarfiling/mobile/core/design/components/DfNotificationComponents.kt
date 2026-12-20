@@ -121,17 +121,14 @@ fun DfNotificationToolbar(
             color = DfThemeColors.surfaceVariant().copy(
                 alpha = if (DfThemeColors.isDark()) 0.28f else 0.55f,
             ),
-            border = BorderStroke(
-                1.dp,
-                DfThemeColors.textPrimary().copy(alpha = if (enabled) 0.28f else 0.12f),
-            ),
+            border = null,
             shadowElevation = 0.dp,
             modifier = Modifier
                 .defaultMinSize(minHeight = 48.dp)
                 .semantics { role = Role.Button },
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -207,11 +204,15 @@ fun DfNotificationItem(
     } else {
         DfNotificationSectionKind.Unread
     },
+    isAnnouncement: Boolean = false,
 ) {
     val compact = kind == DfNotificationSectionKind.Older
     val actionRequired = kind == DfNotificationSectionKind.Action
-    val containerColor = if (!isRead) DfThemeColors.surface() else DfThemeColors.surface().copy(alpha = 0.92f)
-    val borderColor = DfThemeColors.outlineSubtle()
+    val containerColor = when {
+        isAnnouncement -> DfThemeColors.primaryContainer().copy(alpha = if (isRead) 0.25f else 0.55f)
+        !isRead -> DfThemeColors.surfaceVariant().copy(alpha = 0.45f)
+        else -> Color.Transparent
+    }
 
     Surface(
         onClick = onClick,
@@ -220,12 +221,12 @@ fun DfNotificationItem(
         },
         shape = AppShapes.CardSmall,
         color = containerColor,
-        border = BorderStroke(1.dp, borderColor),
+        border = null,
         shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth()
-                .defaultMinSize(minHeight = if (compact) 56.dp else 64.dp)
+                .defaultMinSize(minHeight = if (compact) 56.dp else 60.dp)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.Top,
@@ -235,7 +236,7 @@ fun DfNotificationItem(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(visual.icon, contentDescription = null, tint = if (isRead && !actionRequired) DfThemeColors.textSecondary() else visual.accent,
-                    modifier = Modifier.size(if (compact) 18.dp else 21.dp))
+                    modifier = Modifier.size(if (compact) 20.dp else 24.dp))
             }
             Column(
                 modifier = Modifier.weight(1f),
@@ -245,7 +246,7 @@ fun DfNotificationItem(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (!isRead) {
                         Box(modifier = Modifier.size(7.dp).clip(CircleShape)
-                            .background(DfThemeColors.textPrimary()))
+                            .background(DfThemeColors.primary()))
                     }
                     Text(
                         text = title,
@@ -255,6 +256,9 @@ fun DfNotificationItem(
                         maxLines = 2, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
+                }
+                if (isAnnouncement) {
+                    Text("اطلاعیه رسمی", style = AppTypography.labelSmall, color = DfThemeColors.primary(), fontWeight = FontWeight.SemiBold)
                 }
                 if (body.isNotBlank()) {
                     Text(body, style = AppTypography.bodyDescription,

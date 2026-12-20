@@ -183,11 +183,11 @@ fun NotificationsScreen(
                                         Triple("unread", "خوانده‌نشده", state.items.count { !it.isRead }), Triple("older", "خوانده‌شده", state.items.count { it.isRead })).forEach { (id,label,count) ->
                                         val active = notificationFilter == id
                                         Surface(onClick = { notificationFilter = id }, modifier = Modifier.heightIn(min = 48.dp).semantics { selected = active },
-                                            shape = AppShapes.CardSmall, color = if(active) DfThemeColors.surfaceVariant() else Color.Transparent,
-                                            border = if (active) BorderStroke(1.dp, DfThemeColors.outlineSubtle()) else null) {
+                                            shape = AppShapes.CardSmall, color = if(active) DfThemeColors.primaryContainer() else Color.Transparent,
+                                            border = null) {
                                             Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                Text(label, style = AppTypography.labelSmall)
-                                                Text(DateUtils.toPersianDigits(count.toString()), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                                                Text(label, style = AppTypography.labelSmall, color = if (active) DfThemeColors.onPrimaryContainer() else DfThemeColors.textPrimary())
+                                                Text(DateUtils.toPersianDigits(count.toString()), style = AppTypography.labelSmall, color = if (active) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary())
                                             }
                                         }
                                     }
@@ -243,13 +243,13 @@ private fun NotificationsPageHeader(
 ) {
     DfHubPageHeader(
         title = "اعلان‌ها",
-        subtitle = "",
+        subtitle = if (unreadCount > 0) "${DateUtils.toPersianDigits(unreadCount.toString())} اعلان خوانده‌نشده" else "همه اعلان‌ها خوانده شده‌اند",
         framed = false,
         showTitleIcon = false,
         showSectionLabel = false,
         onBack = onBack,
         toolbarContent = {
-            DfNotificationUnreadBadge(count = unreadCount)
+            // Unread count is shown in the subtitle.
         },
     )
 }
@@ -297,6 +297,7 @@ private fun NotificationListRow(
         timeAgo = item.timeAgo,
         visual = notificationVisualFor(item.type, item.rawType, unread = !item.isRead),
         isRead = item.isRead,
+        isAnnouncement = item.type == HomeNotificationType.Announcement || item.rawType?.lowercase() in setOf("announcement", "app_update", "product_update"),
         kind = kind,
         onClick = onClick,
         modifier = modifier,
@@ -367,7 +368,7 @@ private fun notificationVisualFor(
         )
         HomeNotificationType.Announcement -> DfNotificationVisual(
             icon = icon,
-            accent = DfThemeColors.textSecondary(),
+            accent = DfThemeColors.primary(),
             container = DfThemeColors.primaryContainer(),
         )
         HomeNotificationType.General -> DfNotificationVisual(
