@@ -155,7 +155,7 @@ fun AgencyProfileScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = teamListContentPadding(),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             item {
                 TeamAgencyScreenHeader(
@@ -207,7 +207,7 @@ fun AgencyProfileScreen(
                     item {
                         DfCard(modifier = Modifier.padding(horizontal = pad)) {
                             Column(
-                                modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                                modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
                                 verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                             ) {
                                 Text(
@@ -323,7 +323,7 @@ fun AgencyAuditScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = teamListContentPadding(),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             item {
                 TeamAgencyScreenHeader(
