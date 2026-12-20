@@ -777,7 +777,6 @@ fun AgencySpaceHubScreen(
                 .fillMaxSize()
                 .padding(padding).consumeWindowInsets(padding),
         ) {
-            TeamAmbientBackground()
             DfPullRefresh(
                 isRefreshing = state.isRefreshing,
                 onRefresh = { viewModel.refresh(initial = false) },
@@ -785,7 +784,7 @@ fun AgencySpaceHubScreen(
             ) {
                 LazyColumn(
                     contentPadding = teamListContentPadding(),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 ) {
                     item {
                         AgencyDashboardHeader(
@@ -1281,7 +1280,7 @@ fun AgencySpaceListScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
                     color = DfThemeColors.surface(),
-                    shadowElevation = 8.dp,
+                    shadowElevation = 0.dp,
                     border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
                 ) {
                     Column(
@@ -1327,11 +1326,10 @@ fun AgencySpaceListScreen(
         },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-            TeamAmbientBackground()
             Column(modifier = Modifier.fillMaxSize()) {
                 // Keep back navigation and the status-bar inset stable during long scrolls.
                 TeamAgencyScreenHeader(
-                    title = "فهرست انتشار",
+                    title = "فضای آژانس",
                     subtitle = "فایل‌ها و مخاطبین مشترک تیم",
                     icon = DfIcons.Layers,
                     accent = AgencyHeaderAccent.Management,
@@ -1345,8 +1343,15 @@ fun AgencySpaceListScreen(
                 ) {
                     LazyColumn(
                         contentPadding = teamListContentPadding(),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                     ) {
+                item(key = "space-tabs") {
+                    AgencySpaceTabRow(
+                        selectedTab = state.tab,
+                        onTabSelected = viewModel::setTab,
+                        modifier = Modifier.padding(horizontal = pad),
+                    )
+                }
                 item(key = "agency-team-tools") {
                     AgencyTeamToolsRail(
                         onMatches = { showTeamMatches = true },
@@ -1354,13 +1359,6 @@ fun AgencySpaceListScreen(
                         onCollaboration = { showCollaborations = true },
                         onMap = { showSharedMap = true },
                         onAlerts = { showSmartAlerts = true },
-                        modifier = Modifier.padding(horizontal = pad),
-                    )
-                }
-                item(key = "space-tabs") {
-                    AgencySpaceTabRow(
-                        selectedTab = state.tab,
-                        onTabSelected = viewModel::setTab,
                         modifier = Modifier.padding(horizontal = pad),
                     )
                 }
@@ -1791,7 +1789,6 @@ fun AgencySpaceDetailScreen(
         },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-            TeamAmbientBackground()
             Column(modifier = Modifier.fillMaxSize()) {
                 TeamAgencyScreenHeader(
                     title = when {
@@ -1824,7 +1821,7 @@ fun AgencySpaceDetailScreen(
                         val current = state.item!!
                         LazyColumn(
                             contentPadding = teamListContentPadding(),
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                             modifier = Modifier.fillMaxSize(),
                         ) {
                             item(key = "premium-space-hero") {
