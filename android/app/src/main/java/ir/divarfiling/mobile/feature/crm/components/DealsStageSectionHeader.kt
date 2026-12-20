@@ -24,7 +24,7 @@ import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.network.DealStageDefDto
 
-/** Compact contextual heading for each pipeline column. No invented metrics. */
+/** Flat section separator; counts describe loaded, visible deals. */
 @Composable
 fun DealsStageSectionHeader(
     stage: String,
@@ -33,58 +33,13 @@ fun DealsStageSectionHeader(
     modifier: Modifier = Modifier,
 ) {
     val def = DealUiUtils.defFor(stage, definitions)
-    val (accent, wash) = DealUiUtils.dealStageColors(stage, def)
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
-        color = wash.copy(alpha = 0.35f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.19f)),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(
-                shape = AppShapes.IconContainer,
-                color = accent.copy(alpha = 0.12f),
-            ) {
-                Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                    Icon(
-                        DealUiUtils.stageIcon(stage, def),
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    stage,
-                    style = AppTypography.cardTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    DealUiUtils.stageDescription(stage, def),
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textSecondary(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Surface(shape = AppShapes.Chip, color = DfThemeColors.surface()) {
-                Text(
-                    DateUtils.toPersianDigits(count.toString()) + " معامله",
-                    modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
-                    style = AppTypography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = accent,
-                    maxLines = 1,
-                )
-            }
-        }
+    val accent = DealUiUtils.dealStageColors(stage, def).first
+    Row(modifier.fillMaxWidth().padding(top = AppSpacing.xs, bottom = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(DealUiUtils.stageIcon(stage, def), null, tint = accent, modifier = Modifier.size(18.dp))
+        Text(stage, modifier = Modifier.weight(1f), style = AppTypography.labelLarge,
+            fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+        Text(DateUtils.toPersianDigits(count.toString()) + " معامله", style = AppTypography.labelSmall,
+            color = DfThemeColors.textSecondary())
     }
 }

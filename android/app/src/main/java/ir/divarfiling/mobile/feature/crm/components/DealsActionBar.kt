@@ -50,14 +50,9 @@ fun DealsActionBar(
             onClick = onNewDeal,
             modifier = Modifier.fillMaxWidth(),
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
-            DealsToolAction("امور مالی", DfIcons.Coins, onFinanceClick, Modifier.weight(1f))
-            DealsToolAction("مخاطبین", DfIcons.Users, onContactsClick, Modifier.weight(1f))
-            DealsToolAction("مراحل فروش", DfIcons.SlidersHorizontal, onSalesStagesClick, Modifier.weight(1f))
-        }
+        DealsToolAction("امور مالی", DfIcons.Coins, onFinanceClick)
+        DealsToolAction("مخاطبین", DfIcons.Users, onContactsClick)
+        DealsToolAction("مراحل فروش", DfIcons.SlidersHorizontal, onSalesStagesClick)
     }
 }
 
@@ -69,37 +64,16 @@ private fun DealsToolAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = 56.dp),
-        shape = AppShapes.CardSmall,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = AppSpacing.xs),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Box(
-                modifier = Modifier.size(25.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = DfThemeColors.primary(),
-                    modifier = Modifier.size(20.dp),
-                )
+    Column(modifier.fillMaxWidth()) {
+        androidx.compose.material3.HorizontalDivider(color = DfThemeColors.outlineSubtle())
+        Surface(onClick = onClick, color = androidx.compose.ui.graphics.Color.Transparent) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
+                Text(title, modifier = Modifier.weight(1f), style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textPrimary())
+                Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(18.dp))
             }
-            Text(
-                title,
-                style = AppTypography.labelSmall,
-                color = DfThemeColors.textPrimary(),
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }

@@ -52,6 +52,16 @@ fun DealsSearchFilterPanel(
     var expanded by rememberSaveable { mutableStateOf(!showSearch) }
     val active = selectedOwner != DealsFilters.ALL_OWNERS ||
         selectedSort != DealsFilters.NEWEST || query.isNotBlank()
+    if (!showSearch) {
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            Text("مرتب‌سازی", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
+            DfFilterDropdown(label = selectedSort, options = listOf(DealsFilters.NEWEST, DealsFilters.OLDEST), onSelect = onSortChange)
+            Text("مخاطب", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
+            DfFilterDropdown(label = selectedOwner, options = owners.ifEmpty { listOf(DealsFilters.ALL_OWNERS) }, onSelect = onOwnerChange)
+            if (active) TextButton(onClick = onResetFilters) { Text("پاک‌کردن فیلترها") }
+        }
+        return
+    }
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
         shape = AppShapes.Card,

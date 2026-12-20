@@ -1,6 +1,7 @@
 package ir.divarfiling.mobile.feature.crm.components
 
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import ir.divarfiling.mobile.core.design.DateUtils
@@ -64,11 +65,17 @@ fun DealsPipelineBar(
 }
 @Composable
 private fun PipelineChip(label: String, active: Boolean, accent: Color, onClick: () -> Unit) {
-    Surface(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp).semantics { selected = active }, shape = AppShapes.CardSmall,
-        color = if(active) accent.copy(alpha = .13f) else DfThemeColors.surface(), border = BorderStroke(1.dp, if(active) accent.copy(alpha = .6f) else DfThemeColors.outlineSubtle())) {
-        Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(7.dp).clip(CircleShape).background(accent))
-            Text(label, style = AppTypography.labelSmall, fontWeight = if(active) FontWeight.Bold else FontWeight.Medium, color = DfThemeColors.textPrimary())
+    Surface(onClick = onClick, modifier = Modifier.heightIn(min = 48.dp).semantics { selected = active },
+        shape = AppShapes.CardSmall, color = if (active) DfThemeColors.primaryContainer() else Color.Transparent) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.heightIn(min = 45.dp).padding(horizontal = 10.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(accent))
+                Text(label, style = AppTypography.labelLarge,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                    color = if (active) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary())
+            }
+            if (active) Box(Modifier.height(3.dp).width(24.dp).clip(CircleShape).background(DfThemeColors.primary()))
         }
     }
 }

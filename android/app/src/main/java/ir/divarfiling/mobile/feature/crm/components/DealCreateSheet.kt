@@ -98,10 +98,8 @@ fun DealCreateSheet(
 
     DfSheetScaffold(
         title = "معامله جدید",
-        subtitle = "مخاطب و ملک را انتخاب کنید، سپس جزئیات فرصت را ثبت کنید.",
-        sectionLabel = "معاملات",
+        compactContent = true,
         icon = DfIcons.Handshake,
-        iconContainerColor = DfThemeColors.primaryContainer(),
         iconTint = DfThemeColors.primary(),
         onClose = onDismiss,
         bodyHeightFraction = 0.88f,
@@ -176,7 +174,7 @@ fun DealCreateSheet(
                 onValueChange = onAmountChange,
                 label = "ارزش تقریبی",
                 enabled = !isSubmitting,
-                helperText = "تومان — اختیاری؛ در صورت خالی بودن از قیمت ملک پر می‌شود",
+                helperText = "تومان · اختیاری؛ از قیمت ملک پیشنهاد می‌شود",
             )
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.xs),

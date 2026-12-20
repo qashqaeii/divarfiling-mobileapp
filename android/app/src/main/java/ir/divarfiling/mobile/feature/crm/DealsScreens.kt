@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.platform.LocalFocusManager
-import ir.divarfiling.mobile.core.design.components.DfPanelSearchField
-import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 import ir.divarfiling.mobile.core.design.DfColors
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -45,6 +43,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.Column
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.design.AppSpacing
@@ -205,132 +207,116 @@ fun DealsScreen(
     }
 
     Scaffold(
-        // Edge-to-edge: only the scrolling content owns the status inset.
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        // Preserve the safe system-bar and cutout area while scrolling.
+        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        DfPullRefresh(
-            isRefreshing = state.isRefreshing,
-            onRefresh = viewModel::refresh,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .consumeWindowInsets(padding)
-                .statusBarsPadding(),
-        ) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = AppSpacing.lg),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+            DealsHeader(
+                userName = state.userName,
+                notificationCount = state.notificationBadgeCount,
+                onNotificationsClick = onNavigateNotifications,
+                onMenuClick = onNavigateSettings,
+                onBack = onBack,
+            )
+            DfPullRefresh(
+                isRefreshing = state.isRefreshing,
+                onRefresh = viewModel::refresh,
+                modifier = Modifier.weight(1f),
             ) {
-                item {
-                    DealsHeader(
-                        userName = state.userName,
-                        notificationCount = state.notificationBadgeCount,
-                        onNotificationsClick = onNavigateNotifications,
-                        onMenuClick = onNavigateSettings,
-                        onBack = onBack,
-                    )
-                }
-                item(key = "deals-actions") {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        ir.divarfiling.mobile.core.design.components.DfPrimaryButton(text = "معامله جدید", onClick = { viewModel.toggleCreate(true) }, modifier = Modifier.weight(1f))
-                        IconButton(onClick = onNavigateFinance, modifier = Modifier.size(48.dp)) { Icon(DfIcons.Coins, "مالی معاملات", tint = DfThemeColors.primary()) }
-                        IconButton(onClick = { workspacePanel = "tools" }, modifier = Modifier.size(48.dp)) { Icon(DfIcons.MoreVertical, "ابزارهای معاملات") }
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = AppSpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                ) {
+                    item(key = "deals-controls") {
+                        ir.divarfiling.mobile.feature.crm.components.DealsListToolbar(
+                            query = state.query,
+                            onQueryChange = viewModel::onQueryChange,
+                            onSearch = { focus.clearFocus(); viewModel.search() },
+                            hasFilters = hasDisplayFilters,
+                            onFilters = { focus.clearFocus(); workspacePanel = "filters" },
+                            onCreate = { focus.clearFocus(); viewModel.toggleCreate(true) },
+                            onFinance = onNavigateFinance,
+                            onTools = { focus.clearFocus(); workspacePanel = "tools" },
+                        )
                     }
-                }
-                item(key = "deals-search") {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        DfPanelSearchField(query = state.query, onQueryChange = viewModel::onQueryChange, placeholder = "عنوان، مخاطب یا ملک…", onSearch = { focus.clearFocus(); viewModel.search() }, modifier = Modifier.weight(1f))
-                        Surface(onClick = { focus.clearFocus(); workspacePanel = "filters" }, shape = FilingChrome.shapeSmall, color = FilingChrome.surface(), border = FilingChrome.border(emphasized = hasDisplayFilters)) {
-                            Row(Modifier.heightIn(min = 52.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Icon(DfIcons.SlidersHorizontal, "فیلتر معاملات", tint = DfThemeColors.primary())
-                                Text("فیلتر", style = AppTypography.labelSmall)
-                            }
+                    if (state.pipelineColumns.isNotEmpty() || state.selectedStage != null) item(key = "deal-pipeline") {
+                        DealsPipelineBar(
+                                columns = state.pipelineColumns,
+                                selectedStage = state.selectedStage,
+                                definitions = state.stageDefs,
+                                onStageClick = viewModel::selectStage,
+                                onClearStage = viewModel::clearStageFilter,
+                            )
+                    }
+                    if (hasDisplayFilters) item(key = "active-filters") {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text(listOfNotNull(state.selectedStage, ownerFilter.takeIf { it != DealsFilters.ALL_OWNERS },
+                                sortLabel.takeIf { it != DealsFilters.NEWEST }, state.query.takeIf { it.isNotBlank() })
+                                .joinToString(" · "), Modifier.weight(1f), style = AppTypography.labelSmall,
+                                color = DfThemeColors.textSecondary())
+                            TextButton(onClick = {
+                                ownerFilter = DealsFilters.ALL_OWNERS
+                                sortLabel = DealsFilters.NEWEST
+                                viewModel.resetSearchAndStage()
+                            }) { Text("پاک‌کردن") }
                         }
                     }
-                }
-                if (state.pipelineColumns.isNotEmpty() || state.selectedStage != null) item(key = "deal-pipeline") {
-                    DealsPipelineBar(
-                            columns = state.pipelineColumns,
-                            selectedStage = state.selectedStage,
-                            definitions = state.stageDefs,
-                            onStageClick = viewModel::selectStage,
-                            onClearStage = viewModel::clearStageFilter,
-                        )
-                }
-                state.error?.let { error ->
-                    item {
-                        DfErrorBanner(
-                            error,
-                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                        )
-                    }
-                }
-                if (state.isLoading && state.deals.isEmpty()) {
-                    item {
-                        DfCardListSkeleton(
-                            count = 5,
-                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                        )
-                    }
-                } else if (displayedDeals.isEmpty() && state.error == null) {
-                    item {
-                        val isTrulyEmpty = state.deals.isEmpty() && !hasDisplayFilters
-                        DfEmptyState(
-                            title = if (isTrulyEmpty) "هنوز معامله‌ای ثبت نشده" else "معامله‌ای با این فیلتر پیدا نشد",
-                            subtitle = if (isTrulyEmpty) {
-                                "با ثبت یک معامله، مسیر پیگیری فروش را شروع کنید."
-                            } else {
-                                "جست‌وجو، مرحله یا محدودیت مخاطب را تغییر دهید."
-                            },
-                            variant = if (isTrulyEmpty) DfEmptyVariant.Empty else DfEmptyVariant.NoResults,
-                            actionLabel = if (isTrulyEmpty) "معامله جدید" else "پاک‌کردن فیلترها",
-                            onAction = {
-                                if (isTrulyEmpty) {
-                                    viewModel.toggleCreate(true)
-                                } else {
-                                    ownerFilter = DealsFilters.ALL_OWNERS
-                                    sortLabel = DealsFilters.NEWEST
-                                    viewModel.resetSearchAndStage()
-                                }
-                            },
-                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                        )
-                    }
-                } else {
-                    if (state.selectedStage != null || groupedDeals.size <= 1) {
+                    state.error?.let { error ->
                         item {
-                            Box(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) {
-                                DealsStageSectionHeader(
-                                    stage = state.selectedStage ?: groupedDeals.firstOrNull()?.first ?: "معاملات",
-                                    count = displayedDeals.size,
-                                    definitions = state.stageDefs,
-                                )
-                            }
+                            DfErrorBanner(
+                                error,
+                                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                            )
                         }
-                        items(displayedDeals, key = { it.id }) { deal ->
-                            DealListCard(
-                                deal = deal,
-                                stageDef = DealUiUtils.defFor(deal.stage, state.stageDefs),
-                                onClick = { onDealClick(deal.id) },
+                    }
+                    if (state.isLoading && state.deals.isEmpty()) {
+                        item {
+                            DfCardListSkeleton(
+                                count = 5,
+                                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                            )
+                        }
+                    } else if (displayedDeals.isEmpty() && state.error == null) {
+                        item {
+                            val isTrulyEmpty = state.deals.isEmpty() && !hasDisplayFilters
+                            DfEmptyState(
+                                title = if (isTrulyEmpty) "هنوز معامله‌ای ثبت نشده" else "معامله‌ای با این فیلتر پیدا نشد",
+                                subtitle = if (isTrulyEmpty) {
+                                    "با ثبت یک معامله، مسیر پیگیری فروش را شروع کنید."
+                                } else {
+                                    "جست‌وجو، مرحله یا محدودیت مخاطب را تغییر دهید."
+                                },
+                                variant = if (isTrulyEmpty) DfEmptyVariant.Empty else DfEmptyVariant.NoResults,
+                                actionLabel = if (isTrulyEmpty) "معامله جدید" else "پاک‌کردن فیلترها",
+                                onAction = {
+                                    if (isTrulyEmpty) {
+                                        viewModel.toggleCreate(true)
+                                    } else {
+                                        ownerFilter = DealsFilters.ALL_OWNERS
+                                        sortLabel = DealsFilters.NEWEST
+                                        viewModel.resetSearchAndStage()
+                                    }
+                                },
                                 modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                             )
                         }
                     } else {
-                        groupedDeals.forEach { (stage, deals) ->
-                            item(key = "section-$stage") {
+                        if (state.selectedStage != null || groupedDeals.size <= 1) {
+                            item {
                                 Box(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) {
                                     DealsStageSectionHeader(
-                                        stage = stage,
-                                        count = deals.size,
+                                        stage = state.selectedStage ?: groupedDeals.firstOrNull()?.first ?: "معاملات",
+                                        count = displayedDeals.size,
                                         definitions = state.stageDefs,
                                     )
                                 }
                             }
-                            items(deals, key = { it.id }) { deal ->
+                            items(displayedDeals, key = { it.id }) { deal ->
                                 DealListCard(
                                     deal = deal,
                                     stageDef = DealUiUtils.defFor(deal.stage, state.stageDefs),
@@ -338,19 +324,39 @@ fun DealsScreen(
                                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                                 )
                             }
+                        } else {
+                            groupedDeals.forEach { (stage, deals) ->
+                                item(key = "section-$stage") {
+                                    Box(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) {
+                                        DealsStageSectionHeader(
+                                            stage = stage,
+                                            count = deals.size,
+                                            definitions = state.stageDefs,
+                                        )
+                                    }
+                                }
+                                items(deals, key = { it.id }) { deal ->
+                                    DealListCard(
+                                        deal = deal,
+                                        stageDef = DealUiUtils.defFor(deal.stage, state.stageDefs),
+                                        onClick = { onDealClick(deal.id) },
+                                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                                    )
+                                }
+                            }
+                        }
+                        if (state.isLoadingMore) {
+                            item {
+                                DfCardListSkeleton(
+                                    count = 2,
+                                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                                )
+                            }
                         }
                     }
-                    if (state.isLoadingMore) {
-                        item {
-                            DfCardListSkeleton(
-                                count = 2,
-                                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                            )
-                        }
+                    if(state.hasMore && !state.isLoadingMore && !state.isLoading) item(key = "deals-more") {
+                        TextButton(onClick = viewModel::loadMore, modifier = Modifier.fillMaxWidth()) { Text("نمایش معاملات بیشتر") }
                     }
-                }
-                if(state.hasMore && !state.isLoadingMore && !state.isLoading) item(key = "deals-more") {
-                    TextButton(onClick = viewModel::loadMore, modifier = Modifier.fillMaxWidth()) { Text("نمایش معاملات بیشتر") }
                 }
             }
         }
@@ -359,7 +365,7 @@ fun DealsScreen(
     if(workspacePanel != null) {
         val active = workspacePanel
         DfModalBottomSheet(onDismissRequest = { workspacePanel = null }) {
-            DfSheetScaffold(title = if(active == "filters") "فیلتر معاملات" else "ابزارهای معاملات", onClose = { workspacePanel = null }, compactContent = true, bodyHeightFraction = .86f) {
+            DfSheetScaffold(title = if(active == "filters") "فیلتر معاملات" else "ابزارهای معاملات", onClose = { workspacePanel = null }, compactContent = true, bodyHeightFraction = if (active == "filters") .58f else .82f) {
                 if(active == "filters") {
                     DealsSearchFilterPanel(
                         showSearch = false,
