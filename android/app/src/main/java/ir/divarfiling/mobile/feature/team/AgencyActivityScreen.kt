@@ -151,7 +151,7 @@ fun AgencyActivityScreen(
         ) {
             LazyColumn(
                 contentPadding = teamListContentPadding(),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 item {
                     TeamAgencyScreenHeader(
@@ -219,8 +219,8 @@ fun AgencyActivityScreen(
                 if (!state.isLoading && state.events.isNotEmpty()) {
                     item(key = "activity-summary") {
                         TeamSectionLabel(
-                            title = "تاریخچهٔ فعالیت",
-                            subtitle = "${DateUtils.toPersianDigits(state.events.size.toString())} رویداد در این نما",
+                            title = "${DateUtils.toPersianDigits(state.events.size.toString())} رویداد",
+                            subtitle = "",
                             modifier = Modifier.padding(horizontal = pad),
                         )
                     }
@@ -257,7 +257,7 @@ fun AgencyActivityScreen(
                                     actorName = event.displaySubtitle(),
                                     timeLabel = DateUtils.formatRelativeFa(event.createdAt),
                                     eventType = event.eventType,
-                                    isLast = index == events.lastIndex,
+                                    isLast = true,
                                     modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
                                 )
                             }
