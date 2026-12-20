@@ -19,6 +19,7 @@ import ir.divarfiling.mobile.core.design.components.DfDateTimePresets
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
+
 import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.feature.ai.voice.VoiceTextField
 import ir.divarfiling.mobile.core.util.PhoneNormalizer
@@ -108,12 +109,12 @@ fun ContactQuickLeadSheet(
 
     DfSheetScaffold(
         title = "مخاطب جدید",
-        subtitle = "نقش، هویت و نیاز را در یک ثبت حرفه‌ای کامل کنید",
-        sectionLabel = "CRM",
+        subtitle = "اطلاعات ضروری و نیاز ملکی",
         icon = typeVisual.icon,
         iconContainerColor = typeVisual.container,
         iconTint = typeVisual.accent,
-        bodyHeightFraction = 0.90f,
+        bodyHeightFraction = 0.92f,
+        compactContent = true,
         onClose = onDismiss,
         footer = {
             DfSheetActions(
@@ -134,12 +135,12 @@ fun ContactQuickLeadSheet(
 
         DfSheetSection(
             title = "اطلاعات اصلی",
-            subtitle = "نام، شماره تماس و مشخصات هویتی",
+            subtitle = "فیلدهای ستاره‌دار الزامی‌اند",
         ) {
             DfTextField(
                 value = name,
                 onValueChange = onNameChange,
-                label = "نام و نام خانوادگی",
+                label = "نام و نام خانوادگی *",
                 enabled = !isSubmitting,
                 singleLine = true,
                 leadingIcon = {
@@ -154,7 +155,7 @@ fun ContactQuickLeadSheet(
             DfTextField(
                 value = phone,
                 onValueChange = { onPhoneChange(PhoneNormalizer.normalize(it)) },
-                label = "شماره موبایل اصلی",
+                label = "شماره موبایل اصلی *",
                 enabled = !isSubmitting,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -190,7 +191,7 @@ fun ContactQuickLeadSheet(
             onTagsChange = onTagsChange,
         )
 
-        DfSheetSection(
+        CrmCompactFormSection(
             title = "مشخصات تکمیلی",
             subtitle = "شهر، شغل و اطلاعات اختیاری مخاطب",
         ) {
@@ -319,7 +320,7 @@ fun ContactQuickLeadSheet(
             onSocialLinkChange = onSocialLinkChange,
         )
 
-        DfSheetSection(
+        CrmCompactFormSection(
             title = "یادداشت و پیگیری",
             subtitle = "نکته کوتاه برای پیگیری بعدی",
         ) {
