@@ -66,6 +66,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var confirmLogout by rememberSaveable { mutableStateOf(false) }
     var settingsSection by rememberSaveable { mutableStateOf("account") }
     val settingsList = rememberLazyListState()
     LaunchedEffect(settingsSection) {
@@ -127,6 +128,14 @@ fun SettingsScreen(
         onSave = viewModel::saveProfile,
     )
 
+    if (confirmLogout) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { confirmLogout = false },
+        title = { Text("خروج از حساب") },
+        text = { Text("آیا می‌خواهید از حساب کاربری خارج شوید؟") },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { confirmLogout = false; viewModel.logout(onLoggedOut) }) { Text("خروج", color = DfThemeColors.error()) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmLogout = false }) { Text("انصراف") } },
+        containerColor = DfThemeColors.surface(),
+    )
     Scaffold(
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
@@ -152,18 +161,20 @@ fun SettingsScreen(
                 item {
                     DfHubPageHeader(
                         title = "تنظیمات",
-                        subtitle = "میزکار موبایل",
-                        sectionLabel = DfHeaderSections.SETTINGS,
-                        titleIconRes = DfDecorIcons.Settings,
-                        userName = state.user?.fullName?.substringBefore(" ") ?: "کاربر",
-                        notificationCount = state.notificationBadgeCount,
-                        onNotificationsClick = onNavigateNotifications,
+                        subtitle = "",
+                        framed = false,
+                        toolbarContent = {
+                            ir.divarfiling.mobile.core.design.components.DfHubHeaderIconButton(
+                                icon = DfIcons.Bell, contentDescription = "اعلان‌ها",
+                                onClick = onNavigateNotifications, badgeCount = state.notificationBadgeCount,
+                            )
+                        },
                     )
                 }
 
                 item(key = "settings-sections") {
                     DfDetailSectionSelector(listOf("account" to "حساب و اشتراک", "notifications" to "اعلان‌ها",
-                        "postcall" to "دستیار تماس", "device" to "دستگاه و راهنما").filter { it.first != "postcall" || PostCallFeatureFlags.ENABLED },
+                        "postcall" to "دستیار تماس", "device" to "دستگاه").filter { it.first != "postcall" || PostCallFeatureFlags.ENABLED },
                         settingsSection, { settingsSection = it }, Modifier.padding(horizontal = AppSpacing.screenHorizontal))
                 }
                 if(settingsSection == "account") {
@@ -233,7 +244,7 @@ fun SettingsScreen(
 
                 item {
                     LogoutButton(
-                        onClick = { viewModel.logout(onLoggedOut) },
+                        onClick = { confirmLogout = true },
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                     )
                 }
@@ -330,7 +341,7 @@ fun SettingsScreen(
                             NotificationPrefRow(
                                 title = "یادآور CRM",
                                 subtitle = "تماس، بازدید و پیگیری‌های سررسید",
-                                iconRes = DfDecorIcons.Bell,
+                                icon = DfIcons.Bell,
                                 checked = state.notificationPrefs.crmReminders,
                                 onCheckedChange = { v ->
                                     viewModel.updatePref { it.copy(crmReminders = v) }
@@ -340,7 +351,7 @@ fun SettingsScreen(
                             NotificationPrefRow(
                                 title = "کارهای امروز",
                                 subtitle = "خلاصه صبحگاهی کارهای روز",
-                                iconRes = DfDecorIcons.Calendar,
+                                icon = DfIcons.Calendar,
                                 checked = state.notificationPrefs.todayDigest,
                                 onCheckedChange = { v ->
                                     viewModel.updatePref { it.copy(todayDigest = v) }
@@ -351,7 +362,7 @@ fun SettingsScreen(
                             NotificationPrefRow(
                                 title = "پیگیری معوق",
                                 subtitle = "هشدار مشتریان عقب‌افتاده",
-                                iconRes = DfDecorIcons.Phone,
+                                icon = DfIcons.Phone,
                                 checked = state.notificationPrefs.overdueFollowup,
                                 onCheckedChange = { v ->
                                     viewModel.updatePref { it.copy(overdueFollowup = v) }
@@ -383,7 +394,7 @@ fun SettingsScreen(
                             )
                             NotificationPrefRow(
                                 title = "پایان استخراج",
-                                subtitle = "وقتی آپلود به Workspace تمام شد",
+                                subtitle = "پس از پایان بارگذاری فایل",
                                 icon = DfIcons.Download,
                                 checked = state.notificationPrefs.extractComplete,
                                 onCheckedChange = { v ->
@@ -394,8 +405,8 @@ fun SettingsScreen(
                             )
                             NotificationPrefRow(
                                 title = "زمان‌بندی استخراج",
-                                subtitle = "یادآور اجرای schedule روی دستگاه",
-                                iconRes = DfDecorIcons.Timer,
+                                subtitle = "یادآور استخراج زمان‌بندی‌شده",
+                                icon = DfIcons.Calendar,
                                 checked = state.notificationPrefs.extractScheduleDue,
                                 onCheckedChange = { v ->
                                     viewModel.updatePref { it.copy(extractScheduleDue = v) }
