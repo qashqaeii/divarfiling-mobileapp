@@ -111,12 +111,12 @@ fun ExtractSchedulesScreen(
                                 Text("زمان‌بندی استخراج", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
                                 Text("اجرای دوره‌ای روی دستگاه", style = AppTypography.meta, color = DfThemeColors.textSecondary())
                             }
-                            IconButton(onClick = { summaryOpen = true }, enabled = state.schedules.isNotEmpty(), modifier = Modifier.size(48.dp)) { Icon(DfIcons.BarChart, "آمار زمان‌بندی‌ها", tint = DfThemeColors.primary()) }
+                            IconButton(onClick = { summaryOpen = true }, enabled = state.schedules.isNotEmpty(), modifier = Modifier.size(48.dp)) { Icon(DfIcons.BarChart, "آمار زمان‌بندی‌ها", tint = DfThemeColors.textSecondary()) }
                         }
                     }
                 }
                 state.error?.let { error -> item { DfErrorBanner(error, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) } }
-                if(state.isLoading && state.schedules.isEmpty()) item { DfCardListSkeleton(count = 3, itemHeight = 150.dp, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) }
+                if(state.isLoading && state.schedules.isEmpty()) item { DfCardListSkeleton(count = 3, itemHeight = 112.dp, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) }
                 else if(state.schedules.isEmpty()) item {
                     DfEmptyState(title = if(state.error != null) "دریافت زمان‌بندی‌ها ناموفق بود" else "زمان‌بندی ثبت نشده",
                         subtitle = if(state.error != null) "اتصال را بررسی کنید." else "از صفحه استخراج، تنظیمات موردنظر را زمان‌بندی کنید.",
@@ -131,7 +131,7 @@ fun ExtractSchedulesScreen(
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     options.forEach { (id,label) ->
                                         val count = when(id) { "active" -> state.schedules.count { it.isEnabled }; "paused" -> state.schedules.count { !it.isEnabled }; "running" -> state.schedules.count { it.lastStatus == "running" }; else -> state.schedules.size }
-                                        Surface(onClick = { filter = id }, modifier = Modifier.weight(1f), shape = FilingChrome.shapeSmall, color = if(filter == id) DfThemeColors.primaryContainer() else FilingChrome.surface(), border = FilingChrome.border(emphasized = filter == id)) {
+                                        Surface(onClick = { filter = id }, modifier = Modifier.weight(1f), shape = FilingChrome.shapeSmall, color = if(filter == id) DfThemeColors.surfaceVariant() else FilingChrome.surface(), border = androidx.compose.foundation.BorderStroke(1.dp, if (filter == id) DfThemeColors.textSecondary() else DfThemeColors.outlineSubtle())) {
                                             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                                                 Text(label, style = AppTypography.labelSmall)
                                                 Text(DateUtils.toPersianDigits(count.toString()), style = AppTypography.labelLarge, fontWeight = FontWeight.Bold)
