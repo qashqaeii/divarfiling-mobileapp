@@ -71,7 +71,7 @@ fun DfPremiumDropdownMenuItem(
     val contentColor = when {
         !enabled -> DfThemeColors.textMuted()
         destructive -> DfThemeColors.error()
-        selected -> DfThemeColors.onPrimaryContainer()
+        selected -> DfThemeColors.textPrimary()
         else -> DfThemeColors.textPrimary()
     }
     DropdownMenuItem(
@@ -87,12 +87,12 @@ fun DfPremiumDropdownMenuItem(
         },
         onClick = onClick,
         modifier = modifier
-            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .padding(horizontal = 6.dp, vertical = 0.dp)
             .clip(AppShapes.Chip)
             .defaultMinSize(minHeight = 48.dp)
             .semantics { this.selected = selected }
             .then(if (selected && enabled && !destructive) {
-                Modifier.background(DfThemeColors.primaryContainer())
+                Modifier.background(DfThemeColors.surfaceVariant())
             } else Modifier),
         leadingIcon = leadingIcon?.let { icon ->
             {
@@ -114,6 +114,6 @@ fun DfPremiumDropdownMenuItem(
             disabledTextColor = DfThemeColors.textMuted(),
             disabledLeadingIconColor = DfThemeColors.textMuted(),
         ),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
     )
 }
