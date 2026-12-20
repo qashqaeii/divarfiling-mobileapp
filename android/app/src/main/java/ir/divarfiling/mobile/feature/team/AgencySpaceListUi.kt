@@ -353,7 +353,7 @@ private fun AgencySpaceInventoryActions(
         Text(if (item.alreadyCopied) "ذخیره شده" else "", modifier = Modifier.weight(1f), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         if (item.canCopy && !item.alreadyCopied) {
             androidx.compose.material3.IconButton(onClick = onCopy, enabled = !isSubmitting) {
-                Icon(DfIcons.Upload, contentDescription = "ذخیره در پرونده‌های من", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
+                Icon(DfIcons.Bookmark, contentDescription = "ذخیره در پرونده‌های من", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
             }
         } else if (item.alreadyCopied) {
             item.copyTargetId?.takeIf { it > 0L }?.let { targetId ->
@@ -730,10 +730,16 @@ fun AgencySpaceDetailSection(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    if (title.isBlank()) {
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
+        return
+    }
     Surface(modifier = modifier.fillMaxWidth(), shape = AppShapes.CardSmall, color = DfThemeColors.surface()) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
-            HorizontalDivider(color = DfThemeColors.outlineSubtle())
+            if (title.isNotBlank()) {
+                Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+                HorizontalDivider(color = DfThemeColors.outlineSubtle())
+            }
             content()
         }
     }
@@ -809,3 +815,4 @@ private fun AgencyGeoField(
         }
     }
 }
+

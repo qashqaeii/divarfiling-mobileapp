@@ -2,6 +2,10 @@ package ir.divarfiling.mobile.feature.team
 
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -62,7 +66,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
-import ir.divarfiling.mobile.core.design.components.DfImageGallery
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfCard
@@ -1752,72 +1755,63 @@ fun AgencySpaceDetailScreen(
                                     modifier = Modifier.padding(horizontal = pad),
                                 )
                             }
-                            item(key = "essential-facts") {
-                                AgencySpaceDetailSection(title = if (current.property != null) "مشخصات اصلی" else "نیاز مشتری", modifier = Modifier.padding(horizontal = pad)) {
-                                    current.property?.let { p ->
-                                        AgencySpaceSpecPair("متراژ", p.areaLabel, DfIcons.Ruler, "خواب", p.rooms, DfIcons.Bed)
-                                        AgencySpaceSpecPair("نوع ملک", p.propertyType, DfIcons.Building, "معامله", p.dealMode, DfIcons.Handshake)
-                                    }
-                                    current.customer?.let { c ->
-                                        AgencySpaceInfoTile("نیاز", c.needSummary, DfIcons.File)
-                                        AgencySpaceSpecPair("نوع مشتری", c.customerType, DfIcons.Users, "محدوده", c.region, DfIcons.MapPin)
-                                    }
-                                }
-                            }
                             current.property?.let { property ->
-                                val gallery = property.images.ifEmpty {
-                                    listOfNotNull(property.thumbnailUrl.takeIf { it.isNotBlank() })
+                                val facts = agencySpacePropertyCoreFacts(property)
+                                if (facts.isNotEmpty()) item(key = "essential-facts") {
+                                    AgencySpaceCoreFacts(facts, Modifier.padding(horizontal = pad))
                                 }
-                                if (gallery.isNotEmpty()) {
-                                    item(key = "space-gallery") {
-                                        DfImageGallery(
-                                            images = gallery,
-                                            modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
-                                            heroHeight = 168.dp,
-                                        )
-                                    }
-                                }
-                            }
-                            current.property?.let { property ->
-                                if (property.phone.isNotBlank() || property.tenantPhone.isNotBlank()) {
-                                    item(key = "space-property-communication") {
-                                        AgencySpaceCommunicationActions(
-                                            primaryPhone = property.phone,
-                                            secondaryPhone = property.tenantPhone,
-                                            primaryLabel = "تماس مالک",
-                                            secondaryLabel = "تماس مستأجر",
-                                            modifier = Modifier.padding(horizontal = pad),
-                                        )
-                                    }
+                                val gallery = property.images.filter { it.isNotBlank() }.ifEmpty { listOfNotNull(property.thumbnailUrl.takeIf { it.isNotBlank() }) }
+                                if (gallery.isNotEmpty()) item(key = "space-gallery") {
+                                    AgencySpaceCompactGallery(gallery, Modifier.padding(horizontal = pad))
                                 }
                             }
                             current.customer?.let { customer ->
-                                if (customer.phone.isNotBlank() || customer.phoneAlt.isNotBlank() ||
-                                    customer.email.isNotBlank()
-                                ) {
-                                    item(key = "space-contact-communication") {
-                                        AgencySpaceCommunicationActions(
-                                            primaryPhone = customer.phone,
-                                            secondaryPhone = customer.phoneAlt,
-                                            email = customer.email,
-                                            primaryLabel = "تماس با مخاطب",
-                                            modifier = Modifier.padding(horizontal = pad),
-                                        )
+                                if (listOf(customer.needSummary, customer.areaLabel, customer.roomsLabel).any { it.isNotBlank() })
+                                item(key = "essential-need") {
+                                    Column(Modifier.padding(horizontal = pad), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                                        if (customer.needSummary.isNotBlank()) {
+                                            Text("نیاز مشتری", style = AppTypography.labelLarge, fontWeight = FontWeight.Bold)
+                                            Text(customer.needSummary, style = AppTypography.bodyDescription)
+                                        }
+                                        AgencySpaceCoreFacts(listOf("متراژ" to customer.areaLabel, "خواب" to customer.roomsLabel)
+                                            .filter { it.second.isNotBlank() })
                                     }
                                 }
                             }
-                            if (current.canRequestCollaboration) {
-                                item(key = "request-collaboration") {
-                                    DfSecondaryButton(text = "درخواست همکاری روی فایل",
-                                        enabled = !state.isSubmitting, modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
-                                        onClick = { showCollabRequest = true })
-                                }
+                            item(key = "quick-actions") {
+                                AgencySpaceQuickActions(current, state.isSubmitting, { showCollabRequest = true },
+                                    Modifier.padding(horizontal = pad))
                             }
                             current.availability?.let { availability ->
                                 item(key = "property-availability") {
                                     AgencyAvailabilityCard(availability = availability,
                                         modifier = Modifier.padding(horizontal = pad),
                                         onEdit = { showAvailability = true }, enabled = !state.isSubmitting)
+                                }
+                            }
+                            current.property?.let { property ->
+                                val amenities = property.amenityFlags.map { it.label }.filter { it.isNotBlank() }
+                                    .joinToString(" · ").ifBlank { property.amenities }
+                                if (amenities.isNotBlank()) item(key = "amenities") {
+                                    Column(Modifier.padding(horizontal = pad, vertical = AppSpacing.xs)) {
+                                        Text("امکانات ملک", style = AppTypography.labelLarge, fontWeight = FontWeight.Bold)
+                                        Text(amenities, style = AppTypography.bodyDescription)
+                                    }
+                                }
+                            }
+                            current.customer?.let { customer ->
+                                if (customer.phone.isNotBlank() || customer.phoneAlt.isNotBlank() || customer.email.isNotBlank())
+                                    item(key = "contact-methods") {
+                                        AgencySpaceCollapsedDetail("راه‌های ارتباطی", Modifier.padding(horizontal = pad), DfIcons.Phone) {
+                                            AgencySpaceInfoTile("تماس", customer.phone, DfIcons.Phone)
+                                            AgencySpaceInfoTile("تماس دوم", customer.phoneAlt, DfIcons.Phone)
+                                            AgencySpaceInfoTile("ایمیل", customer.email, DfIcons.MessageCircle)
+                                        }
+                                    }
+                                if (customer.notes.isNotBlank()) item(key = "contact-notes") {
+                                    AgencySpaceCollapsedDetail("یادداشت مخاطب", Modifier.padding(horizontal = pad), DfIcons.StickyNote) {
+                                        Text(customer.notes, style = AppTypography.bodyDescription)
+                                    }
                                 }
                             }
                             if (current.property != null && current.visibility == "agency_public") {
@@ -1838,12 +1832,11 @@ fun AgencySpaceDetailScreen(
                                 AgencySpaceCollapsedDetail(
                                     title = if (current.property != null) "مشخصات و امکانات تکمیلی"
                                     else "ترجیحات و اطلاعات تکمیلی",
+                                    icon = DfIcons.Layers,
                                     modifier = Modifier.padding(horizontal = pad),
                                 ) {
                                     current.property?.let { property ->
                                         AgencySpacePropertySpecsBlock(prop = property)
-                                        AgencySpaceMapAction(property = property)
-                                        AgencySpaceSourceAction(property = property)
                                     }
                                     current.customer?.let { customer ->
                                         AgencySpaceContactSpecsBlock(customer = customer)
@@ -1851,7 +1844,7 @@ fun AgencySpaceDetailScreen(
                                 }
                             }
                             item(key = "space-access") {
-                                AgencySpaceCollapsedDetail("دسترسی و حریم اطلاعات", Modifier.padding(horizontal = pad)) {
+                                AgencySpaceCollapsedDetail("دسترسی و حریم اطلاعات", Modifier.padding(horizontal = pad), DfIcons.Lock) {
                                 AgencySpaceAccessSummary(
                                     item = current,
                                     modifier = Modifier,
@@ -1859,12 +1852,18 @@ fun AgencySpaceDetailScreen(
                                 }
                             }
                             item(key = "space-provenance") {
-                                AgencySpaceCollapsedDetail("اطلاعات انتشار و مالکیت", Modifier.padding(horizontal = pad)) {
+                                AgencySpaceCollapsedDetail("اطلاعات انتشار و مالکیت", Modifier.padding(horizontal = pad), DfIcons.File) {
                                 AgencySpacePublicationRecord(
                                     item = current,
                                     modifier = Modifier,
                                 )
                                 }
+                            }
+                            item(key = "publisher-summary") {
+                                Text(listOf(current.publisher.name, current.publisher.roleLabel, current.publishedAtDisplay)
+                                    .filter { it.isNotBlank() }.joinToString(" · "),
+                                    modifier = Modifier.padding(horizontal = pad, vertical = AppSpacing.xs),
+                                    style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                             }
                             if (current.alreadyCopied || current.ownsSourceInCrm) {
                                 item(key = "space-personal-crm") {
@@ -1983,16 +1982,22 @@ fun AgencySpaceDetailScreen(
 }
 
 @Composable
-private fun AgencySpaceCollapsedDetail(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun AgencySpaceCollapsedDetail(title: String, modifier: Modifier = Modifier,
+    icon: androidx.compose.ui.graphics.vector.ImageVector = DfIcons.Layers, content: @Composable () -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        androidx.compose.material3.Surface(onClick = { expanded = !expanded }, shape = AppShapes.CardSmall, color = DfThemeColors.surface()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, modifier = Modifier.weight(1f), style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
-                Text(if (expanded) "⌃" else "⌄", color = DfThemeColors.textSecondary())
-            }
+    Column(modifier.fillMaxWidth()) {
+        androidx.compose.material3.HorizontalDivider(color = DfThemeColors.outlineSubtle())
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button) { expanded = !expanded }
+            .semantics { stateDescription = if (expanded) "باز" else "بسته" }
+            .padding(vertical = AppSpacing.xs), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            Icon(icon, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
+            Text(title, modifier = Modifier.weight(1f), style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+            Icon(if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown, null, tint = DfThemeColors.textSecondary())
         }
-        if (expanded) content()
+        if (expanded) Column(Modifier.fillMaxWidth().padding(bottom = AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) { content() }
     }
 }
 
@@ -2049,33 +2054,10 @@ private fun AgencySpacePropertySpecsBlock(
     prop: ir.divarfiling.mobile.core.network.AgencySpacePropertyPreviewDto,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-        val primaryPrice = prop.priceRows.firstOrNull()?.value?.takeIf { it.isNotBlank() } ?: prop.priceLabel
-        AgencySpaceInfoTile("قیمت / معامله", primaryPrice, DfIcons.Calculator, emphasize = true)
-        prop.priceRows.drop(1).forEach { row ->
-            AgencySpaceInfoTile(row.label, row.value, DfIcons.Calculator)
-        }
-
-        val floorLabel = prop.floor?.let { DateUtils.toPersianDigits(it.toString()) }.orEmpty()
-        val totalFloorsLabel = prop.totalFloors?.let { DateUtils.toPersianDigits(it.toString()) }.orEmpty()
-        val yearLabel = prop.buildYear?.let { DateUtils.toPersianDigits(it.toString()) }.orEmpty()
-        val hasCoreFacts = listOf(prop.areaLabel, prop.rooms, floorLabel, totalFloorsLabel,
-            yearLabel, prop.propertyType, prop.dealMode, prop.region, prop.transactionStatus,
-            prop.landAreaLabel, prop.pricePerMeterLabel).any { it.isNotBlank() }
-        if (hasCoreFacts) AgencySpaceSpecsGroupTitle("مشخصات اصلی")
-        AgencySpaceSpecPair("متراژ", prop.areaLabel, DfIcons.Building,
-            "خواب", prop.rooms, DfIcons.Users)
-        AgencySpaceSpecPair("طبقه", floorLabel, DfIcons.Layers,
-            "تعداد طبقات", totalFloorsLabel, DfIcons.Layers)
-        AgencySpaceSpecPair("سال ساخت", yearLabel, DfIcons.Clock,
-            "نوع ملک", prop.propertyType, DfIcons.Building)
-        AgencySpaceSpecPair("معامله", prop.dealMode, DfIcons.Handshake,
-            "وضعیت", prop.transactionStatus, DfIcons.Sparkles)
-        AgencySpaceSpecPair("منطقه", prop.region, DfIcons.MapPin,
-            "زمین", prop.landAreaLabel, DfIcons.Building)
-        AgencySpaceInfoTile("قیمت هر متر", prop.pricePerMeterLabel, DfIcons.Calculator)
-
-        if (prop.featureDataRows.isNotEmpty() || prop.amenityFlags.isNotEmpty() ||
-            prop.amenities.isNotBlank() || prop.frontageWidth != null ||
+        AgencySpaceInfoTile("تعداد طبقات", prop.totalFloors?.let { DateUtils.toPersianDigits(it.toString()) }.orEmpty(), DfIcons.Layers)
+        AgencySpaceInfoTile("زمین", prop.landAreaLabel, DfIcons.Building)
+        if (prop.featureDataRows.isNotEmpty() || (prop.amenityFlags.any { it.label.isNotBlank() } && prop.amenities.isNotBlank()) ||
+            prop.frontageWidth != null ||
             prop.businessType.isNotBlank()
         ) {
             AgencySpaceSpecsGroupTitle("ویژگی‌ها و امکانات")
@@ -2090,13 +2072,7 @@ private fun AgencySpacePropertySpecsBlock(
                     second.label, second.value, DfIcons.Layers)
             }
         }
-        if (prop.amenityFlags.isNotEmpty()) {
-            AgencySpaceInfoTile(
-                "امکانات",
-                prop.amenityFlags.map { it.label }.filter { it.isNotBlank() }.joinToString(" · "),
-                DfIcons.Check,
-            )
-        } else {
+        if (prop.amenityFlags.any { it.label.isNotBlank() }) {
             AgencySpaceInfoTile("توضیحات امکانات", prop.amenities, DfIcons.Check)
         }
         prop.frontageWidth?.toString()?.trim('"')?.takeIf {
@@ -2130,50 +2106,18 @@ private fun AgencySpaceContactSpecsBlock(
     customer: ir.divarfiling.mobile.core.network.AgencySpaceCustomerPreviewDto,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-        AgencySpaceSpecPair("نوع مشتری", customer.customerType, DfIcons.Users,
-            "منبع مخاطب", customer.source, DfIcons.File)
-        AgencySpaceSpecPair("وضعیت", customer.status, DfIcons.CircleCheck,
+        AgencySpaceSpecPair("منبع مخاطب", customer.source, DfIcons.File,
             "اولویت", customer.priority, DfIcons.Flag)
-
-        if (customer.needSummary.isNotBlank() || customer.budgetRows.isNotEmpty() ||
-            customer.budgetLabel.isNotBlank() || customer.rentDepositLabel.isNotBlank()
-        ) {
-            AgencySpaceSpecsGroupTitle("نیاز و بودجه")
-        }
-        AgencySpaceInfoTile("نیاز", customer.needSummary, DfIcons.File, emphasize = true)
-        customer.budgetRows.forEach { row ->
-            AgencySpaceInfoTile(row.label, row.value, DfIcons.Calculator,
-                emphasize = true)
-        }
-        if (customer.budgetLabel.isNotBlank() && customer.budgetRows.isEmpty()) {
-            AgencySpaceInfoTile("بودجه", customer.budgetLabel, DfIcons.Calculator, emphasize = true)
-        }
-        AgencySpaceInfoTile("رهن و اجاره", customer.rentDepositLabel, DfIcons.Handshake)
-
-        if (listOf(customer.areaLabel, customer.roomsLabel, customer.propertyType,
-                customer.region, customer.areasDisplay).any { it.isNotBlank() } ||
-            customer.amenityTags.isNotEmpty()
+        if (customer.areasDisplay.isNotBlank() || customer.amenityTags.isNotEmpty()
         ) {
             AgencySpaceSpecsGroupTitle("ترجیحات و محدوده")
         }
-        AgencySpaceSpecPair("متراژ", customer.areaLabel, DfIcons.Ruler,
-            "خواب", customer.roomsLabel, DfIcons.Bed)
-        AgencySpaceSpecPair("نوع ملک", customer.propertyType, DfIcons.Building,
-            "محدوده", customer.region, DfIcons.MapPin)
         AgencySpaceInfoTile("مناطق موردنظر", customer.areasDisplay, DfIcons.MapPin)
         if (customer.amenityTags.isNotEmpty()) {
             AgencySpaceInfoTile("امکانات", customer.amenityTags.joinToString(" · "), DfIcons.Check)
         }
 
-        if (customer.phone.isNotBlank() || customer.phoneAlt.isNotBlank() ||
-            customer.email.isNotBlank() || customer.notes.isNotBlank()
-        ) {
-            AgencySpaceSpecsGroupTitle("ارتباط و یادداشت")
-        }
-        AgencySpaceInfoTile("تماس", customer.phone, DfIcons.Phone)
-        AgencySpaceInfoTile("تماس دوم", customer.phoneAlt, DfIcons.Phone)
-        AgencySpaceInfoTile("ایمیل", customer.email, DfIcons.MessageCircle)
-        AgencySpaceInfoTile("یادداشت", customer.notes, DfIcons.StickyNote)
+
     }
 }
 
@@ -2428,3 +2372,4 @@ private fun AgencySpaceWeeklyAnalytics(
         }
     }
 }
+

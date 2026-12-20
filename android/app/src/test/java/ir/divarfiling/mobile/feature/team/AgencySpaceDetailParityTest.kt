@@ -2,6 +2,8 @@ package ir.divarfiling.mobile.feature.team
 
 import ir.divarfiling.mobile.core.network.AgencySpaceAnalyticsPayload
 import ir.divarfiling.mobile.core.network.AgencySpaceItemDto
+import ir.divarfiling.mobile.core.network.AgencySpacePropertyPreviewDto
+import ir.divarfiling.mobile.core.network.AgencySpaceCustomerPreviewDto
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -55,6 +57,33 @@ class AgencySpaceDetailParityTest {
         assertEquals("", item.customer?.email)
         assertFalse(item.customer?.hasPhone ?: true)
         assertTrue(item.canCopy)
+        assertTrue(agencySpaceContactActions(item).isEmpty())
+    }
+
+    @Test
+    fun coreFactsKeepGroundFloorAndOmitUnspecifiedValues() {
+        val property = AgencySpacePropertyPreviewDto(areaLabel = "۱۲۵ متر", floor = 0, buildYear = 1398)
+        assertEquals(listOf("متراژ" to "۱۲۵ متر", "طبقه" to "۰", "سال ساخت" to "۱۳۹۸"),
+            agencySpacePropertyCoreFacts(property))
+        assertTrue(agencySpacePropertyCoreFacts(AgencySpacePropertyPreviewDto()).isEmpty())
+    }
+
+    @Test
+    fun mapRequiresServerPermissionAndValidCoordinates() {
+        val valid = AgencySpacePropertyPreviewDto(hasMap = true, latitude = 35.7, longitude = 51.4)
+        assertTrue(agencySpaceHasMap(valid))
+        assertFalse(agencySpaceHasMap(valid.copy(hasMap = false)))
+        assertFalse(agencySpaceHasMap(valid.copy(latitude = null)))
+        assertFalse(agencySpaceHasMap(valid.copy(longitude = Double.NaN)))
+        assertFalse(agencySpaceHasMap(valid.copy(latitude = 91.0)))
+    }
+
+    @Test
+    fun quickContactUsesOnlyNonBlankServerFields() {
+        val item = AgencySpaceItemDto(id = 20, customer = AgencySpaceCustomerPreviewDto(
+            phone = " ", phoneAlt = "09000000000", email = "test@example.invalid"))
+        assertEquals(listOf("tel", "mailto"), agencySpaceContactActions(item).map { it.scheme })
+        assertEquals(listOf("09000000000", "test@example.invalid"), agencySpaceContactActions(item).map { it.value })
     }
 
     @Test
@@ -69,3 +98,4 @@ class AgencySpaceDetailParityTest {
         assertEquals(3, payload.analytics.activePublishers)
     }
 }
+

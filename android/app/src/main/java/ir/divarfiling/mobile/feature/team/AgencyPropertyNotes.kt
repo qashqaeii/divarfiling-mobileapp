@@ -70,17 +70,7 @@ class AgencyNotesViewModel @Inject constructor(private val repository: TeamRepos
 
 @Composable
 internal fun AgencyPropertyNotesEntry(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = AppShapes.CardSmall,
-        color = DfThemeColors.surface(), border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
-        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            AgencyToolIcon(DfIcons.Layers)
-            Column(Modifier.weight(1f)) {
-                Text("یادداشت‌های تیمی", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-                Text("نکات مشترک، مذاکرات و پیگیری ملک", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-            }
-            Text("مشاهده", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-        }
-    }
+    AgencySpaceDetailLink("یادداشت‌های تیم", DfIcons.StickyNote, onClick, modifier)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -99,7 +89,7 @@ internal fun AgencyPropertyNotesSheet(itemId: Long, onClose: () -> Unit, onChang
     LaunchedEffect(itemId) { viewModel.load(itemId) }
     fun resetEditor() { editing = false; editId = null; body = ""; category = "general"; q = "" }
     DfModalBottomSheet(onDismissRequest = { if (!state.saving) onClose() }) {
-        DfSheetScaffold(title = "یادداشت‌های تیمی", subtitle = "پرونده مشترک ملک",
+        DfSheetScaffold(title = "یادداشت‌های تیمی", subtitle = "",
             icon = DfIcons.Layers, onClose = { if (!state.saving) onClose() }, bodyHeightFraction = .88f, compactContent = true) {
             if (payload?.canCreate == true && !editing) {
                 DfPrimaryButton(text = "یادداشت جدید", enabled = enabled, modifier = Modifier.fillMaxWidth(),
@@ -114,7 +104,7 @@ internal fun AgencyPropertyNotesSheet(itemId: Long, onClose: () -> Unit, onChang
                         }
                     }
                     OutlinedTextField(value = body, onValueChange = { if (it.length <= 2000) body = it },
-                        enabled = enabled, modifier = Modifier.fillMaxWidth(), minLines = 4, maxLines = 7,
+                        enabled = enabled, modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 7,
                         placeholder = { Text("نکته‌ای برای همکاران بنویسید") })
                     Text(DateUtils.toPersianDigits(body.length.toString()) + " / ۲۰۰۰", style = AppTypography.labelSmall)
                     Text("اطلاعات خصوصی مشتری را وارد نکنید.", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
@@ -150,26 +140,24 @@ internal fun AgencyPropertyNotesSheet(itemId: Long, onClose: () -> Unit, onChang
                 Text(DateUtils.toPersianDigits(payload.total.toString()) + " یادداشت", style = AppTypography.labelLarge)
                 if (payload.notes.isEmpty() && enabled) AgencyToolEmpty(DfIcons.Layers, "یادداشتی یافت نشد", "نکات مشترک ملک اینجا نمایش داده می‌شوند.")
                 payload.notes.forEach { note ->
-                    Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surface(),
-                        border = BorderStroke(1.dp, if (note.pinned) DfThemeColors.primary() else DfThemeColors.outlineSubtle())) {
-                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                DfBadge(text = note.categoryLabel, color = DfThemeColors.primaryContainer(), textColor = DfThemeColors.primary())
-                                if (note.pinned) Text("سنجاق‌شده", style = AppTypography.labelSmall, color = DfThemeColors.primary())
-                            }
-                            Text(note.body, style = AppTypography.labelLarge)
-                            AgencyToolFact("نویسنده", note.author)
-                            Text(note.createdAt, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-                            if (note.updatedAt != note.createdAt) Text("ویرایش: " + note.updatedAt, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-                            if (note.canEdit || note.canPin || note.canDelete) {
-                                HorizontalDivider(color = DfThemeColors.outlineSubtle())
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    if (note.canEdit) TextButton(enabled = enabled, onClick = { editId = note.id; body = note.body; category = note.category; editing = true }) { Text("ویرایش") }
-                                    if (note.canPin) TextButton(enabled = enabled, onClick = {
-                                        viewModel.save(itemId, AgencyNoteRequest(if (note.pinned) "unpin" else "pin", note.id)) { q = ""; onChanged() }
-                                    }) { Text(if (note.pinned) "رفع سنجاق" else "سنجاق") }
-                                    if (note.canDelete) TextButton(enabled = enabled, onClick = { deleting = note }) { Text("حذف", color = DfThemeColors.error()) }
-                                }
+                    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            DfBadge(text = note.categoryLabel, color = DfThemeColors.primaryContainer(), textColor = DfThemeColors.primary())
+                            if (note.pinned) Text("سنجاق‌شده", style = AppTypography.labelSmall, color = DfThemeColors.primary())
+                        }
+                        Text(note.body, style = AppTypography.labelLarge)
+                        Text(listOf(note.author, note.createdAt).filter { it.isNotBlank() }.joinToString(" · "),
+                            style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                        if (note.updatedAt != note.createdAt) Text("ویرایش: " + note.updatedAt, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                        if (note.canEdit || note.canPin || note.canDelete) {
+                            HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                if (note.canEdit) TextButton(enabled = enabled, onClick = { editId = note.id; body = note.body; category = note.category; editing = true }) { Text("ویرایش") }
+                                if (note.canPin) TextButton(enabled = enabled, onClick = {
+                                    viewModel.save(itemId, AgencyNoteRequest(if (note.pinned) "unpin" else "pin", note.id)) { q = ""; onChanged() }
+                                }) { Text(if (note.pinned) "رفع سنجاق" else "سنجاق") }
+                                if (note.canDelete) TextButton(enabled = enabled, onClick = { deleting = note }) { Text("حذف", color = DfThemeColors.error()) }
                             }
                         }
                     }
@@ -192,3 +180,4 @@ internal fun AgencyPropertyNotesSheet(itemId: Long, onClose: () -> Unit, onChang
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("انصراف") } })
     }
 }
+

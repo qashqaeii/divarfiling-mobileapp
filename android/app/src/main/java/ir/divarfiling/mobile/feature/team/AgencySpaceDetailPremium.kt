@@ -5,7 +5,21 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material3.HorizontalDivider
+import ir.divarfiling.mobile.core.image.ImageUrlFormatter
+import ir.divarfiling.mobile.core.design.components.DfFullscreenImageViewer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
@@ -18,9 +32,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import ir.divarfiling.mobile.core.design.components.DfMaterialButton as Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -28,11 +40,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
@@ -40,7 +49,6 @@ import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import ir.divarfiling.mobile.core.design.components.DfBadge
 import ir.divarfiling.mobile.core.design.components.DfListingImage
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfDestructiveButton
@@ -58,122 +66,115 @@ fun AgencySpacePremiumHero(
 ) {
     val property = item.property
     val customer = item.customer
-    val isProperty = property != null
     val title = property?.title?.takeIf { it.isNotBlank() }
-        ?: customer?.name?.takeIf { it.isNotBlank() }
-        ?: "انتشار فضای آژانس"
-    val subtitle = property?.priceLabel?.takeIf { it.isNotBlank() }
-        ?: customer?.budgetLabel?.takeIf { it.isNotBlank() }
-        ?: customer?.financeLabel?.takeIf { it.isNotBlank() }
-        ?: ""
-    val tint = DfThemeColors.textSecondary()
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.CardSmall,
-        color = DfThemeColors.surface(),
-        
-        shadowElevation = 0.dp,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth()
-                
-                .padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                verticalAlignment = Alignment.Top,
-            ) {
-                if (property != null) {
-                    DfListingImage(
-                        thumbnailUrl = property.thumbnailUrl,
-                        modifier = Modifier.size(48.dp),
-                        shape = RoundedCornerShape(AppSpacing.sm),
-                        contentDescription = title,
-                    )
-                } else {
-                    AgencySpaceContactAvatar(
-                        name = title, avatarUrl = customer?.avatarUrl, size = 42.dp,
-                    )
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        if (isProperty) "پروندهٔ فایل اشتراکی" else "پروندهٔ مخاطب مشترک",
-                        style = AppTypography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = tint,
-                    )
-                    Text(
-                        title, style = AppTypography.sectionTitle,
-                        fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary(),
-                        maxLines = 3, overflow = TextOverflow.Ellipsis,
-                    )
+        ?: customer?.name?.takeIf { it.isNotBlank() } ?: "انتشار فضای آژانس"
+    val category = if (property != null) listOf(property.dealMode, property.propertyType)
+        else listOf(customer?.customerType.orEmpty(), customer?.propertyType.orEmpty())
+    val region = property?.region.orEmpty().ifBlank { customer?.region.orEmpty().ifBlank { customer?.areasDisplay.orEmpty() } }
+    val extraPrices = property?.priceRows ?: customer?.budgetRows.orEmpty()
+    val summaryPrice = property?.priceLabel.orEmpty().ifBlank {
+        customer?.budgetLabel.orEmpty().ifBlank { customer?.financeLabel.orEmpty() }
+    }
+    val firstPrice = extraPrices.firstOrNull { it.value.isNotBlank() }
+    val price = summaryPrice.ifBlank { firstPrice?.value.orEmpty() }
+    Column(modifier.fillMaxWidth().padding(vertical = AppSpacing.xs),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+        Row(verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            if (customer != null) AgencySpaceContactAvatar(name = title, avatarUrl = customer.avatarUrl, size = 42.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                val kind = category.filter { it.isNotBlank() }.distinct().joinToString(" · ")
+                if (kind.isNotBlank()) Text(kind, style = AppTypography.labelLarge, color = DfThemeColors.textSecondary())
+                Text(title, style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+                if (region.isNotBlank()) Text(region, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+            }
+        }
+        val statuses = listOf(item.statusLabel, item.visibilityLabel, property?.transactionStatus.orEmpty(),
+            customer?.status.orEmpty(), if (item.isPublisher) "انتشار من" else "",
+            if (item.alreadyCopied) "ذخیره شده" else "").filter { it.isNotBlank() }.distinct()
+        if (statuses.isNotEmpty()) Text(statuses.joinToString(" · "), style = AppTypography.labelLarge,
+            color = if (item.canRestore) DfThemeColors.warning() else DfThemeColors.textSecondary())
+        if (price.isNotBlank()) {
+            Text(if (summaryPrice.isBlank() && !firstPrice?.label.isNullOrBlank()) firstPrice!!.label
+                else if (property != null) "قیمت" else "بودجه", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+            Text(price, style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+        }
+        extraPrices.filter { it.value.isNotBlank() && (it.value != price ||
+                (summaryPrice.isNotBlank() && it.label.isNotBlank()) || it.label != firstPrice?.label) }
+            .distinctBy { it.label to it.value }.forEach {
+            Text(listOf(it.label, it.value).filter { part -> part.isNotBlank() }.joinToString(" · "),
+                style = AppTypography.bodyDescription, color = DfThemeColors.textPrimary())
+        }
+        property?.pricePerMeterLabel?.takeIf { it.isNotBlank() }?.let {
+            Text("قیمت هر متر · $it", style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+        }
+        listOf(customer?.rentDepositLabel.orEmpty(), customer?.financeLabel.orEmpty())
+            .filter { it.isNotBlank() && it != price && extraPrices.none { row -> row.value == it } }
+            .distinct().forEach { Text(it, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary()) }
+    }
+}
+
+/** Only serializer-provided facts, including valid zero values. */
+internal fun agencySpacePropertyCoreFacts(property: AgencySpacePropertyPreviewDto): List<Pair<String, String>> =
+    listOf("متراژ" to property.areaLabel, "خواب" to property.rooms,
+        "طبقه" to property.floor?.let { DateUtils.toPersianDigits(it.toString()) }.orEmpty(),
+        "سال ساخت" to property.buildYear?.let { DateUtils.toPersianDigits(it.toString()) }.orEmpty())
+        .filter { it.second.isNotBlank() }
+
+@Composable
+internal fun AgencySpaceCoreFacts(facts: List<Pair<String, String>>, modifier: Modifier = Modifier) {
+    if (facts.isEmpty()) return
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val columns = if (maxWidth < 300.dp || LocalDensity.current.fontScale > 1.3f) 2 else 4
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+            facts.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                    row.forEach { (label, value) ->
+                        Column(Modifier.weight(1f).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(value, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), textAlign = TextAlign.Center)
+                        }
+                    }
                 }
             }
-            if (subtitle.isNotBlank()) {
-                Text(
-                    subtitle,
-                    style = AppTypography.cardTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            ) {
-                AgencySpaceVisibilityBadge(
-                    visibility = item.visibility,
-                    label = item.visibilityLabel,
-                )
-                if (item.statusLabel.isNotBlank()) {
-                    DfBadge(
-                        text = item.statusLabel,
-                        color = if (item.canRestore) DfThemeColors.warningContainer()
-                        else DfThemeColors.surfaceVariant(),
-                        textColor = if (item.canRestore) DfThemeColors.warning()
-                        else DfThemeColors.textSecondary(),
-                    )
-                }
-                if (item.isPublisher) {
-                    DfBadge(
-                        text = "انتشار من",
-                        color = DfThemeColors.surfaceVariant(),
-                        textColor = DfThemeColors.textSecondary(),
-                    )
-                }
-                if (item.alreadyCopied) {
-                    DfBadge(
-                        text = if (isProperty) "در املاک من" else "در مخاطبین من",
-                        color = DfThemeColors.successContainer(),
-                        textColor = DfThemeColors.success(),
-                    )
+        }
+    }
+}
+
+@Composable
+internal fun AgencySpaceCompactGallery(images: List<String>, modifier: Modifier = Modifier) {
+    val urls = remember(images) { images.mapNotNull { ImageUrlFormatter.normalize(it) }.distinct() }
+    if (urls.isEmpty()) return
+    var selected by remember(urls) { mutableIntStateOf(-1) }
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        urls.take(3).forEachIndexed { index, url ->
+            Box(Modifier.weight(1f).height(96.dp).clip(AppShapes.CardSmall)
+                .clickable(role = Role.Button, onClickLabel = "نمایش تصویر ملک") { selected = index }) {
+                DfListingImage(thumbnailUrl = url, modifier = Modifier.matchParentSize(),
+                    contentDescription = "تصویر ملک ${DateUtils.toPersianDigits((index + 1).toString())}")
+                if (index == 2 && urls.size > 3) {
+                    Surface(modifier = Modifier.align(Alignment.BottomEnd), color = DfThemeColors.surface()) {
+                        Text("+${DateUtils.toPersianDigits((urls.size - 3).toString())}",
+                            modifier = Modifier.padding(6.dp), style = AppTypography.labelLarge)
+                    }
                 }
             }
-            if (!property?.region.isNullOrBlank() || !customer?.region.isNullOrBlank()) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        DfIcons.MapPin, contentDescription = null,
-                        tint = DfThemeColors.textSecondary(), modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        property?.region?.takeIf { it.isNotBlank() }
-                            ?: customer?.region.orEmpty(),
-                        style = AppTypography.bodyDescription,
-                        color = DfThemeColors.textSecondary(), maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+        }
+    }
+    if (selected in urls.indices) DfFullscreenImageViewer(urls, selected) { selected = -1 }
+}
+
+@Composable
+internal fun AgencySpaceDetailLink(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth()) {
+        HorizontalDivider(color = DfThemeColors.outlineSubtle())
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = AppSpacing.xs), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            Icon(icon, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
+            Text(title, Modifier.weight(1f), style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+            Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -183,7 +184,7 @@ fun AgencySpacePublicationRecord(
     item: AgencySpaceItemDto,
     modifier: Modifier = Modifier,
 ) {
-    AgencySpaceDetailSection(title = "اطلاعات انتشار و مالکیت", modifier = modifier) {
+    AgencySpaceDetailSection(title = "", modifier = modifier) {
         AgencySpacePublisherRow(
             name = item.publisher.name,
             roleLabel = item.publisher.roleLabel.ifBlank { "منتشرکننده" },
@@ -229,7 +230,7 @@ fun AgencySpaceAccessSummary(
     item: AgencySpaceItemDto,
     modifier: Modifier = Modifier,
 ) {
-    AgencySpaceDetailSection(title = "سطح دسترسی و حریم اطلاعات", modifier = modifier) {
+    AgencySpaceDetailSection(title = "", modifier = modifier) {
         AgencySpaceVisibilityBadge(
             visibility = item.visibility,
             label = item.visibilityLabel,
@@ -261,22 +262,9 @@ fun AgencySpaceAccessSummary(
             )
         }
         if (item.note.isNotBlank()) {
-            Surface(
-                shape = AppShapes.CardSmall,
-                color = DfThemeColors.surface(),
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    Text(
-                        "یادداشت ناشر برای تیم", style = AppTypography.labelSmall,
-                        fontWeight = FontWeight.Bold, color = DfThemeColors.textSecondary(),
-                    )
-                    Text(item.note, style = AppTypography.bodyDescription,
-                        color = DfThemeColors.textPrimary())
-                }
-            }
+            Text("یادداشت ناشر برای تیم", style = AppTypography.labelSmall,
+                fontWeight = FontWeight.Bold, color = DfThemeColors.textSecondary())
+            Text(item.note, style = AppTypography.bodyDescription, color = DfThemeColors.textPrimary())
         }
     }
 }
@@ -323,7 +311,7 @@ fun AgencySpaceDetailManagement(
     modifier: Modifier = Modifier,
 ) {
     if (!item.canEdit && !item.canUnpublish && !item.canModerate && !item.canRestore) return
-    AgencySpaceDetailSection(title = "مدیریت انتشار", modifier = modifier) {
+    AgencySpaceDetailSection(title = "", modifier = modifier) {
         Text(
             "این اقدامات فقط انتشار مشترک را مدیریت می‌کنند؛ اطلاعات پرونده‌های شخصی حذف نمی‌شود.",
             style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(),
@@ -398,8 +386,6 @@ fun AgencySolidPrimaryButton(
                 text = text,
                 style = AppTypography.button,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -438,92 +424,71 @@ fun AgencySpaceCopyActionBar(
     }
 }
 
-@Composable
-fun AgencySpaceMapAction(
-    property: AgencySpacePropertyPreviewDto,
-    modifier: Modifier = Modifier,
-) {
+internal fun agencySpaceHasMap(property: AgencySpacePropertyPreviewDto): Boolean {
     val lat = property.latitude
     val lon = property.longitude
-    if (!property.hasMap || lat == null || lon == null ||
-        !lat.isFinite() || !lon.isFinite() || lat !in -90.0..90.0 ||
-        lon !in -180.0..180.0
-    ) return
-    val context = LocalContext.current
-    DfSecondaryButton(
-        text = "موقعیت روی نقشه",
-        onClick = {
-            try {
-                val uri = Uri.parse("geo:$lat,$lon?q=$lat,$lon")
-                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-            } catch (_: ActivityNotFoundException) {
-                Toast.makeText(context, "برنامهٔ نقشه روی دستگاه پیدا نشد", Toast.LENGTH_SHORT).show()
-            }
-        },
-        modifier = modifier.fillMaxWidth(),
-        compact = true,
-    )
+    return property.hasMap && lat != null && lon != null &&
+        lat.isFinite() && lon.isFinite() && lat in -90.0..90.0 && lon in -180.0..180.0
 }
 
+internal data class AgencySpaceContactAction(val value: String, val label: String, val scheme: String)
 
-@Composable
-fun AgencySpaceSourceAction(
-    property: AgencySpacePropertyPreviewDto,
-    modifier: Modifier = Modifier,
-) {
-    val raw = property.link.trim()
-    val uri = runCatching { Uri.parse(raw) }.getOrNull()
-    // Never send arbitrary schemes (such as javascript:, file:, content:) to an external app.
-    if (uri == null || uri.scheme?.lowercase() !in setOf("http", "https") ||
-        uri.host.isNullOrBlank()
-    ) return
-    val context = LocalContext.current
-    DfSecondaryButton(
-        text = "مشاهدهٔ آگهی اصلی",
-        onClick = {
-            try {
-                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-            } catch (_: ActivityNotFoundException) {
-                Toast.makeText(context, "برنامه‌ای برای بازکردن لینک پیدا نشد", Toast.LENGTH_SHORT).show()
-            }
-        },
-        modifier = modifier.fillMaxWidth(),
-        compact = true,
-    )
-}
+internal fun agencySpaceContactActions(item: AgencySpaceItemDto): List<AgencySpaceContactAction> =
+    (item.property?.let { listOf(AgencySpaceContactAction(it.phone, "تماس مالک", "tel"),
+        AgencySpaceContactAction(it.tenantPhone, "تماس مستأجر", "tel")) }
+        ?: item.customer?.let { listOf(AgencySpaceContactAction(it.phone, "تماس", "tel"),
+            AgencySpaceContactAction(it.phoneAlt, "شماره دوم", "tel"),
+            AgencySpaceContactAction(it.email, "ایمیل", "mailto")) }.orEmpty())
+        .filter { it.value.isNotBlank() }
 
-
-/** Calling/email is explicitly user initiated and only uses serializer-supplied fields. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AgencySpaceCommunicationActions(
-    primaryPhone: String,
-    secondaryPhone: String = "",
-    email: String = "",
-    primaryLabel: String = "تماس",
-    secondaryLabel: String = "شمارهٔ دوم",
-    modifier: Modifier = Modifier,
-) {
-    val phone1 = primaryPhone.trim()
-    val phone2 = secondaryPhone.trim()
-    val mail = email.trim()
-    if (phone1.isBlank() && phone2.isBlank() && mail.isBlank()) return
+internal fun AgencySpaceQuickActions(item: AgencySpaceItemDto, isSubmitting: Boolean,
+    onCollaboration: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    AgencySpaceDetailSection(title = "ارتباط سریع", modifier = modifier) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            listOf(Triple(phone1, primaryLabel, "tel"), Triple(phone2, secondaryLabel, "tel"), Triple(mail, "ایمیل", "mailto"))
-                .filter { it.first.isNotBlank() }.forEach { (value, label, scheme) ->
-                    androidx.compose.material3.TextButton(onClick = {
-                        try {
-                            context.startActivity(Intent(if (scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_SENDTO, Uri.fromParts(scheme, value, null)))
-                        } catch (_: ActivityNotFoundException) {
-                            Toast.makeText(context, "برنامه مناسب در دسترس نیست", Toast.LENGTH_SHORT).show()
-                        }
-                    }) {
-                        Icon(if (scheme == "tel") DfIcons.Phone else DfIcons.MessageCircle, contentDescription = null, modifier = Modifier.size(18.dp), tint = DfThemeColors.textSecondary())
-                        Text(label, modifier = Modifier.padding(start = 6.dp), color = DfThemeColors.textPrimary(), style = AppTypography.labelLarge)
-                    }
-                }
+    val property = item.property
+    val uri = property?.link?.trim()?.let { runCatching { Uri.parse(it) }.getOrNull() }
+        ?.takeIf { it.scheme?.lowercase() in setOf("http", "https") && !it.host.isNullOrBlank() }
+    val map = property?.takeIf(::agencySpaceHasMap)
+    val contacts = agencySpaceContactActions(item)
+    if (uri == null && map == null && contacts.isEmpty() && !item.canRequestCollaboration) return
+    fun launch(intent: Intent) {
+        try { context.startActivity(intent) }
+        catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, "برنامه مناسب در دسترس نیست", Toast.LENGTH_SHORT).show()
         }
+    }
+    Column(modifier.fillMaxWidth()) {
+        HorizontalDivider(color = DfThemeColors.outlineSubtle())
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalArrangement = Arrangement.spacedBy(4.dp), maxItemsInEachRow = 4) {
+            contacts.forEach { action ->
+                AgencySpaceQuickAction(action.label, if (action.scheme == "tel") DfIcons.Phone else DfIcons.MessageCircle) {
+                    launch(Intent(if (action.scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_SENDTO,
+                        Uri.fromParts(action.scheme, action.value.trim(), null)))
+                }
+            }
+            if (map != null) AgencySpaceQuickAction("نقشه", DfIcons.MapPin) {
+                launch(Intent(Intent.ACTION_VIEW, Uri.parse("geo:${map.latitude},${map.longitude}?q=${map.latitude},${map.longitude}")))
+            }
+            if (item.canRequestCollaboration) AgencySpaceQuickAction("همکاری", DfIcons.Handshake, !isSubmitting, onCollaboration)
+            if (uri != null) AgencySpaceQuickAction("آگهی اصلی", DfIcons.ExternalLink) {
+                launch(Intent(Intent.ACTION_VIEW, uri))
+            }
+        }
+        HorizontalDivider(color = DfThemeColors.outlineSubtle())
+    }
+}
+
+@Composable
+private fun AgencySpaceQuickAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
+    enabled: Boolean = true, onClick: () -> Unit) {
+    val tint = if (enabled) DfThemeColors.textPrimary() else DfThemeColors.textMuted()
+    Column(Modifier.widthIn(min = 64.dp).heightIn(min = 48.dp)
+        .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        .padding(horizontal = 4.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
+        Text(label, style = AppTypography.labelSmall, color = tint, textAlign = TextAlign.Center)
     }
 }

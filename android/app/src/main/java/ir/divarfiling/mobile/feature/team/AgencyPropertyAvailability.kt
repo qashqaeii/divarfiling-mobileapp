@@ -33,23 +33,18 @@ internal fun AgencyAvailabilityBadge(value: AgencyPropertyAvailabilityDto) {
 @Composable
 internal fun AgencyAvailabilityCard(availability: AgencyPropertyAvailabilityDto, onEdit: () -> Unit,
     enabled: Boolean, modifier: Modifier = Modifier) {
-    Surface(modifier = modifier.fillMaxWidth(), shape = AppShapes.CardSmall,
-        color = DfThemeColors.surface(), border = BorderStroke(1.dp,DfThemeColors.outlineSubtle())) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AgencyToolIcon(DfIcons.Clock)
-                    Text("موجودی فایل",style = AppTypography.cardTitle,fontWeight = FontWeight.Bold)
-                }
-                AgencyAvailabilityBadge(availability)
-            }
-            AgencyToolFact("آخرین تأیید", availability.confirmedAt.ifBlank { "هنوز تأیید نشده" })
-            if (availability.confirmedBy.isNotBlank()) AgencyToolFact("ثبت‌کننده وضعیت", availability.confirmedBy)
-            if (availability.reviewAt.isNotBlank()) AgencyToolFact("استعلام مجدد", availability.reviewAt)
-            if (availability.note.isNotBlank()) Text(availability.note,style = AppTypography.labelLarge)
-            if (availability.canConfirm) HorizontalDivider(color = DfThemeColors.outlineSubtle())
-            if (availability.canConfirm) DfSecondaryButton(text = "به‌روزرسانی موجودی", enabled = enabled,
-                modifier = Modifier.fillMaxWidth(),onClick = onEdit)
+    Column(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        HorizontalDivider(color = DfThemeColors.outlineSubtle())
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("وضعیت موجودی فایل", modifier = Modifier.weight(1f), style = AppTypography.labelLarge, fontWeight = FontWeight.Bold)
+            AgencyAvailabilityBadge(availability)
+        }
+        AgencyToolFact("آخرین تأیید", availability.confirmedAt.ifBlank { "هنوز تأیید نشده" })
+        if (availability.confirmedBy.isNotBlank()) AgencyToolFact("ثبت‌کننده وضعیت", availability.confirmedBy)
+        if (availability.reviewAt.isNotBlank()) AgencyToolFact("استعلام مجدد", availability.reviewAt)
+        if (availability.note.isNotBlank()) Text(availability.note,style = AppTypography.labelLarge)
+        if (availability.canConfirm) TextButton(enabled = enabled, onClick = onEdit) {
+            Text("به‌روزرسانی موجودی")
         }
     }
 }
@@ -100,3 +95,4 @@ internal fun AgencyAvailabilitySheet(availability: AgencyPropertyAvailabilityDto
         }
     }
 }
+
