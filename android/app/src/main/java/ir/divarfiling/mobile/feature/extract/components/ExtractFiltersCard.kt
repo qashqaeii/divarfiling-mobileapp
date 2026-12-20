@@ -56,7 +56,7 @@ fun ExtractFiltersCard(
         .firstOrNull { it.first == state.advertiserFilter }?.second ?: "همه آگهی‌ها"
 
     ExtractSectionCard(modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             ExtractSectionTitle(
                 title = "فیلترهای استخراج",
                 icon = DfIcons.SlidersHorizontal,
@@ -130,7 +130,7 @@ fun ExtractFiltersCard(
                         Icon(
                             imageVector = DfIcons.Search,
                             contentDescription = null,
-                            tint = DfThemeColors.primary(),
+                            tint = DfThemeColors.textPrimary(),
                             modifier = Modifier.size(18.dp),
                         )
                     },
@@ -147,7 +147,7 @@ fun ExtractFiltersCard(
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth().clickable { showAdvanced = !showAdvanced }.padding(vertical = AppSpacing.md),
+                modifier = Modifier.fillMaxWidth().clickable { showAdvanced = !showAdvanced }.padding(vertical = AppSpacing.sm),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -155,12 +155,12 @@ fun ExtractFiltersCard(
                     text = if (showAdvanced) "بستن فیلترهای قیمت و مشخصات" else "فیلترهای پیشرفته · قیمت و مشخصات",
                     style = AppTypography.bodyDescription,
                     fontWeight = FontWeight.SemiBold,
-                    color = DfThemeColors.primary(),
+                    color = DfThemeColors.textPrimary(),
                 )
                 Icon(
                     imageVector = if (showAdvanced) DfIcons.ChevronUp else DfIcons.ChevronDown,
                     contentDescription = null,
-                    tint = DfThemeColors.primary(),
+                    tint = DfThemeColors.textPrimary(),
                 )
             }
             AnimatedVisibility(visible = showAdvanced) {
@@ -187,7 +187,7 @@ private fun FilterBlock(
                 modifier = Modifier
                     .size(width = 3.dp, height = 14.dp)
                     .background(
-                        color = DfThemeColors.primary(),
+                        color = DfThemeColors.textPrimary(),
                         shape = RoundedCornerShape(2.dp),
                     ),
             )
@@ -212,10 +212,10 @@ private fun FilterBlock(
 
 @Composable
 private fun filterFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = DfThemeColors.primary(),
+    focusedBorderColor = DfThemeColors.textPrimary(),
     unfocusedBorderColor = DfThemeColors.outline(),
     focusedContainerColor = DfThemeColors.surface(),
     unfocusedContainerColor = DfThemeColors.surface(),
-    cursorColor = DfThemeColors.primary(),
-    focusedLabelColor = DfThemeColors.primary(),
+    cursorColor = DfThemeColors.textPrimary(),
+    focusedLabelColor = DfThemeColors.textPrimary(),
 )
