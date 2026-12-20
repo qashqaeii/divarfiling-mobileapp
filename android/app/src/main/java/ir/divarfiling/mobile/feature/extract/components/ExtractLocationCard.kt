@@ -71,11 +71,11 @@ fun ExtractLocationCard(
     val hasSelection = provinceName.isNotBlank() || cityName.isNotBlank()
 
     ExtractSectionCard(modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
-            ExtractSectionTitle(title = "انتخاب موقعیت", iconRes = DfDecorIcons.MapPin)
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            ExtractSectionTitle(title = "انتخاب موقعیت", icon = DfIcons.MapPin)
 
             Text(
-                text = "نام منطقه یا شهر را تایپ کنید؛ در صورت تطابق کامل، خودکار انتخاب می‌شود.",
+                text = "شهر یا محله را جست‌وجو کنید.",
                 style = AppTypography.labelSmall,
                 color = DfThemeColors.textMuted(),
             )
@@ -100,15 +100,13 @@ fun ExtractLocationCard(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(36.dp)
-                                .clip(AppShapes.IconContainer)
-                                .background(DfThemeColors.primaryContainer()),
+                                .size(24.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 imageVector = DfIcons.Search,
                                 contentDescription = null,
-                                tint = DfThemeColors.primary(),
+                                tint = DfThemeColors.textPrimary(),
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -122,7 +120,7 @@ fun ExtractLocationCard(
                                 fontWeight = FontWeight.Medium,
                             ),
                             singleLine = true,
-                            cursorBrush = SolidColor(DfThemeColors.primary()),
+                            cursorBrush = SolidColor(DfThemeColors.textPrimary()),
                             decorationBox = { inner ->
                                 Box(contentAlignment = Alignment.CenterStart) {
                                     if (query.isEmpty()) {
@@ -141,7 +139,7 @@ fun ExtractLocationCard(
                         if (query.isNotEmpty() && enabled) {
                             IconButton(
                                 onClick = { onQueryChange("") },
-                                modifier = Modifier.size(32.dp),
+                                modifier = Modifier.size(48.dp),
                             ) {
                                 Icon(
                                     imageVector = DfIcons.X,
@@ -162,7 +160,7 @@ fun ExtractLocationCard(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                     Text(
-                        text = "پیشنهادها — با تکمیل نام، خودکار انتخاب می‌شود",
+                        text = "نتایج جست‌وجو",
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textMuted(),
                         fontWeight = FontWeight.Medium,
@@ -184,7 +182,7 @@ fun ExtractLocationCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = DfThemeColors.primaryContainer().copy(alpha = 0.60f),
+                    color = DfThemeColors.surfaceVariant().copy(alpha = 0.60f),
                 ) {
                     Column(
                         modifier = Modifier
@@ -231,13 +229,13 @@ fun ExtractLocationCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = if (showManualPicker) "بستن انتخاب دستی" else "انتخاب دستی استان و شهر",
+                    text = if (showManualPicker) "بستن انتخاب دستی" else "انتخاب استان، شهر و محله",
                     style = AppTypography.labelSmall,
-                    color = DfThemeColors.primary(),
+                    color = DfThemeColors.textPrimary(),
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .clip(AppShapes.Chip)
-                        .background(DfThemeColors.primaryContainer().copy(alpha = 0.42f))
+                        .background(DfThemeColors.surfaceVariant().copy(alpha = 0.42f))
                         .clickable(enabled = enabled) { showManualPicker = !showManualPicker }
                         .padding(vertical = AppSpacing.sm, horizontal = AppSpacing.md),
                 )
@@ -308,20 +306,20 @@ private fun SuggestionChip(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 11.dp),
+                .padding(horizontal = 12.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(DfThemeColors.primaryContainer())
+                    .background(DfThemeColors.surfaceVariant())
                     .padding(horizontal = 8.dp, vertical = 4.dp),
             ) {
                 Text(
                     text = typeLabel,
                     style = AppTypography.labelSmall,
-                    color = DfColors.Purple,
+                    color = DfThemeColors.textSecondary(),
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -379,11 +377,11 @@ private fun LocationSelectedRow(
             modifier = Modifier.weight(1f),
         ) {
             when {
-                useMapPin -> DfDecorImage(resId = DfDecorIcons.MapPin, size = 18.dp)
+                useMapPin -> Icon(DfIcons.MapPin, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
                 icon != null -> Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = DfColors.Purple,
+                    tint = DfThemeColors.textSecondary(),
                     modifier = Modifier.size(16.dp),
                 )
             }
