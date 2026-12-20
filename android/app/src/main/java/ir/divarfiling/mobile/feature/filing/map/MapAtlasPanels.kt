@@ -23,14 +23,14 @@ private fun fa(n:Int)=DateUtils.toPersianDigits(n.toString())
 @Composable internal fun MapAtlasToolbar(layer:String,loading:Boolean,onChoose:()->Unit,onLegend:()->Unit,modifier:Modifier=Modifier){
     Surface(modifier.fillMaxWidth(),shape=FilingChrome.shape,color=FilingChrome.surface(),border=FilingChrome.border()){
         Row(Modifier.fillMaxWidth().padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
-            Surface(onClick=onChoose,modifier=Modifier.weight(1f),shape=FilingChrome.shapeSmall,color=DfThemeColors.primary().copy(alpha=.08f)){
+            Surface(onClick=onChoose,modifier=Modifier.weight(1f),shape=FilingChrome.shapeSmall,color=DfThemeColors.surfaceVariant().copy(alpha=.35f)){
                 Row(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=8.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    Icon(DfIcons.Layers,null,tint=DfThemeColors.primary(),modifier=Modifier.size(20.dp))
+                    Icon(DfIcons.Layers,null,tint=DfThemeColors.textSecondary(),modifier=Modifier.size(20.dp))
                     Column(Modifier.weight(1f)){
                         Text("لایه تحلیل",style=AppTypography.meta,color=DfThemeColors.textSecondary())
-                        Text(atlasLayer(layer).label,style=AppTypography.labelLarge,fontWeight=FontWeight.Bold,color=DfThemeColors.primary())
+                        Text(atlasLayer(layer).label,style=AppTypography.labelLarge,fontWeight=FontWeight.Bold,color=DfThemeColors.textSecondary())
                     }
-                    if(loading) CircularProgressIndicator(Modifier.size(16.dp),strokeWidth=2.dp)
+                    if(loading) CircularProgressIndicator(Modifier.size(16.dp),strokeWidth=1.5.dp,color=DfThemeColors.textSecondary())
                 }
             }
             TextButton(onClick=onLegend,modifier=Modifier.heightIn(min=48.dp)){Text("راهنما")}
@@ -42,7 +42,7 @@ private fun fa(n:Int)=DateUtils.toPersianDigits(n.toString())
     var draft by remember(selected){mutableStateOf(selected)}
     var group by remember(selected){mutableStateOf(atlasLayer(selected).group)}
     DfModalBottomSheet(onDismissRequest=onDismiss){
-        DfSheetScaffold(title="لایه‌های تحلیلی نقشه",subtitle="۱۹ لایه تخصصی و نمایش عادی نقاط",icon=DfIcons.Layers,onClose=onDismiss,bodyHeightFraction=.88f,compactContent=true,
+        DfSheetScaffold(title="لایه‌های تحلیلی نقشه",subtitle="۱۹ لایه تخصصی و نمایش عادی نقاط",icon=DfIcons.Layers,onClose=onDismiss,bodyHeightFraction=.80f,compactContent=true,
             footer={
                 Button(onClick={onChoose(draft)},modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)){Text("نمایش "+atlasLayer(draft).label)}
             }){
@@ -51,10 +51,10 @@ private fun fa(n:Int)=DateUtils.toPersianDigits(n.toString())
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                     groups.forEach{g->
                         Surface(onClick={group=g},modifier=Modifier.weight(1f).semantics{this.selected=group==g},shape=FilingChrome.shapeSmall,
-                            color=if(group==g)DfThemeColors.primary().copy(alpha=.12f)else DfThemeColors.surfaceVariant().copy(alpha=.35f),
-                            border=if(group==g)BorderStroke(1.dp,DfThemeColors.primary())else FilingChrome.border()){
+                            color=if(group==g)DfThemeColors.surfaceVariant().copy(alpha=.65f)else DfThemeColors.surfaceVariant().copy(alpha=.35f),
+                            border=if(group==g)BorderStroke(1.dp,DfThemeColors.textSecondary())else FilingChrome.border()){
                             Box(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(8.dp),contentAlignment=Alignment.Center){
-                                Text(g.label,style=AppTypography.labelLarge,color=if(group==g)DfThemeColors.primary()else DfThemeColors.textPrimary())
+                                Text(g.label,style=AppTypography.labelLarge,color=if(group==g)DfThemeColors.textSecondary()else DfThemeColors.textPrimary())
                             }
                         }
                     }
@@ -64,9 +64,9 @@ private fun fa(n:Int)=DateUtils.toPersianDigits(n.toString())
             Text(group.label,style=AppTypography.sectionTitle,fontWeight=FontWeight.Bold)
             atlasLayers.filter{it.group==group}.forEach{item->
                 val active=draft==item.key
-                Surface(onClick={draft=item.key},modifier=Modifier.semantics{this.selected=active},shape=FilingChrome.shapeSmall,color=if(active)DfThemeColors.primary().copy(alpha=.08f)else FilingChrome.surface(),
-                    border=if(active)BorderStroke(1.dp,DfThemeColors.primary())else FilingChrome.border()){
-                    Row(Modifier.fillMaxWidth().heightIn(min=64.dp).padding(horizontal=10.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically,
+                Surface(onClick={draft=item.key},modifier=Modifier.semantics{this.selected=active},shape=FilingChrome.shapeSmall,color=if(active)DfThemeColors.surfaceVariant().copy(alpha=.35f)else FilingChrome.surface(),
+                    border=if(active)BorderStroke(1.dp,DfThemeColors.textSecondary())else FilingChrome.border()){
+                    Row(Modifier.fillMaxWidth().heightIn(min=56.dp).padding(horizontal=10.dp,vertical=6.dp),verticalAlignment=Alignment.CenterVertically,
                         horizontalArrangement=Arrangement.spacedBy(8.dp)){
                         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
                             Text(item.label,style=AppTypography.labelLarge,fontWeight=FontWeight.Bold)
@@ -76,7 +76,7 @@ private fun fa(n:Int)=DateUtils.toPersianDigits(n.toString())
                     }
                 }
             }
-            Text("لایه انتخابی: "+atlasLayer(draft).label,style=AppTypography.meta,color=DfThemeColors.primary())
+            Text("لایه انتخابی: "+atlasLayer(draft).label,style=AppTypography.meta,color=DfThemeColors.textSecondary())
         }
     }
 }
