@@ -713,48 +713,13 @@ fun AgencySpaceInfoTile(
     compact: Boolean = false,
 ) {
     if (value.isBlank()) return
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.CardSmall,
-        color = if (emphasize) DfThemeColors.primaryContainer().copy(alpha = 0.24f)
-            else DfThemeColors.surfaceVariant().copy(alpha = 0.22f),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.75f)),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = AppSpacing.xs, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(if (compact) 26.dp else 30.dp)
-                    .clip(AppShapes.IconContainer)
-                    .background(DfThemeColors.primary().copy(alpha = 0.08f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    icon, contentDescription = null, tint = DfThemeColors.primary(),
-                    modifier = Modifier.size(if (compact) 14.dp else 16.dp),
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(1.dp),
-            ) {
-                Text(
-                    label, style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    value,
-                    style = if (emphasize) AppTypography.cardTitle else AppTypography.bodyDescription,
-                    fontWeight = if (emphasize) FontWeight.Bold else FontWeight.Medium,
-                    color = if (emphasize) DfThemeColors.primary() else DfThemeColors.textPrimary(),
-                    maxLines = if (compact) 3 else 5,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+    Row(modifier = modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
+        Icon(icon, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(16.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+            Text(value, style = if (emphasize) AppTypography.labelLarge else AppTypography.bodyDescription,
+                fontWeight = if (emphasize) FontWeight.Bold else FontWeight.Normal, color = DfThemeColors.textPrimary())
         }
     }
 }
@@ -765,15 +730,9 @@ fun AgencySpaceDetailSection(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    // DfCard already applies cardPadding. A second inset made dossiers needlessly tall.
-    DfCard(modifier = modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-            Text(
-                title,
-                style = AppTypography.cardTitle,
-                fontWeight = FontWeight.Bold,
-                color = DfThemeColors.textPrimary(),
-            )
+    Surface(modifier = modifier.fillMaxWidth(), shape = AppShapes.CardSmall, color = DfThemeColors.surface()) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
             HorizontalDivider(color = DfThemeColors.outlineSubtle())
             content()
         }
