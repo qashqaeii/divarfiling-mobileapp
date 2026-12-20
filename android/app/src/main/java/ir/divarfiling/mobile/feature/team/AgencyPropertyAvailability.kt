@@ -21,7 +21,7 @@ internal val agencyAvailabilityChoices = listOf(
 @Composable
 internal fun AgencyAvailabilityBadge(value: AgencyPropertyAvailabilityDto) {
     val tint = when(value.status) {
-        "available" -> DfThemeColors.primary()
+        "available" -> DfThemeColors.success()
         "unavailable" -> DfThemeColors.error()
         "transacted" -> DfThemeColors.textSecondary()
         else -> DfThemeColors.warning()
