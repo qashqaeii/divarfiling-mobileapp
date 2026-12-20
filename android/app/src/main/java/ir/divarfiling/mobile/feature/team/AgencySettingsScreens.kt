@@ -151,11 +151,10 @@ fun AgencyProfileScreen(
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            TeamAmbientBackground()
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = teamListContentPadding(),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             item {
                 TeamAgencyScreenHeader(
@@ -191,7 +190,7 @@ fun AgencyProfileScreen(
                             value = name,
                             onValueChange = { name = it },
                             label = "نام آژانس",
-                            enabled = s.permissions.canEdit,
+                            enabled = s.permissions.canEdit && !state.isSaving,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = pad),
@@ -208,16 +207,16 @@ fun AgencyProfileScreen(
                         DfCard(modifier = Modifier.padding(horizontal = pad)) {
                             Column(
                                 modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-                                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                             ) {
                                 Text(
-                                    "سیاست توزیع سرنخ‌ها",
+                                    "روش توزیع",
                                     style = AppTypography.cardTitle,
                                     fontWeight = FontWeight.Bold,
                                     color = DfThemeColors.textPrimary(),
                                 )
                                 Text(
-                                    "نحوهٔ ارجاع سرنخ‌های جدید را مطابق سیاست‌های موجود انتخاب کنید.",
+                                    "روش ارجاع سرنخ‌های جدید به مشاوران.",
                                     style = AppTypography.labelSmall,
                                     color = DfThemeColors.textSecondary(),
                                 )
@@ -319,16 +318,15 @@ fun AgencyAuditScreen(
 
     Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), containerColor = DfScreenContainerColor) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            TeamAmbientBackground()
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = teamListContentPadding(),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             item {
                 TeamAgencyScreenHeader(
                     title = "گزارش ممیزی",
-                    subtitle = "رویدادهای حساس (بدون Secret)",
+                    subtitle = "سوابق عملیات مدیریتی",
                     icon = DfIcons.ListTodo,
                     accent = AgencyHeaderAccent.Management,
                     onBack = onBack,
@@ -349,8 +347,7 @@ fun AgencyAuditScreen(
                 else -> {
                     item(key = "audit-summary") {
                         TeamSectionLabel(
-                            title = "سوابق عملیات حساس",
-                            subtitle = "${DateUtils.toPersianDigits(state.entries.size.toString())} رویداد ثبت‌شده",
+                            title = "${DateUtils.toPersianDigits(state.entries.size.toString())} رویداد ثبت‌شده",
                             modifier = Modifier.padding(horizontal = pad),
                         )
                     }
@@ -370,7 +367,7 @@ fun AgencyAuditScreen(
                                     title = entry.title.ifBlank { entry.summary },
                                     actorName = entry.actorName,
                                     timeLabel = entry.timeLabel,
-                                    isLast = index == group.entries.lastIndex,
+                                    isLast = true,
                                     modifier = Modifier.padding(AppSpacing.sm),
                                 )
                             }
