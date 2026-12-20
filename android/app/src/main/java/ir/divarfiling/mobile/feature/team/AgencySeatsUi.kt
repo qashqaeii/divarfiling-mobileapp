@@ -82,7 +82,7 @@ fun AgencySeatsDashboard(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
         shadowElevation = 0.dp,
     ) {
         Column(
@@ -178,7 +178,7 @@ fun AgencySeatOccupiedRow(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
         shadowElevation = 0.dp,
     ) {
         Column(
@@ -239,7 +239,7 @@ fun AgencySeatFreeRow(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
         shadowElevation = 0.dp,
     ) {
         Row(
@@ -295,10 +295,10 @@ fun AgencySeatLicensePickCard(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -333,10 +333,10 @@ fun AgencySeatMemberPickCard(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(AppSpacing.sm),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(AppSpacing.sm),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -376,7 +376,7 @@ fun AgencyMemberWithoutSeatRow(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),

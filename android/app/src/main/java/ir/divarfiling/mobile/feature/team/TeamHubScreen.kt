@@ -177,7 +177,7 @@ fun TeamHubScreen(
                     home?.hasAgency != true -> {
                         LazyColumn(
                             contentPadding = teamListContentPadding(),
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                         ) {
                             item {
                                 TeamAgencyScreenHeader(
@@ -230,7 +230,7 @@ fun TeamHubScreen(
                                         modifier = Modifier.padding(horizontal = pad).fillMaxWidth(),
                                         shape = RoundedCornerShape(14.dp),
                                         color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                                        border = null,
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = 8.dp),

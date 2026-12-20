@@ -80,7 +80,7 @@ fun AgencyHubSeatsSummaryCard(
         modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.SoftScale),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
         shadowElevation = 0.dp,
     ) {
         Column(
@@ -88,7 +88,7 @@ fun AgencyHubSeatsSummaryCard(
                 .fillMaxWidth()
                 
                 .padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -280,7 +280,7 @@ fun AgencyHubQuickActionsRow(
     modifier: Modifier = Modifier,
 ) {
     if (actions.isEmpty()) return
-    Column(modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Staggered), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+    Column(modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Staggered), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
         AgencySectionHeader(
             title = "اقدام سریع",
             subtitle = "",
@@ -293,7 +293,7 @@ fun AgencyHubQuickActionsRow(
                         onClick = action.onClick,
                         shape = AppShapes.Card,
                         color = DfThemeColors.surface(),
-                        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                        border = null,
                         shadowElevation = 0.dp,
                         modifier = Modifier.weight(1f),
                     ) {
@@ -391,7 +391,7 @@ fun AgencyHubExpandableSection(
                         .fillMaxWidth()
                         .padding(horizontal = AppSpacing.md)
                         .padding(bottom = AppSpacing.md),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
                     content()
                 }

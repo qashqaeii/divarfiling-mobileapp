@@ -137,8 +137,8 @@ fun TeamMessagesScreen(
                         Icon(DfIcons.UserPlus, contentDescription = "پیام جدید", tint = DfThemeColors.textSecondary())
                     }
                 }
-                TeamMessageSearchField(query, { query = it }, "جست‌وجوی گفت‌وگوها", Modifier.padding(horizontal = pad, vertical = 4.dp))
-                TeamMessageFolderBar(selected = state.folder, onSelect = viewModel::setFolder, modifier = Modifier.padding(horizontal = pad, vertical = 4.dp))
+                TeamMessageSearchField(query, { query = it }, "جست‌وجوی گفت‌وگوها", Modifier.padding(horizontal = pad, vertical = 2.dp))
+                TeamMessageFolderBar(selected = state.folder, onSelect = viewModel::setFolder, modifier = Modifier.padding(horizontal = pad, vertical = 2.dp))
                 DfPullRefresh(
                     isRefreshing = state.isRefreshing,
                     onRefresh = { viewModel.refresh() },

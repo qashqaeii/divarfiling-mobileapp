@@ -206,7 +206,7 @@ fun AgencyInviteAcceptScreen(
         Box(modifier = Modifier.fillMaxSize().agencyContentPadding(padding)) {
             Column(
                 modifier = Modifier.fillMaxSize().navigationBarsPadding().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 TeamAgencyScreenHeader(
                     title = "دعوت به آژانس",
@@ -250,7 +250,7 @@ fun AgencyInviteAcceptScreen(
                             DfCard(modifier = Modifier.padding(horizontal = pad)) {
                                 Column(
                                     modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-                                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),

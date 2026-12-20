@@ -45,7 +45,7 @@ internal fun AgencyTeamToolsRail(onMatches: () -> Unit, onUrgent: () -> Unit, on
 @Composable
 private fun AgencyToolTile(icon: ImageVector,title: String,onClick: () -> Unit,modifier: Modifier,subtitle: String? = null) {
     Surface(onClick = onClick, modifier = modifier.heightIn(min = 64.dp), shape = AppShapes.CardSmall,
-        color = DfThemeColors.surface(),border = BorderStroke(1.dp,DfThemeColors.outlineSubtle())) {
+        color = DfThemeColors.surface(),border = null) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(icon, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(21.dp))
@@ -58,8 +58,8 @@ private fun AgencyToolTile(icon: ImageVector,title: String,onClick: () -> Unit,m
 @Composable
 internal fun AgencyToolEmpty(icon: ImageVector,title: String,description: String) {
     Surface(modifier = Modifier.fillMaxWidth(),shape = AppShapes.CardSmall,color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp,DfThemeColors.outlineSubtle())) {
-        Column(Modifier.fillMaxWidth().padding(20.dp),horizontalAlignment = Alignment.CenterHorizontally,
+        border = null) {
+        Column(Modifier.fillMaxWidth().padding(12.dp),horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Surface(shape = AppShapes.CardSmall,color = DfThemeColors.primaryContainer()) {
                 Box(Modifier.size(42.dp),contentAlignment = Alignment.Center) {
