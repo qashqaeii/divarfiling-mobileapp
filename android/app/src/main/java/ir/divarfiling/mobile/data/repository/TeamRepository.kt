@@ -163,6 +163,14 @@ class TeamRepository @Inject constructor(
     suspend fun getLeadInbox(filter: String? = null): ApiResult<TeamLeadsPayload> =
         single { api.getTeamLeadInbox(filter = filter) }
 
+    suspend fun createLead(name: String, phone: String, source: String, notes: String): ApiResult<Unit> = try {
+        val response = api.createTeamLead(ir.divarfiling.mobile.core.network.TeamCreateLeadRequest("create", name, phone, source, notes))
+        if (!response.ok) ApiResult.Error(response.error ?: "ثبت سرنخ ناموفق")
+        else ApiResult.Success(Unit)
+    } catch (e: Exception) {
+        ApiResult.Error(e.toUserMessage("خطای ثبت سرنخ"))
+    }
+
     suspend fun assignLeads(memberId: Long, customerIds: List<Long>): ApiResult<Unit> = try {
         val response = api.assignTeamLeads(TeamAssignLeadsRequest(memberId, customerIds))
         if (!response.ok) ApiResult.Error(response.error ?: "تخصیص ناموفق")
