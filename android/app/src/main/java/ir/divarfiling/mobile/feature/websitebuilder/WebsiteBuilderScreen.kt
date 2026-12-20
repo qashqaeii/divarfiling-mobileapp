@@ -89,7 +89,7 @@ fun WebsiteBuilderScreen(
             Column(Modifier.statusBarsPadding()) {
                 DfHubPageHeader(
                     title = "سایت‌ساز املاک",
-                    subtitle = "ورود به سایت اختصاصی شما",
+                    subtitle = "مدیریت سایت اختصاصی",
                     sectionLabel = DfHeaderSections.CRM,
                     titleIconRes = DfDecorIcons.Building,
                     onBack = onBack,
