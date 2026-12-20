@@ -1785,7 +1785,7 @@ fun AgencyAdvancedSettingsScreen(
     val scope = rememberCoroutineScope()
     val webRows = listOf(
         Triple("اتصال وب‌هوک", "تنظیم آدرس و کلید امنیتی", AppLinks.WORKSPACE_AGENCY_WEBHOOKS),
-        Triple("همگام‌سازی داده", "انتقال و یکپارچه‌سازی CRM", AppLinks.WORKSPACE_AGENCY_SYNC),
+        Triple("همگام‌سازی داده", "انتقال و یکپارچه‌سازی اطلاعات", AppLinks.WORKSPACE_AGENCY_SYNC),
         Triple("تابلوی نمایش", "نمای زنده عملکرد آژانس", "/workspace/crm/team/tv/"),
     )
     Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), 
@@ -1793,23 +1793,22 @@ fun AgencyAdvancedSettingsScreen(
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-            TeamAmbientBackground()
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = teamListContentPadding(),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             item {
                 TeamAgencyScreenHeader(
                     title = "تنظیمات آژانس",
-                    subtitle = "مدیریت در اپ و میزکار",
+                    subtitle = "مدیریت آژانس",
                     icon = DfIcons.Settings,
                     accent = AgencyHeaderAccent.Management,
                     onBack = onBack,
                 )
             }
             item {
-                TeamSectionLabel(title = "در اپلیکیشن", modifier = Modifier.padding(horizontal = pad))
+                TeamSectionLabel(title = "مدیریت و هویت", modifier = Modifier.padding(horizontal = pad))
             }
             item {
                 TeamSettingsNavRow(
@@ -1833,7 +1832,7 @@ fun AgencyAdvancedSettingsScreen(
                 TeamSettingsNavRow(
                     title = "ویترین عمومی آژانس",
                     subtitle = "لینک اختصاصی، املاک منتخب و درخواست‌ها",
-                    icon = DfIcons.Building,
+                    icon = DfIcons.ExternalLink,
                     onClick = onOpenStorefront,
                     modifier = Modifier.padding(horizontal = pad),
                 )
