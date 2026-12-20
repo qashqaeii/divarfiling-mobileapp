@@ -183,14 +183,6 @@ private fun FilterBlock(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(width = 3.dp, height = 14.dp)
-                    .background(
-                        color = DfThemeColors.textPrimary(),
-                        shape = RoundedCornerShape(2.dp),
-                    ),
-            )
             Text(
                 text = title,
                 style = AppTypography.bodyDescription,
@@ -203,7 +195,7 @@ private fun FilterBlock(
                 text = subtitle,
                 style = AppTypography.labelSmall,
                 color = DfThemeColors.textMuted(),
-                modifier = Modifier.padding(start = 11.dp),
+                
             )
         }
         content()
@@ -213,7 +205,7 @@ private fun FilterBlock(
 @Composable
 private fun filterFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = DfThemeColors.textPrimary(),
-    unfocusedBorderColor = DfThemeColors.outline(),
+    unfocusedBorderColor = DfThemeColors.outlineSubtle(),
     focusedContainerColor = DfThemeColors.surface(),
     unfocusedContainerColor = DfThemeColors.surface(),
     cursorColor = DfThemeColors.textPrimary(),
