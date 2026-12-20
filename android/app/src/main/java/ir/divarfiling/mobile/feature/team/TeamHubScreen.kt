@@ -1,8 +1,6 @@
 package ir.divarfiling.mobile.feature.team
 
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -148,14 +146,14 @@ fun TeamHubScreen(
         onPauseOrDispose { }
     }
 
-    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), 
+    Scaffold(contentWindowInsets = agencyScreenInsets(),
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding).consumeWindowInsets(padding),
+                .agencyContentPadding(padding),
         ) {
             DfPullRefresh(
                 isRefreshing = state.isRefreshing,

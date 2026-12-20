@@ -1,7 +1,6 @@
 package ir.divarfiling.mobile.feature.team
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
@@ -147,11 +146,11 @@ fun AgencyProfileScreen(
         }
     }
 
-    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), 
+    Scaffold(contentWindowInsets = agencyScreenInsets(),
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Box(modifier = Modifier.fillMaxSize().agencyContentPadding(padding)) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = teamListContentPadding(),
@@ -301,8 +300,8 @@ fun AgencyAuditScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val pad = teamHorizontalPadding()
 
-    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), containerColor = DfScreenContainerColor) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+    Scaffold(contentWindowInsets = agencyScreenInsets(), containerColor = DfScreenContainerColor) { padding ->
+        Box(modifier = Modifier.fillMaxSize().agencyContentPadding(padding)) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = teamListContentPadding(),

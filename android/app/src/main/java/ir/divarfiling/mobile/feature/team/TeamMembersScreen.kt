@@ -273,10 +273,11 @@ fun TeamMembersScreen(
     }
 
     Scaffold(
+        contentWindowInsets = agencyScreenInsets(),
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Box(modifier = Modifier.fillMaxSize().agencyContentPadding(padding)) {
             DfPullRefresh(
                 isRefreshing = state.isRefreshing,
                 onRefresh = { viewModel.load() },

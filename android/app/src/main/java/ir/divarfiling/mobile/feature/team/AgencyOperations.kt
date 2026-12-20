@@ -4,9 +4,7 @@ import ir.divarfiling.mobile.core.design.AppShapes
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.size
 import ir.divarfiling.mobile.core.design.components.DfErrorBanner
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -976,11 +974,11 @@ fun AgencyAdvisorDetailScreen(
         state.error?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
     }
     val pad = teamHorizontalPadding()
-    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), 
+    Scaffold(contentWindowInsets = agencyScreenInsets(),
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+        Box(Modifier.fillMaxSize().agencyContentPadding(padding)) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = teamListContentPadding(),
@@ -1275,8 +1273,8 @@ fun AgencyPerformanceScreen(
     val sortedMembers = remember(state.members, sortKey) {
         sortAgencyPerformanceMembers(state.members, sortKey)
     }
-    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), containerColor = DfScreenContainerColor) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+    Scaffold(contentWindowInsets = agencyScreenInsets(), containerColor = DfScreenContainerColor) { padding ->
+        Box(Modifier.fillMaxSize().agencyContentPadding(padding)) {
             DfPullRefresh(
                 isRefreshing = state.isRefreshing,
                 onRefresh = { viewModel.refresh() },
@@ -1623,11 +1621,11 @@ fun AgencySeatsScreen(
         )
     }
 
-    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), 
+    Scaffold(contentWindowInsets = agencyScreenInsets(),
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+        Box(modifier = Modifier.fillMaxSize().agencyContentPadding(padding)) {
             DfPullRefresh(
                 isRefreshing = state.isRefreshing,
                 onRefresh = { viewModel.refresh() },
@@ -1801,11 +1799,11 @@ fun AgencyAdvancedSettingsScreen(
         Triple("همگام‌سازی داده", "انتقال و یکپارچه‌سازی اطلاعات", AppLinks.WORKSPACE_AGENCY_SYNC),
         Triple("تابلوی نمایش", "نمای زنده عملکرد آژانس", "/workspace/crm/team/tv/"),
     )
-    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), 
+    Scaffold(contentWindowInsets = agencyScreenInsets(),
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+        Box(modifier = Modifier.fillMaxSize().agencyContentPadding(padding)) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = teamListContentPadding(),

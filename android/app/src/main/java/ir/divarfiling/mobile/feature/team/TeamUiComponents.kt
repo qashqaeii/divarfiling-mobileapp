@@ -9,6 +9,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -119,7 +124,20 @@ fun TeamAgencySnackbarHost(
     )
 }
 
-/** هدر ثابت بالای صفحات آژانس؛ inset نوار وضعیت فقط اینجا اعمال می‌شود — روی والد `statusBarsPadding` نزنید. */
+/**
+ * Agency screens share one edge-to-edge inset policy. Reserve the system bars
+ * and display cutouts at the Scaffold boundary, including during list scroll.
+ * Apply AND consume the Scaffold's content padding; inset-aware headers then
+ * see zero remaining top inset. IME remains owned by existing composer/forms.
+ */
+@Composable
+internal fun agencyScreenInsets(): WindowInsets =
+    WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
+internal fun Modifier.agencyContentPadding(padding: PaddingValues): Modifier =
+    this.padding(padding).consumeWindowInsets(padding)
+
+/** Header keeps its inset-aware fallback for callers outside an agency Scaffold. */
 @Composable
 fun TeamAgencyScreenHeader(
     title: String,

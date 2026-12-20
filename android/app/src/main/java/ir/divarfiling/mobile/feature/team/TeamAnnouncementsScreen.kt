@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -343,7 +342,7 @@ fun TeamAnnouncementsScreen(
             )
         }
         Scaffold(
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            contentWindowInsets = agencyScreenInsets(),
             containerColor = DfScreenContainerColor,
             snackbarHost = { TeamAgencySnackbarHost(snackbar) },
             bottomBar = {
@@ -376,7 +375,7 @@ fun TeamAnnouncementsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding),
+                    .agencyContentPadding(padding),
             ) {
                 AgencyConversationHeader(
                     title = "اطلاعیه جدید",
@@ -458,11 +457,11 @@ fun TeamAnnouncementsScreen(
     }
 
     Scaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = agencyScreenInsets(),
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Box(modifier = Modifier.fillMaxSize().agencyContentPadding(padding)) {
             DfPullRefresh(
                 isRefreshing = state.isRefreshing,
                 onRefresh = { viewModel.refresh() },

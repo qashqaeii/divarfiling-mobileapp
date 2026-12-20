@@ -1,6 +1,5 @@
 package ir.divarfiling.mobile.feature.team
 
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
@@ -9,7 +8,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -775,11 +773,11 @@ fun AgencySpaceHubScreen(
         onPauseOrDispose { }
     }
 
-    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), containerColor = DfScreenContainerColor) { padding ->
+    Scaffold(contentWindowInsets = agencyScreenInsets(), containerColor = DfScreenContainerColor) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding).consumeWindowInsets(padding),
+                .agencyContentPadding(padding),
         ) {
             DfPullRefresh(
                 isRefreshing = state.isRefreshing,
@@ -1270,9 +1268,9 @@ fun AgencySpaceListScreen(
         onPauseOrDispose { }
     }
 
-    // The header owns the status-bar inset; the sticky bar owns the navigation inset.
+    // Screen content owns system insets; the sticky bar still handles its own navigation inset.
     Scaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = agencyScreenInsets(),
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
         bottomBar = {
@@ -1325,7 +1323,7 @@ fun AgencySpaceListScreen(
             }
         },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+        Box(modifier = Modifier.fillMaxSize().agencyContentPadding(padding)) {
             Column(modifier = Modifier.fillMaxSize()) {
                 // Keep back navigation and the status-bar inset stable during long scrolls.
                 TeamAgencyScreenHeader(
@@ -1698,9 +1696,9 @@ fun AgencySpaceDetailScreen(
         onPauseOrDispose { }
     }
 
-    // No implicit Scaffold insets: header and conditional CTA handle them once.
+    // Keep content outside system bars; consume the Scaffold padding before nested headers.
     Scaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = agencyScreenInsets(),
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
         bottomBar = {
@@ -1714,7 +1712,7 @@ fun AgencySpaceDetailScreen(
             }
         },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+        Box(modifier = Modifier.fillMaxSize().agencyContentPadding(padding)) {
             Column(modifier = Modifier.fillMaxSize()) {
                 TeamAgencyScreenHeader(
                     title = when {

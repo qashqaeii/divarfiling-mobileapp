@@ -1,9 +1,7 @@
 package ir.divarfiling.mobile.feature.team
 
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -230,11 +228,11 @@ fun AgencyContractsScreen(
         state.error?.let { snackbar.showDfMessage(it) }
     }
 
-    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), 
+    Scaffold(contentWindowInsets = agencyScreenInsets(),
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+        Box(Modifier.fillMaxSize().agencyContentPadding(padding)) {
             when {
                 state.forbidden -> {
                     Column(Modifier.fillMaxSize()) {
