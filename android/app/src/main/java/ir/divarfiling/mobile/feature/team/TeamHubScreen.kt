@@ -168,7 +168,7 @@ fun TeamHubScreen(
                         Column(modifier = Modifier.fillMaxSize()) {
                             TeamAgencyScreenHeader(
                                 title = "آژانس",
-                                subtitle = "هاب آژانس",
+                                subtitle = "میزکار آژانس",
                                 icon = DfIcons.Users,
                                 accent = AgencyHeaderAccent.Dashboard,
                                 onBack = onBack,
@@ -259,6 +259,78 @@ fun TeamHubScreen(
                                     ),
                                     modifier = Modifier.padding(horizontal = pad),
                                 )
+                            }
+                            if (home.attention.isNotEmpty()) {
+                                item {
+                                    AgencyHubAttentionPanel(
+                                        items = home.attention.take(4),
+                                        onItemClick = { item ->
+                                            agencyAttentionAction(
+                                                item,
+                                                perms,
+                                                onOpenMembers,
+                                                onOpenSeats,
+                                                onOpenInbox,
+                                                onOpenPerformance,
+                                            ).invoke()
+                                        },
+                                        modifier = Modifier.padding(horizontal = pad),
+                                    )
+                                }
+                            }
+                            if (perms.canInvite || perms.canOperateInbox || perms.canManageSeats || perms.canManage) {
+                                item {
+                                    AgencyHubQuickActionsRow(
+                                        actions = buildList {
+                                            if (perms.canInvite) {
+                                                add(TeamQuickAction("دعوت مشاور", DfIcons.UserPlus, onOpenMembers))
+                                            }
+                                            if (perms.canOperateInbox) {
+                                                add(TeamQuickAction("تخصیص سرنخ", DfIcons.ListTodo, onOpenInbox))
+                                            }
+                                            if (perms.canManageSeats) {
+                                                add(TeamQuickAction("مدیریت صندلی", DfIcons.Building, onOpenSeats))
+                                            }
+                                            if (perms.canManage) {
+                                                add(TeamQuickAction("عملکرد", DfIcons.BarChart, onOpenPerformance))
+                                            }
+                                        },
+                                        modifier = Modifier.padding(horizontal = pad),
+                                    )
+                                }
+                            }
+                            if (perms.canManageSeats && seats != null) {
+                                item {
+                                    TeamSeatsOverviewBar(
+                                        seats = seats,
+                                        onClick = onOpenSeats,
+                                        modifier = Modifier.padding(horizontal = pad),
+                                    )
+                                }
+                            }
+                            item {
+                                DfCard(modifier = Modifier.padding(horizontal = pad).fillMaxWidth()) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text("اعضای آژانس", style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                            TextButton(onClick = onOpenMembers) { Text("همه اعضا", color = DfThemeColors.textSecondary()) }
+                                        }
+                                        if (state.members.isEmpty()) {
+                                            Text(if (state.membersUnavailable) "فهرست اعضا در دسترس نیست" else "عضوی برای نمایش وجود ندارد", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                                        }
+                                        state.members.forEachIndexed { index, member ->
+                                            if (index > 0) androidx.compose.material3.HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                                                TeamAvatar(name = member.name, size = 32.dp, accent = DfThemeColors.textSecondary())
+                                                Column(Modifier.weight(1f)) {
+                                                    Text(member.name, style = AppTypography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                    Text(member.roleLabel, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                                                }
+                                                Text(if (member.isActive) "فعال" else "غیرفعال", style = AppTypography.labelSmall, color = if (member.isActive) DfThemeColors.success() else DfThemeColors.textSecondary())
+                                            }
+                                        }
+                                    }
+                                }
                             }
                             item {
                                 TeamSectionLabel(
@@ -381,7 +453,7 @@ fun TeamHubScreen(
                                         .fillMaxWidth()
                                         .padding(horizontal = pad),
                                 ) {
-                                    val twoCol = maxWidth >= 340.dp
+                                    val twoCol = maxWidth >= 300.dp && androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.3f
                                     if (twoCol) {
                                         Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                                             destinations.chunked(2).forEach { row ->
@@ -420,54 +492,6 @@ fun TeamHubScreen(
                                             }
                                         }
                                     }
-                                }
-                            }
-                            if (home.attention.isNotEmpty()) {
-                                item {
-                                    AgencyHubAttentionPanel(
-                                        items = home.attention.take(4),
-                                        onItemClick = { item ->
-                                            agencyAttentionAction(
-                                                item,
-                                                perms,
-                                                onOpenMembers,
-                                                onOpenSeats,
-                                                onOpenInbox,
-                                                onOpenPerformance,
-                                            ).invoke()
-                                        },
-                                        modifier = Modifier.padding(horizontal = pad),
-                                    )
-                                }
-                            }
-                            if (perms.canInvite || perms.canOperateInbox || perms.canManageSeats || perms.canManage) {
-                                item {
-                                    AgencyHubQuickActionsRow(
-                                        actions = buildList {
-                                            if (perms.canInvite) {
-                                                add(TeamQuickAction("دعوت مشاور", DfIcons.UserPlus, onOpenMembers))
-                                            }
-                                            if (perms.canOperateInbox) {
-                                                add(TeamQuickAction("تخصیص سرنخ", DfIcons.ListTodo, onOpenInbox))
-                                            }
-                                            if (perms.canManageSeats) {
-                                                add(TeamQuickAction("مدیریت صندلی", DfIcons.Building, onOpenSeats))
-                                            }
-                                            if (perms.canManage) {
-                                                add(TeamQuickAction("عملکرد", DfIcons.BarChart, onOpenPerformance))
-                                            }
-                                        },
-                                        modifier = Modifier.padding(horizontal = pad),
-                                    )
-                                }
-                            }
-                            if (perms.canManageSeats && seats != null) {
-                                item {
-                                    TeamSeatsOverviewBar(
-                                        seats = seats,
-                                        onClick = onOpenSeats,
-                                        modifier = Modifier.padding(horizontal = pad),
-                                    )
                                 }
                             }
                             if (home.teamActivity.isNotEmpty() && perms.canManage) {
