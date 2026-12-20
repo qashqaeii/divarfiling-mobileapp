@@ -185,7 +185,7 @@ fun CrmCalendarScreen(
                     Surface(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), shape = AppShapes.CardSmall,
                         color = androidx.compose.ui.graphics.Color.Transparent, border = null) {
                         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ChevronLeft, "بازگشت", tint = DfThemeColors.textSecondary()) }
+                            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ChevronRight, "بازگشت", tint = DfThemeColors.textSecondary()) }
                             Column(Modifier.weight(1f)) {
                                 Text("تقویم و یادآورها", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
                                 Text(state.selectedDate.toJalaliLabel(), style = AppTypography.meta, color = DfThemeColors.textSecondary())
@@ -417,7 +417,7 @@ private fun CalendarPeriodNavigation(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onPrev, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ChevronLeft, "بازه قبلی", tint = DfThemeColors.textSecondary()) }
+        IconButton(onClick = onPrev, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ChevronRight, "بازه قبلی", tint = DfThemeColors.textSecondary()) }
         Text(
             title,
             modifier = Modifier.weight(1f),
@@ -428,7 +428,7 @@ private fun CalendarPeriodNavigation(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        IconButton(onClick = onNext, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ChevronRight, "بازه بعدی", tint = DfThemeColors.textSecondary()) }
+        IconButton(onClick = onNext, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ChevronLeft, "بازه بعدی", tint = DfThemeColors.textSecondary()) }
     }
 }
 
@@ -514,7 +514,7 @@ private fun CalendarDayCell(
             verticalArrangement = Arrangement.Center,
         ) {
             weekday?.let {
-                Text(it, style = AppTypography.meta, color = DfThemeColors.textSecondary())
+                Text(it, style = AppTypography.meta, color = if (selected) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary())
             }
             Text(
                 DateUtils.toPersianDigits(jd.toString()),
@@ -525,7 +525,7 @@ private fun CalendarDayCell(
             Box(
                     modifier = Modifier.padding(top = 3.dp)
                         .size(5.dp).clip(CircleShape)
-                        .background(if (count > 0) DfThemeColors.primary() else androidx.compose.ui.graphics.Color.Transparent),
+                        .background(if (count > 0) (if (selected) DfThemeColors.onPrimaryContainer() else DfThemeColors.primary()) else androidx.compose.ui.graphics.Color.Transparent),
                 )
         }
     }
@@ -590,11 +590,11 @@ private fun ReminderCard(
     val accent = if (overdue) DfThemeColors.error() else DfThemeColors.primary()
     Surface(
         modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Progressive),
-        shape = AppShapes.Card,
+        shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = null,
     ) {
-        Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        Row(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.weight(1f).padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),

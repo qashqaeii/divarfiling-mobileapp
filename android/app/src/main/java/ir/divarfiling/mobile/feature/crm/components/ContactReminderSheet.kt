@@ -17,7 +17,7 @@ import ir.divarfiling.mobile.core.design.components.DfGlassTextButton
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetNotice
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
-import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfCompactSheetSection
 import ir.divarfiling.mobile.core.design.components.DfSoftChip
 import ir.divarfiling.mobile.core.design.components.DfStatusTone
 import ir.divarfiling.mobile.feature.ai.voice.VoiceTextField
@@ -56,7 +56,7 @@ fun ContactReminderSheet(
         iconContainerColor = DfThemeColors.primaryContainer(),
         iconTint = DfThemeColors.onPrimaryContainer(),
         onClose = if (isSubmitting) null else onDismiss,
-        bodyHeightFraction = 0.74f,
+        bodyHeightFraction = 0.78f,
         compactContent = true,
         footer = {
             DfSheetActions(
@@ -76,7 +76,7 @@ fun ContactReminderSheet(
                 icon = DfIcons.CircleAlert,
             )
         }
-        DfSheetSection(
+        DfCompactSheetSection(
             title = "عنوان و زمان",
         ) {
             VoiceTextField(
@@ -91,9 +91,9 @@ fun ContactReminderSheet(
                 enabled = !isSubmitting,
             )
         }
-        DfSheetSection(
+        DfCompactSheetSection(
             title = "تکرار",
-            subtitle = ReminderRecurrenceOptions.firstOrNull { it.first == recurrence }?.second,
+            
         ) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -114,7 +114,7 @@ fun ContactReminderSheet(
                 color = DfThemeColors.textMuted(),
             )
         }
-        DfSheetSection(title = "یادداشت (اختیاری)") {
+        DfCompactSheetSection(title = "یادداشت (اختیاری)") {
             VoiceTextField(
                 value = note,
                 onValueChange = onNoteChange,

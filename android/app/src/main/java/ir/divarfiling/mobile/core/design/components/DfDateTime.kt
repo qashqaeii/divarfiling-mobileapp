@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -132,16 +133,19 @@ fun DfDateTimeSelector(
             Surface(
                 onClick = { if (enabled) pickerMode = DfDateTimePickerMode.Date },
                 enabled = enabled,
-                modifier = Modifier.weight(1f),
-                shape = AppShapes.Chip,
+                modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                shape = AppShapes.CardSmall,
                 border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-                color = DfThemeColors.primaryContainer().copy(alpha = 0.75f),
+                color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Text(dateLabel, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(DfIcons.Calendar, null, modifier = Modifier.size(16.dp), tint = DfThemeColors.primary())
+                        Text(dateLabel, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                    }
                     Text(
                         dateText,
                         style = AppTypography.bodyDescription,
@@ -153,16 +157,19 @@ fun DfDateTimeSelector(
             Surface(
                 onClick = { if (enabled) pickerMode = DfDateTimePickerMode.Time },
                 enabled = enabled,
-                modifier = Modifier.weight(1f),
-                shape = AppShapes.Chip,
+                modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                shape = AppShapes.CardSmall,
                 border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-                color = DfThemeColors.primaryContainer().copy(alpha = 0.75f),
+                color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Text(timeLabel, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(DfIcons.Clock, null, modifier = Modifier.size(16.dp), tint = DfThemeColors.primary())
+                        Text(timeLabel, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                    }
                     Text(
                         timeText,
                         style = AppTypography.bodyDescription,
@@ -172,7 +179,7 @@ fun DfDateTimeSelector(
                 }
             }
         }
-        if (presets.isNotEmpty()) {
+        if (presets.isNotEmpty() || (allowClear && onClear != null)) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -455,7 +462,7 @@ fun DfDateTimePickerDialog(
             icon = if (mode == DfDateTimePickerMode.Time) DfIcons.Clock else DfIcons.Calendar,
             onClose = onDismiss,
             compactContent = true,
-            bodyHeightFraction = 0.86f,
+            bodyHeightFraction = if (mode == DfDateTimePickerMode.Time) 0.42f else if (mode == DfDateTimePickerMode.Date) 0.64f else 0.78f,
             footer = {
                 DfSheetActions(
                     primaryText = "تأیید",
@@ -470,8 +477,8 @@ fun DfDateTimePickerDialog(
             ) {
                 Surface(
                     shape = AppShapes.CardSmall,
-                    color = DfThemeColors.primaryContainer(),
-                    border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.16f)),
+                    color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
+                    border = null,
                 ) {
                     Text(
                         text = "انتخاب‌شده: " + when (mode) {
@@ -481,8 +488,8 @@ fun DfDateTimePickerDialog(
                         },
                         style = AppTypography.bodyDescription,
                         fontWeight = FontWeight.SemiBold,
-                        color = DfThemeColors.onPrimaryContainer(),
-                        modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                        color = DfThemeColors.textPrimary(),
+                        modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
                         textAlign = TextAlign.Center,
                     )
                 }
