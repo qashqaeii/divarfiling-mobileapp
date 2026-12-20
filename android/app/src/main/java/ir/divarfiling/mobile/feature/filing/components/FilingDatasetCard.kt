@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -31,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -123,20 +121,15 @@ fun FilingDatasetCard(
         dataset.city?.takeIf { it.isNotBlank() },
         dataset.district?.takeIf { it.isNotBlank() },
     ).distinct().joinToString(" · ")
-    val format = dataset.fileFormat?.uppercase() ?: "JSON"
     val cardTitle = datasetDisplayTitle(dataset)
     val transaction = dataset.transactionType?.trim().orEmpty()
     val dealBadge = when {
         transaction.contains("اجاره") -> "رهن و اجاره"
         transaction.contains("رهن") -> "رهن"
+        transaction.contains("پیش") && transaction.contains("فروش") -> "پیش‌فروش"
         transaction.contains("فروش") -> "فروش"
-        transaction.isNotBlank() -> transaction.take(10)
+        transaction.isNotBlank() -> transaction
         else -> ""
-    }
-    val accent = when {
-        dealBadge.contains("اجاره") -> AppColors.Blue
-        dealBadge.contains("رهن") -> AppColors.Amber
-        else -> DfThemeColors.primary()
     }
     val coverUrls = remember(dataset.id, dataset.thumbnailUrl, dataset.thumbnailUrls) {
         ListingImageUtils.buildGalleryUrls(
@@ -169,7 +162,7 @@ fun FilingDatasetCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 80.dp)
+                .heightIn(min = 72.dp)
                 .clip(FilingChrome.shape),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -177,9 +170,6 @@ fun FilingDatasetCard(
                 hasCover = coverUrls.isNotEmpty(),
                 thumbnailUrl = dataset.thumbnailUrl,
                 fallbackUrls = datasetCoverFallbackUrls(dataset),
-                itemCount = dataset.itemCount,
-                dealBadge = dealBadge.ifBlank { format },
-                accent = accent,
                 modifier = Modifier
                     .padding(start = 8.dp, top = 6.dp, bottom = 6.dp)
                     .width(if (compact) 56.dp else 68.dp)
@@ -190,9 +180,9 @@ fun FilingDatasetCard(
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = cardTitle,
                         style = AppTypography.labelLarge,
@@ -222,23 +212,19 @@ fun FilingDatasetCard(
                         }
                     }
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FlowRow(
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        FilingMetaChip(
-                            text = adsLabel,
-                            bg = DfThemeColors.primary().copy(alpha = 0.1f),
-                            fg = DfThemeColors.primary(),
-                        )
-                        FormatBadge(format)
+                        Text(adsLabel, style = AppTypography.labelSmall,
+                            color = DfThemeColors.textPrimary(), fontWeight = FontWeight.SemiBold,
+                            maxLines = 1)
                         if (dealBadge.isNotBlank()) {
-                            FilingMetaChip(
-                                text = dealBadge,
-                                bg = accent.copy(alpha = 0.12f),
-                                fg = accent,
-                            )
+                            Text("·", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                            Text(dealBadge, style = AppTypography.labelSmall,
+                                color = DfThemeColors.textSecondary(), maxLines = 1,
+                                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                         }
                     }
                     dateLabel?.let { jalaliDate ->
@@ -310,9 +296,6 @@ private fun FilingDatasetThumb(
     hasCover: Boolean,
     thumbnailUrl: String?,
     fallbackUrls: List<String>,
-    itemCount: Int,
-    dealBadge: String,
-    accent: Color,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier) {
@@ -323,32 +306,8 @@ private fun FilingDatasetThumb(
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
             )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.Transparent,
-                                Color.Black.copy(alpha = 0.42f),
-                            ),
-                        ),
-                    ),
-            )
-            Text(
-                text = DateUtils.toPersianDigits(itemCount.toString()),
-                style = AppTypography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(8.dp),
-            )
         } else {
             FilingFolderGlyph(
-                accent = accent,
-                itemCount = itemCount,
-                badgeLabel = dealBadge,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -357,32 +316,10 @@ private fun FilingDatasetThumb(
 
 @Composable
 private fun FilingFolderGlyph(
-    accent: Color,
-    itemCount: Int,
-    badgeLabel: String,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Icon(DfIcons.Folder, contentDescription = null, tint = AppColors.Amber, modifier = Modifier.size(34.dp))
-    }
-}
-
-@Composable
-private fun FilingMetaChip(
-    text: String,
-    bg: Color,
-    fg: Color,
-) {
-    Surface(shape = AppShapes.Chip, color = bg) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-            style = AppTypography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = fg,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
@@ -391,26 +328,6 @@ internal fun datasetCoverFallbackUrls(dataset: DatasetDto): List<String> =
 
 internal fun datasetDisplayTitle(dataset: DatasetDto): String =
     DatasetDisplayUtils.displayTitle(dataset)
-
-@Composable
-private fun FormatBadge(format: String) {
-    val label = FilingDatasetFilters.formatDisplayLabel(format)
-    val (bg, fg) = when (format.uppercase()) {
-        "CSV" -> AppColors.GreenLight to AppColors.OnSuccess
-        "XLSX", "XLS" -> AppColors.SuccessContainer to AppColors.OnSuccess
-        else -> DfThemeColors.primary().copy(alpha = 0.12f) to DfThemeColors.primary()
-    }
-    Surface(shape = AppShapes.Chip, color = bg) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-            style = AppTypography.labelSmall,
-            color = fg,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-        )
-    }
-}
 
 @Composable
 private fun DatasetInlineAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, modifier: Modifier) {
