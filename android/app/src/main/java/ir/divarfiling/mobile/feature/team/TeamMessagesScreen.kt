@@ -81,7 +81,7 @@ fun TeamMessagesScreen(
                 subtitle = "همکار را انتخاب کنید و پیام مستقیم بفرستید",
                 sectionLabel = "آژانس",
                 icon = DfIcons.MessageCircle,
-                iconContainerColor = DfThemeColors.primaryContainer(),
+                iconContainerColor = DfThemeColors.surfaceVariant(),
                 iconTint = DfThemeColors.primary(),
                 onClose = { viewModel.toggleCompose(false) },
                 footer = {
@@ -187,7 +187,7 @@ fun TeamMessagesScreen(
                                     border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
                                 ) {
                                     Row(
-                                        modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                                        modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
