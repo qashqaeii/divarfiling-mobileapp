@@ -30,7 +30,7 @@ fun PostCallQuickLeadExtras(
 ) {
     Column(modifier = modifier) {
         DfSheetExpandableSection(
-            title = "اطلاعات ملکی (اختیاری)",
+            title = "نیاز ملکی",
             subtitle = "بودجه، نوع ملک و محله‌های مدنظر",
             expanded = expanded,
             onToggle = { if (enabled) onExpandedChange(!expanded) },
