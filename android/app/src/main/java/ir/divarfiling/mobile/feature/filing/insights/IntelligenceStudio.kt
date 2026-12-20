@@ -157,9 +157,9 @@ internal fun IntelligenceStudioControls(state: DatasetInsightsUiState, section: 
                     }
                 }
                 Surface(onClick = { filterOpen = true }, shape = FilingChrome.shapeSmall, border = FilingChrome.border(emphasized = count > 0), color = FilingChrome.surface()) {
-                    Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Icon(DfIcons.Filter, "فیلتر جامعه آماری", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
-                        Text(if(count > 0) "فیلتر (${fa(count.toString())})" else "فیلتر", style = AppTypography.labelSmall, color = DfThemeColors.textPrimary())
+                        if (count > 0) Text(fa(count.toString()), style = AppTypography.labelSmall, color = DfThemeColors.textPrimary())
                     }
                 }
             }
@@ -177,7 +177,7 @@ internal fun IntelligenceStudioControls(state: DatasetInsightsUiState, section: 
             if(state.intelligenceFilters.containsKey("geo_shape")) Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("محدوده رسم‌شده فعال است", style = AppTypography.labelSmall, color = DfThemeColors.primary())
+                    Text("محدوده رسم‌شده فعال است", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                     Text("گزارش بر اساس محدوده انتخابی است.", style = AppTypography.meta, color = DfThemeColors.textSecondary())
                 }
                 TextButton(onClick = { onApply(state.intelligenceFilters - "geo_shape") }) { Text("حذف محدوده") }
@@ -205,7 +205,7 @@ private fun StudioCard(title: String, subtitle: String, content: @Composable Col
     Surface(Modifier.fillMaxWidth(), shape = FilingChrome.shape, color = FilingChrome.surface(), border = FilingChrome.border()) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary())
-            if (subtitle.isNotBlank()) Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textSecondary())
+            if (subtitle.isNotBlank()) if (subtitle.isNotBlank()) Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textSecondary())
             content()
         }
     }
@@ -234,7 +234,7 @@ private fun CompetitionSummary(snapshot: DatasetIntelligenceV2) {
                 ("نامشخص / سایر" to (total - known).coerceAtLeast(0))).forEach { (label, count) ->
                 MetricLine(label, fa(count.toString()))
                 LinearProgressIndicator(progress = { (count.toFloat() / total).coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth().height(4.dp), color = DfThemeColors.primary())
+                    modifier = Modifier.fillMaxWidth().height(4.dp), color = DfThemeColors.textSecondary())
             }
         }
     }
