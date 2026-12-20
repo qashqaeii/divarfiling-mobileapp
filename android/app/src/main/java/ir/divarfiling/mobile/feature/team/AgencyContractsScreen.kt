@@ -262,7 +262,7 @@ fun AgencyContractsScreen(
                     ) {
                         LazyColumn(
                             contentPadding = teamListContentPadding(),
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                         ) {
                             item {
                                 TeamAgencyScreenHeader(
