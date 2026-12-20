@@ -331,9 +331,9 @@ fun SettingsScreen(
                     DfCard(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) {
                         Column {
                             NotificationPrefRow(
-                                title = "یادآور CRM",
-                                subtitle = "تماس، بازدید و پیگیری‌های سررسید",
-                                icon = DfIcons.Bell,
+                                title = "یادآوری مشتریان",
+                                subtitle = "تماس، بازدید و پیگیری",
+                                icon = DfIcons.AlarmClock,
                                 checked = state.notificationPrefs.crmReminders,
                                 onCheckedChange = { v ->
                                     viewModel.updatePref { it.copy(crmReminders = v) }
@@ -353,8 +353,8 @@ fun SettingsScreen(
                             )
                             NotificationPrefRow(
                                 title = "پیگیری معوق",
-                                subtitle = "هشدار مشتریان عقب‌افتاده",
-                                icon = DfIcons.Phone,
+                                subtitle = "پیگیری‌های انجام‌نشده",
+                                icon = DfIcons.PhoneMissed,
                                 checked = state.notificationPrefs.overdueFollowup,
                                 onCheckedChange = { v ->
                                     viewModel.updatePref { it.copy(overdueFollowup = v) }
@@ -373,7 +373,9 @@ fun SettingsScreen(
                                 enabled = !state.isSavingPrefs,
                                 showDivider = true,
                             )
-                            DigestHourPicker(hour = state.notificationPrefs.digestHour, onHourChange = viewModel::onDigestHourChange)
+                            if (state.notificationPrefs.todayDigest || state.notificationPrefs.overdueFollowup) {
+                                DigestHourPicker(hour = state.notificationPrefs.digestHour, onHourChange = viewModel::onDigestHourChange)
+                            }
                         }
                     }
                 }
@@ -394,8 +396,8 @@ fun SettingsScreen(
                             )
                             NotificationPrefRow(
                                 title = "زمان‌بندی استخراج",
-                                subtitle = "یادآور استخراج زمان‌بندی‌شده",
-                                icon = DfIcons.Calendar,
+                                subtitle = "یادآوری اجرای استخراج",
+                                icon = DfIcons.Clock,
                                 checked = state.notificationPrefs.extractScheduleDue,
                                 onCheckedChange = { v ->
                                     viewModel.updatePref { it.copy(extractScheduleDue = v) }
@@ -406,7 +408,7 @@ fun SettingsScreen(
                             NotificationPrefRow(
                                 title = "انقضای لایسنس",
                                 subtitle = "۱۴، ۷، ۳ و ۱ روز قبل از پایان",
-                                icon = DfIcons.Sparkles,
+                                icon = DfIcons.KeyRound,
                                 checked = state.notificationPrefs.licenseAlerts,
                                 onCheckedChange = { v ->
                                     viewModel.updatePref { it.copy(licenseAlerts = v) }
@@ -416,8 +418,8 @@ fun SettingsScreen(
                             )
                             NotificationPrefRow(
                                 title = "اطلاعیه‌ها و پشتیبانی",
-                                subtitle = "پیام‌های مدیریتی، به‌روزرسانی و پشتیبانی",
-                                icon = DfIcons.Sparkles,
+                                subtitle = "پیام‌های مدیریتی و پشتیبانی",
+                                icon = DfIcons.MessageCircle,
                                 checked = state.notificationPrefs.announcements,
                                 onCheckedChange = { v ->
                                     viewModel.updatePref { it.copy(announcements = v) }
