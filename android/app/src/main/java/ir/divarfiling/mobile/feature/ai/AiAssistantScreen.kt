@@ -19,6 +19,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -105,6 +109,16 @@ fun AiAssistantScreen(
     val quotaExhausted = state.quota?.let { it.enabled && !it.isUnlimited && it.remaining <= 0 } == true
     val aiDisabled = state.quota?.enabled == false
     val pad = aiHorizontalPadding()
+    val listState = rememberLazyListState()
+    val busy = state.isSubmitting || state.isLoading
+    val hasContext = if (state.mode == AiMode.Draft) state.contactId.isNotBlank() || state.listingToken.isNotBlank() else state.listingToken.isNotBlank()
+    val hasResult = if (state.mode == AiMode.Draft) state.draftText.isNotBlank() else state.summaryText.isNotBlank()
+    LaunchedEffect(state.successMessage) {
+        if (state.successMessage?.startsWith("پیش‌نویس آماده شد") == true || state.successMessage?.startsWith("خلاصه آگهی آماده شد") == true) {
+            val last = listState.layoutInfo.totalItemsCount - 1
+            if (last >= 0) listState.animateScrollToItem(last)
+        }
+    }
 
     LaunchedEffect(state.successMessage, state.error) {
         state.successMessage?.let {
@@ -126,7 +140,6 @@ fun AiAssistantScreen(
                 .fillMaxSize()
                 .padding(padding).consumeWindowInsets(padding),
         ) {
-            AiAmbientBackground()
             DfPullRefresh(
                 isRefreshing = state.isRefreshing,
                 onRefresh = viewModel::refresh,
@@ -135,6 +148,7 @@ fun AiAssistantScreen(
                     .statusBarsPadding().imePadding(),
             ) {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = AppSpacing.lg),
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -142,7 +156,7 @@ fun AiAssistantScreen(
                     item {
                         DfHubPageHeader(
                             title = "دستیار هوشمند",
-                            subtitle = "پیش‌نویس، خلاصه و فرمان صوتی/متنی",
+                            subtitle = "فرمان هوشمند و ابزارهای مشاور املاک",
                             sectionLabel = DfHeaderSections.AI,
                             titleIconRes = DfDecorIcons.Sparkles,
                             onBack = onBack,
@@ -158,18 +172,6 @@ fun AiAssistantScreen(
                             onNavigateToday = onNavigateToday,
                             onNavigateTodayContext = onNavigateToday,
                         )
-                    }
-
-                    state.contextLabel?.let { label ->
-                        item {
-                            DfStatusBanner(
-                                message = label,
-                                tone = DfStatusTone.Info,
-                                title = "زمینه آماده",
-                                icon = DfIcons.Sparkles,
-                                modifier = Modifier.padding(horizontal = pad),
-                            )
-                        }
                     }
 
                     when {
@@ -225,7 +227,7 @@ fun AiAssistantScreen(
                                 verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                             ) {
                                 Text(
-                                    "نوع کار",
+                                    "ابزارهای هوشمند",
                                     style = AppTypography.cardTitle,
                                     fontWeight = FontWeight.SemiBold,
                                     color = DfThemeColors.textPrimary(),
@@ -236,16 +238,18 @@ fun AiAssistantScreen(
                                         DfFilterOption(AiMode.Summarize, "خلاصه آگهی"),
                                     ),
                                     selected = state.mode,
-                                    onSelect = viewModel::onModeChange,
+                                    onSelect = { if (!busy) viewModel.onModeChange(it) },
                                 )
 
-                                DfGlassTextButton(
-                                    text = state.contactLabel.ifBlank { "انتخاب مخاطب" },
-                                    onClick = { viewModel.toggleContactPicker(true) },
-                                )
-                                DfGlassTextButton(
-                                    text = state.listingLabel.ifBlank { "انتخاب آگهی / فایل" },
-                                    onClick = { viewModel.toggleListingPicker(true) },
+                                if (state.mode == AiMode.Draft) {
+                                    AiContextRow("مخاطب", state.contactLabel, DfIcons.Users, !busy,
+                                        { viewModel.toggleContactPicker(true) }, viewModel::clearContact)
+                                }
+                                AiContextRow("آگهی / فایل", state.listingLabel, DfIcons.Building, !busy,
+                                    { viewModel.toggleListingPicker(true) }, viewModel::clearListing)
+                                if (!hasContext) Text(
+                                    if (state.mode == AiMode.Draft) "برای شروع، مخاطب یا آگهی را انتخاب کنید." else "برای شروع، یک آگهی انتخاب کنید.",
+                                    style = AppTypography.meta, color = DfThemeColors.textSecondary(),
                                 )
 
                                 if (state.mode == AiMode.Draft) {
@@ -260,7 +264,7 @@ fun AiAssistantScreen(
                                             DfFilterOption(it.value, it.label)
                                         },
                                         selected = state.tone,
-                                        onSelect = viewModel::onToneChange,
+                                        onSelect = { if (!busy) viewModel.onToneChange(it) },
                                     )
                                     DfTextField(
                                         value = state.notes,
@@ -268,8 +272,8 @@ fun AiAssistantScreen(
                                         label = "نکات تکمیلی",
                                         helperText = "مثل بودجه، زمان بازدید یا جزئیات خاص",
                                         singleLine = false,
-                                        minLines = 3,
-                                        enabled = !state.isSubmitting && !state.isLoading,
+                                        minLines = 2,
+                                        enabled = !busy && hasContext && !quotaExhausted,
                                     )
                                 }
 
@@ -280,9 +284,9 @@ fun AiAssistantScreen(
                                     },
                                     onClick = viewModel::runPrimaryAction,
                                     loading = state.isSubmitting || state.isLoading,
-                                    enabled = !state.isSubmitting && !state.isLoading,
+                                    enabled = !busy && hasContext && !quotaExhausted,
                                 )
-                                if (state.draftText.isNotBlank() || state.summaryText.isNotBlank()) {
+                                if (hasResult) {
                                     DfSecondaryButton(
                                         text = "تولید مجدد",
                                         onClick = viewModel::regenerate,
@@ -293,7 +297,7 @@ fun AiAssistantScreen(
                         }
                     }
 
-                    state.draftText.takeIf { it.isNotBlank() }?.let { draft ->
+                    state.draftText.takeIf { state.mode == AiMode.Draft && it.isNotBlank() }?.let { draft ->
                         item {
                             AiResultCard(
                                 title = if (state.draftIsFallback) "پیش‌نویس جایگزین" else "پیش‌نویس آماده ارسال",
@@ -315,7 +319,7 @@ fun AiAssistantScreen(
                         }
                     }
 
-                    state.summaryText.takeIf { it.isNotBlank() }?.let { summary ->
+                    state.summaryText.takeIf { state.mode == AiMode.Summarize && it.isNotBlank() }?.let { summary ->
                         item {
                             AiResultCard(
                                 title = if (state.summaryIsFallback) "خلاصه جایگزین" else "خلاصه آگهی",
@@ -350,13 +354,24 @@ private fun aiHorizontalPadding() = when {
 }
 
 @Composable
-private fun AiAmbientBackground() {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(DfThemeColors.background()),
-            ),
-    )
+private fun AiContextRow(
+    label: String, value: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
+    enabled: Boolean, onSelect: () -> Unit, onClear: () -> Unit,
+) {
+    Surface(onClick = onSelect, enabled = enabled, shape = AppShapes.CardSmall,
+        color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = AppSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(icon, null, tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
+            Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+                Text(label, style = AppTypography.meta, color = DfThemeColors.textSecondary())
+                Text(value.ifBlank { "انتخاب کنید" }, style = AppTypography.body, color = DfThemeColors.textPrimary())
+            }
+            if (value.isNotBlank()) IconButton(onClick = onClear, enabled = enabled) {
+                Icon(DfIcons.X, "حذف انتخاب", tint = DfThemeColors.textSecondary())
+            } else Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.textSecondary())
+        }
+    }
 }
 
 @Composable
@@ -377,17 +392,8 @@ private fun AiQuotaHero(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(AppShapes.Hero)
-            .background(
-                Brush.linearGradient(
-                    listOf(
-                        accent.copy(alpha = 0.16f),
-                        DfThemeColors.primary().copy(alpha = 0.08f),
-                        DfThemeColors.surface().copy(alpha = 0.96f),
-                    ),
-                ),
-            )
-            
+            .clip(AppShapes.CardSmall)
+            .background(DfThemeColors.surfaceVariant().copy(alpha = 0.35f))
             .padding(AppSpacing.sm),
     ) {
         Row(
@@ -397,9 +403,7 @@ private fun AiQuotaHero(
         ) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(accent.copy(alpha = 0.16f)),
+                    .size(28.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -495,8 +499,8 @@ private fun AiResultCard(
             )
             DfSecondaryButton(text = copyLabel, onClick = onCopy)
             if (phone.isNotBlank()) {
-                DfPrimaryButton(text = "ارسال واتساپ", onClick = onWhatsApp)
-                DfGlassTextButton(text = "ارسال در بله", onClick = onBale)
+                DfPrimaryButton(text = "باز کردن واتساپ", onClick = onWhatsApp)
+                DfGlassTextButton(text = "اشتراک در بله", onClick = onBale)
             }
         }
     }

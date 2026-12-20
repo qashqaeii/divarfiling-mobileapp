@@ -107,6 +107,7 @@ class AiAssistantViewModel @Inject constructor(
 
     fun selectContact(id: Long, name: String, phone: String? = null) = _uiState.update {
         it.copy(
+            draftText = "",
             contactId = id.toString(),
             contactLabel = name,
             contactPhone = phone.orEmpty(),
@@ -117,11 +118,21 @@ class AiAssistantViewModel @Inject constructor(
 
     fun selectListing(token: String, title: String) = _uiState.update {
         it.copy(
+            draftText = "",
+            summaryText = "",
             listingToken = token,
             listingLabel = title,
             showListingPicker = false,
             contextLabel = buildContextLabel(it.contactLabel, title, it.contactId, token),
         )
+    }
+
+    fun clearContact() = _uiState.update {
+        it.copy(contactId = "", contactLabel = "", contactPhone = "", draftText = "", contextLabel = buildContextLabel("", it.listingLabel, "", it.listingToken))
+    }
+
+    fun clearListing() = _uiState.update {
+        it.copy(listingToken = "", listingLabel = "", draftText = "", summaryText = "", contextLabel = buildContextLabel(it.contactLabel, "", it.contactId, ""))
     }
 
     fun toggleContactPicker(show: Boolean) = _uiState.update { it.copy(showContactPicker = show) }
@@ -137,6 +148,7 @@ class AiAssistantViewModel @Inject constructor(
 
     fun generateDraft() {
         val state = _uiState.value
+        if (state.isSubmitting) return
         if (state.contactId.isBlank() && state.listingToken.isBlank()) {
             _uiState.update {
                 it.copy(error = "ابتدا مخاطب یا آگهی را از فهرست انتخاب کنید", successMessage = null)
@@ -184,6 +196,7 @@ class AiAssistantViewModel @Inject constructor(
     }
 
     fun summarizeListing() {
+        if (_uiState.value.isSubmitting) return
         val token = _uiState.value.listingToken.trim()
         if (token.isBlank()) {
             _uiState.update { it.copy(error = "برای خلاصه‌سازی، یک آگهی از فایلینگ انتخاب کنید", successMessage = null) }
