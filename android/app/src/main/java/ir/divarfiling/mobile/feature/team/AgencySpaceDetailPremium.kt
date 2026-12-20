@@ -88,7 +88,7 @@ fun AgencySpacePremiumHero(
                 if (property != null) {
                     DfListingImage(
                         thumbnailUrl = property.thumbnailUrl,
-                        modifier = Modifier.size(60.dp),
+                        modifier = Modifier.size(48.dp),
                         shape = RoundedCornerShape(AppSpacing.sm),
                         contentDescription = title,
                     )
@@ -144,8 +144,8 @@ fun AgencySpacePremiumHero(
                 if (item.isPublisher) {
                     DfBadge(
                         text = "انتشار من",
-                        color = DfThemeColors.primaryContainer(),
-                        textColor = DfThemeColors.primary(),
+                        color = DfThemeColors.surfaceVariant(),
+                        textColor = DfThemeColors.textSecondary(),
                     )
                 }
                 if (item.alreadyCopied) {
@@ -494,6 +494,7 @@ fun AgencySpaceSourceAction(
 
 
 /** Calling/email is explicitly user initiated and only uses serializer-supplied fields. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AgencySpaceCommunicationActions(
     primaryPhone: String,
@@ -509,55 +510,20 @@ fun AgencySpaceCommunicationActions(
     if (phone1.isBlank() && phone2.isBlank() && mail.isBlank()) return
     val context = LocalContext.current
     AgencySpaceDetailSection(title = "ارتباط سریع", modifier = modifier) {
-        if (phone1.isNotBlank()) {
-            DfSecondaryButton(
-                text = primaryLabel,
-                onClick = {
-                    try {
-                        context.startActivity(Intent(Intent.ACTION_DIAL,
-                            Uri.fromParts("tel", phone1, null)))
-                    } catch (_: ActivityNotFoundException) {
-                        Toast.makeText(context, "برنامهٔ تماس در دسترس نیست", Toast.LENGTH_SHORT).show()
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            listOf(Triple(phone1, primaryLabel, "tel"), Triple(phone2, secondaryLabel, "tel"), Triple(mail, "ایمیل", "mailto"))
+                .filter { it.first.isNotBlank() }.forEach { (value, label, scheme) ->
+                    androidx.compose.material3.TextButton(onClick = {
+                        try {
+                            context.startActivity(Intent(if (scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_SENDTO, Uri.fromParts(scheme, value, null)))
+                        } catch (_: ActivityNotFoundException) {
+                            Toast.makeText(context, "برنامه مناسب در دسترس نیست", Toast.LENGTH_SHORT).show()
+                        }
+                    }) {
+                        Icon(if (scheme == "tel") DfIcons.Phone else DfIcons.MessageCircle, contentDescription = null, modifier = Modifier.size(18.dp), tint = DfThemeColors.textSecondary())
+                        Text(label, modifier = Modifier.padding(start = 6.dp), color = DfThemeColors.textPrimary(), style = AppTypography.labelLarge)
                     }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                compact = true,
-            )
+                }
         }
-        if (phone2.isNotBlank()) {
-            DfSecondaryButton(
-                text = secondaryLabel,
-                onClick = {
-                    try {
-                        context.startActivity(Intent(Intent.ACTION_DIAL,
-                            Uri.fromParts("tel", phone2, null)))
-                    } catch (_: ActivityNotFoundException) {
-                        Toast.makeText(context, "برنامهٔ تماس در دسترس نیست", Toast.LENGTH_SHORT).show()
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                compact = true,
-            )
-        }
-        if (mail.isNotBlank()) {
-            DfSecondaryButton(
-                text = "ارسال ایمیل",
-                onClick = {
-                    try {
-                        context.startActivity(Intent(Intent.ACTION_SENDTO,
-                            Uri.fromParts("mailto", mail, null)))
-                    } catch (_: ActivityNotFoundException) {
-                        Toast.makeText(context, "برنامهٔ ایمیل در دسترس نیست", Toast.LENGTH_SHORT).show()
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                compact = true,
-            )
-        }
-        Text(
-            "تماس و ایمیل فقط برای اطلاعات مجازِ این سطح اشتراک در دسترس است.",
-            style = AppTypography.labelSmall,
-            color = DfThemeColors.textMuted(),
-        )
     }
 }
