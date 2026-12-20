@@ -130,7 +130,7 @@ fun TeamMembersScreen(
                 subtitle = "نقش همکاری و شماره موبایل را مشخص کنید",
                 sectionLabel = "آژانس",
                 icon = DfIcons.UserPlus,
-                iconContainerColor = DfThemeColors.primaryContainer(),
+                iconContainerColor = DfThemeColors.surfaceVariant(),
                 iconTint = DfThemeColors.primary(),
                 onClose = viewModel::dismissInvite,
                 footer = {
