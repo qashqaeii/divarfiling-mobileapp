@@ -616,6 +616,7 @@ private fun ListingDetailContent(
                     onOpenAi = onOpenAi,
                     onDelete = onDelete,
                     showSaveAsPersonal = !listing.isAddedToPersonal,
+                    onCopyAdCode = onCopyAdCode,
                 )
     LazyColumn(
         modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -653,8 +654,8 @@ private fun ListingDetailContent(
 
             }
             item(key = "detail-sections") {
-                DfDetailSectionSelector(listOf("overview" to "نمای کلی", "specs" to "مشخصات و موقعیت",
-                    "people" to "مالک و یادداشت‌ها", "analysis" to "تحلیل و دستیار"), section, { section = it },
+                DfDetailSectionSelector(listOf("overview" to "نمای کلی", "specs" to "مشخصات",
+                    "people" to "مالک", "analysis" to "تحلیل"), section, { section = it },
                     Modifier.padding(horizontal = AppSpacing.screenHorizontal))
             }
 
@@ -757,14 +758,7 @@ private fun ListingDetailContent(
             }
 
             }
-            if (section == "overview" && onDelete != null) {
-                item {
-                    ListingDeleteDangerZone(
-                        onDelete = onDelete,
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                    )
-                }
-            }
+
     }
     }
 }
@@ -788,11 +782,13 @@ private fun ListingDetailCommandPanel(
     onOpenAi: (() -> Unit)?,
     onDelete: (() -> Unit)?,
     showSaveAsPersonal: Boolean,
+    onCopyAdCode: () -> Unit,
 ) {
     var showMore by remember { mutableStateOf(false) }
     val actions = buildList {
         add(DfMoreAction("ارسال به مخاطب", onSendToContact, DfIcons.UserPlus))
         add(DfMoreAction("ویرایش آگهی", onEdit, DfIcons.Pencil))
+        add(DfMoreAction("کپی شناسه آگهی", onCopyAdCode, DfIcons.Copy))
         onOpenDivar?.let { add(DfMoreAction("مشاهده در دیوار", it, DfIcons.ExternalLink)) }
         onNavigate?.let { add(DfMoreAction("مسیریابی", it, DfIcons.Compass)) }
         add(DfMoreAction("واتساپ", onWhatsAppShare, DfIcons.MessageCircle))
