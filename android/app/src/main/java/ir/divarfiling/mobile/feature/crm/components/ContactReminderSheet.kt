@@ -51,12 +51,11 @@ fun ContactReminderSheet(
 ) {
     DfSheetScaffold(
         title = sheetTitle,
-        subtitle = "عنوان و زمان پیگیری",
-        sectionLabel = "CRM",
+        subtitle = null,
         icon = DfIcons.AlarmClock,
-        iconContainerColor = DfThemeColors.warningContainer(),
-        iconTint = DfThemeColors.warning(),
-        onClose = { if (!isSubmitting) onDismiss() },
+        iconContainerColor = DfThemeColors.primaryContainer(),
+        iconTint = DfThemeColors.onPrimaryContainer(),
+        onClose = if (isSubmitting) null else onDismiss,
         bodyHeightFraction = 0.74f,
         compactContent = true,
         footer = {
@@ -66,7 +65,7 @@ fun ContactReminderSheet(
                 primaryEnabled = !isSubmitting && title.isNotBlank(),
                 isSubmitting = isSubmitting,
                 secondaryText = "انصراف",
-                onSecondary = onDismiss,
+                onSecondary = { if (!isSubmitting) onDismiss() },
             )
         },
     ) {
@@ -77,28 +76,14 @@ fun ContactReminderSheet(
                 icon = DfIcons.CircleAlert,
             )
         }
-        DfSheetNotice(
-            text = "یادآور در صف امروز و تقویم پیگیری نمایش داده می‌شود.",
-            tone = DfStatusTone.Warning,
-            icon = DfIcons.AlarmClock,
-        )
         DfSheetSection(
-            title = "جزئیات یادآور",
-            subtitle = "عنوان، زمان و یادداشت پیگیری",
+            title = "عنوان و زمان",
         ) {
             VoiceTextField(
                 value = title,
                 onValueChange = onTitleChange,
                 label = "عنوان",
                 enabled = !isSubmitting,
-            )
-            VoiceTextField(
-                value = note,
-                onValueChange = onNoteChange,
-                label = "یادداشت (اختیاری)",
-                enabled = !isSubmitting,
-                singleLine = false,
-                minLines = 2,
             )
             DfDateTimeSelector(
                 millis = dueMillis,
@@ -113,7 +98,7 @@ fun ContactReminderSheet(
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 ReminderRecurrenceOptions.forEach { (value, label) ->
                     DfSoftChip(
@@ -123,10 +108,20 @@ fun ContactReminderSheet(
                     )
                 }
             }
-            Text(
-                text = "پس از انجام یادآور تکرارشونده، نوبت بعدی خودکار ساخته می‌شود.",
+            if (recurrence.isNotBlank()) Text(
+                text = "پس از انجام، نوبت بعدی خودکار ساخته می‌شود.",
                 style = AppTypography.meta,
                 color = DfThemeColors.textMuted(),
+            )
+        }
+        DfSheetSection(title = "یادداشت (اختیاری)") {
+            VoiceTextField(
+                value = note,
+                onValueChange = onNoteChange,
+                label = "یادداشت",
+                enabled = !isSubmitting,
+                singleLine = false,
+                minLines = 2,
             )
             onDelete?.takeIf { !isSubmitting }?.let { delete ->
                 DfGlassTextButton(

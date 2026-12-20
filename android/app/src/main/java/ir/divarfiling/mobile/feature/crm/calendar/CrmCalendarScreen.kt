@@ -183,11 +183,11 @@ fun CrmCalendarScreen(
             ) {
                 item(key = "calendar-header") {
                     Surface(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), shape = AppShapes.CardSmall,
-                        color = DfThemeColors.surface(), border = null) {
+                        color = androidx.compose.ui.graphics.Color.Transparent, border = null) {
                         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ChevronLeft, "بازگشت", tint = DfThemeColors.textSecondary()) }
                             Column(Modifier.weight(1f)) {
-                                Text("تقویم و یادآورها", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
+                                Text("تقویم و یادآورها", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
                                 Text(state.selectedDate.toJalaliLabel(), style = AppTypography.meta, color = DfThemeColors.textSecondary())
                             }
                             IconButton(onClick = { viewModel.toggleCreateSheet(true) }, modifier = Modifier.size(48.dp)) {
@@ -343,8 +343,8 @@ private fun CalendarViewToolbar(
                     onClick = { onModeChange(option) },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { this.selected = isSelected },
                     shape = AppShapes.Chip,
-                    color = if (isSelected) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant().copy(alpha = 0.1f),
-                    border = if (isSelected) BorderStroke(1.dp, DfThemeColors.outlineSubtle()) else null,
+                    color = if (isSelected) DfThemeColors.primaryContainer() else androidx.compose.ui.graphics.Color.Transparent,
+                    border = null,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
@@ -357,7 +357,7 @@ private fun CalendarViewToolbar(
                 }
             }
         }
-        Surface(onClick = onToday, shape = AppShapes.CardSmall, color = DfThemeColors.surface(), border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
+        Surface(onClick = onToday, shape = AppShapes.CardSmall, color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f), border = null) {
             Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
                 Text("امروز", style = AppTypography.labelLarge, color = DfThemeColors.primary(), fontWeight = FontWeight.Bold)
             }
@@ -417,7 +417,7 @@ private fun CalendarPeriodNavigation(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DfTextButton(text = "قبلی", onClick = onPrev, compact = true)
+        IconButton(onClick = onPrev, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ChevronLeft, "بازه قبلی", tint = DfThemeColors.textSecondary()) }
         Text(
             title,
             modifier = Modifier.weight(1f),
@@ -428,7 +428,7 @@ private fun CalendarPeriodNavigation(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        DfTextButton(text = "بعدی", onClick = onNext, compact = true)
+        IconButton(onClick = onNext, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ChevronRight, "بازه بعدی", tint = DfThemeColors.textSecondary()) }
     }
 }
 
@@ -506,8 +506,8 @@ private fun CalendarDayCell(
                 this.selected = selected
             },
         shape = AppShapes.Chip,
-        color = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant().copy(alpha = 0.35f),
-        border = if (isToday) BorderStroke(1.dp, DfThemeColors.primary()) else null,
+        color = if (selected) DfThemeColors.primaryContainer() else androidx.compose.ui.graphics.Color.Transparent,
+        border = if (isToday && !selected) BorderStroke(1.dp, DfThemeColors.primary()) else null,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -522,13 +522,11 @@ private fun CalendarDayCell(
                 fontWeight = if (selected || isToday) FontWeight.Bold else FontWeight.Medium,
                 color = if (selected) DfThemeColors.onPrimaryContainer() else DfThemeColors.textPrimary(),
             )
-            if (count > 0) {
-                Box(
+            Box(
                     modifier = Modifier.padding(top = 3.dp)
                         .size(5.dp).clip(CircleShape)
-                        .background(DfThemeColors.primary()),
+                        .background(if (count > 0) DfThemeColors.primary() else androidx.compose.ui.graphics.Color.Transparent),
                 )
-            }
         }
     }
 }
@@ -594,7 +592,7 @@ private fun ReminderCard(
         modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Progressive),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
     ) {
         Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
             Column(
@@ -662,7 +660,7 @@ private fun ReminderCard(
                         reminder.note,
                         style = AppTypography.bodyDescription,
                         color = DfThemeColors.textSecondary(),
-                        maxLines = 3,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
