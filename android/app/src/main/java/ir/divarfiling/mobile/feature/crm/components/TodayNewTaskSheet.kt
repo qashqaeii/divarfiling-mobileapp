@@ -43,6 +43,7 @@ fun TodayNewTaskSheet(
         sectionLabel = "میز کار",
         onClose = if (isSubmitting) null else onDismiss,
         bodyHeightFraction = 0.78f,
+        compactContent = true,
         footer = {
             DfSheetActions(
                 primaryText = if (isSubmitting) "در حال ثبت…" else "ثبت کار",

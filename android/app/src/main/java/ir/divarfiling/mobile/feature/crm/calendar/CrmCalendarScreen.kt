@@ -183,7 +183,7 @@ fun CrmCalendarScreen(
             ) {
                 item(key = "calendar-header") {
                     Surface(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), shape = AppShapes.CardSmall,
-                        color = DfThemeColors.surface(), border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
+                        color = DfThemeColors.surface(), border = null) {
                         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ChevronLeft, "بازگشت", tint = DfThemeColors.textSecondary()) }
                             Column(Modifier.weight(1f)) {
@@ -376,7 +376,7 @@ private fun CalendarOverview(
         modifier = modifier.fillMaxWidth(),
         color = DfThemeColors.surface(),
         shape = AppShapes.CardSmall,
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),

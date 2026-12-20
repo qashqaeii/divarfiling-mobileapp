@@ -84,7 +84,7 @@ fun TodayTaskCard(
         color = DfThemeColors.surface(),
         border = BorderStroke(
             1.dp,
-            if (isOverdue && !isCompleted) DfThemeColors.error().copy(alpha = 0.45f) else DfThemeColors.cardOutline(),
+            if (isOverdue && !isCompleted) DfThemeColors.error().copy(alpha = 0.45f) else DfThemeColors.outlineSubtle().copy(alpha = 0.35f),
         ),
         shadowElevation = 0.dp,
     ) {
@@ -160,14 +160,14 @@ fun TodayTaskCard(
                     }
             }
 
-            HorizontalDivider(color = DfThemeColors.outlineSubtle())
+
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     if (!phone.isNullOrBlank()) TodayQuickAction(
                         icon = DfIcons.Phone,
                         tint = DfThemeColors.primary(),

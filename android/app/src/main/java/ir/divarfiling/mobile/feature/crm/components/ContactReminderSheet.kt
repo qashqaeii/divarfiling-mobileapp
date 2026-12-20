@@ -51,13 +51,14 @@ fun ContactReminderSheet(
 ) {
     DfSheetScaffold(
         title = sheetTitle,
-        subtitle = "زمان پیگیری را دقیق و حرفه‌ای تنظیم کنید",
+        subtitle = "عنوان و زمان پیگیری",
         sectionLabel = "CRM",
         icon = DfIcons.AlarmClock,
         iconContainerColor = DfThemeColors.warningContainer(),
         iconTint = DfThemeColors.warning(),
         onClose = { if (!isSubmitting) onDismiss() },
         bodyHeightFraction = 0.74f,
+        compactContent = true,
         footer = {
             DfSheetActions(
                 primaryText = if (isSubmitting) "در حال ثبت…" else primaryText,
@@ -107,11 +108,11 @@ fun ContactReminderSheet(
         }
         DfSheetSection(
             title = "تکرار",
-            subtitle = "در صورت نیاز، یادآور را دوره‌ای کنید",
+            subtitle = ReminderRecurrenceOptions.firstOrNull { it.first == recurrence }?.second,
         ) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 ReminderRecurrenceOptions.forEach { (value, label) ->

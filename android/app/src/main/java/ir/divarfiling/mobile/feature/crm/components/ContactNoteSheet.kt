@@ -27,8 +27,9 @@ fun ContactNoteSheet(
         icon = DfIcons.StickyNote,
         iconContainerColor = DfThemeColors.primaryContainer(),
         iconTint = DfThemeColors.primary(),
-        onClose = onDismiss,
+        onClose = if (isSubmitting) null else onDismiss,
         bodyHeightFraction = 0.60f,
+        compactContent = true,
         footer = {
             DfSheetActions(
                 primaryText = if (isSubmitting) "در حال ثبت…" else "ثبت یادداشت",
@@ -55,7 +56,7 @@ fun ContactNoteSheet(
                 placeholder = "متن یادداشت…",
                 enabled = !isSubmitting,
                 singleLine = false,
-                minLines = 4,
+                minLines = 3,
                 maxLines = 8,
             )
         }

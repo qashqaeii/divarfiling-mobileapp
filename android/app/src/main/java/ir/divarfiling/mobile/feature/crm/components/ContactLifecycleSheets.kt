@@ -43,6 +43,7 @@ fun ContactArchiveSheet(
         iconTint = DfThemeColors.warning(),
         onClose = { if (!isSubmitting) onDismiss() },
         bodyHeightFraction = 0.74f,
+        compactContent = true,
         footer = {
             DfSheetActions(
                 primaryText = if (isSubmitting) "در حال ثبت…" else "انتقال به بایگانی",
@@ -69,7 +70,7 @@ fun ContactArchiveSheet(
                 onSelect = onReasonChange,
             )
         }
-        DfSheetSection(
+        CrmCompactFormSection(
             title = "جزئیات اختیاری",
             subtitle = "یادداشت داخلی و زمان پیگیری مجدد",
         ) {
@@ -112,6 +113,7 @@ fun ContactRestoreSheet(
         iconTint = DfThemeColors.success(),
         onClose = { if (!isSubmitting) onDismiss() },
         bodyHeightFraction = 0.58f,
+        compactContent = true,
         footer = {
             DfSheetActions(
                 primaryText = if (isSubmitting) "در حال ثبت…" else "بازیابی مخاطب",
@@ -182,8 +184,9 @@ fun ContactTeamAssignSheet(
         icon = DfIcons.Users,
         iconContainerColor = DfThemeColors.primaryContainer(),
         iconTint = DfThemeColors.primary(),
-        onClose = onDismiss,
+        onClose = if (isSubmitting) null else onDismiss,
         bodyHeightFraction = 0.72f,
+        compactContent = true,
         footer = {
             DfSheetActions(
                 primaryText = when {
