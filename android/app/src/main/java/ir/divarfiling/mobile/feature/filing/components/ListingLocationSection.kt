@@ -40,7 +40,7 @@ fun ListingLocationSection(
     val headline = remember(parts) { ListingLocationUtils.headline(parts) }
 
     FilingSectionCard(modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             FilingSectionTitle(
                 title = "موقعیت ملک",
                 icon = DfIcons.MapPin,
@@ -49,20 +49,20 @@ fun ListingLocationSection(
             if (headline.isNotBlank()) {
                 Surface(
                     shape = FilingChrome.shapeSmall,
-                    color = DfThemeColors.primary().copy(alpha = 0.08f),
+                    color = DfThemeColors.textSecondary().copy(alpha = 0.08f),
                     shadowElevation = 0.dp,
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
                             imageVector = DfIcons.MapPin,
                             contentDescription = null,
-                            tint = DfThemeColors.primary(),
+                            tint = DfThemeColors.textPrimary(),
                             modifier = Modifier.size(14.dp),
                         )
                         Text(
@@ -125,7 +125,7 @@ fun ListingLocationSection(
                 LocationActionButton(
                     label = "کپی لینک",
                     icon = DfIcons.Copy,
-                    tint = DfThemeColors.primary(),
+                    tint = DfThemeColors.textPrimary(),
                     onClick = onCopyLink,
                     modifier = Modifier.weight(1f),
                 )
