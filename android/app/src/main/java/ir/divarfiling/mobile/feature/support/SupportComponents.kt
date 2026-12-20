@@ -104,8 +104,8 @@ private fun SupportMetricCard(
         ),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Surface(
@@ -155,7 +155,7 @@ fun SupportTicketTimeline(
     DfCard(modifier = modifier.fillMaxWidth(), containerColor = DfThemeColors.surface()) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -235,8 +235,8 @@ fun SupportTicketListCard(
                     .background(if (ticket.userHasUnread) DfThemeColors.primary() else DfThemeColors.outlineSubtle()),
             )
             Column(
-                modifier = Modifier.weight(1f).padding(AppSpacing.md),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                modifier = Modifier.weight(1f).padding(AppSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -308,8 +308,8 @@ fun SupportMessageBubble(
             ),
         ) {
             Column(
-                modifier = Modifier.padding(AppSpacing.md),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                modifier = Modifier.padding(AppSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
