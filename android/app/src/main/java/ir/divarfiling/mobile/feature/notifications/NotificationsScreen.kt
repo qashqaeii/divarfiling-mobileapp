@@ -121,7 +121,7 @@ fun NotificationsScreen(
                     state.error != null && state.items.isEmpty() -> {
                         Column(
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                         ) {
                             DfStatusBanner(
                                 message = state.error!!,
