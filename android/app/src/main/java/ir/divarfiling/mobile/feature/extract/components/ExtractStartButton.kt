@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -48,13 +49,13 @@ fun ExtractStartButton(
     val palette = dfButtonPalette(if (isCancellingAction) DfButtonKind.Destructive else DfButtonKind.Primary,
         DfThemeColors.isDark(), enabled)
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
         onClick = onClick,
         enabled = enabled,
         shape = AppShapes.Button,
-        color = palette.container,
-        contentColor = palette.content,
-        border = palette.border?.let { BorderStroke(1.dp, it) },
+        color = if (isCancellingAction) DfThemeColors.surface() else palette.container,
+        contentColor = if (isCancellingAction) androidx.compose.material3.MaterialTheme.colorScheme.error else palette.content,
+        border = if (isCancellingAction) BorderStroke(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.error.copy(alpha = 0.55f)) else palette.border?.let { BorderStroke(1.dp, it) },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
@@ -64,7 +65,7 @@ fun ExtractStartButton(
             Icon(
                 imageVector = if (isCancellingAction) DfIcons.X else DfIcons.ArrowRight,
                 contentDescription = null,
-                tint = palette.content,
+                tint = if (isCancellingAction) androidx.compose.material3.MaterialTheme.colorScheme.error else palette.content,
                 modifier = Modifier.size(22.dp),
             )
             Column(
@@ -75,14 +76,14 @@ fun ExtractStartButton(
                     text = title,
                     style = AppTypography.cardTitle,
                     fontWeight = FontWeight.Bold,
-                    color = palette.content,
+                    color = if (isCancellingAction) androidx.compose.material3.MaterialTheme.colorScheme.error else palette.content,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
+                if (subtitle.isNotBlank()) Text(
                     text = subtitle,
                     style = AppTypography.labelSmall,
-                    color = palette.content,
+                    color = if (isCancellingAction) androidx.compose.material3.MaterialTheme.colorScheme.error else palette.content,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
