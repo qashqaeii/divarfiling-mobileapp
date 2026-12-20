@@ -816,67 +816,48 @@ fun AgencySpaceHubScreen(
                             )
                         }
                         else -> {
-                            item {
-                                TeamSectionLabel(
-                                    title = "مرور سریع",
-                                    subtitle = "",
-                                    modifier = Modifier.padding(horizontal = pad),
-                                )
-                            }
-                            item {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = pad),
-                                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                            item(key = "space-workspace-navigation") {
+                                androidx.compose.material3.Surface(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
+                                    shape = AppShapes.CardSmall,
+                                    color = DfThemeColors.surface(),
                                 ) {
-                                    TeamDestinationCompact(
-                                        title = "همه انتشارها",
-                                        subtitle = kpis?.let { "${DateUtils.toPersianDigits((it.activeProperties + it.activeContacts).toString())} انتشار فعال" } ?: "فایل و مخاطب",
-                                        icon = DfIcons.Layers,
-                                        onClick = { onOpenBrowse(AgencySpaceTab.ALL) },
-                                    )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                                    ) {
-                                        TeamDestinationCompact(
-                                            title = "فایل‌ها",
-                                            subtitle = kpis?.let {
-                                                "${DateUtils.toPersianDigits(it.activeProperties.toString())} فعال"
-                                            } ?: "فایل‌های اشتراکی",
-                                            icon = DfIcons.Building,
-                                            onClick = { onOpenBrowse(AgencySpaceTab.PROPERTIES) },
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        TeamDestinationCompact(
-                                            title = "مخاطبین",
-                                            subtitle = kpis?.let {
-                                                "${DateUtils.toPersianDigits(it.activeContacts.toString())} فعال"
-                                            } ?: "مخاطبین اشتراکی",
-                                            icon = DfIcons.Users,
-                                            onClick = { onOpenBrowse(AgencySpaceTab.CONTACTS) },
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                                    ) {
-                                        TeamDestinationCompact(
-                                            title = "منتشرشده من",
-                                            subtitle = "",
-                                            icon = DfIcons.Upload,
-                                            onClick = { onOpenBrowse(AgencySpaceTab.PUBLISHED_BY_ME) },
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        TeamDestinationCompact(
-                                            title = "ذخیره‌های من",
-                                            subtitle = "",
-                                            icon = DfIcons.Sparkles,
-                                            onClick = { onOpenBrowse(AgencySpaceTab.SAVED_BY_ME) },
-                                            modifier = Modifier.weight(1f),
-                                        )
+                                    Column {
+                                        listOf(
+                                            Triple("همه انتشارها", DfIcons.Layers, AgencySpaceTab.ALL),
+                                            Triple("فایل‌ها", DfIcons.Building, AgencySpaceTab.PROPERTIES),
+                                            Triple("مخاطبین", DfIcons.Users, AgencySpaceTab.CONTACTS),
+                                            Triple("منتشرشده من", DfIcons.Upload, AgencySpaceTab.PUBLISHED_BY_ME),
+                                            Triple("ذخیره‌های من", DfIcons.Sparkles, AgencySpaceTab.SAVED_BY_ME),
+                                        ).forEachIndexed { index, (label, icon, tab) ->
+                                            if (index > 0) androidx.compose.material3.HorizontalDivider(
+                                                modifier = Modifier.padding(horizontal = 12.dp),
+                                                color = DfThemeColors.outlineSubtle(),
+                                            )
+                                            androidx.compose.material3.Surface(
+                                                onClick = { onOpenBrowse(tab) },
+                                                color = DfThemeColors.surface(),
+                                            ) {
+                                                Row(
+                                                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                                ) {
+                                                    Icon(icon, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(22.dp))
+                                                    Text(label, modifier = Modifier.weight(1f), style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+                                                    val count = kpis?.let {
+                                                        when (tab) {
+                                                            AgencySpaceTab.ALL -> it.activeProperties + it.activeContacts
+                                                            AgencySpaceTab.PROPERTIES -> it.activeProperties
+                                                            AgencySpaceTab.CONTACTS -> it.activeContacts
+                                                            else -> null
+                                                        }
+                                                    }
+                                                    count?.let { Text(DateUtils.toPersianDigits(it.toString()), style = AppTypography.labelLarge, color = DfThemeColors.textSecondary()) }
+                                                    Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(16.dp))
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
