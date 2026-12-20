@@ -1988,38 +1988,23 @@ fun TeamSettingsNavRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val primary = DfThemeColors.primary()
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
+        shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 60.dp)
-                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+                .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            Surface(
-                modifier = Modifier.size(42.dp),
-                shape = AppShapes.IconContainer,
-                color = DfThemeColors.primaryContainer().copy(alpha = 0.65f),
-                border = BorderStroke(1.dp, primary.copy(alpha = 0.12f)),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = primary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
+            Icon(imageVector = icon, contentDescription = null,
+                tint = DfThemeColors.textSecondary(), modifier = Modifier.size(22.dp))
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
