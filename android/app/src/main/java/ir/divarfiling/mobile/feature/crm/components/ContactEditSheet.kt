@@ -17,6 +17,7 @@ import ir.divarfiling.mobile.core.design.components.DfJalaliDateField
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
+
 import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.feature.ai.voice.VoiceTextField
 import ir.divarfiling.mobile.core.util.PhoneNormalizer
@@ -166,12 +167,12 @@ fun ContactEditSheet(
 
     DfSheetScaffold(
         title = "ویرایش مخاطب",
-        subtitle = "اطلاعات تماس، نیاز ملکی و پیگیری‌ها در یک پرونده",
-        sectionLabel = "CRM",
+        subtitle = "اطلاعات تماس و نیاز ملکی",
         icon = typeVisual.icon,
         iconContainerColor = typeVisual.container,
         iconTint = typeVisual.accent,
-        bodyHeightFraction = 0.90f,
+        bodyHeightFraction = 0.92f,
+        compactContent = true,
         onClose = onDismiss,
         footer = {
             DfSheetActions(
@@ -192,12 +193,12 @@ fun ContactEditSheet(
 
         DfSheetSection(
             title = "اطلاعات اصلی",
-            subtitle = "نام، شماره تماس و مشخصات هویتی",
+            subtitle = "فیلدهای ستاره‌دار الزامی‌اند",
         ) {
             DfTextField(
                 value = name,
                 onValueChange = onNameChange,
-                label = "نام و نام خانوادگی",
+                label = "نام و نام خانوادگی *",
                 singleLine = true,
                 enabled = !isSubmitting,
                 leadingIcon = {
@@ -207,7 +208,7 @@ fun ContactEditSheet(
             DfTextField(
                 value = phone,
                 onValueChange = { onPhoneChange(PhoneNormalizer.normalize(it)) },
-                label = "شماره موبایل اصلی",
+                label = "شماره موبایل اصلی *",
                 singleLine = true,
                 enabled = !isSubmitting,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -233,7 +234,7 @@ fun ContactEditSheet(
             )
         }
 
-        DfSheetSection(
+        CrmCompactFormSection(
             title = "مشخصات تکمیلی",
             subtitle = "شهر، شغل و اطلاعات اختیاری مخاطب",
         ) {
@@ -376,7 +377,7 @@ fun ContactEditSheet(
             onSocialLinkChange = onSocialLinkChange,
         )
 
-        DfSheetSection(
+        CrmCompactFormSection(
             title = "یادداشت و پیگیری",
             subtitle = "نکات مذاکره و محدودیت‌ها فقط برای تیم",
         ) {
