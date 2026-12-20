@@ -1136,6 +1136,9 @@ interface MobileApi {
     suspend fun getTeamLeadInbox(@Query("filter") filter: String? = null): ApiEnvelope
 
     @POST("crm/team/inbox")
+    suspend fun createTeamLead(@Body body: TeamCreateLeadRequest): ApiEnvelope
+
+    @POST("crm/team/inbox")
     suspend fun assignTeamLeads(@Body body: TeamAssignLeadsRequest): ApiEnvelope
 
     @POST("crm/team/leads/{id}/assign")
