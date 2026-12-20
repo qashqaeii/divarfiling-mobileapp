@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.filing
 
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Row
@@ -595,23 +597,32 @@ private fun ListingDetailContent(
     val detailListState = rememberLazyListState()
     LaunchedEffect(section) { detailListState.scrollToItem(0) }
 
+    Column(Modifier.fillMaxSize()) {
+                ListingDetailCommandPanel(
+                    onBack = onBack,
+                    isFavorite = isFavorite,
+                    onFavoriteToggle = onFavoriteToggle,
+                    onEdit = onEdit,
+                    onSaveAsPersonal = onSaveAsPersonal,
+                    onOpenDivar = if (canOpenDivar) onOpenDivar else null,
+                    onNavigate = if (canNavigate) onNavigate else null,
+                    isAddedToPersonal = listing.isAddedToPersonal,
+                    onViewPersonalProperty = onViewPersonalProperty,
+                    onSendToContact = onSendToContact,
+                    onShare = onShare,
+                    onOwnerPhone = onOwnerPhone,
+                    onWhatsAppShare = onWhatsAppShare,
+                    onSetReminder = onSetReminder,
+                    onOpenAi = onOpenAi,
+                    onDelete = onDelete,
+                    showSaveAsPersonal = !listing.isAddedToPersonal,
+                )
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.weight(1f).fillMaxWidth(),
         state = detailListState,
         contentPadding = PaddingValues(bottom = AppSpacing.xl),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-            item {
-                ListingDetailGallerySection(
-                    images = galleryImages,
-                    title = listing.title.orEmpty(),
-                    showImages = false,
-                    isFavorite = isFavorite,
-                    onBack = onBack,
-                    onFavoriteToggle = onFavoriteToggle,
-                )
-            }
-
             if (ListingRetentionUtils.isWarning(listing.retention)) {
                 item {
                     DfStatusBanner(
@@ -641,26 +652,6 @@ private fun ListingDetailContent(
 
 
             }
-            item {
-                ListingDetailCommandPanel(
-                    onEdit = onEdit,
-                    onSaveAsPersonal = onSaveAsPersonal,
-                    onOpenDivar = if (canOpenDivar) onOpenDivar else null,
-                    onNavigate = if (canNavigate) onNavigate else null,
-                    isAddedToPersonal = listing.isAddedToPersonal,
-                    onViewPersonalProperty = onViewPersonalProperty,
-                    onSendToContact = onSendToContact,
-                    onShare = onShare,
-                    onOwnerPhone = onOwnerPhone,
-                    onWhatsAppShare = onWhatsAppShare,
-                    onSetReminder = onSetReminder,
-                    onOpenAi = onOpenAi,
-                    onDelete = onDelete,
-                    showSaveAsPersonal = !listing.isAddedToPersonal,
-                )
-            }
-
-
             item(key = "detail-sections") {
                 DfDetailSectionSelector(listOf("overview" to "نمای کلی", "specs" to "مشخصات و موقعیت",
                     "people" to "مالک و یادداشت‌ها", "analysis" to "تحلیل و دستیار"), section, { section = it },
@@ -775,10 +766,14 @@ private fun ListingDetailContent(
                 }
             }
     }
+    }
 }
 
 @Composable
 private fun ListingDetailCommandPanel(
+    onBack: () -> Unit,
+    isFavorite: Boolean,
+    onFavoriteToggle: () -> Unit,
     onEdit: () -> Unit,
     onSaveAsPersonal: () -> Unit,
     onOpenDivar: (() -> Unit)?,
@@ -805,28 +800,36 @@ private fun ListingDetailCommandPanel(
         onOpenAi?.let { add(DfMoreAction("دستیار هوشمند", it, DfIcons.Sparkles)) }
         onDelete?.let { add(DfMoreAction("حذف آگهی", it, DfIcons.Trash, destructive = true)) }
     }
-    Surface(modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
-        shape = FilingChrome.shapeSmall, color = androidx.compose.ui.graphics.Color.Transparent, shadowElevation = 0.dp) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            ListingDetailAction("تلفن مالک", DfIcons.Phone, onOwnerPhone, Modifier.weight(1f))
-            ListingDetailAction(if(isAddedToPersonal) "املاک من" else "ذخیره", DfIcons.Building,
-                if(isAddedToPersonal) onViewPersonalProperty else onSaveAsPersonal, Modifier.weight(1f))
-            ListingDetailAction("اشتراک", DfIcons.Share2, onShare, Modifier.weight(1f))
-            ListingDetailAction("بیشتر", DfIcons.MoreVertical, { showMore = true }, Modifier.weight(1f))
+    Surface(color = DfScreenContainerColor, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            ListingHeaderIcon("بازگشت", DfIcons.ChevronLeft, onBack)
+            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            ListingHeaderIcon("تلفن مالک", DfIcons.Phone, onOwnerPhone)
+            ListingHeaderIcon(if (isAddedToPersonal) "املاک من" else "ذخیره ملک", DfIcons.Building,
+                if (isAddedToPersonal) onViewPersonalProperty else onSaveAsPersonal)
+            ListingHeaderIcon("اشتراک‌گذاری", DfIcons.Share2, onShare)
+            androidx.compose.material3.IconButton(onClick = onFavoriteToggle, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    if (isFavorite) androidx.compose.material.icons.Icons.Filled.Favorite else androidx.compose.material.icons.Icons.Outlined.FavoriteBorder,
+                    if (isFavorite) "حذف از علاقه‌مندی" else "افزودن به علاقه‌مندی",
+                    tint = if (isFavorite) DfThemeColors.error() else DfThemeColors.textPrimary(),
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            ListingHeaderIcon("عملیات بیشتر", DfIcons.MoreVertical, { showMore = true })
         }
     }
     DfMoreActionsSheet(visible = showMore, onDismiss = { showMore = false }, actions = actions)
 }
 
 @Composable
-private fun ListingDetailAction(label: String, icon: ImageVector, action: (() -> Unit)?, modifier: Modifier) {
-    Surface(onClick = { action?.invoke() }, enabled = action != null, modifier = modifier,
-        shape = FilingChrome.shapeSmall, color = androidx.compose.ui.graphics.Color.Transparent) {
-        Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 2.dp, vertical = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
-            Icon(icon, contentDescription = null, tint = if(action != null) DfThemeColors.textPrimary() else DfThemeColors.textMuted(), modifier = Modifier.size(22.dp))
-            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), textAlign = TextAlign.Center)
-        }
+private fun ListingHeaderIcon(label: String, icon: ImageVector, action: (() -> Unit)?) {
+    androidx.compose.material3.IconButton(onClick = { action?.invoke() }, enabled = action != null,
+        modifier = Modifier.size(48.dp)) {
+        Icon(icon, contentDescription = label,
+            tint = if (action != null) DfThemeColors.textPrimary() else DfThemeColors.textMuted(),
+            modifier = Modifier.size(22.dp))
     }
 }
 
