@@ -617,6 +617,7 @@ private fun ListingDetailContent(
                     onDelete = onDelete,
                     showSaveAsPersonal = !listing.isAddedToPersonal,
                     onCopyAdCode = onCopyAdCode,
+                    onCopyLink = onCopyLink,
                 )
     LazyColumn(
         modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -689,6 +690,9 @@ private fun ListingDetailContent(
             }
 
             if(section == "people") {
+            item {
+                ir.divarfiling.mobile.feature.filing.components.ListingAdvertiserDetail(listing, onAdvertiserAnalysisClick)
+            }
             item {
                 ListingNotesSection(
                     meta = listing.meta,
@@ -786,6 +790,7 @@ private fun ListingDetailCommandPanel(
     onDelete: (() -> Unit)?,
     showSaveAsPersonal: Boolean,
     onCopyAdCode: () -> Unit,
+    onCopyLink: () -> Unit,
 ) {
     var showMore by remember { mutableStateOf(false) }
     val actions = buildList {
@@ -815,39 +820,41 @@ private fun ListingDetailCommandPanel(
                         modifier = Modifier.size(22.dp)
                     )
                 }
+                ListingHeaderIcon("کپی لینک", DfIcons.Copy, onCopyLink)
                 ListingHeaderIcon("عملیات بیشتر", DfIcons.MoreVertical, { showMore = true })
             }
             Row(Modifier.fillMaxWidth().padding(bottom = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.Button(onClick = onOwnerPhone, modifier = Modifier.weight(1.3f).heightIn(min = 48.dp),
-                    shape = FilingChrome.shapeSmall,
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)) {
-                    Icon(DfIcons.Phone, null, modifier = Modifier.size(18.dp))
-                    Text("تماس مالک", modifier = Modifier.padding(start = 5.dp), style = AppTypography.labelLarge)
-                }
-                androidx.compose.material3.OutlinedButton(
-                    onClick = { if (isAddedToPersonal) onViewPersonalProperty?.invoke() else onSaveAsPersonal() },
-                    enabled = !isAddedToPersonal || onViewPersonalProperty != null,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    shape = FilingChrome.shapeSmall,
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)) {
-                    Icon(DfIcons.Building, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
-                    Text(if (isAddedToPersonal) "املاک من" else "ذخیره", modifier = Modifier.padding(start = 4.dp),
-                        style = AppTypography.labelSmall, color = DfThemeColors.textPrimary())
-                }
-                androidx.compose.material3.OutlinedButton(onClick = onShare,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    shape = FilingChrome.shapeSmall,
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)) {
-                    Icon(DfIcons.Share2, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
-                    Text("اشتراک", modifier = Modifier.padding(start = 4.dp), style = AppTypography.labelSmall,
-                        color = DfThemeColors.textPrimary())
-                }
+                horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                ListingCommandTile("تماس", DfIcons.Phone, onOwnerPhone, Modifier.weight(1f), primary = true)
+                ListingCommandTile(if (isAddedToPersonal) "املاک من" else "ذخیره", DfIcons.Building,
+                    if (isAddedToPersonal) onViewPersonalProperty else onSaveAsPersonal, Modifier.weight(1f))
+                ListingCommandTile("اشتراک", DfIcons.Share2, onShare, Modifier.weight(1f))
+                ListingCommandTile("دیوار", DfIcons.ExternalLink, onOpenDivar, Modifier.weight(1f))
             }
             HorizontalDivider(color = DfThemeColors.cardOutline(false))
         }
     }
     DfMoreActionsSheet(visible = showMore, onDismiss = { showMore = false }, actions = actions)
+}
+
+@Composable
+private fun ListingCommandTile(label: String, icon: ImageVector, action: (() -> Unit)?, modifier: Modifier, primary: Boolean = false) {
+    val content: @Composable () -> Unit = {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Icon(icon, null, modifier = Modifier.size(19.dp))
+            Text(label, style = AppTypography.labelSmall, maxLines = 1)
+        }
+    }
+    if (primary) {
+        androidx.compose.material3.Button(onClick = { action?.invoke() }, enabled = action != null,
+            modifier = modifier.heightIn(min = 56.dp), shape = FilingChrome.shapeSmall,
+            contentPadding = PaddingValues(horizontal = 2.dp, vertical = 5.dp)) { content() }
+    } else {
+        androidx.compose.material3.OutlinedButton(onClick = { action?.invoke() }, enabled = action != null,
+            modifier = modifier.heightIn(min = 56.dp), shape = FilingChrome.shapeSmall,
+            colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = DfThemeColors.textSecondary()),
+            contentPadding = PaddingValues(horizontal = 2.dp, vertical = 5.dp)) { content() }
+    }
 }
 
 @Composable
