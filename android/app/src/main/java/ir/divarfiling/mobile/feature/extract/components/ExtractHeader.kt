@@ -50,7 +50,7 @@ fun ExtractHeader(
     val reveal = rememberDfReveal(index = 0, offsetY = 8f, initialScale = 0.985f)
     val resolvedSubtitle = subtitle?.takeIf { it.isNotBlank() } ?: buildString {
         append("استخراج آگهی روی گوشی")
-        if (firstName.isNotBlank()) append(" · $firstName")
+        
     }
     val iconTint = DfThemeColors.textSecondary()
 
@@ -61,14 +61,14 @@ fun ExtractHeader(
             .padding(top = AppSpacing.xs, bottom = AppSpacing.xxs)
             .dfReveal(reveal),
         shape = FilingChrome.shape,
-        color = FilingChrome.surface(),
+        color = androidx.compose.ui.graphics.Color.Transparent,
         shadowElevation = 0.dp,
-        border = androidx.compose.foundation.BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
+        
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.xxs),
+                .padding(horizontal = AppSpacing.xs, vertical = AppSpacing.xxs),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
