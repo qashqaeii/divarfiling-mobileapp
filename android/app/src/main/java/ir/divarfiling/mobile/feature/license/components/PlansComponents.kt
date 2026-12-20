@@ -92,8 +92,8 @@ fun LicenseStatusHero(
         shadowElevation = 0.dp,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -414,9 +414,9 @@ fun AgencyPlanPanel(
         Box(
             modifier = Modifier
                 .background(DfThemeColors.surface(), RoundedCornerShape(20.dp))
-                .padding(AppSpacing.md),
+                .padding(AppSpacing.sm),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                     verticalAlignment = Alignment.Top,
@@ -476,7 +476,7 @@ fun AgencyPlanPanel(
                         border = BorderStroke(1.dp, DfThemeColors.textPrimary().copy(alpha = 0.22f)),
                     ) {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
                             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                         ) {
                             Text(
@@ -997,7 +997,7 @@ fun LicenseQuantityStepper(
     ) {
         Column(
             modifier = Modifier.padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1424,7 +1424,7 @@ fun LicensePlanCard(
     ) {
         Column(
             modifier = Modifier.padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
