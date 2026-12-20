@@ -50,6 +50,7 @@ import ir.divarfiling.mobile.core.AppLinks
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
@@ -144,7 +145,7 @@ fun ExtractScreen(
             }
 
 
-            state.gateMessage?.let { gate ->
+            state.gateMessage?.takeUnless { state.isRunning }?.let { gate ->
                 item {
                     LicenseGateBanner(
                         message = gate,
@@ -158,7 +159,7 @@ fun ExtractScreen(
                 }
             }
 
-            if (state.gateMessage == null && !state.canExtractNow && state.remainingToday != null) {
+            if (!state.isRunning && state.gateMessage == null && !state.canExtractNow && state.remainingToday != null) {
                 item {
                     DfStatusBanner(
                         message = "سقف استخراج روزانه تکمیل شده است. فردا دوباره تلاش کنید.",
@@ -187,13 +188,20 @@ fun ExtractScreen(
                             batchJobIndex = state.batchJobIndex,
                             batchJobTotal = state.batchJobTotal,
                         )
+                        Text("تنظیمات این استخراج", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold, color = DfThemeColors.textSecondary())
+                        Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surface()) {
+                            Column(Modifier.fillMaxWidth().padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                                Text(locationLabel, style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+                                Text(if (state.isBatchMode) "استخراج گروهی · " + DateUtils.toPersianDigits(state.selectedBatchJobs.size.toString()) + " دسته" else state.transactionType + " · " + state.subcategoryLabel, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+                            }
+                        }
                         if (keyboardVisible) DfUnifiedButton("لغو استخراج", viewModel::cancel,
                             Modifier.fillMaxWidth(), kind = DfButtonKind.Destructive)
                     }
                 }
             }
 
-            state.message?.let { message ->
+            state.message?.takeUnless { state.isRunning }?.let { message ->
                 item {
                     ExtractResultSummaryCard(
                         message = message,
@@ -235,7 +243,7 @@ fun ExtractScreen(
                     }
                 }
             }
-            if(state.remainingToday != null && state.extractionsDailyLimit != null) item(key = "extract-usage") {
+            if(!state.isRunning && state.remainingToday != null && state.extractionsDailyLimit != null) item(key = "extract-usage") {
                 ExtractWorkspaceRow("سهمیه و عملکرد", DateUtils.toPersianDigits(state.remainingToday.toString()) + " استخراج باقی‌مانده امروز",
                     DfIcons.BarChart, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal), onClick = { panel = "stats" })
             }
@@ -270,7 +278,7 @@ fun ExtractScreen(
                         else -> "شروع استخراج"
                     },
                     subtitle = when {
-                        state.isRunning -> "عملیات استخراج در حال انجام است"
+                        state.isRunning -> ""
                         state.isBatchMode -> "${DateUtils.toPersianDigits(state.selectedBatchJobs.size.toString())} زیردسته · تا ${DateUtils.toPersianDigits(state.maxItems.toString())} آگهی در هر دسته"
                         else -> "تا ${DateUtils.toPersianDigits(state.maxItems.toString())} آگهی · تنظیمات انتخاب‌شده"
                     },
