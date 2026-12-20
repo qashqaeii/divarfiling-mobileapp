@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -121,12 +122,13 @@ fun PlansScreen(
                 .padding(padding).consumeWindowInsets(padding)
                 .statusBarsPadding(),
             contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             item {
                 DfHubPageHeader(
-                    title = "خرید و تمدید لایسنس",
-                    subtitle = "دسترسی کامل به فایلینگ، CRM و استخراج",
+                    title = "مدیریت لایسنس",
+                    subtitle = "",
+                    framed = false,
                     sectionLabel = DfHeaderSections.LICENSE,
                     titleIconRes = DfDecorIcons.Sparkles,
                     showTitleIcon = false,
@@ -184,10 +186,10 @@ fun PlansScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(AppSpacing.lg),
+                            .padding(AppSpacing.sm),
                         horizontalArrangement = Arrangement.Center,
                     ) {
-                        CircularProgressIndicator(color = DfThemeColors.primary())
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = DfThemeColors.textSecondary(), strokeWidth = 1.5.dp)
                     }
                 }
             }
@@ -268,7 +270,7 @@ fun PlansScreen(
                 item {
                     PlansSectionHeader(
                         title = "پلن‌های شخصی",
-                        subtitle = "مناسب مشاور مستقل — یک لایسنس برای خودتان",
+                        subtitle = "یک لایسنس برای مشاور مستقل",
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                     )
                 }
