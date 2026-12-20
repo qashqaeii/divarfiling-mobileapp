@@ -324,7 +324,7 @@ fun TeamMembersScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Surface(modifier = Modifier.weight(1f), shape = AppShapes.CardSmall, color = DfThemeColors.surface()) {
-                                Row(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Icon(DfIcons.Search, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
                                     androidx.compose.foundation.text.BasicTextField(
                                         value = state.query, onValueChange = viewModel::onQueryChange, singleLine = true,
@@ -432,7 +432,7 @@ private fun TeamRosterMetric(
         modifier = modifier,
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
