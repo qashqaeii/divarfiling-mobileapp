@@ -78,7 +78,7 @@ fun ListingMarketBenchmarkCard(
     val barProgress = min(1f, abs(data.diffPct ?: 0.0).toFloat() / 40f)
 
     FilingSectionCard(modifier = modifier, raised = true) {
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
