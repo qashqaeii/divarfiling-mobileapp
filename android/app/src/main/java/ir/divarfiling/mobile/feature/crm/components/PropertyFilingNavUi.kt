@@ -280,7 +280,7 @@ fun ZonkanCompactCreateCard(
                 tint = accent,
                 modifier = Modifier.size(20.dp),
             )
-            Column(verticalArrangement/ = Arrangement.spacedBy(1.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     text = title,
                     style = AppTypography.labelSmall,
