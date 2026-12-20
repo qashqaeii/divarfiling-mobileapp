@@ -83,6 +83,18 @@ fun ListingDetailIdentity(listing: ListingDetailDto, modifier: Modifier = Modifi
                     }
                 }
 
+        val signal = listing.advertiserAnalysis?.classification ?: listing.advertiserSignal
+        val shortLabel = when (signal) {
+            ListingAdvertiserUtils.SIGNAL_GENUINE_PERSONAL -> "مالک احتمالی"
+            ListingAdvertiserUtils.SIGNAL_DISGUISED -> "مشاور پنهان احتمالی"
+            ListingAdvertiserUtils.SIGNAL_CONSULTANT -> "مشاور"
+            else -> if (ListingAdvertiserUtils.isConsultant(listing)) "مشاور" else "شخصی"
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            StatusChip(shortLabel, DfThemeColors.textSecondary(), DfThemeColors.surfaceVariant().copy(alpha = 0.35f))
+            if (listing.isExpired) StatusChip("منقضی", DfThemeColors.error(), Color.Transparent)
+        }
+
     }
 }
 
@@ -154,98 +166,33 @@ fun ListingDetailHeader(
 
         ListingCoreAmenityRow(listing = listing)
 
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = FilingChrome.shape,
-            color = FilingChrome.surface(),
-            border = FilingChrome.border(),
-            shadowElevation = 0.dp,
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (hasAnalysis && onAdvertiserAnalysisClick != null) {
-                        AdvertiserAnalysisChip(
-                            label = ListingAdvertiserUtils.compactBadgeLabel(listing),
-                            color = DfThemeColors.textSecondary(),
-                            background = Color.Transparent,
-                            onClick = onAdvertiserAnalysisClick,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                    } else {
-                        StatusChip(
-                            label = advertiserBadge.label,
-                            color = DfThemeColors.textSecondary(),
-                            background = Color.Transparent,
-                        )
-                    }
-                    StatusChip(
-                        label = if (listing.isExpired) "منقضی" else "فعال",
-                        color = if (listing.isExpired) DfThemeColors.error() else DfThemeColors.success(),
-                        background = Color.Transparent,
-                    )
-                }
-
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    listing.unitStatus?.takeIf { it.isNotBlank() }?.let { status ->
-                        StatusChip(
-                            label = status,
-                            color = DfThemeColors.textPrimary(),
-                            background = DfThemeColors.textSecondary().copy(alpha = 0.08f),
-                        )
-                    }
-                    Surface(
-                        onClick = onCopyAdCode,
-                        shape = AppShapes.Chip,
-                        color = Color.Transparent,
-                        shadowElevation = 0.dp,
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "شناسه",
-                                style = AppTypography.labelSmall,
-                                color = DfThemeColors.textMuted(),
-                                maxLines = 1,
-                            )
-                            Text(
-                                text = listing.token.takeLast(8),
-                                style = AppTypography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = DfThemeColors.textSecondary(),
-                                maxLines = 1,
-                            )
-                            Icon(
-                                imageVector = DfIcons.Copy,
-                                contentDescription = "کپی کد آگهی",
-                                tint = DfThemeColors.textMuted(),
-                                modifier = Modifier.size(12.dp),
-                            )
-                        }
-                    }
-                }
-
-                marketPresentation?.let { presentation ->
-                    ListingMarketValueRow(presentation = presentation)
-                }
-            }
+        marketPresentation?.let { ListingMarketValueRow(presentation = it) }
+        listing.unitStatus?.takeIf { it.isNotBlank() }?.let {
+            Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         }
 
 
+    }
+}
+
+@Composable
+fun ListingAdvertiserDetail(listing: ListingDetailDto, onAnalysis: (() -> Unit)?) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+        shape = FilingChrome.shape, color = FilingChrome.surface(), border = FilingChrome.border(),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("نوع آگهی‌دهنده", style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
+            if (ListingAdvertiserUtils.hasInteractiveAnalysis(listing) && onAnalysis != null) {
+                AdvertiserAnalysisChip(
+                    label = ListingAdvertiserUtils.compactBadgeLabel(listing),
+                    color = DfThemeColors.textSecondary(), background = Color.Transparent, onClick = onAnalysis,
+                )
+            } else {
+                Text(ListingAdvertiserUtils.displayLabel(listing), style = AppTypography.bodyDescription,
+                    color = DfThemeColors.textSecondary())
+            }
+        }
     }
 }
 
