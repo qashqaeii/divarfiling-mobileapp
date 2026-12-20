@@ -168,14 +168,11 @@ fun PropertyFormSheet(
                 onSelect = { onFormChange(form.copy(propertyType = it)) },
             )
             Text("نوع معامله", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                 PropertyConstants.DEAL_MODES.forEach { modeOption ->
-                    DfSheetOptionRow(
-                        label = modeOption,
-                        selected = modeOption == form.dealMode,
-                        onClick = { if (!isSubmitting) onFormChange(form.copy(dealMode = modeOption)) },
-                        icon = if (modeOption.contains("فروش")) DfIcons.Home else DfIcons.Tag,
-                    )
+                    PropertyChoiceChip(modeOption, modeOption == form.dealMode,
+                        { onFormChange(form.copy(dealMode = modeOption)) },
+                        Modifier.weight(1f), enabled = !isSubmitting)
                 }
             }
             DfDropdown(
@@ -783,8 +780,8 @@ private fun PropertyChoiceChip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    selectedColor: Color = DfThemeColors.primary(),
-    selectedBackground: Color = DfThemeColors.primaryContainer(),
+    selectedColor: Color = DfThemeColors.textPrimary(),
+    selectedBackground: Color = DfThemeColors.surfaceVariant(),
     enabled: Boolean = true,
 ) {
     Surface(
@@ -792,13 +789,14 @@ private fun PropertyChoiceChip(
         enabled = enabled,
         modifier = modifier,
         shape = AppShapes.Chip,
-        color = if (selected) selectedBackground else DfThemeColors.surfaceVariant(),
+        color = if (selected) selectedBackground else DfThemeColors.surface(),
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) selectedColor else DfThemeColors.outlineSubtle()),
     ) {
         Text(
             text = label,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 8.dp, horizontal = 4.dp),
+                .padding(vertical = 14.dp, horizontal = 4.dp),
             style = AppTypography.labelSmall,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = if (selected) selectedColor else DfThemeColors.textSecondary(),
