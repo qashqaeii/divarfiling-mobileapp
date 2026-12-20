@@ -84,7 +84,7 @@ fun AgencySeatsDashboard(
         shape = AppShapes.Hero,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
@@ -94,8 +94,8 @@ fun AgencySeatsDashboard(
                         listOf(primary.copy(alpha = if (DfThemeColors.isDark()) 0.13f else 0.075f), Color.Transparent),
                     ),
                 )
-                .padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                .padding(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -237,10 +237,10 @@ fun AgencySeatOccupiedRow(
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
@@ -353,10 +353,10 @@ fun AgencySeatFreeRow(
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -492,7 +492,7 @@ fun AgencyMemberWithoutSeatRow(
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
