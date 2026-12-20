@@ -139,7 +139,7 @@ fun ForumPinnedBar(
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         tonalElevation = 1.dp,
-        shadowElevation = 2.dp,
+        shadowElevation = 0.dp,
     ) {
         Column(Modifier.padding(AppSpacing.md)) {
             Row(
@@ -249,7 +249,7 @@ fun ForumComposerBar(
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = DfThemeColors.surface(),
-        shadowElevation = 5.dp,
+        shadowElevation = 0.dp,
         border = BorderStroke(0.5.dp, DfThemeColors.outlineSubtle()),
         shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
     ) {
@@ -260,7 +260,7 @@ fun ForumComposerBar(
                 top = AppSpacing.sm,
                 bottom = AppSpacing.sm,
             ),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             if (pendingFailed) {
                 Surface(
@@ -439,7 +439,7 @@ fun ForumMessageActionBar(
         shape = AppShapes.BottomNav,
         color = DfThemeColors.surface(),
         tonalElevation = 2.dp,
-        shadowElevation = 8.dp,
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
@@ -501,7 +501,7 @@ fun ForumReactionPicker(
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         tonalElevation = 2.dp,
-        shadowElevation = 4.dp,
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
@@ -577,7 +577,7 @@ fun ForumNewMessagesPill(
         modifier = modifier,
         shape = AppShapes.ButtonPill,
         color = DfThemeColors.primary(),
-        shadowElevation = 6.dp,
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.xs),
