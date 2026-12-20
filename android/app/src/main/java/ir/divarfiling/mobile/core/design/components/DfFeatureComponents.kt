@@ -108,8 +108,8 @@ fun DfFeatureSection(title: String, detail: String? = null, icon: ImageVector? =
 fun DfFeatureFilter(selected: Boolean, onClick: () -> Unit, label: String, modifier: Modifier = Modifier, enabled: Boolean = true) {
     FilterChip(selected = selected, onClick = onClick, enabled = enabled, modifier = modifier,
         label = { Text(label, style = AppTypography.labelLarge) },
-        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = DfThemeColors.primaryContainer(),
-            selectedLabelColor = DfThemeColors.onPrimaryContainer(), labelColor = DfThemeColors.textSecondary()))
+        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = DfThemeColors.surfaceVariant(),
+            selectedLabelColor = DfThemeColors.textPrimary(), labelColor = DfThemeColors.textSecondary()))
 }
 
 @Composable
@@ -123,7 +123,7 @@ fun DfFeatureSearch(value: String, onValueChange: (String) -> Unit, placeholder:
         trailingIcon = {
             Row {
                 if (value.isNotEmpty()) IconButton(onClick = { onValueChange(""); focus.clearFocus(); onSearch("") }) { Icon(DfIcons.X, "پاک کردن") }
-                IconButton(onClick = submit) { Icon(DfIcons.ArrowRight, "جست‌وجو", tint = DfThemeColors.primary()) }
+                IconButton(onClick = submit) { Icon(DfIcons.ArrowRight, "جست‌وجو", tint = DfThemeColors.textSecondary()) }
             }
         }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { submit() }),
         colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = DfThemeColors.surface(), unfocusedContainerColor = DfThemeColors.surface(),
