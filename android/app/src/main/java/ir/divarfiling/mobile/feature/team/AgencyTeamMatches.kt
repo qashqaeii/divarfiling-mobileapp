@@ -18,12 +18,12 @@ internal fun AgencyTeamMatchesEntry(onClick: () -> Unit, modifier: Modifier = Mo
         shape = AppShapes.CardSmall, color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(DfIcons.Sparkles, null, tint = DfThemeColors.primary(), modifier = Modifier.size(24.dp))
+            Icon(DfIcons.Sparkles, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
             Column(Modifier.weight(1f)) {
                 Text("تطبیق هوشمند تیمی", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                 Text("فرصت‌های مشترک فایل و مشتری", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
             }
-            Text("مشاهده", style = AppTypography.labelSmall, color = DfThemeColors.primary())
+            Text("مشاهده", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         }
     }
 }
@@ -101,7 +101,7 @@ private fun AgencyMatchParty(kind: String, title: String, publisher: String, onC
                 Text("$kind · $publisher", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                 Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
             }
-            Text("مشاهده", style = AppTypography.labelSmall, color = DfThemeColors.primary())
+            Text("مشاهده", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         }
     }
 }
