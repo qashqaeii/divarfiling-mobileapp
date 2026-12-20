@@ -72,8 +72,8 @@ fun PropertyLocationMapPickerSheet(
             title = "انتخاب موقعیت روی نقشه",
             subtitle = "نقشه را جابه‌جا کنید تا نشانگر روی محل دقیق قرار بگیرد",
             icon = DfIcons.Map,
-            iconContainerColor = DfColors.BlueLight,
-            iconTint = DfColors.Blue,
+            iconContainerColor = DfThemeColors.primaryContainer(),
+            iconTint = DfThemeColors.primary(),
             bodyHeightFraction = 0.78f,
             scrollable = false,
             onClose = onDismiss,
@@ -91,7 +91,7 @@ fun PropertyLocationMapPickerSheet(
             Text(
                 text = "نشانگر وسط صفحه = موقعیت انتخاب‌شده",
                 style = MaterialTheme.typography.bodySmall,
-                color = DfColors.TextMuted,
+                color = DfThemeColors.textMuted(),
             )
             Box(
                 modifier = Modifier
@@ -142,7 +142,7 @@ fun PropertyLocationMapPickerSheet(
                 Icon(
                     imageVector = DfIcons.MapPin,
                     contentDescription = null,
-                    tint = DfColors.Purple,
+                    tint = DfThemeColors.primary(),
                     modifier = Modifier
                         .align(Alignment.Center)
                         .size(36.dp),
@@ -193,7 +193,7 @@ private fun PropertyCoordPreviewChip(
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(label, style = AppTypography.labelSmall, color = DfColors.TextMuted)
+            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
             Text(value, style = AppTypography.labelSmall, fontWeight = FontWeight.SemiBold)
         }
     }
@@ -207,14 +207,14 @@ fun PropertyAmenitySelectableChip(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val green = DfColors.Green
-    val greenBg = DfColors.GreenLight
+    val green = DfThemeColors.success()
+    val greenBg = DfThemeColors.successContainer()
     Surface(
         onClick = onClick,
         enabled = enabled,
         shape = AppShapes.Chip,
         color = if (selected) greenBg else DfThemeColors.surfaceVariant(),
-        border = if (selected) BorderStroke(1.5.dp, green) else BorderStroke(1.dp, DfColors.Outline.copy(alpha = 0.25f)),
+        border = if (selected) BorderStroke(1.5.dp, green) else BorderStroke(1.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.25f)),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -315,17 +315,17 @@ private fun PropertyFormImageItem(
             Text(
                 text = if (model.startsWith("http")) "آپلود شده" else "از گالری",
                 style = AppTypography.labelSmall,
-                color = DfColors.TextMuted,
+                color = DfThemeColors.textMuted(),
             )
         }
-        IconButton(onClick = onMoveUp, enabled = enabled && canMoveUp, modifier = Modifier.size(32.dp)) {
+        IconButton(onClick = onMoveUp, enabled = enabled && canMoveUp, modifier = Modifier.size(48.dp)) {
             Icon(DfIcons.ChevronUp, contentDescription = "بالا", modifier = Modifier.size(16.dp))
         }
-        IconButton(onClick = onMoveDown, enabled = enabled && canMoveDown, modifier = Modifier.size(32.dp)) {
+        IconButton(onClick = onMoveDown, enabled = enabled && canMoveDown, modifier = Modifier.size(48.dp)) {
             Icon(DfIcons.ChevronDown, contentDescription = "پایین", modifier = Modifier.size(16.dp))
         }
-        IconButton(onClick = onRemove, enabled = enabled, modifier = Modifier.size(32.dp)) {
-            Icon(DfIcons.Trash, contentDescription = "حذف", tint = DfColors.Rose, modifier = Modifier.size(16.dp))
+        IconButton(onClick = onRemove, enabled = enabled, modifier = Modifier.size(48.dp)) {
+            Icon(DfIcons.Trash, contentDescription = "حذف", tint = DfThemeColors.error(), modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -343,30 +343,30 @@ fun PropertyMapLocationButton(
         enabled = enabled,
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Chip,
-        color = DfColors.BlueLight,
-        border = BorderStroke(1.dp, DfColors.Blue.copy(alpha = 0.35f)),
+        color = DfThemeColors.primaryContainer(),
+        border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.35f)),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(DfIcons.Map, contentDescription = null, tint = DfColors.Blue, modifier = Modifier.size(18.dp))
+            Icon(DfIcons.Map, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(18.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     "انتخاب از روی نقشه",
                     style = AppTypography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = DfColors.Blue,
+                    color = DfThemeColors.primary(),
                 )
                 val hint = when {
                     latitude.isNotBlank() && longitude.isNotBlank() ->
                         "${latitude.formatCoord()} ، ${longitude.formatCoord()}"
                     else -> "موقعیت دقیق را روی نقشه مشخص کنید"
                 }
-                Text(hint, style = AppTypography.labelSmall, color = DfColors.TextMuted)
+                Text(hint, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
             }
-            Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfColors.Blue, modifier = Modifier.size(16.dp))
+            Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
         }
     }
 }
