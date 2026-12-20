@@ -870,7 +870,7 @@ fun TeamLeadListCard(
     enabled: Boolean = true,
 ) {
     val displayName = PresentationLabels.memberDisplayName(lead.name, lead.phone)
-    val accent = teamAccentFor(displayName)
+    val accent = DfThemeColors.textSecondary()
     val selectableLead = selectable && canAssignInboxLead(lead)
     val assigned = lead.assignedTo != null
     val relativeDate = lead.createdAt.takeIf { it.isNotBlank() }?.let(DateUtils::formatRelativeFa)
@@ -891,7 +891,7 @@ fun TeamLeadListCard(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -907,7 +907,7 @@ fun TeamLeadListCard(
                 }
                 TeamAvatar(
                     name = displayName,
-                    size = 46.dp,
+                    size = 36.dp,
                     accent = accent,
                 )
                 Column(
@@ -916,7 +916,7 @@ fun TeamLeadListCard(
                 ) {
                     Text(
                         displayName,
-                        style = AppTypography.cardTitle,
+                        style = AppTypography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = DfThemeColors.textPrimary(),
                         maxLines = 1,
@@ -938,38 +938,8 @@ fun TeamLeadListCard(
                 )
             }
             if (lead.needSummary.isNotBlank()) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = AppShapes.CardSmall,
-                    color = DfThemeColors.surfaceVariant().copy(alpha = 0.48f),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        Icon(
-                            DfIcons.ListTodo,
-                            contentDescription = null,
-                            tint = DfThemeColors.primary(),
-                            modifier = Modifier.size(17.dp),
-                        )
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(
-                                "نیاز مشتری",
-                                style = AppTypography.labelSmall,
-                                color = DfThemeColors.textMuted(),
-                            )
-                            Text(
-                                lead.needSummary,
-                                style = AppTypography.bodyDescription,
-                                color = DfThemeColors.textPrimary(),
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
+                Text(lead.needSummary, style = AppTypography.bodyDescription, color = DfThemeColors.textPrimary(),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             androidx.compose.foundation.layout.FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -1016,26 +986,15 @@ fun TeamLeadListCard(
                 }
             }
             if (!selectable && (onAssign != null || onOpenContact != null)) {
-                Divider(color = DfThemeColors.outlineSubtle())
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
                     onAssign?.let { action ->
-                        DfPrimaryButton(
-                            text = "تخصیص سرنخ",
-                            onClick = action,
-                            enabled = enabled,
-                            modifier = Modifier.weight(1f),
-                        )
+                        androidx.compose.material3.TextButton(onClick = action, enabled = enabled) { Text("تخصیص") }
                     }
                     onOpenContact?.let { action ->
-                        DfSecondaryButton(
-                            text = "جزئیات مخاطب",
-                            onClick = action,
-                            enabled = enabled,
-                            modifier = Modifier.weight(1f),
-                        )
+                        androidx.compose.material3.TextButton(onClick = action, enabled = enabled) { Text("جزئیات") }
                     }
                 }
             }
