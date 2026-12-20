@@ -113,7 +113,7 @@ fun AgencyPerformanceHero(
         shape = AppShapes.Hero,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
@@ -123,8 +123,8 @@ fun AgencyPerformanceHero(
                         listOf(primary.copy(alpha = 0.16f), Color.Transparent),
                     ),
                 )
-                .padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                .padding(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -275,7 +275,7 @@ fun AgencyPerformanceScoreChart(
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Column(
-            modifier = Modifier.padding(AppSpacing.md),
+            modifier = Modifier.padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
@@ -344,7 +344,7 @@ fun AgencyPerformanceGoalsPanel(
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Column(
-            modifier = Modifier.padding(AppSpacing.md),
+            modifier = Modifier.padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Text("اهداف تیم", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
@@ -451,12 +451,12 @@ fun AgencyPerformanceMemberCard(
         shape = AppShapes.Hero,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.1f), Color.Transparent)))
-                .padding(AppSpacing.md),
+                .padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
@@ -545,9 +545,9 @@ fun AgencyPerformanceActivityChart(
         shape = AppShapes.Hero,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
-        Column(modifier = Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+        Column(modifier = Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
@@ -615,7 +615,7 @@ fun AgencyPerformanceLeaders(
     Surface(modifier = modifier.fillMaxWidth(), shape = AppShapes.Hero,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
-        Column(modifier = Modifier.padding(AppSpacing.md),
+        Column(modifier = Modifier.padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             Text("مشاوران پیشرو", style = AppTypography.cardTitle,
                 fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
