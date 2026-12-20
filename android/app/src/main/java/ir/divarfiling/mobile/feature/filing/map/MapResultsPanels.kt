@@ -64,13 +64,13 @@ private fun financial(p:MapPointV3)=if(p.transactionMode=="rent") listOfNotNull(
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(),state=listState,verticalArrangement=Arrangement.spacedBy(8.dp)){
                     items(rows,key={it.id}){p->
                         Surface(onClick={onPreview(p)},modifier=Modifier.dfMotionReveal(DfRevealPattern.SoftScale),shape=FilingChrome.shape,color=FilingChrome.surface(),border=FilingChrome.border()){
-                            Column(Modifier.fillMaxWidth().padding(10.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                            Column(Modifier.fillMaxWidth().padding(8.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
                                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
                                     DfListingImage(p.thumb,Modifier.size(84.dp),shape=FilingChrome.shapeSmall,contentDescription=p.title)
                                     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
                                         Text(value(p.title)?:"آگهی ملک",style=AppTypography.labelLarge,fontWeight=FontWeight.Bold,maxLines=2,overflow=TextOverflow.Ellipsis)
                                         Text(location(p),style=AppTypography.meta,maxLines=2,overflow=TextOverflow.Ellipsis)
-                                        Text(financial(p),style=AppTypography.labelLarge,color=DfThemeColors.primary(),fontWeight=FontWeight.Bold)
+                                        Text(financial(p),style=AppTypography.labelLarge,color=DfThemeColors.textPrimary(),fontWeight=FontWeight.Bold)
                                     }
                                 }
                                 Text(listOfNotNull(p.area?.takeIf{it.isFinite()&&it>0}?.let{fa(it)+" متر مربع"},mapSellerLabel(p.advertiserSignal)).joinToString(" · "),style=AppTypography.meta)
@@ -88,20 +88,20 @@ private fun financial(p:MapPointV3)=if(p.transactionMode=="rent") listOfNotNull(
 }
 @Composable internal fun MapPropertyPreview(p:MapPointV3,meta:MapLayerMetaV3?,onDismiss:()->Unit,onOpen:(String)->Unit,onLocate:()->Unit,onValuation:(()->Unit)?,onCrm:(()->Unit)?){
     DfModalBottomSheet(onDismissRequest=onDismiss){
-        DfSheetScaffold(title="پیش‌نمایش ملک",subtitle=mapSellerLabel(p.advertiserSignal),onClose=onDismiss,bodyHeightFraction=.80f,compactContent=true,
+        DfSheetScaffold(title="پیش‌نمایش ملک",subtitle=mapSellerLabel(p.advertiserSignal),onClose=onDismiss,bodyHeightFraction=.66f,compactContent=true,
             footer={Button(onClick={p.token?.let(onOpen)},enabled=!p.token.isNullOrBlank(),modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)){Text("مشاهده جزئیات ملک")}}){
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.Top){
-                if(!p.thumb.isNullOrBlank())DfListingImage(p.thumb,Modifier.size(88.dp),shape=FilingChrome.shapeSmall,contentDescription=p.title)
+                if(!p.thumb.isNullOrBlank())DfListingImage(p.thumb,Modifier.size(72.dp),shape=FilingChrome.shapeSmall,contentDescription=p.title)
                 Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
                     Text(value(p.title)?:"آگهی ملک",style=AppTypography.labelLarge,fontWeight=FontWeight.Bold)
                     Text(location(p),style=AppTypography.meta,color=DfThemeColors.textSecondary())
                     p.area?.takeIf{it.isFinite()&&it>0}?.let{Text(fa(it)+" متر مربع",style=AppTypography.meta)}
                 }
             }
-            Surface(shape=FilingChrome.shapeSmall,color=DfThemeColors.primaryContainer()){
+            Surface(shape=FilingChrome.shapeSmall,color=DfThemeColors.surfaceVariant().copy(alpha=.35f)){
                 Column(Modifier.fillMaxWidth().padding(10.dp),verticalArrangement=Arrangement.spacedBy(3.dp)){
-                    Text("مبلغ پیشنهادی آگهی",style=AppTypography.meta,color=DfThemeColors.onPrimaryContainer())
-                    Text(financial(p),style=AppTypography.sectionTitle,fontWeight=FontWeight.Bold,color=DfThemeColors.onPrimaryContainer())
+                    Text("مبلغ پیشنهادی آگهی",style=AppTypography.meta,color=DfThemeColors.textPrimary())
+                    Text(financial(p),style=AppTypography.sectionTitle,fontWeight=FontWeight.Bold,color=DfThemeColors.textPrimary())
                 }
             }
             p.valueScore?.takeIf{it.isFinite()}?.let{score->
@@ -128,8 +128,8 @@ private fun financial(p:MapPointV3)=if(p.transactionMode=="rent") listOfNotNull(
 
 @Composable private fun MapPreviewAction(label:String,icon:androidx.compose.ui.graphics.vector.ImageVector,onClick:()->Unit,modifier:Modifier){
     Surface(onClick=onClick,modifier=modifier,shape=FilingChrome.shapeSmall,color=FilingChrome.surface(),border=FilingChrome.border()){
-        Column(Modifier.fillMaxWidth().heightIn(min=56.dp).padding(5.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp,Alignment.CenterVertically)){
-            Icon(icon,null,tint=DfThemeColors.primary(),modifier=Modifier.size(20.dp))
+        Column(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(3.dp,Alignment.CenterVertically)){
+            Icon(icon,null,tint=DfThemeColors.textSecondary(),modifier=Modifier.size(20.dp))
             Text(label,style=AppTypography.labelSmall,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
