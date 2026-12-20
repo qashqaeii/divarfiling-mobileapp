@@ -78,7 +78,7 @@ internal fun AgencyPropertyNotesEntry(onClick: () -> Unit, modifier: Modifier = 
                 Text("یادداشت‌های تیمی", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                 Text("نکات مشترک، مذاکرات و پیگیری ملک", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
             }
-            Text("مشاهده", style = AppTypography.labelSmall, color = DfThemeColors.primary())
+            Text("مشاهده", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         }
     }
 }
