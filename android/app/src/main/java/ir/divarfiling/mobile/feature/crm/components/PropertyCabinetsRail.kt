@@ -196,18 +196,18 @@ private fun CabinetEmptyCreateCard(onClick: () -> Unit) {
     val shape = AppShapes.CardSmall
     Box(
         modifier = Modifier
-            .widthIn(min = 128.dp, max = 160.dp)
+            .widthIn(min = 112.dp, max = 144.dp)
             .zonkanFolderGlassSurface(color = accent, selected = true, shape = shape)
             .clickable(onClick = onClick),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
+            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             PropertyFolderIconBadge(
                 faIcon = "fa-folder-open",
                 color = accent,
-                size = 34.dp,
+                size = 28.dp,
                 iconSize = 16.dp,
             )
             Text(

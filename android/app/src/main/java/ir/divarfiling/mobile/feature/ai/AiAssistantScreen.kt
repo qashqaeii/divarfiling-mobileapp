@@ -354,15 +354,7 @@ private fun AiAmbientBackground() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        DfThemeColors.primary().copy(alpha = 0.10f),
-                        DfThemeColors.info().copy(alpha = 0.05f),
-                        DfThemeColors.background(),
-                        DfThemeColors.background(),
-                    ),
-                ),
+            .background(DfThemeColors.background()),
             ),
     )
 }
@@ -395,7 +387,7 @@ private fun AiQuotaHero(
                     ),
                 ),
             )
-            .border(BorderStroke(1.dp, DfThemeColors.outlineSubtle()), AppShapes.Hero)
+            
             .padding(AppSpacing.sm),
     ) {
         Row(
@@ -499,7 +491,7 @@ private fun AiResultCard(
                 onValueChange = onBodyChange,
                 label = "متن قابل ویرایش",
                 singleLine = false,
-                minLines = 4,
+                minLines = 3,
             )
             DfSecondaryButton(text = copyLabel, onClick = onCopy)
             if (phone.isNotBlank()) {

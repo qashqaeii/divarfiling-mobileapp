@@ -108,7 +108,7 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
             }
             if (result != null) {
                 DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                    Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                         DfFeatureSection("نتیجه انتشار", icon = DfIcons.CircleCheck)
                         DfAdaptiveFieldRow {
                             MarketplaceMetric("منتشر شد", result.publishedCount, Modifier.weight(1f))
@@ -146,7 +146,7 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
                     }
                     } else Text("تاریخ انقضا و وضعیت انتشار تغییر نمی‌کند.", style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
                     DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                        Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                             Text("حریم خصوصی انتشار", style = AppTypography.cardTitle, color = DfThemeColors.primary())
                             Text("آدرس دقیق، یادداشت داخلی و لینک دیوار منتشر نمی‌شوند. موقعیت عمومی فقط تقریبی است.", style = AppTypography.bodyDescription)
                             property?.form?.approximateRadius?.let { Text("شعاع تقریبی: ${digits(it)} متر", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary()) }
@@ -224,7 +224,7 @@ fun MarketplaceEntryCard(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
-        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -244,7 +244,7 @@ fun MarketplaceEntryCard(
 @Composable
 private fun MarketplacePreviewCard(preview: ir.divarfiling.mobile.core.network.MarketplacePublicPreview) {
     DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
             Text("پیش‌نمایش اطلاعات عمومی", style = AppTypography.labelSmall, color = DfThemeColors.primary())
             if (preview.images.isNotEmpty()) DfListingImage(thumbnailUrl = preview.images.firstOrNull(), images = preview.images, modifier = Modifier.fillMaxWidth().height(156.dp), shape = AppShapes.CardSmall)
             Text(preview.title, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)

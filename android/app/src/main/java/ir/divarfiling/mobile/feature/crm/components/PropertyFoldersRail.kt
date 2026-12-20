@@ -237,7 +237,7 @@ fun ZonkanFolderCard(
     val shape = AppShapes.CardSmall
     Box(
         modifier = modifier
-            .widthIn(min = 128.dp, max = 160.dp)
+            .widthIn(min = 112.dp, max = 144.dp)
             .zonkanFolderGlassSurface(color = color, selected = selected, shape = shape)
             .clickable(onClick = onClick),
     ) {
@@ -259,7 +259,7 @@ fun ZonkanFolderCard(
             )
         }
         Column(
-            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
+            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
@@ -270,7 +270,7 @@ fun ZonkanFolderCard(
                 PropertyFolderIconBadge(
                     faIcon = icon,
                     color = color,
-                    size = 34.dp,
+                    size = 28.dp,
                     iconSize = 16.dp,
                 )
                 if (pinned) {
@@ -288,12 +288,12 @@ fun ZonkanFolderCard(
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                color = if (selected) color.copy(alpha = 0.92f) else DfColors.TextPrimary,
+                color = DfColors.TextPrimary,
             )
             Text(
                 text = metaLabel ?: "$count فایل",
                 style = AppTypography.labelSmall,
-                color = if (selected) color.copy(alpha = 0.72f) else DfColors.TextMuted,
+                color = DfColors.TextMuted,
                 fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
             )
         }
@@ -306,18 +306,18 @@ private fun ZonkanEmptyCreateCard(onClick: () -> Unit) {
     val shape = AppShapes.CardSmall
     Box(
         modifier = Modifier
-            .widthIn(min = 128.dp, max = 160.dp)
+            .widthIn(min = 112.dp, max = 144.dp)
             .zonkanFolderGlassSurface(color = accent, selected = true, shape = shape)
             .clickable(onClick = onClick),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
+            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             PropertyFolderIconBadge(
                 faIcon = "fa-folder-open",
                 color = accent,
-                size = 34.dp,
+                size = 28.dp,
                 iconSize = 16.dp,
             )
             Text(

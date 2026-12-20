@@ -207,7 +207,7 @@ fun AgencyProfileScreen(
                         DfCard(modifier = Modifier.padding(horizontal = pad)) {
                             Column(
                                 modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-                                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                                verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
                             ) {
                                 s.leadRoutingOptions.forEach { opt ->
                                     androidx.compose.foundation.layout.Row(

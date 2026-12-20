@@ -132,7 +132,7 @@ fun SettingsHeroCard(
                     DfIcons.Pencil,
                     contentDescription = "ویرایش پروفایل",
                     tint = DfThemeColors.textSecondary(),
-                    modifier = Modifier.padding(AppSpacing.sm).size(19.dp),
+                    modifier = Modifier.padding(AppSpacing.xs).size(19.dp),
                 )
             }
         }
@@ -412,7 +412,7 @@ fun DigestHourPicker(
             title = { Text("انتخاب ساعت ارسال", style = AppTypography.sectionTitle,
                 color = DfThemeColors.textPrimary()) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                     Text("ساعت مناسب دریافت خلاصه روزانه را انتخاب کنید.",
                         style = AppTypography.bodyDescription,
                         color = DfThemeColors.textSecondary())
