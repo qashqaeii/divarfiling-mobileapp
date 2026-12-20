@@ -83,9 +83,9 @@ fun FilingListingCard(
     val pressScale = rememberDfPressScale(interaction)
     val reveal = rememberDfReveal(index = entranceIndex.coerceIn(0, 5))
     val specs = listOfNotNull(
-        location.takeIf { it.isNotBlank() },
         listing.area?.takeIf { it > 0 }?.let { FormatUtils.formatArea(it) },
-        listing.rooms?.takeIf { it > 0 }?.let { FormatUtils.formatRooms(it) },
+        listing.rooms?.takeIf { it >= 0 }?.let { FormatUtils.formatRooms(it) },
+        listing.floor?.takeIf { it.isNotBlank() }?.let { "طبقه $it" },
     )
     var menuOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Surface(
@@ -103,19 +103,23 @@ fun FilingListingCard(
     ) {
         Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.Top) {
-            Column(Modifier.width(64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.width(76.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 DfListingImage(thumbnailUrl = listing.thumbnailUrl,
                     onRemoteImageFailure = { healthReporter.report(listing.token) },
-                    modifier = Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(8.dp)),
+                    modifier = Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(8.dp)),
                     contentScale = ContentScale.Crop)
-                ListingSourceHealthBadge(listing.sourceHealth)
+                Text(advertiserBadge.label, style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary(), fontWeight = FontWeight.Medium,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(listing.title?.takeIf { it.isNotBlank() } ?: "بدون عنوان",
                     style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold,
                     color = DfThemeColors.textPrimary(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (location.isNotBlank()) Text(location, style = AppTypography.meta,
+                    color = DfThemeColors.textSecondary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (specs.isNotEmpty()) Text(specs.joinToString(" · "), style = AppTypography.meta,
-                    color = DfThemeColors.textSecondary(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    color = DfThemeColors.textSecondary())
                 primaryPrice?.let { price ->
                     Text("${price.label}: ${price.value}", style = AppTypography.cardTitle,
                         fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
@@ -124,10 +128,10 @@ fun FilingListingCard(
                     Text("${price.label}: ${price.value}", style = AppTypography.labelLarge,
                         color = DfThemeColors.textPrimary())
                 }
-                Text(listOf(txLabel, advertiserBadge.label).joinToString(" · "), style = AppTypography.meta,
+                Text(txLabel, style = AppTypography.meta,
                     color = DfThemeColors.textSecondary())
                 valuePresentation?.let {
-                    Text(it.shortLabel, style = AppTypography.labelSmall, color = valueTierAccent(it.tier))
+                    ListingValueInline(it)
                 }
                 val important = buildList {
                     if (ListingRetentionUtils.isWarning(listing.retention)) add(ListingRetentionUtils.badgeText(listing.retention?.daysRemaining))
@@ -209,10 +213,10 @@ private fun ListingValueInline(presentation: ListingValuePresentation) {
         )
         Text(
             text = presentation.detailLabel,
-            style = AppTypography.labelLarge,
+            style = AppTypography.labelSmall,
             fontWeight = FontWeight.SemiBold,
             color = accent,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
