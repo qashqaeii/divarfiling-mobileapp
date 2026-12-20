@@ -74,7 +74,7 @@ fun AgencyContractListCard(
         shape = AppShapes.Hero,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
@@ -88,8 +88,8 @@ fun AgencyContractListCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(AppSpacing.md),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                    .padding(AppSpacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.Top,
             ) {
                 Box(
