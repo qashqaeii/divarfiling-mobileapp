@@ -483,7 +483,7 @@ fun TeamMessageFolderBar(
                 onClick = { onSelect(folder) },
                 modifier = Modifier.weight(1f),
                 shape = AppShapes.CardSmall,
-                color = if (active) DfThemeColors.primary() else DfThemeColors.surface(),
+                color = if (active) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
                 border = BorderStroke(
                     1.dp,
                     if (active) DfThemeColors.primary() else DfThemeColors.outlineSubtle(),
@@ -491,11 +491,12 @@ fun TeamMessageFolderBar(
             ) {
                 Text(
                     folder.label,
-                    modifier = Modifier.padding(vertical = 10.dp, horizontal = AppSpacing.xs),
+                    modifier = Modifier.padding(vertical = 8.dp, horizontal = AppSpacing.xs),
                     style = AppTypography.labelSmall,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                    color = if (active) Color.White else DfThemeColors.textSecondary(),
+                    color = if (active) DfThemeColors.primary() else DfThemeColors.textSecondary(),
                     maxLines = 1,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
             }
         }
@@ -511,7 +512,7 @@ fun TeamThreadListCard(
 ) {
     val title = thread.participantsLabel.ifBlank { thread.subject.ifBlank { "گفت‌وگوی آژانس" } }
     val unread = thread.unreadCount > 0
-    val accent = teamAccentFor(title)
+    val accent = DfThemeColors.textSecondary()
     val preview = thread.lastMessage?.body?.ifBlank { "بدون متن" } ?: "مکالمه خالی"
     val timeLabel = DateUtils.formatRelativeFa(thread.updatedAt)
     Surface(
@@ -525,7 +526,7 @@ fun TeamThreadListCard(
         },
         border = BorderStroke(
             1.dp,
-            if (unread) DfThemeColors.primary().copy(alpha = 0.22f)
+            if (unread) DfThemeColors.outlineSubtle()
             else DfThemeColors.outlineSubtle(),
         ),
         shadowElevation = 0.dp,
@@ -533,14 +534,14 @@ fun TeamThreadListCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.md, vertical = 13.dp),
+                .padding(horizontal = AppSpacing.sm, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box {
                 TeamAvatar(
                     name = title,
-                    size = 52.dp,
+                    size = 40.dp,
                     accent = if (unread) DfThemeColors.primary() else accent,
                 )
                 if (unread) {
@@ -562,7 +563,7 @@ fun TeamThreadListCard(
             }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -587,7 +588,7 @@ fun TeamThreadListCard(
                     preview,
                     style = AppTypography.bodyDescription,
                     color = if (unread) DfThemeColors.textPrimary() else DfThemeColors.textSecondary(),
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (thread.kind == "broadcast" || thread.isStarred) {
@@ -1078,8 +1079,7 @@ fun TeamChatDatePill(label: String, modifier: Modifier = Modifier) {
     ) {
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = DfThemeColors.surfaceVariant().copy(alpha = 0.85f),
-            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+            color = androidx.compose.ui.graphics.Color.Transparent,
         ) {
             Text(
                 label,
@@ -1096,23 +1096,24 @@ fun TeamChatDatePill(label: String, modifier: Modifier = Modifier) {
 fun TeamChatBubble(
     message: TeamChatMessageDto,
     modifier: Modifier = Modifier,
+    showSender: Boolean = true,
 ) {
     val mine = message.isMine
-    val accent = if (mine) DfThemeColors.primary() else DfThemeColors.info()
-    val bubbleColor = if (mine) DfThemeColors.primary() else DfThemeColors.surface()
-    val textColor = if (mine) Color.White else DfThemeColors.textPrimary()
-    val metaColor = if (mine) Color.White.copy(alpha = 0.78f) else DfThemeColors.textMuted()
+    val accent = DfThemeColors.textSecondary()
+    val bubbleColor = if (mine) DfThemeColors.primaryContainer() else DfThemeColors.surface()
+    val textColor = DfThemeColors.textPrimary()
+    val metaColor = DfThemeColors.textSecondary()
     val shape = if (mine) {
-        RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 6.dp)
+        RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomStart = 14.dp, bottomEnd = 6.dp)
     } else {
-        RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 6.dp, bottomEnd = 18.dp)
+        RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomStart = 6.dp, bottomEnd = 14.dp)
     }
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start,
     ) {
-        if (!mine) {
-            TeamAvatar(name = message.senderName, size = 32.dp, accent = accent)
+        if (!mine && showSender) {
+            TeamAvatar(name = message.senderName, size = 28.dp, accent = accent)
             Spacer(modifier = Modifier.width(8.dp))
         }
         Column(
@@ -1120,7 +1121,7 @@ fun TeamChatBubble(
             horizontalAlignment = if (mine) Alignment.End else Alignment.Start,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            if (!mine && message.senderName.isNotBlank()) {
+            if (!mine && showSender && message.senderName.isNotBlank()) {
                 Text(
                     message.senderName,
                     style = AppTypography.labelSmall,
@@ -1134,7 +1135,7 @@ fun TeamChatBubble(
                 modifier = Modifier
                     .clip(shape)
                     .background(bubbleColor)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
@@ -1170,7 +1171,7 @@ fun TeamComposerBar(
             .navigationBarsPadding(),
         color = DfThemeColors.surface(),
         shadowElevation = 0.dp,
-        tonalElevation = 2.dp,
+        tonalElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
@@ -1183,6 +1184,7 @@ fun TeamComposerBar(
                 value = value,
                 onValueChange = onValueChange,
                 label = label,
+                placeholder = "پیام خود را بنویسید…",
                 singleLine = false,
                 minLines = 1,
                 modifier = Modifier.weight(1f),
@@ -1217,8 +1219,8 @@ fun TeamComposerBar(
                 contentColor = sendIconTint,
                 elevation = if (canSend) {
                     FloatingActionButtonDefaults.elevation(
-                        defaultElevation = 4.dp,
-                        pressedElevation = 6.dp,
+                        defaultElevation = 0.dp,
+                        pressedElevation = 0.dp,
                     )
                 } else {
                     FloatingActionButtonDefaults.elevation(defaultElevation = 0.dp)
@@ -1227,7 +1229,7 @@ fun TeamComposerBar(
                 if (isSubmitting) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(22.dp),
-                        color = Color.White,
+                        color = sendIconTint,
                         strokeWidth = 2.dp,
                     )
                 } else {
@@ -1256,8 +1258,9 @@ fun TeamMessagesComposeSheetContent(
 ) {
     val filtered = remember(members, query) {
         val q = query.trim()
-        if (q.isBlank()) members
-        else members.filter {
+        val active = members.filter { it.isActive }
+        if (q.isBlank()) active
+        else active.filter {
             it.name.contains(q, ignoreCase = true) ||
                 it.phone.contains(q) ||
                 it.title.contains(q, ignoreCase = true)
@@ -1266,7 +1269,7 @@ fun TeamMessagesComposeSheetContent(
     val selected = members.firstOrNull { it.id == selectedMemberId }
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         DfTextField(
             value = query,
@@ -1288,7 +1291,7 @@ fun TeamMessagesComposeSheetContent(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 ) {
-                    TeamAvatar(name = selected.name, size = 40.dp, accent = roleAccent(selected.role))
+                    TeamAvatar(name = selected.name, size = 32.dp, accent = DfThemeColors.textSecondary())
                     Column(Modifier.weight(1f)) {
                         Text("گیرنده", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
                         Text(selected.name, fontWeight = FontWeight.SemiBold)
@@ -1331,7 +1334,7 @@ fun TeamMessagesComposeSheetContent(
                 onValueChange = onBodyChange,
                 label = "متن پیام",
                 singleLine = false,
-                minLines = 3,
+                minLines = 2,
             )
         }
     }
