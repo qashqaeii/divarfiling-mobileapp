@@ -72,7 +72,7 @@ fun ForumNoticeStrip(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.primaryContainer().copy(alpha = 0.3f),
-        border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.13f)),
+        border = null,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth()
@@ -91,7 +91,7 @@ fun ForumNoticeStrip(
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    text = if (notices.size > 1) "اطلاعیه‌های سنجاق‌شده" else "اطلاعیه سنجاق‌شده",
+                    text = if (notices.size > 1) "اطلاعیه‌های مدیریت" else "اطلاعیه مدیریت",
                     style = AppTypography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = DfThemeColors.textPrimary(),
@@ -141,7 +141,7 @@ fun ForumPinnedBar(
         tonalElevation = 1.dp,
         shadowElevation = 0.dp,
     ) {
-        Column(Modifier.padding(AppSpacing.md)) {
+        Column(Modifier.padding(AppSpacing.sm)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -155,7 +155,7 @@ fun ForumPinnedBar(
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
-                        text = "پیام سنجاق‌شده",
+                        text = if (message.senderIsModerator && !message.isDeleted) "پیام سنجاق‌شده مدیریت" else "پیام سنجاق‌شده",
                         style = AppTypography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(start = AppSpacing.xs),
@@ -250,7 +250,7 @@ fun ForumComposerBar(
         modifier = modifier.fillMaxWidth(),
         color = DfThemeColors.surface(),
         shadowElevation = 0.dp,
-        border = BorderStroke(0.5.dp, DfThemeColors.outlineSubtle()),
+        border = null,
         shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
     ) {
         Column(
@@ -357,7 +357,7 @@ fun ForumComposerBar(
                     shape = RoundedCornerShape(22.dp),
                     color = DfThemeColors.surfaceVariant().copy(alpha = 0.35f),
                     border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 ) {
                     BasicTextField(
                         value = text,
@@ -401,7 +401,7 @@ fun ForumComposerBar(
                         if (isSending) {
                             androidx.compose.material3.CircularProgressIndicator(
                                 modifier = Modifier.size(21.dp),
-                                color = androidx.compose.ui.graphics.Color.White,
+                                color = MaterialTheme.colorScheme.onPrimary,
                                 strokeWidth = 2.dp,
                             )
                         } else {
@@ -539,7 +539,7 @@ fun ForumTopBar(
             Column {
                 Text("تالار گفتگو", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
                 Text(
-                    "برای واکنش لمس کنید · برای پاسخ بکشید",
+                    "گفتگوی مشاوران املاک",
                     style = AppTypography.meta,
                     color = DfThemeColors.textSecondary(),
                 )
@@ -554,7 +554,7 @@ fun ForumTopBar(
             IconButton(onClick = onToggleSearch) {
                 Icon(
                     if (searchOpen) DfIcons.X else DfIcons.Search,
-                    contentDescription = "جستجو",
+                    contentDescription = if (searchOpen) "بستن جستجو" else "جستجو",
                     tint = if (searchOpen) DfThemeColors.primary() else DfThemeColors.textPrimary(),
                 )
             }
@@ -589,7 +589,7 @@ fun ForumNewMessagesPill(
                 text = "${DateUtils.toPersianDigits(count.toString())} پیام جدید",
                 style = AppTypography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = androidx.compose.ui.graphics.Color.White,
+                color = MaterialTheme.colorScheme.onPrimary,
             )
         }
     }

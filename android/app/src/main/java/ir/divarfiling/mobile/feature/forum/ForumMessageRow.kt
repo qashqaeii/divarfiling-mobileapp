@@ -77,9 +77,11 @@ fun ForumMessageRow(
 ) {
     val isMine = message.isMine
     val deleted = message.isDeleted
+    val isModerator = message.senderIsModerator && !deleted
     val highlighted = isContextTarget || showQuickActions
     val bubbleColor = when {
         deleted -> DfThemeColors.surfaceVariant().copy(alpha = 0.45f)
+        isModerator -> DfThemeColors.primaryContainer().copy(alpha = 0.55f)
         isMine -> DfThemeColors.primaryContainer().copy(alpha = 0.75f)
         else -> DfThemeColors.surface()
     }
@@ -154,7 +156,7 @@ fun ForumMessageRow(
                 horizontalAlignment = if (isMine) Alignment.Start else Alignment.End,
                 modifier = Modifier.fillMaxWidth(if (isMine) 0.87f else 0.9f),
             ) {
-                if (!isMine && showSenderName) {
+                if (!isMine && showSenderName && !isModerator) {
                     Text(
                         text = message.senderLabel,
                         style = AppTypography.labelSmall,
@@ -169,12 +171,12 @@ fun ForumMessageRow(
                     shape = bubbleShapeFor(isMine, showAvatar || isMine),
                     color = bubbleColor,
                     tonalElevation = 0.dp,
-                    shadowElevation = if (highlighted) 3.dp else 0.dp,
-                    border = BorderStroke(
-                        if (highlighted) 1.5.dp else 0.7.dp,
-                        if (highlighted) DfThemeColors.primary().copy(alpha = 0.55f)
-                        else DfThemeColors.outlineSubtle().copy(alpha = 0.65f),
-                    ),
+                    shadowElevation = 0.dp,
+                    border = when {
+                        highlighted -> BorderStroke(1.5.dp, DfThemeColors.primary().copy(alpha = 0.55f))
+                        isModerator -> BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.4f))
+                        else -> null
+                    },
                     modifier = Modifier.combinedClickable(
                         enabled = !deleted,
                         onClick = onTap,
@@ -186,11 +188,24 @@ fun ForumMessageRow(
                 ) {
                     Column(
                         modifier = Modifier.padding(
-                            horizontal = AppSpacing.md,
+                            horizontal = AppSpacing.sm,
                             vertical = AppSpacing.sm,
                         ),
                         verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
+                        if (isModerator) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(DfIcons.Users, null, tint = DfThemeColors.primary(), modifier = Modifier.size(15.dp))
+                                Text("مدیریت تالار", style = AppTypography.labelSmall,
+                                    fontWeight = FontWeight.Bold, color = DfThemeColors.primary())
+                                Text(message.senderLabel, style = AppTypography.labelSmall,
+                                    color = DfThemeColors.textSecondary(), maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                            }
+                        }
                         message.replyTo?.let { reply ->
                             ForumReplyQuote(
                                 reply = reply,
@@ -201,7 +216,7 @@ fun ForumMessageRow(
                             text = if (deleted) "این پیام حذف شده است" else message.body,
                             style = AppTypography.body,
                             color = if (deleted) DfThemeColors.textSecondary()
-                                else MaterialTheme.colorScheme.onSurface,
+                                else DfThemeColors.textPrimary(),
                         )
                         Row(
                             modifier = Modifier.align(Alignment.End),
@@ -279,7 +294,7 @@ private fun ForumQuickActions(
         shape = RoundedCornerShape(18.dp),
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = 4.dp,
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState())
@@ -293,7 +308,7 @@ private fun ForumQuickActions(
                     shape = RoundedCornerShape(12.dp),
                     color = if (emoji == selectedReaction) DfThemeColors.primaryContainer()
                         else DfThemeColors.surface(),
-                    modifier = Modifier.size(38.dp),
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(emoji, style = AppTypography.cardTitle)
@@ -316,7 +331,7 @@ private fun ForumQuickActionIcon(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
         color = DfThemeColors.surfaceVariant().copy(alpha = 0.48f),
-        modifier = Modifier.size(38.dp),
+        modifier = Modifier.size(48.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = label, tint = DfThemeColors.primary(),
