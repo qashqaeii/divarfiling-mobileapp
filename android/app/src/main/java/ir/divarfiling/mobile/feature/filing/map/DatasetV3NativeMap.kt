@@ -92,7 +92,7 @@ private fun pointBadge(ctx:Context, color:Int, label:String?):Drawable{
     val x=width/2f;val y=height/2f
     p.color=android.graphics.Color.WHITE
     if(label==null){
-        canvas.drawCircle(x,y,9*d,p);p.color=color;canvas.drawCircle(x,y,6.5f*d,p)
+        p.color=0x330F172A;canvas.drawCircle(x,y,11*d,p);p.color=android.graphics.Color.WHITE;canvas.drawCircle(x,y,9*d,p);p.color=color;canvas.drawCircle(x,y,6.5f*d,p)
     }else{
         canvas.drawRoundRect(RectF(2*d,4*d,width-2*d,height-4*d),12*d,12*d,p)
         p.color=color
@@ -108,9 +108,9 @@ private fun clusterBadge(ctx:Context, cell:MapCellV3):Drawable{
     val d=ctx.resources.displayMetrics.density
     val s=(58*d).toInt().coerceAtLeast(1);val b=Bitmap.createBitmap(s,s,Bitmap.Config.ARGB_8888)
     val canvas=Canvas(b);val p=Paint(Paint.ANTI_ALIAS_FLAG);val center=s/2f
-    p.color=android.graphics.Color.WHITE;canvas.drawCircle(center,center,24*d,p)
+    p.color=0x330F172A;canvas.drawCircle(center,center,26*d,p);p.color=android.graphics.Color.WHITE;canvas.drawCircle(center,center,24*d,p)
     val parts=sellerParts(cell.counts);val total=parts.sumOf{it.toLong()}.coerceAtLeast(1)
-    p.style=Paint.Style.STROKE;p.strokeWidth=5*d
+    p.style=Paint.Style.STROKE;p.strokeWidth=3.5f*d
     p.color=sellerColors[3];canvas.drawCircle(center,center,20*d,p)
     var angle=-90f
     parts.forEachIndexed{i,n->
