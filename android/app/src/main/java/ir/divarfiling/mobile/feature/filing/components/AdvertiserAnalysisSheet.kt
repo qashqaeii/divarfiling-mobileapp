@@ -54,9 +54,9 @@ fun AdvertiserAnalysisSheet(
         dismissOnScrimOrSwipe = !isSubmitting,
     ) {
         DfSheetScaffold(
+            compactContent = true,
             title = "تحلیل آگهی‌دهنده",
             subtitle = analysis.aiModelLabel.takeIf { it.isNotBlank() } ?: "تشخیص مالک / مشاور",
-            sectionLabel = "فایلینگ",
             icon = DfIcons.WandSparkles,
             onClose = if (isSubmitting) null else onDismiss,
             scrollable = true,
@@ -70,7 +70,7 @@ fun AdvertiserAnalysisSheet(
                 shadowElevation = 0.dp,
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
@@ -135,7 +135,7 @@ private fun FeedbackSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
     ) {
         FilingSectionTitle(
