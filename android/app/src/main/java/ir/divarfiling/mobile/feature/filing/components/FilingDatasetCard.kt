@@ -127,7 +127,7 @@ fun FilingDatasetCard(
     val cardTitle = datasetDisplayTitle(dataset)
     val transaction = dataset.transactionType?.trim().orEmpty()
     val dealBadge = when {
-        transaction.contains("اجاره") -> "اجاره"
+        transaction.contains("اجاره") -> "رهن و اجاره"
         transaction.contains("رهن") -> "رهن"
         transaction.contains("فروش") -> "فروش"
         transaction.isNotBlank() -> transaction.take(10)
@@ -169,7 +169,7 @@ fun FilingDatasetCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 96.dp)
+                .heightIn(min = 80.dp)
                 .clip(FilingChrome.shape),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -181,15 +181,15 @@ fun FilingDatasetCard(
                 dealBadge = dealBadge.ifBlank { format },
                 accent = accent,
                 modifier = Modifier
-                    .padding(start = 10.dp, top = 10.dp, bottom = 10.dp)
-                    .width(if (compact) 60.dp else 84.dp)
-                    .height(if (compact) 64.dp else 76.dp)
+                    .padding(start = 8.dp, top = 6.dp, bottom = 6.dp)
+                    .width(if (compact) 56.dp else 68.dp)
+                    .height(if (compact) 56.dp else 64.dp)
                     .clip(AppShapes.CardSmall),
             )
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = 8.dp),
+                    .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -233,7 +233,7 @@ fun FilingDatasetCard(
                             fg = DfThemeColors.primary(),
                         )
                         FormatBadge(format)
-                        if (dealBadge.isNotBlank() && coverUrls.isNotEmpty()) {
+                        if (dealBadge.isNotBlank()) {
                             FilingMetaChip(
                                 text = dealBadge,
                                 bg = accent.copy(alpha = 0.12f),
@@ -362,85 +362,8 @@ private fun FilingFolderGlyph(
     badgeLabel: String,
     modifier: Modifier = Modifier,
 ) {
-    val isDark = DfThemeColors.isDark()
-    val body = Brush.linearGradient(
-        listOf(
-            accent.copy(alpha = if (isDark) 0.88f else 0.95f),
-            accent.copy(alpha = if (isDark) 0.62f else 0.78f),
-        ),
-    )
-    Box(
-        modifier = modifier.background(
-            Brush.verticalGradient(
-                listOf(
-                    DfThemeColors.surfaceVariant().copy(alpha = if (isDark) 0.45f else 0.72f),
-                    DfThemeColors.surfaceVariant().copy(alpha = if (isDark) 0.28f else 0.42f),
-                ),
-            ),
-        ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 4.dp)
-                .size(56.dp)
-                .background(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            accent.copy(alpha = 0.28f),
-                            Color.Transparent,
-                        ),
-                    ),
-                    shape = CircleShape,
-                ),
-        )
-        Box(
-            modifier = Modifier
-                .width(64.dp)
-                .height(58.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 8.dp)
-                    .width(28.dp)
-                    .height(10.dp)
-                    .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                    .background(accent.copy(alpha = if (isDark) 0.75f else 0.9f)),
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(body)
-                    .padding(horizontal = 8.dp),
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.Start,
-                ) {
-                    Text(
-                        text = DateUtils.toPersianDigits(itemCount.toString()),
-                        style = AppTypography.statNumber.copy(fontSize = 16.sp, lineHeight = 18.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        maxLines = 1,
-                    )
-                    Text(
-                        text = badgeLabel,
-                        style = AppTypography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White.copy(alpha = 0.88f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Icon(DfIcons.Folder, contentDescription = null, tint = AppColors.Amber, modifier = Modifier.size(34.dp))
     }
 }
 
@@ -491,7 +414,7 @@ private fun FormatBadge(format: String) {
 
 @Composable
 private fun DatasetInlineAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, modifier: Modifier) {
-    Surface(onClick = onClick, modifier = modifier, shape = FilingChrome.shapeSmall, color = DfThemeColors.surfaceVariant().copy(alpha = .24f)) {
+    Surface(onClick = onClick, modifier = modifier, shape = FilingChrome.shapeSmall, color = Color.Transparent) {
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 3.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
