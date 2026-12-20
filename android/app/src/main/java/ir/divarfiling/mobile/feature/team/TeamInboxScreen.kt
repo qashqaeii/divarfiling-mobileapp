@@ -84,6 +84,8 @@ data class TeamInboxUiState(
     val assignLeadId: Long? = null,
     val assigneeId: Long? = null,
     val showAssign: Boolean = false,
+    val showCreate: Boolean = false,
+    val createError: String? = null,
     val showAssignConfirm: Boolean = false,
     val bulkAssign: Boolean = false,
     val isLoading: Boolean = true,
@@ -308,6 +310,40 @@ class TeamInboxViewModel @Inject constructor(
         }
     }
 
+    fun openCreate() = _uiState.update {
+        if (it.isSubmitting || it.isLoadingAssignees) it else it.copy(showCreate = true, createError = null)
+    }
+
+    fun dismissCreate() = _uiState.update {
+        if (it.isSubmitting) it else it.copy(showCreate = false, createError = null)
+    }
+
+    fun createLead(name: String, phone: String, source: String, notes: String) {
+        if (_uiState.value.isSubmitting || !_uiState.value.showCreate) return
+        val normalized = phone.trim().map { c -> if (c in '۰'..'۹') ('0' + (c - '۰')) else if (c in '٠'..'٩') ('0' + (c - '٠')) else c }.joinToString("").replace(" ", "").replace("-", "")
+        val mobile = when {
+            normalized.startsWith("+98") -> "0" + normalized.drop(3)
+            normalized.startsWith("0098") -> "0" + normalized.drop(4)
+            else -> normalized
+        }
+        if (name.isBlank() || name.length > 200 || !mobile.matches(Regex("09[0-9]{9}")) || notes.length > 3000) {
+            _uiState.update { it.copy(createError = "نام و شماره موبایل معتبر وارد کنید؛ توضیحات حداکثر ۳۰۰۰ حرف.") }
+            return
+        }
+        refreshJob?.cancel()
+        _uiState.update { it.copy(isSubmitting = true, createError = null, isRefreshing = false, isLoading = false) }
+        viewModelScope.launch {
+            when (val result = repository.createLead(name.trim(), mobile, source, notes.trim())) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(isSubmitting = false, showCreate = false, filter = AgencyInboxFilter.ALL,
+                        query = "", selectMode = false, selectedIds = emptySet(), successMessage = "سرنخ ثبت شد") }
+                    refresh()
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isSubmitting = false, createError = result.message) }
+            }
+        }
+    }
+
     fun clearMessage() = _uiState.update { it.copy(error = null, successMessage = null) }
 }
 
@@ -326,6 +362,40 @@ fun TeamInboxScreen(
         state.successMessage?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
         if (!state.showAssign) {
             state.error?.let { snackbar.showDfMessage(it); viewModel.clearMessage() }
+        }
+    }
+
+    if (state.showCreate) {
+        var name by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+        var phone by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+        var notes by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+        var source by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("تماس ورودی") }
+        DfModalBottomSheet(onDismissRequest = viewModel::dismissCreate, dismissOnScrimOrSwipe = !state.isSubmitting) {
+            DfSheetScaffold(title = "ثبت سرنخ جدید", subtitle = "ثبت در صندوق مشترک آژانس، بدون مسئول",
+                onClose = viewModel::dismissCreate, bodyHeightFraction = 0.76f,
+                footer = {
+                    DfSheetActions(primaryText = "ثبت سرنخ", onPrimary = { viewModel.createLead(name, phone, source, notes) },
+                        primaryEnabled = name.isNotBlank() && phone.isNotBlank() && !state.isSubmitting,
+                        isSubmitting = state.isSubmitting, onSecondary = viewModel::dismissCreate)
+                }) {
+                state.createError?.let { DfErrorBanner(message = it, modifier = Modifier.fillMaxWidth()) }
+                androidx.compose.material3.OutlinedTextField(value = name, onValueChange = { name = it.take(200) },
+                    label = { Text("نام مشتری") }, singleLine = true, enabled = !state.isSubmitting, modifier = Modifier.fillMaxWidth())
+                androidx.compose.material3.OutlinedTextField(value = phone, onValueChange = { phone = it.take(20) },
+                    label = { Text("شماره موبایل") }, singleLine = true, enabled = !state.isSubmitting,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone),
+                    modifier = Modifier.fillMaxWidth())
+                Text("منبع سرنخ", style = AppTypography.labelLarge)
+                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                    items(listOf("تماس ورودی", "دیوار", "معرف", "سایت", "اینستاگرام", "تلگرام", "موبایل", "ورود به املاک", "بازار املاک", "سایر")) { item ->
+                        ir.divarfiling.mobile.core.design.components.DfSoftChip(text = item, selected = source == item,
+                            onClick = { if (!state.isSubmitting) source = item })
+                    }
+                }
+                androidx.compose.material3.OutlinedTextField(value = notes, onValueChange = { notes = it.take(3000) },
+                    label = { Text("نیاز مشتری و توضیحات") }, minLines = 2, maxLines = 5,
+                    enabled = !state.isSubmitting, modifier = Modifier.fillMaxWidth())
+            }
         }
     }
 
@@ -504,12 +574,16 @@ fun TeamInboxScreen(
                         }
                     }
                     item {
-                        DfSearchField(
-                            value = state.query,
-                            onValueChange = viewModel::setQuery,
-                            placeholder = "نام، شماره یا نیاز مشتری",
-                            modifier = Modifier.padding(horizontal = pad),
-                        )
+                        Row(Modifier.fillMaxWidth().padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                            DfSearchField(value = state.query, onValueChange = viewModel::setQuery,
+                                placeholder = "نام، شماره یا نیاز مشتری", modifier = Modifier.weight(1f))
+                            androidx.compose.material3.TextButton(onClick = viewModel::openCreate,
+                                enabled = !state.isSubmitting && !state.isLoadingAssignees) {
+                                Icon(DfIcons.UserPlus, contentDescription = null)
+                                Text("ثبت سرنخ")
+                            }
+                        }
                     }
                     item {
                         Row(
