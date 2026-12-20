@@ -2505,6 +2505,7 @@ data class DatasetMapMarkerDto(
     @SerialName("filter_value") @Serializable(with = MapMoneyLongSerializer::class) val filterValue: Long? = null,
     @SerialName("location_label") val locationLabel: String? = null,
     @SerialName("property_id") val propertyId: Long? = null,
+    @SerialName("deal_mode") val dealMode: String? = null,
     @SerialName("transaction_status") val transactionStatus: String? = null,
     @SerialName("dataset_id") val datasetId: String? = null,
     @SerialName("dataset_name") val datasetName: String? = null,
