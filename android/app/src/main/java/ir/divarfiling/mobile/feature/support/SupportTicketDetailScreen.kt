@@ -297,7 +297,7 @@ fun SupportTicketDetailScreen(
                             ) {
                                 Column(
                                     modifier = Modifier.fillMaxWidth(),
-                                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                                 ) {
                                     Text(
                                         "ارسال پیام به پشتیبانی",
@@ -377,7 +377,7 @@ fun SupportTicketDetailScreen(
                         item {
                             Column(
                                 modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                             ) {
                                 DfStatusBanner(
                                     message = "این تیکت بسته شده است. در صورت نیاز می‌توانید آن را بازگشایی کنید.",
