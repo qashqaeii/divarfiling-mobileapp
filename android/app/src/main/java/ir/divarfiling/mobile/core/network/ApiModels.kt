@@ -3430,6 +3430,15 @@ data class TeamLeadsPayload(
 )
 
 @Serializable
+data class TeamCreateLeadRequest(
+    val action: String,
+    val name: String,
+    val phone: String,
+    val source: String,
+    val notes: String,
+)
+
+@Serializable
 data class TeamAssignLeadsRequest(
     @SerialName("member_id") val memberId: Long,
     @SerialName("customer_ids") val customerIds: List<Long>,
