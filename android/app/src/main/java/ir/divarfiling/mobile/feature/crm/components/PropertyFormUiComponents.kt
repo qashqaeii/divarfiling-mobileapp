@@ -96,7 +96,7 @@ fun PropertyLocationMapPickerSheet(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(360.dp)
+                    .weight(1f)
                     .clip(RoundedCornerShape(16.dp)),
             ) {
                 AndroidView(
@@ -256,7 +256,10 @@ fun PropertyFormImageThumbnailRow(
     onRemove: (index: Int, isPending: Boolean) -> Unit,
 ) {
     val total = imageUrls.size + pendingUris.size
-    if (total == 0) return
+    if (total == 0) {
+        Text("هنوز تصویری اضافه نشده است", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+        return
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
         imageUrls.forEachIndexed { index, url ->
@@ -265,7 +268,7 @@ fun PropertyFormImageThumbnailRow(
                 model = url,
                 enabled = enabled && !isUploading,
                 canMoveUp = index > 0,
-                canMoveDown = index < total - 1,
+                canMoveDown = index < imageUrls.lastIndex,
                 onMoveUp = { onMoveUp(index, false) },
                 onMoveDown = { onMoveDown(index, false) },
                 onRemove = { onRemove(index, false) },
@@ -277,8 +280,8 @@ fun PropertyFormImageThumbnailRow(
                 label = if (globalIndex == 0) "کاور (در انتظار آپلود)" else "تصویر ${globalIndex + 1} (در انتظار)",
                 model = uri,
                 enabled = enabled && !isUploading,
-                canMoveUp = globalIndex > 0,
-                canMoveDown = globalIndex < total - 1,
+                canMoveUp = index > 0,
+                canMoveDown = index < pendingUris.lastIndex,
                 onMoveUp = { onMoveUp(index, true) },
                 onMoveDown = { onMoveDown(index, true) },
                 onRemove = { onRemove(index, true) },
@@ -307,7 +310,7 @@ private fun PropertyFormImageItem(
             url = model,
             contentDescription = label,
             modifier = Modifier
-                .size(64.dp)
+                .size(56.dp)
                 .clip(RoundedCornerShape(12.dp)),
         )
         Column(modifier = Modifier.weight(1f)) {
@@ -319,13 +322,13 @@ private fun PropertyFormImageItem(
             )
         }
         IconButton(onClick = onMoveUp, enabled = enabled && canMoveUp, modifier = Modifier.size(48.dp)) {
-            Icon(DfIcons.ChevronUp, contentDescription = "بالا", modifier = Modifier.size(16.dp))
+            Icon(DfIcons.ChevronUp, contentDescription = "انتقال $label به بالا", modifier = Modifier.size(16.dp))
         }
         IconButton(onClick = onMoveDown, enabled = enabled && canMoveDown, modifier = Modifier.size(48.dp)) {
-            Icon(DfIcons.ChevronDown, contentDescription = "پایین", modifier = Modifier.size(16.dp))
+            Icon(DfIcons.ChevronDown, contentDescription = "انتقال $label به پایین", modifier = Modifier.size(16.dp))
         }
         IconButton(onClick = onRemove, enabled = enabled, modifier = Modifier.size(48.dp)) {
-            Icon(DfIcons.Trash, contentDescription = "حذف", tint = DfThemeColors.error(), modifier = Modifier.size(16.dp))
+            Icon(DfIcons.Trash, contentDescription = "حذف $label", tint = DfThemeColors.error(), modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -354,7 +357,7 @@ fun PropertyMapLocationButton(
             Icon(DfIcons.Map, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(18.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "انتخاب از روی نقشه",
+                    if (latitude.isNotBlank() && longitude.isNotBlank()) "ویرایش موقعیت روی نقشه" else "انتخاب از روی نقشه",
                     style = AppTypography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = DfThemeColors.primary(),
@@ -381,6 +384,6 @@ fun parseDropdownSelection(option: String): String = if (option == "—") "" els
 fun isNumericDropdownChoices(choices: List<String>): Boolean =
     choices.isNotEmpty() && choices.all { it.toIntOrNull() != null }
 
-private fun Double.formatCoord(): String = "%.6f".format(this)
+private fun Double.formatCoord(): String = "%.6f".format(java.util.Locale.US, this)
 
 private fun String.formatCoord(): String = toDoubleOrNull()?.formatCoord() ?: this
