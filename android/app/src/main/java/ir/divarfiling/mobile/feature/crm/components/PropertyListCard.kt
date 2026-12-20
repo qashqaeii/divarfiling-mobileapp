@@ -14,13 +14,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -104,8 +102,8 @@ fun PropertyListCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.Top,
             ) {
                 if (selectionMode) {
@@ -116,7 +114,7 @@ fun PropertyListCard(
                 }
                 Box(
                     modifier = Modifier
-                        .size(width = if (compact) 80.dp else 88.dp, height = if (compact) 80.dp else 88.dp)
+                        .size(if (compact) 64.dp else 76.dp)
                         .clip(AppShapes.CardSmall),
                 ) {
                     DfListingImage(
@@ -165,10 +163,19 @@ fun PropertyListCard(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
+                    Text(
+                        text = property.title,
+                        style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.SemiBold,
+                        color = DfThemeColors.textPrimary(),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         property.dealMode?.let {
                             PropertyBadge(text = it, color = DfThemeColors.textSecondary(), bg = DfThemeColors.surfaceVariant())
@@ -183,15 +190,6 @@ fun PropertyListCard(
                         }
 
                     }
-
-                    Text(
-                        text = property.title,
-                        style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.SemiBold,
-                        color = DfThemeColors.textPrimary(),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
 
                     if (location != "—") {
                         Row(
@@ -279,18 +277,9 @@ fun PropertyListCard(
                         PropertyFilters.formatFloor(property.floor, property.totalFloors)?.let { add(it) }
                     }
                     if (metrics.isNotEmpty()) {
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(metrics.take(3).joinToString(" · "), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
+                        Text(metrics.take(3).joinToString(" · "), style = AppTypography.labelSmall,
+                            color = DfThemeColors.textSecondary(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-
-
-
-
                 }
 
                 if (!selectionMode) {
@@ -339,9 +328,8 @@ fun PropertyListCard(
                     }
                 }
             }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 10.dp), color = DfThemeColors.outlineSubtle())
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 val rental = PropertyFilters.isRentalDeal(property) ||
@@ -360,9 +348,13 @@ fun PropertyListCard(
                     } else {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             prices.forEach { (label, amount) ->
-                                Column(modifier = Modifier.weight(1f)) {
+                                FlowRow(
+                                    modifier = Modifier.weight(1f),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                                ) {
                                     Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                                    Text(DateUtils.toPersianDigits("$amount تومان"), style = AppTypography.bodyDescription,
+                                    Text(DateUtils.toPersianDigits("$amount تومان"), style = AppTypography.labelLarge,
                                         fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary())
                                 }
                             }
@@ -416,7 +408,7 @@ private fun PropertyBadge(text: String, color: Color, bg: Color) {
     Surface(shape = AppShapes.Chip, color = bg) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
             style = AppTypography.labelSmall,
             color = color,
             fontWeight = FontWeight.SemiBold,

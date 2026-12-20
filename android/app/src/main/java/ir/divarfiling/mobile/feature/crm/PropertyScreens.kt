@@ -5,7 +5,18 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -79,6 +90,7 @@ import ir.divarfiling.mobile.core.design.components.DfExtendedFab
 import ir.divarfiling.mobile.core.export.ExportFormat
 import ir.divarfiling.mobile.feature.export.ExportSecurityGate
 import ir.divarfiling.mobile.feature.crm.components.PropertiesHeader
+import ir.divarfiling.mobile.feature.crm.components.PropertyHeaderScrollPolicy
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfJalaliDateField
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
@@ -89,9 +101,6 @@ import ir.divarfiling.mobile.core.design.components.DfFilterChipRow
 import ir.divarfiling.mobile.core.design.components.DfFilterOption
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.feature.share.PublicShareSettingsSheet
-import ir.divarfiling.mobile.core.design.components.DfSectionHeader
-import ir.divarfiling.mobile.feature.crm.components.PropertiesSearchFilterPanel
-import ir.divarfiling.mobile.feature.crm.components.PropertiesStatsRow
 import ir.divarfiling.mobile.feature.crm.components.PropertyContactMatchesSheet
 import ir.divarfiling.mobile.feature.crm.components.PropertySuggestionResultSheet
 import ir.divarfiling.mobile.feature.crm.components.suggestionMessage
@@ -140,6 +149,26 @@ fun PropertiesScreen(
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    // Only actual user-driven list movement changes the chrome; flings, pagination
+    // and pull-to-refresh overscroll must not toggle it.
+    val scrollThreshold = with(LocalDensity.current) { 24.dp.toPx() }
+    val headerPolicy = remember(scrollThreshold) { PropertyHeaderScrollPolicy(scrollThreshold) }
+    var controlsExpanded by remember { mutableStateOf(true) }
+    val headerScroll = remember(listState, headerPolicy) {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput) {
+                    controlsExpanded = headerPolicy.onScroll(consumed.y, !listState.canScrollBackward)
+                }
+                return Offset.Zero
+            }
+        }
+    }
+    LaunchedEffect(listState, headerPolicy) {
+        snapshotFlow { !listState.canScrollBackward }.collect { atTop ->
+            if (atTop) controlsExpanded = headerPolicy.expand()
+        }
+    }
     var showDivarImport by remember { mutableStateOf(false) }
     if (showDivarImport) {
         ir.divarfiling.mobile.feature.crm.divarimport.DivarImportSheet(
@@ -404,74 +433,114 @@ fun PropertiesScreen(
         },
     ) { padding ->
         val listBottomPad = AppSpacing.lg
-        DfPullRefresh(
-            isRefreshing = state.isRefreshing,
-            onRefresh = viewModel::refresh,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .consumeWindowInsets(padding)
-                .statusBarsPadding(),
+        Column(
+            modifier = Modifier.fillMaxSize().padding(padding)
+                .consumeWindowInsets(padding).statusBarsPadding(),
         ) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = listBottomPad),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            PropertiesHeader(
+                userName = state.userName,
+                notificationCount = state.notificationBadgeCount,
+                onNotificationsClick = onNavigateNotifications,
+                onMenuClick = { showPropertyTools = true },
+                onBack = onBack,
+                onAddClick = { viewModel.toggleCreate(true) },
+                onSelectClick = viewModel::toggleSelectMode,
+                selectionMode = state.selectMode,
+                summary = if (state.selectMode) {
+                    "${DateUtils.toPersianDigits(state.selectedPropertyIds.size.toString())} انتخاب"
+                } else {
+                    val count = state.propertiesTotal.takeIf { it > 0 } ?: state.properties.size
+                    "${DateUtils.toPersianDigits(count.toString())} فایل · ${state.archiveScope.label}"
+                },
+                onExpandControls = if (!controlsExpanded) {
+                    { controlsExpanded = headerPolicy.expand() }
+                } else null,
+            )
+            AnimatedVisibility(
+                visible = controlsExpanded,
+                enter = expandVertically(expandFrom = Alignment.Top),
+                exit = shrinkVertically(shrinkTowards = Alignment.Top),
             ) {
-                item {
-                    PropertiesHeader(
-                        userName = state.userName,
-                        notificationCount = state.notificationBadgeCount,
-                        onNotificationsClick = onNavigateNotifications,
-                        onMenuClick = { showPropertyTools = true },
-                        onBack = onBack,
-                        onAddClick = { viewModel.toggleCreate(true) },
-                        onSelectClick = viewModel::toggleSelectMode,
-                    )
-                }
-                item(key = "property_search") {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal)
+                        .padding(bottom = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        DfPanelSearchField(query = state.query, onQueryChange = viewModel::onQueryChange,
-                            placeholder = "جستجوی فایل یا کد ملک…", onSearch = { focusManager.clearFocus(); viewModel.search() },
-                            modifier = Modifier.weight(1f))
-                        Surface(onClick = { focusManager.clearFocus(); showPropertyFilters = true },
-                            shape = FilingChrome.shapeSmall, color = DfThemeColors.surface(), border = FilingChrome.border(emphasized = filterCount > 0)) {
-                            Row(Modifier.heightIn(min = 52.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Icon(DfIcons.Filter, contentDescription = "فیلترها", tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
-                                if(filterCount > 0) Text(DateUtils.toPersianDigits(filterCount.toString()), style = AppTypography.labelSmall, color = DfThemeColors.primary())
+                        DfPanelSearchField(
+                            query = state.query,
+                            onQueryChange = viewModel::onQueryChange,
+                            placeholder = "جستجوی فایل یا کد ملک",
+                            onSearch = { focusManager.clearFocus(); viewModel.search() },
+                            modifier = Modifier.weight(1f),
+                            compact = true,
+                        )
+                        Surface(
+                            onClick = { focusManager.clearFocus(); showPropertyFilters = true },
+                            shape = FilingChrome.shapeSmall,
+                            color = DfThemeColors.surface(),
+                            border = FilingChrome.border(emphasized = filterCount > 0),
+                        ) {
+                            Row(
+                                Modifier.heightIn(min = 48.dp).padding(horizontal = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            ) {
+                                Icon(DfIcons.Filter, contentDescription = "فیلترها",
+                                    tint = if (filterCount > 0) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                                    modifier = Modifier.size(20.dp))
+                                if (filterCount > 0) Text(DateUtils.toPersianDigits(filterCount.toString()),
+                                    style = AppTypography.labelSmall, color = DfThemeColors.primary())
                             }
                         }
+                        IconButton(onClick = { focusManager.clearFocus(); showFilingOrganizer = true },
+                            modifier = Modifier.size(48.dp)) {
+                            Icon(DfIcons.Folder, contentDescription = "کمد و زونکن",
+                                tint = if (organizerActive) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                                modifier = Modifier.size(20.dp))
+                        }
                     }
-                }
-                item(key = "property_scope") {
-                    Surface(modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
-                        shape = FilingChrome.shapeSmall, color = DfThemeColors.surface(), border = FilingChrome.border()) {
-                        Row(Modifier.fillMaxWidth().padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            PropertyArchiveScope.entries.forEach { scope ->
-                                val active = scope == state.archiveScope
-                                Surface(onClick = { viewModel.onArchiveScopeChange(scope) }, modifier = Modifier.weight(1f),
-                                    shape = FilingChrome.shapeSmall, color = if(active) DfThemeColors.surfaceVariant() else DfThemeColors.surface()) {
-                                    Box(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 3.dp, vertical = 5.dp),
-                                        contentAlignment = Alignment.Center) {
-                                        Text(scope.label, style = AppTypography.labelSmall, fontWeight = if(active) FontWeight.Bold else FontWeight.Medium,
-                                            color = if(active) DfThemeColors.textPrimary() else DfThemeColors.textSecondary())
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(
+                            modifier = Modifier.weight(1f),
+                            shape = FilingChrome.shapeSmall,
+                            color = DfThemeColors.surface(),
+                            border = FilingChrome.border(),
+                        ) {
+                            Row(Modifier.fillMaxWidth().selectableGroup()) {
+                                PropertyArchiveScope.entries.forEach { scope ->
+                                    val active = scope == state.archiveScope
+                                    Surface(
+                                        modifier = Modifier.weight(1f).selectable(
+                                            selected = active,
+                                            role = Role.Tab,
+                                            onClick = { focusManager.clearFocus(); viewModel.onArchiveScopeChange(scope) },
+                                        ),
+                                        shape = FilingChrome.shapeSmall,
+                                        color = if (active) DfThemeColors.primary().copy(alpha = 0.10f) else DfThemeColors.surface(),
+                                    ) {
+                                        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 2.dp),
+                                            contentAlignment = Alignment.Center) {
+                                            Text(scope.label, style = AppTypography.labelSmall,
+                                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                                color = if (active) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                }
-                item(key = "property_actions") {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("ابزارهای فایل", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), modifier = Modifier.weight(1f))
                         IconButton(onClick = onNavigateMap, modifier = Modifier.size(48.dp)) {
-                            Icon(DfIcons.Map, contentDescription = "نقشه املاک من", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
+                            Icon(DfIcons.Map, contentDescription = "نقشه املاک من",
+                                tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
                         }
                         SmartCommandHost(profile = SmartCommandProfileKey.PROPERTIES,
                             onNavigateContact = onContactClick, onNavigateProperty = onPropertyClick,
@@ -479,122 +548,128 @@ fun PropertiesScreen(
                             onNavigateContactsContext = onSmartCommandNavigateContacts,
                             compactEntry = true)
                     }
-                }
-                if (organizerActive) item(key = "property_folder_scope") {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), verticalAlignment = Alignment.CenterVertically) {
-                        Text(state.propertyFolders.firstOrNull { it.id == state.selectedFolderId }?.name
-                            ?: state.propertyCabinets.firstOrNull { it.id.toString() == state.selectedCabinetId }?.name
-                            ?: "محدوده کمد یا زونکن فعال است", Modifier.weight(1f), style = AppTypography.meta,
-                            color = DfThemeColors.primary(), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        TextButton(onClick = { showFilingOrganizer = true }) { Text("تغییر") }
-                    }
-                }
-                state.error?.let {
-                    item {
-                        DfErrorBanner(
-                            it,
-                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                        )
-                    }
-                }
-                if (state.isLoading && state.properties.isEmpty()) {
-                    item {
-                        DfCardListSkeleton(
-                            count = 5,
-                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                        )
-                    }
-                } else if (state.properties.isEmpty()) {
-                    val hasActiveFilters = state.query.isNotBlank() ||
-                        state.transactionStatus != null ||
-                        state.dealMode != null ||
-                        state.propertyType != null ||
-                        state.cityQuery.isNotBlank() || state.neighborhood.isNotBlank() || state.street.isNotBlank() ||
-                        state.selectedCabinetId != null ||
-                        state.selectedFolderId != null
-                    val emptyTitle = when {
-                        hasActiveFilters -> "نتیجه‌ای با این فیلتر نیست"
-                        state.archiveScope == PropertyArchiveScope.ARCHIVED -> "هنوز فایلی بایگانی نشده"
-                        else -> "اولین ملک را ثبت کنید"
-                    }
-                    val emptySubtitle = when {
-                        hasActiveFilters -> "فیلترها یا جستجو را تغییر دهید"
-                        state.archiveScope == PropertyArchiveScope.ARCHIVED ->
-                            "فایل‌هایی که فعلاً به آن‌ها نیاز ندارید، می‌توانند بدون حذف اطلاعات در بایگانی نگهداری شوند."
-                        else -> "با «فایل جدید» اضافه کنید یا از جزئیات آگهی تبدیل کنید"
-                    }
-                    item {
-                        DfEmptyState(
-                            title = emptyTitle,
-                            subtitle = emptySubtitle,
-                            variant = if (hasActiveFilters) DfEmptyVariant.NoResults else DfEmptyVariant.Empty,
-                            actionLabel = if (!hasActiveFilters && state.archiveScope == PropertyArchiveScope.ACTIVE) {
-                                "فایل جدید"
-                            } else {
-                                null
-                            },
-                            onAction = if (!hasActiveFilters && state.archiveScope == PropertyArchiveScope.ACTIVE) {
-                                { viewModel.toggleCreate(true) }
-                            } else {
-                                null
-                            },
-                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                        )
-                    }
-                } else {
-                    item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = AppSpacing.screenHorizontal),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+                    if (organizerActive) {
+                        Surface(
+                            onClick = { showFilingOrganizer = true },
+                            shape = FilingChrome.shapeSmall,
+                            color = DfThemeColors.primary().copy(alpha = 0.08f),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            DfSectionHeader(
-                                title = "فایل‌ها",
-                                count = state.propertiesTotal.takeIf { it > 0 } ?: state.properties.size,
-                                modifier = Modifier.weight(1f),
-                                useSoftCard = false,
-                            )
-                            TextButton(onClick = viewModel::toggleSelectMode) {
-                                Text(if (state.selectMode) "انصراف از انتخاب" else "انتخاب")
+                            Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(DfIcons.Folder, contentDescription = null, tint = DfThemeColors.primary(),
+                                    modifier = Modifier.size(16.dp))
+                                Text(state.propertyFolders.firstOrNull { it.id == state.selectedFolderId }?.name
+                                    ?: state.propertyCabinets.firstOrNull { it.id.toString() == state.selectedCabinetId }?.name
+                                    ?: "محدوده کمد یا زونکن فعال است", Modifier.weight(1f), style = AppTypography.meta,
+                                    color = DfThemeColors.primary(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Icon(DfIcons.ChevronDown, contentDescription = "تغییر محدوده",
+                                    tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
                             }
                         }
                     }
-                    items(state.properties, key = { it.id }) { prop ->
-                        PropertyListCard(
-                            property = prop,
-                            onClick = { if (!state.selectMode) onPropertyClick(prop.id) },
-                            onDuplicate = if (state.selectMode || state.archiveScope != PropertyArchiveScope.ACTIVE) {
-                                null
-                            } else {
-                                { viewModel.requestDuplicateProperty(prop.id) }
-                            },
-                            selectionMode = state.selectMode,
-                            selected = prop.id in state.selectedPropertyIds,
-                            onToggleSelect = { viewModel.togglePropertySelected(prop.id) },
-                            onArchiveDueClick = if (prop.isArchived && !state.selectMode) {
-                                { viewModel.openArchiveDueSheet(prop) }
-                            } else {
-                                null
-                            },
-                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                        )
-                    }
-                    if (state.isLoadingMore) {
+                }
+            }
+            DfPullRefresh(
+                isRefreshing = state.isRefreshing,
+                onRefresh = viewModel::refresh,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().nestedScroll(headerScroll),
+                    contentPadding = PaddingValues(top = 4.dp, bottom = listBottomPad),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    state.error?.let {
                         item {
-                            DfCardListSkeleton(
-                                count = 2,
+                            DfErrorBanner(
+                                it,
                                 modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                             )
                         }
-                    } else if (state.hasMore) {
+                    }
+                    if (state.isLoading && state.properties.isEmpty()) {
                         item {
-                            DfSecondaryButton(
-                                text = "نمایش فایل‌های بیشتر",
-                                onClick = viewModel::loadMore,
+                            DfCardListSkeleton(
+                                count = 5,
                                 modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                             )
+                        }
+                    } else if (state.properties.isEmpty()) {
+                        val hasActiveFilters = state.query.isNotBlank() ||
+                            state.transactionStatus != null ||
+                            state.dealMode != null ||
+                            state.propertyType != null ||
+                            state.cityQuery.isNotBlank() || state.neighborhood.isNotBlank() || state.street.isNotBlank() ||
+                            state.selectedCabinetId != null ||
+                            state.selectedFolderId != null
+                        val emptyTitle = when {
+                            hasActiveFilters -> "نتیجه‌ای با این فیلتر نیست"
+                            state.archiveScope == PropertyArchiveScope.ARCHIVED -> "هنوز فایلی بایگانی نشده"
+                            else -> "اولین ملک را ثبت کنید"
+                        }
+                        val emptySubtitle = when {
+                            hasActiveFilters -> "فیلترها یا جستجو را تغییر دهید"
+                            state.archiveScope == PropertyArchiveScope.ARCHIVED ->
+                                "فایل‌هایی که فعلاً به آن‌ها نیاز ندارید، می‌توانند بدون حذف اطلاعات در بایگانی نگهداری شوند."
+                            else -> "با «فایل جدید» اضافه کنید یا از جزئیات آگهی تبدیل کنید"
+                        }
+                        item {
+                            DfEmptyState(
+                                title = emptyTitle,
+                                subtitle = emptySubtitle,
+                                variant = if (hasActiveFilters) DfEmptyVariant.NoResults else DfEmptyVariant.Empty,
+                                actionLabel = if (!hasActiveFilters && state.archiveScope == PropertyArchiveScope.ACTIVE) {
+                                    "فایل جدید"
+                                } else {
+                                    null
+                                },
+                                onAction = if (!hasActiveFilters && state.archiveScope == PropertyArchiveScope.ACTIVE) {
+                                    { viewModel.toggleCreate(true) }
+                                } else {
+                                    null
+                                },
+                                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                            )
+                        }
+                    } else {
+                        items(state.properties, key = { it.id }) { prop ->
+                            PropertyListCard(
+                                property = prop,
+                                onClick = { if (!state.selectMode) onPropertyClick(prop.id) },
+                                onDuplicate = if (state.selectMode || state.archiveScope != PropertyArchiveScope.ACTIVE) {
+                                    null
+                                } else {
+                                    { viewModel.requestDuplicateProperty(prop.id) }
+                                },
+                                selectionMode = state.selectMode,
+                                selected = prop.id in state.selectedPropertyIds,
+                                onToggleSelect = { viewModel.togglePropertySelected(prop.id) },
+                                onArchiveDueClick = if (prop.isArchived && !state.selectMode) {
+                                    { viewModel.openArchiveDueSheet(prop) }
+                                } else {
+                                    null
+                                },
+                                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                            )
+                        }
+                        if (state.isLoadingMore) {
+                            item {
+                                DfCardListSkeleton(
+                                    count = 2,
+                                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                                )
+                            }
+                        } else if (state.hasMore) {
+                            item {
+                                DfSecondaryButton(
+                                    text = "نمایش فایل‌های بیشتر",
+                                    onClick = viewModel::loadMore,
+                                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                                )
+                            }
                         }
                     }
                 }

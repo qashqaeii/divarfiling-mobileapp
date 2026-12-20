@@ -122,6 +122,7 @@ fun DfPanelSearchField(
     placeholder: String,
     onSearch: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     var focused by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
@@ -138,18 +139,25 @@ fun DfPanelSearchField(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 52.dp)
+                .defaultMinSize(minHeight = if (compact) 48.dp else 52.dp)
                 .border(1.dp, if (focused) DfThemeColors.primary() else DfThemeColors.outline(), AppShapes.Field)
-                .padding(horizontal = AppSpacing.sm, vertical = 2.dp),
+                .padding(horizontal = if (compact) 2.dp else AppSpacing.sm, vertical = if (compact) 0.dp else 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
-            Icon(
-                imageVector = DfIcons.Search,
-                contentDescription = null,
-                tint = DfThemeColors.textSecondary(),
-                modifier = Modifier.size(18.dp),
-            )
+            if (compact && onSearch != null) {
+                IconButton(onClick = submitSearch, modifier = Modifier.size(48.dp)) {
+                    Icon(DfIcons.Search, contentDescription = "جستجو",
+                        tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
+                }
+            } else {
+                Icon(
+                    imageVector = DfIcons.Search,
+                    contentDescription = null,
+                    tint = DfThemeColors.textSecondary(),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
@@ -181,7 +189,7 @@ fun DfPanelSearchField(
                     Icon(DfIcons.X, contentDescription = "پاک کردن جستجو", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
                 }
             }
-            if (query.isNotBlank() && onSearch != null) {
+            if (!compact && query.isNotBlank() && onSearch != null) {
                 DfGlassTextButton(
                     text = "جستجو",
                     onClick = submitSearch,

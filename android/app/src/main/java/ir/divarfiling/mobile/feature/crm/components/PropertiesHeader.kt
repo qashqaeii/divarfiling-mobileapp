@@ -1,6 +1,6 @@
 package ir.divarfiling.mobile.feature.crm.components
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -10,7 +10,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.*
-import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 
 @Composable
 fun PropertiesHeader(
@@ -22,24 +21,23 @@ fun PropertiesHeader(
     onBack: (() -> Unit)? = null,
     onAddClick: (() -> Unit)? = null,
     onSelectClick: (() -> Unit)? = null,
+    selectionMode: Boolean = false,
+    summary: String? = null,
+    onExpandControls: (() -> Unit)? = null,
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth()
-            .padding(horizontal = AppSpacing.screenHorizontal)
-            .padding(top = 2.dp, bottom = 2.dp),
-        shape = FilingChrome.shapeSmall,
-        color = FilingChrome.surface(),
-        border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
+        modifier = modifier.fillMaxWidth(),
+        color = DfThemeColors.surface(),
         shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onBack != null) {
-                IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                     Icon(DfIcons.ChevronLeft, contentDescription = "بازگشت",
                         tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
                 }
@@ -47,21 +45,44 @@ fun PropertiesHeader(
                 Icon(DfIcons.Building, contentDescription = null,
                     tint = DfThemeColors.primary(), modifier = Modifier.size(22.dp))
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    .then(if (onExpandControls != null) Modifier.clickable(
+                        onClickLabel = "نمایش جستجو و فیلترها",
+                        onClick = onExpandControls,
+                    ) else Modifier),
+                verticalArrangement = Arrangement.Center,
+            ) {
                 Text("املاک من", style = AppTypography.sectionTitle,
                     fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary(),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (summary != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = summary,
+                            modifier = Modifier.weight(1f, fill = false),
+                            style = AppTypography.labelSmall,
+                            color = if (onExpandControls != null) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                        if (onExpandControls != null) {
+                            Icon(DfIcons.ChevronDown, contentDescription = null,
+                                tint = DfThemeColors.primary(), modifier = Modifier.size(14.dp))
+                        }
+                    }
+                }
             }
             if (onAddClick != null) {
-                IconButton(onClick = onAddClick, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onAddClick, modifier = Modifier.size(48.dp)) {
                     Icon(DfIcons.Plus, contentDescription = "افزودن ملک",
                         tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
                 }
             }
             if (onSelectClick != null) {
-                IconButton(onClick = onSelectClick, modifier = Modifier.size(40.dp)) {
-                    Icon(DfIcons.ClipboardList, contentDescription = "انتخاب چند ملک",
-                        tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
+                IconButton(onClick = onSelectClick, modifier = Modifier.size(48.dp)) {
+                    Icon(if (selectionMode) DfIcons.X else DfIcons.ClipboardList,
+                        contentDescription = if (selectionMode) "انصراف از انتخاب" else "انتخاب چند ملک",
+                        tint = if (selectionMode) DfThemeColors.primary() else DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
                 }
             }
             Box {
@@ -79,7 +100,7 @@ fun PropertiesHeader(
                             text = if (notificationCount > 99) "۹۹+" else DateUtils.toPersianDigits(notificationCount.toString()),
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
                             style = AppTypography.labelSmall,
-                            color = androidx.compose.ui.graphics.Color.White,
+                            color = MaterialTheme.colorScheme.onPrimary,
                         )
                     }
                 }
