@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
@@ -122,7 +123,7 @@ fun PropertyFormSheet(
                     else -> "ذخیره تغییرات"
                 },
                 onPrimary = onSubmit,
-                primaryEnabled = !isSubmitting && form.title.isNotBlank(),
+                primaryEnabled = !isSubmitting && !isUploadingImages && form.title.isNotBlank(),
                 isSubmitting = isSubmitting,
                 onSecondary = onDismiss,
             )
@@ -196,6 +197,8 @@ fun PropertyFormSheet(
                 enabled = !isSubmitting,
                 onSelect = { onFormChange(form.copy(businessType = if (it == "—") "" else it)) },
             )
+        }
+        CrmCompactFormSection(title = "مالک و اطلاعات تماس", subtitle = form.ownerName.ifBlank { "اطلاعات ارتباطی" }) {
             OutlinedTextField(
                 value = form.ownerPhone,
                 onValueChange = { onFormChange(form.copy(ownerPhone = PhoneNormalizer.normalize(it))) },
@@ -215,6 +218,8 @@ fun PropertyFormSheet(
                 singleLine = true,
                 enabled = !isSubmitting,
             )
+        }
+        CrmCompactFormSection(title = "منبع و شناسه آگهی") {
             OutlinedTextField(
                 value = form.link,
                 onValueChange = { onFormChange(form.copy(link = it)) },
@@ -236,7 +241,35 @@ fun PropertyFormSheet(
             }
         }
 
-        CrmCompactFormSection(title = "موقعیت") {
+        DfSheetSection(title = if (form.isRentDeal) "رهن و اجاره" else "قیمت فروش") {
+            if (form.isRentDeal) {
+                DfAdaptiveFieldRow {
+                    DfMoneyField(
+                        value = form.deposit,
+                        onValueChange = { onFormChange(form.copy(deposit = it)) },
+                        label = "ودیعه / رهن",
+                        modifier = Modifier.weight(1f),
+                        enabled = !isSubmitting,
+                    )
+                    DfMoneyField(
+                        value = form.rent,
+                        onValueChange = { onFormChange(form.copy(rent = it)) },
+                        label = "اجاره ماهانه",
+                        modifier = Modifier.weight(1f),
+                        enabled = !isSubmitting,
+                    )
+                }
+            } else {
+                DfMoneyField(
+                    value = form.salePrice,
+                    onValueChange = { onFormChange(form.copy(salePrice = it)) },
+                    label = "قیمت فروش",
+                    enabled = !isSubmitting,
+                )
+            }
+        }
+
+        CrmCompactFormSection(title = "موقعیت", subtitle = listOf(form.city, form.neighborhood).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "آدرس و نقشه" }) {
             OutlinedTextField(
                 value = form.address,
                 onValueChange = { onFormChange(form.copy(address = it)) },
@@ -437,7 +470,7 @@ fun PropertyFormSheet(
             )
         }
 
-        CrmCompactFormSection(title = "امکانات سریع") {
+        CrmCompactFormSection(title = "امکانات سریع", subtitle = ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits("${form.amenityLabels.size} انتخاب")) {
             Text(
                 text = "امکانات پرکاربرد — بدون تکرار موارد مدیریت‌شده در بخش ویژگی‌ها",
                 style = MaterialTheme.typography.bodySmall,
@@ -508,34 +541,6 @@ fun PropertyFormSheet(
             }
         }
 
-        DfSheetSection(title = if (form.isRentDeal) "رهن و اجاره" else "قیمت فروش") {
-            if (form.isRentDeal) {
-                DfAdaptiveFieldRow {
-                    DfMoneyField(
-                        value = form.deposit,
-                        onValueChange = { onFormChange(form.copy(deposit = it)) },
-                        label = "ودیعه / رهن",
-                        modifier = Modifier.weight(1f),
-                        enabled = !isSubmitting,
-                    )
-                    DfMoneyField(
-                        value = form.rent,
-                        onValueChange = { onFormChange(form.copy(rent = it)) },
-                        label = "اجاره ماهانه",
-                        modifier = Modifier.weight(1f),
-                        enabled = !isSubmitting,
-                    )
-                }
-            } else {
-                DfMoneyField(
-                    value = form.salePrice,
-                    onValueChange = { onFormChange(form.copy(salePrice = it)) },
-                    label = "قیمت فروش",
-                    enabled = !isSubmitting,
-                )
-            }
-        }
-
         CrmCompactFormSection(title = "وضعیت سکونت") {
             Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                 PropertyChoiceChip(
@@ -590,7 +595,7 @@ fun PropertyFormSheet(
             )
         }
 
-        CrmCompactFormSection(title = "تصاویر") {
+        CrmCompactFormSection(title = "تصاویر", subtitle = ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits("${form.images.size + form.pendingImageUris.size} تصویر")) {
             Text(
                 text = "اولین تصویر به‌عنوان کاور نمایش داده می‌شود. از گالری یک یا چند عکس انتخاب کنید.",
                 style = AppTypography.labelSmall,
@@ -668,8 +673,8 @@ fun PropertyFormSheet(
             onConfirm = { lat, lng ->
                 onFormChange(
                     form.copy(
-                        latitude = "%.6f".format(lat),
-                        longitude = "%.6f".format(lng),
+                        latitude = "%.6f".format(java.util.Locale.US, lat),
+                        longitude = "%.6f".format(java.util.Locale.US, lng),
                     ),
                 )
                 showMapPicker = false
@@ -796,7 +801,8 @@ private fun PropertyChoiceChip(
             text = label,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 14.dp, horizontal = 4.dp),
+                .heightIn(min = 48.dp)
+                .padding(vertical = 10.dp, horizontal = 4.dp),
             style = AppTypography.labelSmall,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = if (selected) selectedColor else DfThemeColors.textSecondary(),
