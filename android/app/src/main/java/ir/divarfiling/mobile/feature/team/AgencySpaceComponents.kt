@@ -332,7 +332,7 @@ fun AgencySpacePublishSheet(
 
         iconContainerColor = DfThemeColors.primaryContainer(),
 
-        iconTint = DfThemeColors.primary(),
+        iconTint = DfThemeColors.textSecondary(),
 
         onClose = onDismiss,
 
@@ -656,7 +656,7 @@ fun AgencySpaceEditAccessSheet(
         sectionLabel = "آژانس",
         icon = DfIcons.Lock,
         iconContainerColor = DfThemeColors.primaryContainer(),
-        iconTint = DfThemeColors.primary(),
+        iconTint = DfThemeColors.textSecondary(),
         bodyHeightFraction = 0.84f,
         onClose = onDismiss,
         footer = {
