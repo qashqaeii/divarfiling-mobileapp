@@ -80,7 +80,7 @@ fun AgencySeatsDashboard(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Hero,
+        shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
@@ -88,7 +88,7 @@ fun AgencySeatsDashboard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(AppSpacing.sm),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
@@ -97,19 +97,7 @@ fun AgencySeatsDashboard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(DfIcons.Lock, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(22.dp))
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        "ظرفیت صندلی‌های آژانس",
-                        style = AppTypography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = DfThemeColors.textPrimary(),
-                    )
-                    Text(
-                        "اشتراک آژانس",
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textSecondary(),
-                    )
-                }
+                Text("ظرفیت صندلی‌ها", style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 if (status != null) {
                     val (bg, fg) = when (status) {
                         "فعال" -> DfThemeColors.successContainer() to DfThemeColors.success()
@@ -119,27 +107,10 @@ fun AgencySeatsDashboard(
                     DfBadge(text = status, color = bg, textColor = fg)
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "میزان استفاده از ظرفیت",
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textSecondary(),
-                )
-                Text(
-                    "${DateUtils.toPersianDigits(assigned.toString())} از ${DateUtils.toPersianDigits(total.toString())}",
-                    style = AppTypography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = primary,
-                )
-            }
             LinearProgressIndicator(
                 progress = { fraction },
                 modifier = Modifier.fillMaxWidth().height(4.dp).clip(AppShapes.CardSmall),
-                color = primary,
+                color = DfThemeColors.textSecondary(),
                 trackColor = DfThemeColors.surfaceVariant(),
             )
             Row(
@@ -177,7 +148,7 @@ private fun AgencySeatMetricTile(
     tint: Color,
     modifier: Modifier,
 ) {
-    Column(modifier = modifier.padding(vertical = 4.dp),
+    Column(modifier = modifier.padding(vertical = 0.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(DateUtils.toPersianDigits(value.toString()), style = AppTypography.sectionTitle,
@@ -205,13 +176,13 @@ fun AgencySeatOccupiedRow(
     val expiry = member.seatExpiryLabel()
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
+        shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
@@ -230,51 +201,21 @@ fun AgencySeatOccupiedRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        member.roleLabel.ifBlank { "مشاور آژانس" },
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textSecondary(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        member.roleLabel.ifBlank { "مشاور" } + " · صندلی " + (member.sequence?.let { DateUtils.toPersianDigits(it.toString()) } ?: "—"),
+                        style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(),
                     )
-                    Text("صندلی " + (member.sequence?.let { DateUtils.toPersianDigits(it.toString()) } ?: "—"),
-                        style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-
                 }
                 DfBadge(text = member.seatStatusBadgeLabel(), color = statusBg, textColor = statusFg)
             }
-            if (member.plan.isNotBlank() || !expiry.isNullOrBlank()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (member.plan.isNotBlank()) {
-                        DfBadge(
-                            text = member.plan,
-                            color = DfThemeColors.primaryContainer(),
-                            textColor = accent,
-                        )
-                    }
-                    if (!expiry.isNullOrBlank()) {
-                        Text(
-                            expiry,
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textSecondary(),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    if (member.plan.isNotBlank()) Text(member.plan, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                    if (!expiry.isNullOrBlank()) Text(expiry, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                 }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                androidx.compose.material3.TextButton(
-                    onClick = onRelease,
-                    enabled = enabled && member.licenseId != null && member.licenseId > 0L,
-                ) {
-                    Icon(DfIcons.LogOut, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("آزادسازی", style = AppTypography.labelLarge)
+                androidx.compose.material3.TextButton(onClick = onRelease, enabled = enabled && member.licenseId != null && member.licenseId > 0L) {
+                    Icon(DfIcons.LogOut, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("آزادسازی", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                 }
             }
         }
@@ -296,17 +237,17 @@ fun AgencySeatFreeRow(
         onClick = onAssign,
         enabled = canAssign,
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
+        shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AgencySeatSequenceChip(DateUtils.toPersianDigits(license.sequence.toString()), primary)
+            AgencySeatSequenceChip(DateUtils.toPersianDigits(license.sequence.toString()), DfThemeColors.textSecondary())
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     license.plan.ifBlank { "لایسنس آژانس" },
@@ -318,7 +259,7 @@ fun AgencySeatFreeRow(
                 )
                 Text(
                     if (unassignedCount > 0) "${DateUtils.toPersianDigits(unassignedCount.toString())} مشاور آمادهٔ تخصیص"
-                    else "فعلاً مشاوری آمادهٔ تخصیص نیست",
+                    else "بدون مشاور واجد شرایط",
                     style = AppTypography.labelSmall,
                     color = DfThemeColors.textSecondary(),
                     maxLines = 2,
@@ -330,7 +271,7 @@ fun AgencySeatFreeRow(
             ) {
                 DfBadge(text = "آزاد", color = DfThemeColors.successContainer(), textColor = DfThemeColors.success())
                 Text(
-                    if (canAssign) "تخصیص" else "بدون مشاور",
+                    if (canAssign) "تخصیص" else "",
                     style = AppTypography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = if (canAssign) primary else DfThemeColors.textMuted(),
@@ -433,12 +374,12 @@ fun AgencyMemberWithoutSeatRow(
         onClick = onAssign,
         enabled = canAssign,
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
+        shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -481,20 +422,19 @@ private fun AgencySeatSequenceChip(
     tint: Color,
     compact: Boolean = false,
 ) {
-    Column(
-        modifier = Modifier
-            .clip(AppShapes.CardSmall)
-            .background(DfThemeColors.surfaceVariant())
-            .padding(horizontal = AppSpacing.sm, vertical = if (compact) 7.dp else 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        if (!compact) Text("صندلی", style = AppTypography.labelSmall, color = tint)
-        Text(
-            sequence,
-            style = if (compact) AppTypography.labelLarge else AppTypography.cardTitle,
-            fontWeight = FontWeight.Bold,
-            color = tint,
-        )
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        androidx.compose.foundation.Canvas(Modifier.size(24.dp)) {
+            val c = tint
+            val w = size.width
+            val h = size.height
+            val stroke = 1.7.dp.toPx()
+            fun line(x1: Float, y1: Float, x2: Float, y2: Float) {
+                drawLine(c, androidx.compose.ui.geometry.Offset(w*x1,h*y1), androidx.compose.ui.geometry.Offset(w*x2,h*y2), strokeWidth = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+            line(.25f,.12f,.75f,.12f); line(.25f,.12f,.25f,.58f); line(.75f,.12f,.75f,.58f)
+            line(.18f,.58f,.82f,.58f); line(.18f,.58f,.18f,.88f); line(.82f,.58f,.82f,.88f)
+            line(.18f,.72f,.82f,.72f)
+        }
+        Text(sequence, style = AppTypography.labelSmall, color = tint)
     }
 }
