@@ -1268,13 +1268,13 @@ fun AgencyPerformanceScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val pad = teamHorizontalPadding()
+    var showAnalysis by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var sortKey by remember { mutableStateOf("score") }
     val sortedMembers = remember(state.members, sortKey) {
         sortAgencyPerformanceMembers(state.members, sortKey)
     }
     Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0), containerColor = DfScreenContainerColor) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-            TeamAmbientBackground()
             DfPullRefresh(
                 isRefreshing = state.isRefreshing,
                 onRefresh = { viewModel.refresh() },
@@ -1282,12 +1282,12 @@ fun AgencyPerformanceScreen(
             ) {
                 LazyColumn(
                 contentPadding = teamListContentPadding(),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 item {
                     TeamAgencyScreenHeader(
                         title = "عملکرد تیم",
-                        subtitle = "تحلیل فعالیت، امتیاز و اهداف مشاوران",
+                        subtitle = "نمای کلی عملکرد",
                         icon = DfIcons.BarChart,
                         accent = AgencyHeaderAccent.Management,
                         onBack = onBack,
@@ -1323,6 +1323,14 @@ fun AgencyPerformanceScreen(
                         )
                     }
                 }
+                if (!state.isLoading && (state.totals.isNotEmpty() || state.members.isNotEmpty() || state.goals.isNotEmpty())) {
+                    item {
+                        androidx.compose.material3.TextButton(onClick = { showAnalysis = !showAnalysis }, modifier = Modifier.padding(horizontal = pad)) {
+                            Text(if (showAnalysis) "بستن تحلیل و اهداف" else "تحلیل و اهداف تیم")
+                        }
+                    }
+                }
+                if (showAnalysis) {
                 if (state.totals.isNotEmpty() && !state.isLoading) {
                     item(key = "activity-chart-title") {
                         TeamSectionLabel(
@@ -1384,6 +1392,7 @@ fun AgencyPerformanceScreen(
                             modifier = Modifier.padding(horizontal = pad),
                         )
                     }
+                }
                 }
                 if (state.error != null && state.members.isNotEmpty()) item(key = "performance-refresh-error") {
                     DfErrorBanner(message = state.error.orEmpty(), modifier = Modifier.padding(horizontal = pad))
