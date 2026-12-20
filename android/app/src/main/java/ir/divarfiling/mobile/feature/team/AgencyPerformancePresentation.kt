@@ -112,7 +112,7 @@ fun AgencyPerformanceHero(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
         shadowElevation = 0.dp,
     ) {
         Column(
@@ -265,7 +265,7 @@ fun AgencyPerformanceScoreChart(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -334,7 +334,7 @@ fun AgencyPerformanceGoalsPanel(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -395,7 +395,7 @@ fun AgencyPerformanceMetricCard(
         modifier = modifier,
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
@@ -443,7 +443,7 @@ fun AgencyPerformanceMemberCard(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
         shadowElevation = 0.dp,
     ) {
         Column(
@@ -537,7 +537,7 @@ fun AgencyPerformanceActivityChart(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
         shadowElevation = 0.dp,
     ) {
         Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
