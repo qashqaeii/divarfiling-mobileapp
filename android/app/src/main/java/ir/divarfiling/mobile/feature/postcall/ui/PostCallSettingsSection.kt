@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.feature.postcall.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -30,7 +31,7 @@ fun PostCallSettingsBlock(
     onOpenSetup: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
         SettingsSectionTitle(
             title = "دستیار پس از تماس",
             subtitle = "ثبت سریع مخاطب یا یادداشت بعد از تماس",
@@ -41,7 +42,7 @@ fun PostCallSettingsBlock(
                 NotificationPrefRow(
                     title = "فعال‌سازی دستیار",
                     subtitle = "تشخیص پایان تماس و پیشنهاد ثبت در CRM",
-                    icon = DfIcons.Phone,
+                    icon = DfIcons.PhoneIncoming,
                     checked = enabled,
                     onCheckedChange = onToggle,
                     enabled = !isBusy,
@@ -51,7 +52,7 @@ fun PostCallSettingsBlock(
                         buildPermissionSummary(permissions),
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textSecondary(),
-                        modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.xs),
+                        modifier = Modifier.padding(vertical = AppSpacing.xs),
                     )
                     statusLine?.let {
                         Text(
@@ -64,7 +65,7 @@ fun PostCallSettingsBlock(
                     SettingsInfoRow(
                         title = "پنجره روی سایر اپ‌ها",
                         subtitle = if (permissions.canShowOverlay) "فعال" else "برای نمایش روی شماره‌گیر نیاز است",
-                        icon = DfIcons.ExternalLink,
+                        icon = DfIcons.Layers,
                         onClick = onOpenOverlaySettings,
                         showDivider = true,
                     )
@@ -81,20 +82,20 @@ fun PostCallSettingsBlock(
                             showDivider = true,
                         )
                     }
-                    onOpenSetup?.let { openSetup ->
-                        SettingsInfoRow(
-                            title = "راه‌اندازی و دسترسی‌ها",
-                            subtitle = "صفحه مدیریت دستیار پس از تماس",
-                            icon = DfIcons.Settings,
-                            onClick = openSetup,
-                            showDivider = true,
-                        )
-                    }
                     SettingsInfoRow(
                         title = "مجوزهای تماس",
-                        subtitle = "تنظیمات برنامه در اندروید",
-                        icon = DfIcons.Settings,
+                        subtitle = if (permissions.phoneStateGranted) "دسترسی تشخیص تماس فعال است" else "نیاز به اجازه تشخیص تماس",
+                        icon = DfIcons.Phone,
                         onClick = onOpenAppSettings,
+                    )
+                }
+                onOpenSetup?.let { openSetup ->
+                    SettingsInfoRow(
+                        title = "راه‌اندازی و دسترسی‌ها",
+                        subtitle = "بررسی و تکمیل مجوزهای دستیار",
+                        icon = DfIcons.ListTodo,
+                        onClick = openSetup,
+                        showDivider = true,
                     )
                 }
             }
