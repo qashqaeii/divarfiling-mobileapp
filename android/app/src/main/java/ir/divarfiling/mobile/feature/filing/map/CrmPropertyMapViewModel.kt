@@ -38,6 +38,7 @@ class CrmPropertyMapViewModel @Inject constructor(
     private var loadGeneration = 0
     private var lastFetchedViewport: MapViewportState? = null
     private var initialBoundsLoaded = false
+    private val dealModes = mutableMapOf<Long, String>()
 
     init {
         // Discover the user's actual property coordinates before requesting a viewport.
@@ -52,10 +53,11 @@ class CrmPropertyMapViewModel @Inject constructor(
             _uiState.update { it.copy(isInitialLoading = true, error = null) }
             when (val result = repository.getCrmPropertyMap(emptyMap())) {
                 is ApiResult.Success -> {
+                    val enriched = enrichDealModes(result.data)
                     if (requestId != loadGeneration) return@launch
                     initialBoundsLoaded = true
                     _uiState.update {
-                        it.copy(mapData = result.data, isInitialLoading = false, error = null)
+                        it.copy(mapData = enriched, isInitialLoading = false, error = null)
                     }
                 }
                 is ApiResult.Error -> {
@@ -80,6 +82,7 @@ class CrmPropertyMapViewModel @Inject constructor(
     }
 
     fun refresh() {
+        dealModes.clear()
         val viewport = _uiState.value.mapViewport
         if (viewport == null) {
             loadInitialProperties()
@@ -100,6 +103,33 @@ class CrmPropertyMapViewModel @Inject constructor(
 
     fun clearSnackbar() = _uiState.update { it.copy(snackbarMessage = null) }
 
+    // Older map responses omit deal_mode. Resolve it from the CRM property list,
+    // never from transaction_status (active, negotiated, sold, etc.).
+    private suspend fun enrichDealModes(data: CrmPropertyMapData): CrmPropertyMapData {
+        val missing = data.markers.filter { it.dealMode.isNullOrBlank() }
+            .mapNotNull { it.propertyId }.filterNot { dealModes.containsKey(it) }.toMutableSet()
+        if (missing.isNotEmpty()) {
+            var page = 1
+            while (missing.isNotEmpty()) {
+                when (val result = repository.getProperties(archiveScope = "all", page = page, pageSize = 100)) {
+                    is ApiResult.Success -> {
+                        result.data.items.forEach { property ->
+                            property.dealMode?.takeIf { it.isNotBlank() }?.let { dealModes[property.id] = it }
+                        }
+                        missing.removeAll(dealModes.keys)
+                        if (!result.data.hasMore || result.data.items.isEmpty()) break
+                        page++
+                    }
+                    is ApiResult.Error -> break
+                }
+            }
+        }
+        return data.copy(markers = data.markers.map { marker ->
+            if (!marker.dealMode.isNullOrBlank()) marker
+            else marker.copy(dealMode = marker.propertyId?.let { dealModes[it] })
+        })
+    }
+
     private fun fetchForViewport(viewport: MapViewportState, refreshing: Boolean) {
         loadJob?.cancel()
         val requestId = ++loadGeneration
@@ -115,11 +145,12 @@ class CrmPropertyMapViewModel @Inject constructor(
             val params = viewport.toQueryParams()
             when (val result = repository.getCrmPropertyMap(params)) {
                 is ApiResult.Success -> {
+                    val enriched = enrichDealModes(result.data)
                     if (requestId != loadGeneration) return@launch
                     lastFetchedViewport = viewport
                     _uiState.update {
                         it.copy(
-                            mapData = result.data,
+                            mapData = enriched,
                             isInitialLoading = false,
                             isMapLoading = false,
                             isRefreshing = false,
