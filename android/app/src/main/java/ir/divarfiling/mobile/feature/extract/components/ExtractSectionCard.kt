@@ -58,8 +58,8 @@ fun ExtractSectionTitle(
                     icon != null -> Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = DfThemeColors.primary(),
-                        modifier = Modifier.size(16.dp),
+                        tint = DfThemeColors.textSecondary(),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
