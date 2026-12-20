@@ -42,14 +42,10 @@ fun FilingHubHeader(
     onNotificationsClick: () -> Unit,
     onMenuClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onExtractClick: (() -> Unit)? = null,
+    onStatsClick: (() -> Unit)? = null,
 ) {
-    val firstName = userName.trim().substringBefore(' ').ifBlank { userName.trim() }
     val reveal = rememberDfReveal(index = 0, offsetY = 8f, initialScale = 0.985f)
-    val subtitle = if (firstName.isNotBlank()) {
-        "پوشه‌های استخراج‌شده · $firstName"
-    } else {
-        "پوشه‌های استخراج‌شده"
-    }
     val iconTint = DfThemeColors.textSecondary()
 
     Surface(
@@ -66,41 +62,28 @@ fun FilingHubHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.xxs),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                .padding(horizontal = 8.dp, vertical = AppSpacing.xxs),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = DfIcons.Folder,
-                contentDescription = null,
-                tint = DfThemeColors.primary(),
-                modifier = Modifier
-                    .size(22.dp)
-                    .graphicsLayer {
-                        alpha = 0.55f + (reveal.alpha * 0.45f)
-                        scaleX = 0.92f + (reveal.scale * 0.08f)
-                        scaleY = 0.92f + (reveal.scale * 0.08f)
-                    },
-            )
-            Column(
+            Text(
+                text = "فایلینگ",
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = "فایلینگ دیوار",
-                    style = AppTypography.sectionTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = subtitle,
-                    style = AppTypography.meta,
-                    color = DfThemeColors.textSecondary(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                style = AppTypography.sectionTitle,
+                fontWeight = FontWeight.Bold,
+                color = DfThemeColors.textPrimary(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            onExtractClick?.let { action ->
+                IconButton(onClick = action, modifier = Modifier.size(48.dp)) {
+                    Icon(DfIcons.Database, "استخراج جدید", tint = iconTint, modifier = Modifier.size(20.dp))
+                }
+            }
+            onStatsClick?.let { action ->
+                IconButton(onClick = action, modifier = Modifier.size(48.dp)) {
+                    Icon(DfIcons.BarChart, "آمار فایلینگ", tint = iconTint, modifier = Modifier.size(20.dp))
+                }
             }
             FilingHeaderBellButton(
                 notificationCount = notificationCount,
@@ -176,6 +159,8 @@ private fun FilingHubHeaderPreview() {
             notificationCount = 9,
             onNotificationsClick = {},
             onMenuClick = {},
+            onExtractClick = {},
+            onStatsClick = {},
         )
     }
 }
