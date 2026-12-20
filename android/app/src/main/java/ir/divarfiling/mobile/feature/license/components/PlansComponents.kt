@@ -258,7 +258,8 @@ fun PersonalPlanCard(
     }
 
     Surface(
-        onClick = { if (!blocked) onSelect() },
+        onClick = onSelect,
+        enabled = !blocked,
         modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.SoftScale, 0),
         shape = AppShapes.Card,
         color = when {
@@ -276,7 +277,7 @@ fun PersonalPlanCard(
         ),
         shadowElevation = 0.dp,
     ) {
-        Column(modifier = Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        Column(modifier = Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
@@ -321,7 +322,7 @@ fun PersonalPlanCard(
                     plan.durationLabel?.let {
                         Text(it, style = AppTypography.meta, color = DfThemeColors.textSecondary())
                     }
-                    plan.tagline?.takeIf { it.isNotBlank() }?.let {
+                    plan.tagline?.takeIf { selected && it.isNotBlank() }?.let {
                         Text(it, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
                     }
                 }
@@ -338,42 +339,23 @@ fun PersonalPlanCard(
                 }
             }
 
-            Surface(
-                shape = AppShapes.CardSmall,
-                color = Color.Transparent,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom,
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        if (plan.hasDiscount && plan.unitOriginalPrice() > unitPrice) {
-                            Text(
-                                format.format(plan.unitOriginalPrice()),
-                                style = AppTypography.meta,
-                                color = DfThemeColors.textSecondary(),
-                                textDecoration = TextDecoration.LineThrough,
-                            )
-                        }
-                        Text(
-                            "${format.format(unitPrice)} تومان",
-                            style = AppTypography.sectionTitle,
-                            fontWeight = FontWeight.Bold,
-                            color = if (selected) DfThemeColors.textPrimary() else DfThemeColors.textPrimary(),
-                        )
-                        Text(
-                            "قیمت پایه — تخفیف‌ها در خلاصه",
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textSecondary(),
-                        )
+                Text("مبلغ پلن", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                Column(horizontalAlignment = Alignment.End) {
+                    if (plan.hasDiscount && plan.unitOriginalPrice() > unitPrice) {
+                        Text(format.format(plan.unitOriginalPrice()), style = AppTypography.meta,
+                            color = DfThemeColors.textSecondary(), textDecoration = TextDecoration.LineThrough)
                     }
+                    Text(FormatUtils.formatPriceToman(unitPrice), style = AppTypography.sectionTitle,
+                        fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
                 }
             }
 
-            if (plan.features.isNotEmpty()) {
+            if (selected && plan.features.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     plan.features.take(4).forEach { feature ->
                         Row(
@@ -383,7 +365,7 @@ fun PersonalPlanCard(
                             Icon(
                                 DfIcons.Check,
                                 contentDescription = null,
-                                tint = accent.copy(alpha = 0.85f),
+                                tint = DfThemeColors.textSecondary(),
                                 modifier = Modifier.size(14.dp),
                             )
                             Text(
@@ -567,7 +549,7 @@ private fun AgencyDurationCard(
         enabled = enabled,
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
-        color = if (selected) DfThemeColors.surface() else DfThemeColors.surface().copy(alpha = 0.72f),
+        color = if (selected) DfThemeColors.surfaceVariant() else DfThemeColors.surface(),
         border = BorderStroke(
             if (selected) 1.5.dp else 1.dp,
             if (selected) DfThemeColors.textSecondary() else DfThemeColors.outlineSubtle(),
@@ -630,7 +612,7 @@ private fun AgencyLiveTotalBar(
                     FormatUtils.formatPriceToman(total),
                     style = AppTypography.cardTitle,
                     fontWeight = FontWeight.Bold,
-                    color = DfColors.Green,
+                    color = DfThemeColors.textPrimary(),
                 )
             }
         }
@@ -819,6 +801,7 @@ fun PlansCheckoutBottomBar(
                     DfSecondaryButton(
                         text = "شروع استفاده",
                         onClick = onStartUsing,
+                        compact = true,
                         modifier = Modifier.weight(1f),
                     )
                 }
