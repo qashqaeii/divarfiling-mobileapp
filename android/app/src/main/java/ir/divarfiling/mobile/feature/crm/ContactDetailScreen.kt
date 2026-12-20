@@ -5,6 +5,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import ir.divarfiling.mobile.core.design.components.DfDetailSectionSelector
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -43,7 +45,6 @@ import ir.divarfiling.mobile.core.design.DfHapticPerformer
 import ir.divarfiling.mobile.core.design.DfHaptics
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import ir.divarfiling.mobile.core.design.ListingMessageFormatter
 import ir.divarfiling.mobile.core.design.components.DfConfirmBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfDetailPageHeader
@@ -73,6 +74,8 @@ import ir.divarfiling.mobile.feature.crm.components.ContactDetailStatusBar
 import ir.divarfiling.mobile.feature.crm.components.ContactDocumentCard
 import ir.divarfiling.mobile.feature.crm.components.ContactEditSheet
 import ir.divarfiling.mobile.feature.crm.components.ContactLinkedListingCard
+import ir.divarfiling.mobile.feature.crm.components.ContactLinkedListingsHeader
+import ir.divarfiling.mobile.feature.crm.components.LinkedListingSelectionBar
 import ir.divarfiling.mobile.feature.crm.components.ContactMatchesSheet
 import ir.divarfiling.mobile.feature.crm.components.ContactNoteSheet
 import ir.divarfiling.mobile.feature.crm.components.ContactProfileDossier
@@ -83,6 +86,7 @@ import ir.divarfiling.mobile.feature.crm.components.ContactRestoreSheet
 import ir.divarfiling.mobile.feature.crm.components.ContactTeamAssignSheet
 import ir.divarfiling.mobile.feature.crm.components.PropertyListCard
 import ir.divarfiling.mobile.feature.crm.components.SendFilingSheet
+import ir.divarfiling.mobile.core.network.LinkedListingDto
 import ir.divarfiling.mobile.feature.team.AgencySpaceProvenanceBadge
 import ir.divarfiling.mobile.feature.team.AgencySpacePublishSheet
 
@@ -185,11 +189,44 @@ fun ContactDetailScreen(
                     )
                     val statusForBar = contactCommunicationStatus(contactInfo)
                     var section by rememberSaveable(contactInfo.id) { mutableStateOf("overview") }
+                    val listings = detail.linkedListings
+                    var selectedListingIds by rememberSaveable(contactInfo.id) { mutableStateOf(arrayListOf<Long>()) }
+                    val selectedListings = listings.filter { it.id in selectedListingIds }
+                    val selectionMode = section == "files" && selectedListings.isNotEmpty()
+                    val shareTargets = remember(contactInfo.phone, contactInfo.activeChannels, contactInfo.socialLinks) {
+                        ContactLinkedListingShare.targets(contactInfo.phone, contactInfo.activeChannels, contactInfo.socialLinks)
+                    }
+                    LaunchedEffect(listings) {
+                        val existing = listings.mapTo(hashSetOf()) { it.id }
+                        if (selectedListingIds.any { it !in existing }) {
+                            selectedListingIds = ArrayList(selectedListingIds.filter { it in existing })
+                        }
+                    }
+                    BackHandler(enabled = selectionMode) { selectedListingIds = arrayListOf() }
+                    fun copyListings(files: List<LinkedListingDto>) {
+                        val message = ContactLinkedListingShare.message(files)
+                        if (message.isNotBlank()) {
+                            DossierShareActions.copyToClipboard(context, message)
+                            Toast.makeText(context, "متن فایل کپی شد", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    fun shareListings(files: List<LinkedListingDto>, target: LinkedListingShareTarget) {
+                        if (files.isEmpty()) return
+                        val opened = ContactLinkedListingShare.open(context, target, ContactLinkedListingShare.message(files))
+                        // External messengers do not report delivery. Keep the existing CRM history
+                        // for WhatsApp/SMS, but record preparation rather than claiming delivery.
+                        if (opened && target.key in setOf("whatsapp", "sms")) {
+                            val label = CrmContactChannels.channelDef(target.key)?.label ?: target.key
+                            viewModel.logActivity(label, "آماده‌سازی ارسال ${files.size} فایل: " +
+                                files.joinToString("، ") { it.title?.takeIf(String::isNotBlank) ?: it.token })
+                        }
+                    }
                     val contactListState = rememberLazyListState()
                     LaunchedEffect(section) { contactListState.scrollToItem(0) }
 
+                    Column(Modifier.fillMaxSize()) {
                     LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
                         state = contactListState,
                         contentPadding = PaddingValues(
                             top = 4.dp,
@@ -227,7 +264,10 @@ fun ContactDetailScreen(
                         }
                         item(key = "contact-sections") {
                             DfDetailSectionSelector(listOf("overview" to "پرونده", "followup" to "پیگیری",
-                                "files" to "املاک", "history" to "سوابق"), section, { section = it },
+                                "files" to "املاک", "history" to "سوابق"), section, {
+                                    if (section != it) selectedListingIds = arrayListOf()
+                                    section = it
+                                },
                                 Modifier.padding(horizontal = AppSpacing.screenHorizontal))
                         }
                         if(section == "overview") {
@@ -338,25 +378,35 @@ fun ContactDetailScreen(
                             }
                         }
 
-                        val listings = detail.linkedListings
                         if (listings.isNotEmpty()) {
-                            item { ContactDetailSectionHeader("فایل‌های ارسال‌شده", listings.size) }
+                            item(key = "linked-listings-header") {
+                                ContactLinkedListingsHeader(
+                                    count = listings.size,
+                                    allSelected = selectedListings.size == listings.size,
+                                    onToggleAll = {
+                                        selectedListingIds = if (selectedListings.size == listings.size) arrayListOf()
+                                            else ArrayList(listings.map { it.id })
+                                    },
+                                )
+                            }
                             items(listings, key = { "listing-${it.id}" }) { listing ->
                                 ContactLinkedListingCard(
                                     listing = listing,
-                                    onShareWhatsApp = {
-                                        contactInfo.phone?.let { phone ->
-                                            val wa = phone.removePrefix("0")
-                                            val text = Uri.encode(ListingMessageFormatter.fromLinked(listing))
-                                            context.startActivity(
-                                                Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/98$wa?text=$text")),
-                                            )
-                                            viewModel.logActivity("واتساپ", "ارسال فایل: ${listing.title}")
-                                        }
+                                    selected = listing.id in selectedListingIds,
+                                    selectionMode = selectionMode,
+                                    targets = shareTargets,
+                                    onToggle = {
+                                        selectedListingIds = ArrayList(
+                                            if (listing.id in selectedListingIds) selectedListingIds.filterNot { it == listing.id }
+                                            else selectedListingIds + listing.id,
+                                        )
                                     },
                                     onOpenLink = { link ->
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
+                                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }
+                                            .onFailure { Toast.makeText(context, "امکان مشاهده فایل نیست", Toast.LENGTH_SHORT).show() }
                                     },
+                                    onShare = { shareListings(listOf(listing), it) },
+                                    onCopy = { copyListings(listOf(listing)) },
                                 )
                             }
                         }
@@ -385,6 +435,16 @@ fun ContactDetailScreen(
                             )
                         }
                         }
+                    }
+                    if (selectionMode) {
+                        LinkedListingSelectionBar(
+                            count = selectedListings.size,
+                            targets = shareTargets,
+                            onClear = { selectedListingIds = arrayListOf() },
+                            onShare = { shareListings(selectedListings, it) },
+                            onCopy = { copyListings(selectedListings) },
+                        )
+                    }
                     }
                 }
             }
