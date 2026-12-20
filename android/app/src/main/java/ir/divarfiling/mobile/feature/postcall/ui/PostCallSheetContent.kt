@@ -224,15 +224,13 @@ fun PostCallSheetContent(
                         expanded = detailsExpanded,
                         onToggle = { detailsExpanded = !detailsExpanded },
                     ) {
-                    contact?.lastFollowUp?.summary?.takeIf { it.isNotBlank() }?.let {
-                        MetaLine("آخرین پیگیری", it)
-                    }
-                    contact?.areasSummary?.takeIf { it.isNotBlank() }?.let {
-                        MetaLine("محله", it)
-                    }
-                    contact?.budgetSummary?.takeIf { it.isNotBlank() }?.let {
-                        MetaLine("بودجه", it)
-                    }
+                        MetaLine("نام", contact?.fullName?.takeIf { it.isNotBlank() } ?: "ثبت نشده")
+                        MetaLine("شماره تماس", metadata.phone)
+                        MetaLine("نوع مخاطب", contact?.customerType?.takeIf { it.isNotBlank() } ?: "ثبت نشده")
+                        MetaLine("وضعیت", contact?.status?.takeIf { it.isNotBlank() } ?: "ثبت نشده")
+                        MetaLine("آخرین پیگیری", contact?.lastFollowUp?.summary?.takeIf { it.isNotBlank() } ?: "ثبت نشده")
+                        MetaLine("محله", contact?.areasSummary?.takeIf { it.isNotBlank() } ?: "ثبت نشده")
+                        MetaLine("بودجه", contact?.budgetSummary?.takeIf { it.isNotBlank() } ?: "ثبت نشده")
                     }
                 }
                 val showOutcomeSection = !isMissed && (isOutgoing || state.expanded || isAnswered)
