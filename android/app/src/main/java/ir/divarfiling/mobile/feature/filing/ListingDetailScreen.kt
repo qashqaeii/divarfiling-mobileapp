@@ -638,6 +638,9 @@ private fun ListingDetailContent(
             }
 
             if(section == "overview") {
+                item(key = "listing-identity") {
+                    ir.divarfiling.mobile.feature.filing.components.ListingDetailIdentity(listing)
+                }
                 if(galleryImages.isNotEmpty()) item {
                     ir.divarfiling.mobile.feature.filing.components.ListingMosaicGallery(images = galleryImages, height = 184.dp)
                 }
@@ -645,7 +648,7 @@ private fun ListingDetailContent(
             item {
                 ListingDetailHeader(
                     listing = listing,
-                    showTitle = true,
+                    showTitle = false,
                     onCopyAdCode = onCopyAdCode,
                     onAdvertiserAnalysisClick = onAdvertiserAnalysisClick,
                 )
