@@ -88,11 +88,12 @@ fun AgencySpaceTabRow(
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         items(AgencySpaceTab.labels, key = { it.first }) { (key, label) ->
-            DfSoftChip(
-                text = label,
-                selected = selectedTab == key,
-                onClick = { onTabSelected(key) },
-            )
+            androidx.compose.material3.TextButton(onClick = { onTabSelected(key) }) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(label, style = AppTypography.labelLarge, color = if (selectedTab == key) DfThemeColors.primary() else DfThemeColors.textSecondary(), maxLines = 1)
+                    Box(Modifier.width(24.dp).height(2.dp).background(if (selectedTab == key) DfThemeColors.primary() else androidx.compose.ui.graphics.Color.Transparent))
+                }
+            }
         }
     }
 }
@@ -255,56 +256,22 @@ private fun AgencySpaceContactCard(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            AgencySpaceContactAvatar(name = title, avatarUrl = cust.avatarUrl,
-                size = if (compact) 36.dp else 54.dp)
-            Column(modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                AgencySpaceCardTitleRow(
-                    selectMode = selectMode,
-                    selectionEnabled = canSelectAgencySpaceForModeration(item),
-                    selected = selected,
-                    onOpen = onOpen,
-                    badge = cust.customerType.ifBlank { "مخاطب" },
-                    badgeColor = DfThemeColors.primary(),
-                    title = title,
-                )
+            AgencySpaceContactAvatar(name = title, avatarUrl = cust.avatarUrl, size = if (compact) 36.dp else 48.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (selectMode) Checkbox(checked = selected, onCheckedChange = { onOpen() }, enabled = canSelectAgencySpaceForModeration(item))
+                    Text(title, modifier = Modifier.weight(1f), style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(cust.customerType.ifBlank { "مخاطب" }, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                }
+                if (cust.needSummary.isNotBlank()) Text(cust.needSummary, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), maxLines = if (compact) 2 else 4, overflow = TextOverflow.Ellipsis)
+                if (cust.region.isNotBlank()) Text(cust.region, style = AppTypography.labelSmall, color = DfThemeColors.textMuted(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (!compact && cust.hasPhone && cust.phone.isNotBlank()) Text(cust.phone, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), maxLines = 1)
             }
         }
-        if (cust.needSummary.isNotBlank()) {
-            Text(
-                cust.needSummary,
-                style = AppTypography.bodyDescription,
-                color = DfThemeColors.textSecondary(),
-                maxLines = if (compact) 1 else 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (cust.budgetLabel.isNotBlank()) {
-            AgencySpaceHighlightedValue(label = "بودجه", value = cust.budgetLabel)
-        }
-        if (!compact && cust.hasPhone && cust.phone.isNotBlank()) {
-            Text(
-                cust.phone,
-                style = AppTypography.labelSmall,
-                color = DfThemeColors.textSecondary(),
-                maxLines = 1,
-            )
-        }
-        if (cust.region.isNotBlank()) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(DfIcons.MapPin, contentDescription = null,
-                    tint = DfThemeColors.textMuted(), modifier = Modifier.size(14.dp))
-                Text(cust.region, style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
+        if (cust.budgetLabel.isNotBlank()) AgencySpaceHighlightedValue(label = "بودجه", value = cust.budgetLabel)
         HorizontalDivider(color = DfThemeColors.outlineSubtle())
         AgencySpaceCardFooter(item = item, isProperty = false)
         AgencySpaceInventoryActions(
