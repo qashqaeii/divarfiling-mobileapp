@@ -110,7 +110,7 @@ fun AgencyPerformanceHero(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Hero,
+        shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
@@ -118,13 +118,9 @@ fun AgencyPerformanceHero(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(primary.copy(alpha = 0.16f), Color.Transparent),
-                    ),
-                )
+                
                 .padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -146,9 +142,7 @@ fun AgencyPerformanceHero(
                 }
                 Box(
                     modifier = Modifier
-                        .size(52.dp)
-                        .clip(AppShapes.IconContainer)
-                        .background(primary.copy(alpha = 0.14f)),
+                        .size(28.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(DfIcons.Trophy, contentDescription = null, tint = primary, modifier = Modifier.size(26.dp))
@@ -198,7 +192,7 @@ fun AgencyPerformanceHero(
                         progress = { teamScore / 100f },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(8.dp)
+                            .height(4.dp)
                             .clip(AppShapes.CardSmall),
                         color = primary,
                         trackColor = DfThemeColors.surfaceVariant(),
@@ -220,7 +214,7 @@ private fun AgencyPerformanceHeroStat(
     Column(
         modifier = modifier
             .clip(AppShapes.CardSmall)
-            .background(tint.copy(alpha = 0.1f))
+            
             .padding(vertical = AppSpacing.sm, horizontal = AppSpacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -266,7 +260,6 @@ fun AgencyPerformanceScoreChart(
 ) {
     val ranked = members.filter { it.scorePct > 0 }.sortedByDescending { it.scorePct }
     if (ranked.isEmpty()) return
-    val maxScore = ranked.maxOf { it.scorePct }.coerceAtLeast(1)
     val primary = DfThemeColors.primary()
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -276,7 +269,7 @@ fun AgencyPerformanceScoreChart(
     ) {
         Column(
             modifier = Modifier.padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -310,10 +303,10 @@ fun AgencyPerformanceScoreChart(
                             overflow = TextOverflow.Ellipsis,
                         )
                         LinearProgressIndicator(
-                            progress = { row.scorePct / maxScore.toFloat() },
+                            progress = { row.scorePct.coerceIn(0, 100) / 100f },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(6.dp)
+                                .height(4.dp)
                                 .clip(AppShapes.CardSmall),
                             color = accent,
                             trackColor = DfThemeColors.surfaceVariant(),
@@ -345,7 +338,7 @@ fun AgencyPerformanceGoalsPanel(
     ) {
         Column(
             modifier = Modifier.padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Text("اهداف تیم", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
             goals.forEach { goal ->
@@ -374,7 +367,7 @@ fun AgencyPerformanceGoalsPanel(
                         progress = { pct / 100f },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(6.dp)
+                            .height(4.dp)
                             .clip(AppShapes.CardSmall),
                         color = DfThemeColors.primary(),
                         trackColor = DfThemeColors.surfaceVariant(),
@@ -442,29 +435,29 @@ fun AgencyPerformanceMemberCard(
     role: String = "",
 ) {
     val displayName = PresentationLabels.memberDisplayName(name)
-    val accent = teamAccentFor(displayName)
+    val accent = DfThemeColors.primary()
     val rankLabel = rank?.let { DateUtils.toPersianDigits(it.toString()) }
     Surface(
         onClick = { onClick?.invoke() },
         enabled = onClick != null,
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Hero,
+        shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.1f), Color.Transparent)))
+                
                 .padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TeamAvatar(name = displayName, size = 50.dp, accent = accent)
+                TeamAvatar(name = displayName, size = 36.dp, accent = accent)
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(displayName, style = AppTypography.cardTitle,
                         fontWeight = FontWeight.Bold, maxLines = 1,
@@ -491,7 +484,7 @@ fun AgencyPerformanceMemberCard(
             }
             LinearProgressIndicator(
                 progress = { (scorePct.coerceIn(0,100) / 100f) },
-                modifier = Modifier.fillMaxWidth().height(6.dp).clip(AppShapes.ButtonPill),
+                modifier = Modifier.fillMaxWidth().height(4.dp).clip(AppShapes.ButtonPill),
                 color = accent,
                 trackColor = DfThemeColors.surfaceVariant(),
             )
@@ -515,7 +508,7 @@ private fun AgencyPerformanceMemberChip(label: String, value: Int, icon: ImageVe
     Row(
         modifier = Modifier
             .clip(AppShapes.CardSmall)
-            .background(DfThemeColors.surfaceVariant().copy(alpha = 0.6f))
+            
             .padding(horizontal = 6.dp, vertical = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -542,12 +535,12 @@ fun AgencyPerformanceActivityChart(
     val maximum = visible.maxOf { (totals[it] ?: 0).coerceAtLeast(0) }.coerceAtLeast(1)
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Hero,
+        shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
     ) {
-        Column(modifier = Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        Column(modifier = Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
@@ -612,11 +605,11 @@ fun AgencyPerformanceLeaders(
     val leaders = members.sortedWith(
         compareByDescending<AgencyPerformanceMemberDto> { it.scorePct }.thenBy { it.name }
     ).take(3)
-    Surface(modifier = modifier.fillMaxWidth(), shape = AppShapes.Hero,
+    Surface(modifier = modifier.fillMaxWidth(), shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
         Column(modifier = Modifier.padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
             Text("مشاوران پیشرو", style = AppTypography.cardTitle,
                 fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
             Text("بر اساس امتیاز واقعی ثبت‌شده توسط سامانه",
