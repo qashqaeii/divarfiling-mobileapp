@@ -135,7 +135,7 @@ fun ContactMoneyFormSection(
     val showBuilderBuy = CrmTypeProfiles.showsBuilderBuy(profile.moneyMode)
 
     if (showBudget || showRent) {
-        DfSheetSection(title = if (showBuilderBuy) "خط فروش — آپارتمان" else "بودجه و مالی") {
+        CrmCompactFormSection(title = if (showBuilderBuy) "خط فروش — آپارتمان" else "بودجه و مالی") {
             Text(
                 text = profile.sectionHint,
                 style = MaterialTheme.typography.bodySmall,
@@ -179,7 +179,7 @@ fun ContactMoneyFormSection(
     }
 
     if (showBuilderBuy) {
-        DfSheetSection(title = "تأمین پروژه — خرید زمین و کلنگی") {
+        CrmCompactFormSection(title = "تأمین پروژه — خرید زمین و کلنگی") {
             Text(
                 text = "بودجه و منطقه خرید ویلا، کلنگی و زمین برای توسعه پروژه",
                 style = MaterialTheme.typography.bodySmall,
@@ -258,7 +258,7 @@ fun ContactPropertyPrefsFormSection(
     }
     val landLike = selectedTypes.isNotEmpty() && selectedTypes.all { it in setOf("زمین", "کلنگی") }
 
-    DfSheetSection(
+    CrmCompactFormSection(
         title = if (showBuilderBuy) "ترجیحات — واحد فروش" else "ترجیحات ملک",
         subtitle = "نوع ملک، متراژ و اولویت محله (پیشنهادها را محدود نمی‌کند)",
     ) {
@@ -349,7 +349,7 @@ fun ContactPropertyPrefsFormSection(
     }
 
     if (matchEligible) {
-        DfSheetSection(title = "تنظیمات تطبیق هوشمند") {
+        CrmCompactFormSection(title = "تنظیمات تطبیق هوشمند") {
             ContactMatchingToleranceSlider(
                 value = matchingTolerancePercent,
                 enabled = enabled,
@@ -372,7 +372,7 @@ fun ContactChannelsFormSection(
     val phoneReady = CrmContactChannels.phoneReady(phone)
     val normalizedPhone = PhoneNormalizer.normalize(phone)
 
-    DfSheetSection(title = "راه‌های ارتباطی") {
+    CrmCompactFormSection(title = "راه‌های ارتباطی") {
         Text(
             text = "روش‌هایی که می‌توانید با این مخاطب در ارتباط باشید",
             style = MaterialTheme.typography.bodySmall,
@@ -401,7 +401,7 @@ fun ContactChannelsFormSection(
         }
     }
 
-    DfSheetSection(title = "پیام‌رسان‌ها و شبکه‌های اجتماعی") {
+    CrmCompactFormSection(title = "پیام‌رسان‌ها و شبکه‌های اجتماعی") {
         Text(
             text = "تلگرام و بله با شماره یا آیدی؛ برای سایر پیام‌رسان‌ها آیدی یا لینک معتبر ثبت کنید.",
             style = MaterialTheme.typography.bodySmall,
@@ -415,7 +415,7 @@ fun ContactChannelsFormSection(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = AppShapes.Card,
-                    color = if (active) network.accent.copy(alpha = 0.08f) else DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
+                    color = if (active) network.accent.copy(alpha = 0.08f) else DfThemeColors.surfaceVariant().copy(alpha = 0.22f),
                     border = BorderStroke(
                         0.7.dp,
                         if (active) network.accent.copy(alpha = 0.18f) else DfThemeColors.outlineSubtle().copy(alpha = 0.45f),
@@ -637,7 +637,7 @@ fun ContactAmenityToggleRow(
         shadowElevation = 0.dp,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
