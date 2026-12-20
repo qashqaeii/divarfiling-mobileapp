@@ -95,7 +95,7 @@ internal fun PriceIntelligencePanel(cohort: IntelligenceCohort?, revision: Strin
                 }
                 Text(metricLabel(key.orEmpty()), style = AppTypography.labelLarge, color = DfThemeColors.textSecondary())
                 Text(compact(data.summary.median), style = AppTypography.sectionTitle,
-                    color = DfThemeColors.primary(), fontWeight = FontWeight.Bold)
+                    color = DfThemeColors.textSecondary(), fontWeight = FontWeight.Bold)
                 Text("میانه · ${fa(data.count.toString())} نمونه · تومان", style = AppTypography.meta,
                     color = DfThemeColors.textSecondary())
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -113,7 +113,7 @@ internal fun PriceIntelligencePanel(cohort: IntelligenceCohort?, revision: Strin
                     listOf("distribution" to "توزیع", "density" to "تراکم", "comparison" to "مقایسه").forEach { (id,label) ->
                         val active = chartSection == id
                         Surface(onClick = { chartSection = id }, modifier = Modifier.weight(1f).semantics { this.selected = active },
-                            shape = FilingChrome.shapeSmall, color = if(active) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant().copy(alpha = .35f)) {
+                            shape = FilingChrome.shapeSmall, color = if(active) DfThemeColors.surfaceVariant() else DfThemeColors.surfaceVariant().copy(alpha = .35f)) {
                             Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(4.dp), contentAlignment = Alignment.Center) {
                                 Text(label, style = AppTypography.labelLarge, fontWeight = if(active) FontWeight.Bold else FontWeight.Medium,
                                     color = if(active) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary())
@@ -136,8 +136,8 @@ private fun PriceCard(title: String, subtitle: String, content: @Composable Colu
     Surface(Modifier.fillMaxWidth(), shape = FilingChrome.shape, color = FilingChrome.surface(),
         border = FilingChrome.border()) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
-            Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textSecondary())
+            Text(title, style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary())
+            if (subtitle.isNotBlank()) Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textSecondary())
             content()
         }
     }
@@ -167,7 +167,7 @@ private fun Histogram(bins: List<PriceHistogramBin>, minimum: Int) {
         } else {
             var selected by remember { mutableIntStateOf(bins.indices.maxByOrNull { bins[it].count } ?: 0) }
             val max = bins.maxOf { it.count }.coerceAtLeast(1)
-            val accent = DfThemeColors.primary()
+            val accent = DfThemeColors.textSecondary()
             val muted = DfThemeColors.textSecondary()
             Text("برای مشاهده همه بازه‌ها، نمودار را افقی حرکت دهید.", style = AppTypography.meta, color = muted)
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -202,7 +202,7 @@ private fun BoxPlot(box: PriceBox?) {
     PriceCard("پراکندگی و چارک‌ها", "جعبه شامل ۵۰٪ میانی نمونه‌هاست؛ خط میانی نشان‌دهنده میانه است.") {
         if (box == null || !validBox(box)) MissingChart()
         else {
-            val accent = DfThemeColors.primary()
+            val accent = DfThemeColors.textSecondary()
             val ink = DfThemeColors.textPrimary()
             Canvas(Modifier.fillMaxWidth().height(90.dp).semantics {
                 contentDescription = "چارک اول ${exact(box.p25)}، میانه ${exact(box.median)}، چارک سوم ${exact(box.p75)} تومان"
@@ -241,7 +241,7 @@ private fun DensityGrid(d: PriceDensity?) {
             val peak = d.cells.maxOf { it.count }
             var chosenX by remember { mutableIntStateOf(d.cells.maxByOrNull { it.count }?.x ?: 0) }
             var chosenY by remember { mutableIntStateOf(d.cells.maxByOrNull { it.count }?.y ?: 0) }
-            val accent = DfThemeColors.primary()
+            val accent = DfThemeColors.textSecondary()
             val muted = DfThemeColors.textSecondary()
             Text("قیمت: ${compact(d.yEdges.first())} تا ${compact(d.yEdges.last())} تومان ↑", style = AppTypography.meta, color = muted)
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -296,7 +296,7 @@ private fun SegmentComparison(segments: Map<String,List<PriceSegment>>) {
                 Text(compact(row.median),style=AppTypography.labelLarge,fontWeight=FontWeight.Bold)
             }
             LinearProgressIndicator(progress={if(max>0) ((row.median ?: 0.0)/max).toFloat().coerceIn(0f,1f) else 0f},
-                modifier=Modifier.fillMaxWidth().height(8.dp),color=DfThemeColors.primary())
+                modifier=Modifier.fillMaxWidth().height(4.dp),color=DfThemeColors.textSecondary())
             Text("${fa(row.count.toString())} نمونه · چارک‌ها: ${compact(row.p25)} تا ${compact(row.p75)} تومان",
                 style=AppTypography.meta,color=DfThemeColors.textSecondary())
         }
