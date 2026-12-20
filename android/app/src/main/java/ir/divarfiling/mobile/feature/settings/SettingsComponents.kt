@@ -629,3 +629,37 @@ fun LogoutButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         }
     }
 }
+
+
+@Composable
+internal fun SettingsTabBar(selected: String, onSelect: (String) -> Unit, showPostCall: Boolean) {
+    val tabs = listOf(Triple("account", "حساب و اشتراک", DfIcons.User),
+        Triple("notifications", "اعلان‌ها", DfIcons.Bell),
+        Triple("postcall", "دستیار تماس", DfIcons.Phone),
+        Triple("device", "دستگاه", DfIcons.Settings)).filter { showPostCall || it.first != "postcall" }
+    Surface(color = ir.divarfiling.mobile.core.design.components.DfScreenContainerColor) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal, vertical = 4.dp)) {
+            val columns = if (maxWidth.value / androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f) < 300f) 2 else tabs.size
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                tabs.chunked(columns).forEach { group ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        group.forEach { (key, label, icon) ->
+                            val active = key == selected
+                            Surface(onClick = { onSelect(key) }, modifier = Modifier.weight(1f),
+                                shape = AppShapes.CardSmall, color = if (active) DfThemeColors.surfaceVariant() else Color.Transparent) {
+                                Column(Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).padding(vertical = 5.dp, horizontal = 2.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Icon(icon, null, tint = if (active) DfThemeColors.textPrimary() else DfThemeColors.textSecondary(), modifier = Modifier.size(19.dp))
+                                    Text(label, style = AppTypography.labelSmall, textAlign = TextAlign.Center,
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (active) DfThemeColors.textPrimary() else DfThemeColors.textSecondary())
+                                }
+                            }
+                        }
+                        repeat(columns - group.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+    }
+}
