@@ -9,6 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -67,11 +72,11 @@ fun CrmPropertyMapScreen(
     val snackbar = remember { SnackbarHostState() }
     val markers = state.mapData?.markers.orEmpty()
         .filter { it.propertyId != null && it.lat != null && it.lng != null }
-    var mapLayer by remember { mutableStateOf(0) }
-    var showPropertyList by remember { mutableStateOf(false) }
-    var propertySearch by remember { mutableStateOf("") }
-    var filterMode by remember { mutableStateOf(0) }
-    var showMapOptions by remember { mutableStateOf(false) }
+    var mapLayer by rememberSaveable { mutableStateOf(0) }
+    var showPropertyList by rememberSaveable { mutableStateOf(false) }
+    var propertySearch by rememberSaveable { mutableStateOf("") }
+    var filterMode by rememberSaveable { mutableStateOf(0) }
+    var showMapOptions by rememberSaveable { mutableStateOf(false) }
     val shownMarkers = markers.filter { marker ->
         when (filterMode) {
             1 -> marker.transactionStatus?.contains("sale", ignoreCase = true) == true ||
@@ -166,56 +171,42 @@ fun CrmPropertyMapScreen(
                                 subtitle = when {
                                     state.isMapLoading -> "در حال به‌روزرسانی…"
                                     markers.isEmpty() -> "فایل مکان‌دار در محدوده فعلی نیست"
-                                    else -> "${DateUtils.toPersianDigits(markers.size.toString())} فایل در محدوده"
+                                    else -> "${DateUtils.toPersianDigits(shownMarkers.size.toString())} فایل در محدوده"
                                 },
                                 onBack = onBack,
                             )
                             Surface(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal, vertical = 4.dp),
-                                color = DfThemeColors.surface().copy(alpha = 0.96f),
-                                shape = RoundedCornerShape(18.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                                color = DfThemeColors.surface(),
+                                shape = RoundedCornerShape(14.dp),
                                 border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-                                shadowElevation = 3.dp,
                             ) {
-                                Column(modifier = Modifier.padding(8.dp)) {
-                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Surface(onClick = { showPropertyList = true }, modifier = Modifier.weight(1f),
-                                            shape = RoundedCornerShape(12.dp), color = DfThemeColors.primary()) {
-                                            Text("فهرست فایل‌ها", modifier = Modifier.padding(vertical = 12.dp),
-                                                style = AppTypography.labelLarge, color = androidx.compose.ui.graphics.Color.White,
-                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                Column(modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        listOf("همه", "فروش", "رهن و اجاره").forEachIndexed { index, label ->
+                                            Surface(onClick = { filterMode = index; viewModel.selectProperty(null) },
+                                                modifier = Modifier.weight(1f), shape = RoundedCornerShape(10.dp),
+                                                color = if (filterMode == index) DfThemeColors.primaryContainer() else DfThemeColors.surface()) {
+                                                Text(label, modifier = Modifier.padding(vertical = 14.dp),
+                                                    style = AppTypography.labelSmall,
+                                                    color = if (filterMode == index) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                            }
                                         }
-                                        Surface(onClick = { showMapOptions = !showMapOptions }, modifier = Modifier.weight(1f),
-                                            shape = RoundedCornerShape(12.dp), color = DfThemeColors.primaryContainer()) {
-                                            Text(if (showMapOptions) "بستن تنظیمات" else "لایه و فیلتر",
-                                                modifier = Modifier.padding(vertical = 12.dp),
-                                                style = AppTypography.labelLarge, color = DfThemeColors.primary(),
-                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                                        IconButton(onClick = { showMapOptions = !showMapOptions }, modifier = Modifier.size(48.dp)) {
+                                            Icon(DfIcons.Map, contentDescription = "لایه‌های نقشه", tint = if (showMapOptions) DfThemeColors.primary() else DfThemeColors.textSecondary())
                                         }
                                     }
                                     if (showMapOptions) {
-                                        Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                             listOf("استاندارد", "توپوگرافی", "ماهواره").forEachIndexed { index, label ->
-                                                Surface(onClick = { mapLayer = index }, modifier = Modifier.weight(1f),
-                                                    shape = RoundedCornerShape(12.dp),
+                                                Surface(onClick = { mapLayer = index; showMapOptions = false }, modifier = Modifier.weight(1f),
+                                                    shape = RoundedCornerShape(10.dp),
                                                     color = if (mapLayer == index) DfThemeColors.primaryContainer() else DfThemeColors.surface()) {
-                                                    Text(label, modifier = Modifier.padding(vertical = 10.dp),
+                                                    Text(label, modifier = Modifier.padding(vertical = 14.dp),
                                                         style = AppTypography.labelSmall,
                                                         color = if (mapLayer == index) DfThemeColors.primary() else DfThemeColors.textSecondary(),
-                                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                                                }
-                                            }
-                                        }
-                                        Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            listOf("همه فایل‌ها", "فروش", "رهن و اجاره").forEachIndexed { index, label ->
-                                                Surface(onClick = { filterMode = index; viewModel.selectProperty(null) },
-                                                    modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp),
-                                                    color = if (filterMode == index) DfThemeColors.primaryContainer() else DfThemeColors.surface()) {
-                                                    Text(label, modifier = Modifier.padding(vertical = 10.dp),
-                                                        style = AppTypography.labelSmall,
-                                                        color = if (filterMode == index) DfThemeColors.primary() else DfThemeColors.textSecondary(),
                                                         textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                                                 }
                                             }
@@ -240,7 +231,7 @@ fun CrmPropertyMapScreen(
                                     color = DfThemeColors.surface().copy(alpha = 0.94f),
                                     shape = RoundedCornerShape(18.dp),
                                     border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-                                    shadowElevation = 3.dp,
+                                    shadowElevation = 0.dp,
                                 ) {
                                     Column(
                                         modifier = Modifier.padding(AppSpacing.sm),
@@ -257,6 +248,19 @@ fun CrmPropertyMapScreen(
                                         )
                                     }
                                 }
+                            }
+                        }
+                        if (selected == null) {
+                            Surface(
+                                onClick = { showPropertyList = true },
+                                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp),
+                                shape = RoundedCornerShape(24.dp),
+                                color = DfThemeColors.primary(),
+                            ) {
+                                Text("فهرست فایل‌ها · " + DateUtils.toPersianDigits(shownMarkers.size.toString()),
+                                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 15.dp),
+                                    style = AppTypography.labelLarge,
+                                    color = androidx.compose.ui.graphics.Color.White)
                             }
                         }
                         selected?.let { marker ->
@@ -309,12 +313,12 @@ fun CrmPropertyMapScreen(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(420.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                        .heightIn(max = 420.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     items(listMarkers, key = { it.propertyId ?: 0L }) { marker ->
                         Surface(
-                            onClick = { marker.propertyId?.let(onPropertyClick) },
+                            onClick = { showPropertyList = false; marker.propertyId?.let(onPropertyClick) },
                             shape = RoundedCornerShape(18.dp),
                             color = DfThemeColors.surfaceVariant(),
                             border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
@@ -322,8 +326,8 @@ fun CrmPropertyMapScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(7.dp),
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(3.dp),
                             ) {
                                 Text(
                                     text = marker.title.orEmpty().ifBlank { "فایل ملکی" },
@@ -360,9 +364,7 @@ private fun CrmMapTopHeader(
     DfDetailPageHeader(
         title = "نقشه املاک من",
         subtitle = subtitle,
-        sectionLabel = DfHeaderSections.CRM,
-        titleIconRes = DfDecorIcons.MapPin,
-        onBack = onBack,
+                onBack = onBack,
         showBottomDivider = false,
     )
 }
