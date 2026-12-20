@@ -172,7 +172,7 @@ private fun AgencySpacePropertyCard(
         ) {
             DfListingImage(
                 thumbnailUrl = prop.thumbnailUrl,
-                modifier = if (compact) Modifier.size(width = 68.dp, height = 70.dp)
+                modifier = if (compact) Modifier.size(64.dp)
                 else Modifier.size(width = 100.dp, height = 104.dp),
                 shape = RoundedCornerShape(AppSpacing.sm),
                 contentDescription = title,
@@ -258,7 +258,7 @@ private fun AgencySpaceContactCard(
             verticalAlignment = Alignment.Top,
         ) {
             AgencySpaceContactAvatar(name = title, avatarUrl = cust.avatarUrl,
-                size = if (compact) 44.dp else 54.dp)
+                size = if (compact) 36.dp else 54.dp)
             Column(modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 AgencySpaceCardTitleRow(
@@ -327,8 +327,8 @@ private fun AgencySpaceHighlightedValue(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = AppShapes.CardSmall,
-        color = DfThemeColors.primaryContainer().copy(alpha = 0.24f),
-        border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.13f)),
+        color = DfThemeColors.surfaceVariant().copy(alpha = 0.35f),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Column(
             modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
@@ -339,7 +339,7 @@ private fun AgencySpaceHighlightedValue(
                 value,
                 style = AppTypography.cardTitle,
                 fontWeight = FontWeight.Bold,
-                color = DfThemeColors.primary(),
+                color = DfThemeColors.textPrimary(),
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -361,13 +361,13 @@ private fun AgencySpaceInventorySurface(
         onClick = onOpen,
         enabled = !selectMode || canSelectAgencySpaceForModeration(item),
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Hero,
+        shape = AppShapes.CardSmall,
         color = if (selected) DfThemeColors.primaryContainer().copy(alpha = 0.45f)
         else DfThemeColors.surface(),
         border = BorderStroke(1.dp,
             if (selected) DfThemeColors.primary().copy(alpha = 0.42f)
             else DfThemeColors.outlineSubtle()),
-        shadowElevation = if (selected) 3.dp else 1.dp,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth()
@@ -538,7 +538,7 @@ fun AgencySpaceFilterSheet(
             sectionLabel = "آژانس",
             icon = DfIcons.Filter,
             iconContainerColor = DfThemeColors.primaryContainer(),
-            iconTint = DfThemeColors.primary(),
+            iconTint = DfThemeColors.textSecondary(),
             bodyHeightFraction = 0.86f,
             onClose = onDismiss,
             footer = {
