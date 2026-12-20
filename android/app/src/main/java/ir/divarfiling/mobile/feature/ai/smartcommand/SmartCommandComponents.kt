@@ -173,17 +173,7 @@ private fun SmartCommandSheet(
             startSmartCommandVoice(speechManager, viewModel, onCaptureReady = { voicePreparing = false }, onProgress = { stage, percent -> modelLoadStage = stage; modelLoadPercent = percent }) { voiceAudioLevel = it }
         }
     }
-    // Reply only to an explicitly spoken request, never confirm an action by voice.
-    LaunchedEffect(state.phase, state.parseResult, state.successMessage) {
-        if (voiceReply && state.phase in listOf(SmartCommandPhase.Preview, SmartCommandPhase.ResolvingContact, SmartCommandPhase.Success)) {
-            voiceReply = false
-            val reply = (state.successMessage ?: state.wrongIntent?.message ?: state.statusMessage
-                ?: if (state.parseResult?.canConfirm == true) "درخواست آماده است. جزئیات را بررسی و در صورت تمایل تأیید کنید." else "لطفاً جزئیات درخواست را بررسی کنید.")
-            playbackError = null
-            speechManager.speak(reply, { playbackPhase = it }, { playbackPhase = "error"; playbackError = "پخش پاسخ صوتی ناموفق بود." })
-        }
-    }
-
+    // Speech input only; confirmation remains explicit and visual.
     DfModalBottomSheet(onDismissRequest = onDismiss, dismissOnScrimOrSwipe = false) {
         when (state.phase) {
             SmartCommandPhase.Success -> SuccessStep(
@@ -260,6 +250,7 @@ private fun SmartCommandSheet(
                 },
                 onOpenSettings = { openAppSettingsForMic(context) },
                 onClearPreview = viewModel::clearPreviewKeepInput,
+                onClearHistory = viewModel::clearRecentCommands,
             )
         }
     }
@@ -290,6 +281,7 @@ private fun InputAndPreviewStep(
     onMicCancel: () -> Unit,
     onOpenSettings: () -> Unit,
     onClearPreview: () -> Unit,
+    onClearHistory: () -> Unit,
 ) {
     val showWrongIntent = state.wrongIntent != null
     val showConfirm = state.phase == SmartCommandPhase.Preview &&
@@ -321,6 +313,7 @@ private fun InputAndPreviewStep(
         iconTint = DfThemeColors.primary(),
         onClose = onDismiss,
         bodyHeightFraction = sheetHeightFraction,
+        compactContent = true,
         footer = {
             DfSheetActions(
                 primaryText = when {
@@ -388,7 +381,7 @@ private fun InputAndPreviewStep(
         }
         SmartCommandComposer(
             value = state.inputText,
-            onValueChange = onInputChange,
+            onValueChange = { if (state.phase != SmartCommandPhase.Parsing && !state.confirmInFlight) onInputChange(it) },
             placeholder = state.profile?.placeholder?.ifBlank {
                 SmartCommandMapping.defaultPlaceholder(state.profileKey)
             } ?: SmartCommandMapping.defaultPlaceholder(state.profileKey),
@@ -404,7 +397,7 @@ private fun InputAndPreviewStep(
             voicePreparing = voicePreparing,
             modelLoadStage = modelLoadStage,
             modelLoadPercent = modelLoadPercent,
-            sttAvailable = sttAvailable,
+            sttAvailable = sttAvailable && state.phase != SmartCommandPhase.Parsing && !state.confirmInFlight,
             onMicClick = onMicClick,
             onMicStop = onMicStop,
             onMicCancel = onMicCancel,
@@ -425,6 +418,17 @@ private fun InputAndPreviewStep(
             },
             examplesContent = null,
         )
+        if (state.phase == SmartCommandPhase.Idle && state.recentCommands.isNotEmpty() && state.voicePhase != VoiceInputPhase.Listening) {
+            var historyExpanded by remember { mutableStateOf(false) }
+            DfSheetExpandableSection(title = "درخواست‌های اخیر (این نشست)", expanded = historyExpanded,
+                onToggle = { historyExpanded = !historyExpanded }) {
+                state.recentCommands.forEach { command ->
+                    Text(command, modifier = Modifier.fillMaxWidth().clickable { onInputChange(command) }.padding(vertical = 12.dp),
+                        style = AppTypography.bodyDescription, color = DfThemeColors.textPrimary())
+                }
+                DfSecondaryButton(text = "پاک کردن تاریخچه", onClick = onClearHistory)
+            }
+        }
         if (showWrongIntent) {
             val wrong = state.wrongIntent!!
             SmartCommandMessagePanel(
@@ -467,7 +471,7 @@ private fun InputAndPreviewStep(
                 modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.xs),
             )
         }
-        if (!showWrongIntent && state.previewLines.isNotEmpty() && state.showStructuredPreview) {
+        if (!showWrongIntent && state.previewLines.isNotEmpty() && state.showStructuredPreview && state.reminderEdit == null && state.contactEdit == null && state.propertyEdit == null) {
             SmartCommandPreviewSection(
                 lines = state.previewLines,
                 modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.xs),
@@ -535,7 +539,7 @@ private fun ReminderPreviewSection(edit: ReminderPreviewEdit, onChange: (Reminde
 @Composable
 private fun ContactPreviewSection(edit: ContactPreviewEdit, onChange: (ContactPreviewEdit) -> Unit) {
     val needsCompletion = edit.name.isBlank() || edit.phone.isBlank()
-    var showEdit by remember(edit.name, edit.phone, edit.customerType) {
+    var showEdit by remember(needsCompletion) {
         mutableStateOf(needsCompletion)
     }
     SmartCommandDetailGroup(

@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
-import ir.divarfiling.mobile.core.design.DfColors
+import ir.divarfiling.mobile.core.design.DfThemeColors
 @Composable
 fun SmartCommandPreviewSection(
     lines: List<SmartCommandPreviewLineUi>,
@@ -31,8 +31,8 @@ fun SmartCommandPreviewSectionRow(line: SmartCommandPreviewLineUi) {
     val value = line.value.ifBlank { "—" }
     if (line.isMissing || line.isWarning) {
         SmartCommandInsetPanel {
-            Text(label, style = AppTypography.labelSmall, color = DfColors.Amber)
-            Text(value, style = AppTypography.bodyDescription, color = DfColors.Rose)
+            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.warning())
+            Text(value, style = AppTypography.bodyDescription, color = DfThemeColors.error())
         }
     } else {
         SmartCommandKeyValueRow(label = label, value = value)
@@ -50,10 +50,10 @@ fun SmartCommandIncompleteBanner(
             "برای ثبت، این موارد را تکمیل کنید",
             style = AppTypography.labelSmall,
             fontWeight = FontWeight.SemiBold,
-            color = DfColors.Amber,
+            color = DfThemeColors.warning(),
         )
         messages.forEach { msg ->
-            Text("• $msg", style = AppTypography.bodyDescription, color = DfColors.TextSecondary)
+            Text("• $msg", style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
         }
     }
 }
@@ -68,7 +68,7 @@ fun SmartCommandAmbiguousBanner(
         Text(
             messages.first(),
             style = AppTypography.bodyDescription,
-            color = DfColors.TextSecondary,
+            color = DfThemeColors.textSecondary(),
         )
     }
 }

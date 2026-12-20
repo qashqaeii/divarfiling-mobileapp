@@ -124,7 +124,7 @@ fun SmartCommandEntryHero(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(SmartAssistantBrushes.heroGlow, HeroShape)
+                
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -133,13 +133,13 @@ fun SmartCommandEntryHero(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(SmartAssistantBrushes.iconOrb),
+                    ,
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = DfIcons.Sparkles,
                     contentDescription = null,
-                    tint = DfColors.Purple,
+                    tint = DfThemeColors.primary(),
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -174,13 +174,13 @@ fun SmartCommandEntryHero(
                 modifier = Modifier
                     .size(32.dp)
                     .clip(CircleShape)
-                    .background(DfColors.Purple.copy(alpha = 0.10f)),
+                    ,
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = DfIcons.ChevronLeft,
                     contentDescription = null,
-                    tint = DfColors.Purple,
+                    tint = DfThemeColors.primary(),
                     modifier = Modifier.size(16.dp),
                 )
             }
@@ -221,9 +221,9 @@ fun SmartCommandFlowStepper(
                         .clip(RoundedCornerShape(2.dp))
                         .background(
                             when {
-                                isActive -> DfColors.Purple
-                                isDone -> DfColors.Purple.copy(alpha = 0.45f)
-                                else -> DfColors.Outline.copy(alpha = 0.25f)
+                                isActive -> DfThemeColors.primary()
+                                isDone -> DfThemeColors.primary().copy(alpha = 0.45f)
+                                else -> DfThemeColors.outlineSubtle().copy(alpha = 0.25f)
                             },
                         ),
                 )
@@ -231,7 +231,7 @@ fun SmartCommandFlowStepper(
                     label,
                     style = AppTypography.labelSmall,
                     fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (isActive || isDone) DfColors.Purple else DfColors.TextMuted,
+                    color = if (isActive || isDone) DfThemeColors.primary() else DfThemeColors.textMuted(),
                     maxLines = 1,
                 )
             }
@@ -293,9 +293,9 @@ fun SmartCommandComposer(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .alpha(if (listening) pulse else 1f)
+                
                 .clip(ComposerShape)
-                .background(borderBrush)
+                .background(DfThemeColors.outlineSubtle())
                 .padding(1.dp),
         ) {
             Column(
@@ -314,7 +314,7 @@ fun SmartCommandComposer(
                         Text(
                             placeholder,
                             style = AppTypography.bodyDescription,
-                            color = DfColors.TextMuted,
+                            color = DfThemeColors.textMuted(),
                         )
                     },
                     minLines = minLines,
@@ -348,7 +348,7 @@ fun SmartCommandComposer(
                     Text(
                         it,
                         style = AppTypography.labelSmall,
-                        color = DfColors.TextMuted,
+                        color = DfThemeColors.textMuted(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xxs),
@@ -482,8 +482,8 @@ fun SmartCommandExampleSuggestions(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(DfIcons.Sparkles, contentDescription = null, tint = DfColors.Purple, modifier = Modifier.size(14.dp))
-            Text("ایده برای شروع", style = AppTypography.labelSmall, color = DfColors.TextMuted)
+            Icon(DfIcons.Sparkles, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(14.dp))
+            Text("ایده برای شروع", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
         }
         Row(
             modifier = Modifier
@@ -554,7 +554,7 @@ fun SmartCommandFieldLabel(
             color = DfColors.TextPrimary,
         )
         hint?.takeIf { it.isNotBlank() }?.let {
-            Text(text = it, style = AppTypography.labelSmall, color = DfColors.TextMuted)
+            Text(text = it, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
         }
     }
 }
@@ -598,7 +598,7 @@ fun SmartCommandStatusRow(
                 color = DfColors.Purple,
             )
         } else {
-            Icon(DfIcons.Sparkles, contentDescription = null, tint = DfColors.Purple, modifier = Modifier.size(16.dp))
+            Icon(DfIcons.Sparkles, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
         }
         Text(message, style = AppTypography.bodyDescription, color = DfColors.TextSecondary)
     }
@@ -669,7 +669,7 @@ fun SmartCommandKeyValueRow(
         Text(
             label,
             style = AppTypography.labelSmall,
-            color = DfColors.TextMuted,
+            color = DfThemeColors.textMuted(),
             modifier = Modifier.weight(0.38f),
         )
         Text(

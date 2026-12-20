@@ -26,6 +26,7 @@ data class SmartCommandUiState(
     val profile: SmartCommandProfileDto? = null,
     val capabilities: AiCapabilitiesData? = null,
     val inputText: String = "",
+    val recentCommands: List<String> = emptyList(),
     val voicePhase: VoiceInputPhase = VoiceInputPhase.Idle,
     val voiceError: String? = null,
     val phase: SmartCommandPhase = SmartCommandPhase.Idle,
@@ -109,6 +110,7 @@ class SmartCommandViewModel @Inject constructor(
     }
 
     fun dismissSheet() {
+        if (_uiState.value.confirmInFlight || _uiState.value.phase == SmartCommandPhase.Parsing || _uiState.value.contactResolveInFlight) return
         _uiState.update {
             it.copy(
                 isSheetOpen = false,
@@ -125,6 +127,8 @@ class SmartCommandViewModel @Inject constructor(
         val trimmed = text.take(SmartCommandMapping.MAX_INPUT_CHARS)
         _uiState.update { it.copy(inputText = trimmed, errorMessage = null) }
     }
+
+    fun clearRecentCommands() = _uiState.update { it.copy(recentCommands = emptyList()) }
 
     fun appendVoiceTranscript(text: String) {
         finalizeVoiceInput(text)
@@ -147,7 +151,7 @@ class SmartCommandViewModel @Inject constructor(
 
     fun parse(resumeCorrection: Boolean = false) {
         val state = _uiState.value
-        if (state.blockReason != null) return
+        if (state.blockReason != null || state.phase == SmartCommandPhase.Parsing || state.confirmInFlight || state.contactResolveInFlight) return
         val text = state.inputText.trim()
         if (text.isBlank()) {
             _uiState.update { it.copy(errorMessage = "یک فرمان کوتاه بنویسید.") }
@@ -157,6 +161,7 @@ class SmartCommandViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
+                    recentCommands = if (resumeCorrection) it.recentCommands else (listOf(text) + it.recentCommands.filterNot { old -> old == text }).take(10),
                     phase = SmartCommandPhase.Parsing,
                     errorMessage = null,
                     statusMessage = null,
