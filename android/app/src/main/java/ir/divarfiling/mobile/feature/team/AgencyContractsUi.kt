@@ -71,7 +71,7 @@ fun AgencyContractListCard(
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Hero,
+        shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
@@ -79,10 +79,7 @@ fun AgencyContractListCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(accent.copy(alpha = 0.1f), Color.Transparent),
-                    ),
+                 ,
                 ),
         ) {
             Row(
@@ -94,12 +91,10 @@ fun AgencyContractListCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(if (compact) 44.dp else 52.dp)
-                        .clip(AppShapes.IconContainer)
-                        .background(accent.copy(alpha = 0.14f)),
+                        .size(28.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(typeIcon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
+                    Icon(typeIcon, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
                 }
                 Column(
                     modifier = Modifier.weight(1f),
@@ -127,7 +122,7 @@ fun AgencyContractListCard(
                     }
                     Text(
                         headline,
-                        style = AppTypography.cardTitle,
+                        style = AppTypography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -177,14 +172,7 @@ fun AgencyContractListCard(
                 }
             }
             if (showCta && !compact) {
-                DfPrimaryButton(
-                    text = item.nextAction.label,
-                    onClick = onPrimaryAction,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = AppSpacing.md)
-                        .padding(bottom = AppSpacing.md),
-                )
+                androidx.compose.material3.TextButton(onClick = onPrimaryAction, modifier = Modifier.padding(horizontal = AppSpacing.sm)) { Text(item.nextAction.label) }
             }
         }
     }
