@@ -250,8 +250,8 @@ fun AgencyInviteAcceptScreen(
                             }
                             DfCard(modifier = Modifier.padding(horizontal = pad)) {
                                 Column(
-                                    modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
-                                    verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                                    modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+                                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -397,7 +397,7 @@ private fun AgencyInviteConsent(
         ),
     ) {
         Row(
-            modifier = Modifier.padding(AppSpacing.md),
+            modifier = Modifier.padding(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
