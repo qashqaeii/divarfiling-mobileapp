@@ -375,7 +375,7 @@ fun TeamDestinationCard(
         modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.SoftScale),
         shape = AppShapes.Hero,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
         shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
@@ -759,7 +759,7 @@ fun TeamAnnouncementListCard(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
         shadowElevation = 0.dp,
         shape = AppShapes.CardSmall,
     ) {
@@ -1216,7 +1216,7 @@ fun TeamAttentionCard(
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
     ) {
         Row(
             modifier = Modifier
@@ -1287,7 +1287,7 @@ fun TeamQuickActionGrid(
                         modifier = Modifier.weight(1f),
                         shape = AppShapes.CardSmall,
                         color = DfThemeColors.surface(),
-                        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                        border = null,
                         shadowElevation = 0.dp,
                     ) {
                         Row(
@@ -1491,7 +1491,7 @@ fun TeamInvitationCompactCard(
         modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.SoftScale),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
         shadowElevation = 0.dp,
     ) {
         Column(
@@ -1618,7 +1618,7 @@ fun TeamInvitationCompactCard(
                         modifier = Modifier.weight(1f),
                         shape = AppShapes.CardSmall,
                         color = DfThemeColors.surface(),
-                        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                        border = null,
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(horizontal = 9.dp),
@@ -1962,7 +1962,7 @@ fun TeamAdvisorProfileHeader(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Hero,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
     ) {
         Row(
             modifier = Modifier.padding(AppSpacing.sm),
