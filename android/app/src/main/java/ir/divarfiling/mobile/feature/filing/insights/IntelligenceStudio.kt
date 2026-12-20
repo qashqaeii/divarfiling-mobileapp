@@ -133,11 +133,11 @@ internal fun IntelligenceStudioControls(state: DatasetInsightsUiState, section: 
                 entries.forEach { entry ->
                     val active = entry == selected
                     Surface(onClick = { sectionsOpen = false; onSection(entry.name) }, shape = FilingChrome.shapeSmall,
-                        color = if(active) DfThemeColors.primaryContainer() else androidx.compose.ui.graphics.Color.Transparent,
-                        border = if(active) FilingChrome.border(emphasized = true) else null, modifier = Modifier.fillMaxWidth().semantics { this.selected = active }) {
+                        color = if(active) DfThemeColors.surfaceVariant().copy(alpha = .45f) else androidx.compose.ui.graphics.Color.Transparent,
+                        border = if(active) FilingChrome.border() else null, modifier = Modifier.fillMaxWidth().semantics { this.selected = active }) {
                         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(sectionIcon(entry), null, tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
+                            Icon(sectionIcon(entry), null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
                             Text(entry.label, Modifier.weight(1f), style = AppTypography.labelLarge, fontWeight = if(active) FontWeight.Bold else FontWeight.Normal)
                             Icon(if(active) DfIcons.CircleCheck else DfIcons.ChevronLeft, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
                         }
@@ -149,16 +149,16 @@ internal fun IntelligenceStudioControls(state: DatasetInsightsUiState, section: 
     Surface(Modifier.fillMaxWidth(), color = androidx.compose.ui.graphics.Color.Transparent, shape = FilingChrome.shapeSmall) {
         Column(Modifier.padding(vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Surface(onClick = { sectionsOpen = true }, modifier = Modifier.weight(1f), shape = FilingChrome.shapeSmall, color = DfThemeColors.primaryContainer()) {
+                Surface(onClick = { sectionsOpen = true }, modifier = Modifier.weight(1f), shape = FilingChrome.shapeSmall, color = FilingChrome.surface(), border = FilingChrome.border()) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(sectionIcon(selected), null, tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
-                        Text(selected.label, Modifier.weight(1f), style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, color = DfThemeColors.onPrimaryContainer(), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Icon(DfIcons.ChevronDown, "انتخاب بخش تحلیل", tint = DfThemeColors.primary(), modifier = Modifier.size(18.dp))
+                        Icon(sectionIcon(selected), null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
+                        Text(selected.label, Modifier.weight(1f), style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Icon(DfIcons.ChevronDown, "انتخاب بخش تحلیل", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
                     }
                 }
                 Surface(onClick = { filterOpen = true }, shape = FilingChrome.shapeSmall, border = FilingChrome.border(emphasized = count > 0), color = FilingChrome.surface()) {
                     Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(DfIcons.Filter, "فیلتر جامعه آماری", tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
+                        Icon(DfIcons.Filter, "فیلتر جامعه آماری", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
                         Text(if(count > 0) "فیلتر (${fa(count.toString())})" else "فیلتر", style = AppTypography.labelSmall, color = DfThemeColors.textPrimary())
                     }
                 }
@@ -167,9 +167,9 @@ internal fun IntelligenceStudioControls(state: DatasetInsightsUiState, section: 
                 modes.forEach { value ->
                     val active = value == mode
                     Surface(onClick = { onMode(value) }, modifier = Modifier.weight(1f).semantics { this.selected = active },
-                        shape = FilingChrome.shapeSmall, color = if(active) DfThemeColors.primary().copy(alpha = .12f) else DfThemeColors.surfaceVariant().copy(alpha = .3f)) {
+                        shape = FilingChrome.shapeSmall, color = if(active) DfThemeColors.surfaceVariant().copy(alpha = .65f) else androidx.compose.ui.graphics.Color.Transparent) {
                         Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(4.dp), contentAlignment = Alignment.Center) {
-                            Text(if(value == "sale") "فروش" else if(value == "rent") "رهن و اجاره" else value, style = AppTypography.labelLarge, color = if(active) DfThemeColors.primary() else DfThemeColors.textSecondary())
+                            Text(if(value == "sale") "فروش" else if(value == "rent") "رهن و اجاره" else value, style = AppTypography.labelLarge, color = if(active) DfThemeColors.textPrimary() else DfThemeColors.textSecondary())
                         }
                     }
                 }
