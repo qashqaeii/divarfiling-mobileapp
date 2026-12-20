@@ -205,7 +205,6 @@ fun AgencyInviteAcceptScreen(
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            TeamAmbientBackground()
             Column(
                 modifier = Modifier.fillMaxSize().navigationBarsPadding().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
@@ -213,6 +212,7 @@ fun AgencyInviteAcceptScreen(
                 TeamAgencyScreenHeader(
                     title = "دعوت به آژانس",
                     subtitle = "پذیرش همکاری در تیم",
+                    dense = true,
                     icon = DfIcons.UserPlus,
                     accent = AgencyHeaderAccent.Conversation,
                     onBack = onBack,
