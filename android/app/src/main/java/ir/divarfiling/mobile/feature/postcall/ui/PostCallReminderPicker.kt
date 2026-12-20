@@ -41,7 +41,11 @@ fun PostCallReminderPicker(
             DfDateTimePreset("tomorrow", "فردا") {
                 PostCallLogic.ReminderScheduling.tomorrowMorning(zone = zone).toEpochMilli()
             },
-        ) + DfDateTimePresets.defaultShortcuts(zone).filter { it.id != "today" }
+            DfDateTimePreset("day_after_tomorrow", "پس‌فردا") {
+                PostCallLogic.ReminderScheduling.tomorrowMorning(zone = zone)
+                    .atZone(zone).plusDays(1).toInstant().toEpochMilli()
+            },
+        ) + DfDateTimePresets.defaultShortcuts(zone).filter { it.id !in setOf("today", "tomorrow") }
     }
     var customMillis by remember(selectedMillis) { mutableLongStateOf(selectedMillis) }
 
