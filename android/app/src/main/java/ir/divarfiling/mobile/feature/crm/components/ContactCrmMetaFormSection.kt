@@ -57,7 +57,7 @@ fun ContactCrmMetaFormSection(
     onSourceChange: (String) -> Unit,
     onTagsChange: (String) -> Unit,
 ) {
-    DfSheetSection(
+    CrmCompactFormSection(
         title = "مدیریت و دسته‌بندی",
         subtitle = "وضعیت، اولویت، منبع جذب و برچسب‌ها",
     ) {
@@ -190,7 +190,7 @@ private fun ContactMetaChoiceChip(
         enabled = enabled,
         modifier = modifier,
         shape = AppShapes.Chip,
-        color = if (selected) container else DfThemeColors.surface().copy(alpha = 0.72f),
+        color = if (selected) container else DfThemeColors.surfaceVariant().copy(alpha = 0.22f),
         border = BorderStroke(
             width = 0.7.dp,
             color = if (selected) accent.copy(alpha = 0.20f) else DfThemeColors.outlineSubtle().copy(alpha = 0.55f),
