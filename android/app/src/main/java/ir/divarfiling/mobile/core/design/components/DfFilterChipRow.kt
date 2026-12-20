@@ -66,14 +66,14 @@ fun DfSoftChip(
         modifier = modifier.defaultMinSize(minHeight = 48.dp).semantics { this.selected = selected },
         shape = AppShapes.Chip,
         color = if (selected) {
-            DfThemeColors.primaryContainer()
-        } else {
             DfThemeColors.surfaceVariant()
+        } else {
+            DfThemeColors.surface()
         },
         border = BorderStroke(
             1.dp,
             if (selected) {
-                DfThemeColors.primary().copy(alpha = 0.35f)
+                DfThemeColors.textSecondary()
             } else {
                 DfThemeColors.outlineSubtle()
             },
@@ -85,7 +85,7 @@ fun DfSoftChip(
             text = text,
             modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
             style = AppTypography.labelSmall,
-            color = if (selected) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary(),
+            color = if (selected) DfThemeColors.textPrimary() else DfThemeColors.textSecondary(),
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
         )
