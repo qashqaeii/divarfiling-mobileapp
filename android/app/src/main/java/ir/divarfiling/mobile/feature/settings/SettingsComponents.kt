@@ -128,7 +128,7 @@ fun SettingsHeroCard(
                 Icon(
                     DfIcons.Pencil,
                     contentDescription = "ویرایش پروفایل",
-                    tint = DfThemeColors.primary(),
+                    tint = DfThemeColors.textSecondary(),
                     modifier = Modifier.padding(AppSpacing.sm).size(19.dp),
                 )
             }
@@ -192,7 +192,7 @@ fun LicenseInsightCard(
                         license.expiringSoon -> "رو به اتمام"
                         else -> "فعال"
                     },
-                    color = accent.copy(alpha = 0.11f),
+                    color = Color.Transparent,
                     textColor = accent,
                 )
             }
@@ -212,7 +212,7 @@ fun LicenseInsightCard(
             if (license.valid) {
                 LinearProgressIndicator(
                     progress = { progress },
-                    modifier = Modifier.fillMaxWidth().height(5.dp).clip(AppShapes.Chip),
+                    modifier = Modifier.fillMaxWidth().height(3.dp).clip(AppShapes.Chip),
                     color = accent,
                     trackColor = DfThemeColors.surfaceVariant(),
                 )
@@ -282,7 +282,7 @@ fun SettingsSectionTitle(title: String, subtitle: String? = null, modifier: Modi
 fun SettingsRowDivider() {
     HorizontalDivider(
         color = DfThemeColors.outlineSubtle(),
-        modifier = Modifier.padding(vertical = AppSpacing.xxs),
+        modifier = Modifier.padding(start = 36.dp),
     )
 }
 
@@ -302,14 +302,14 @@ fun NotificationPrefRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = AppSpacing.listRowMinHeight)
+                .defaultMinSize(minHeight = 52.dp)
                 .toggleable(
                     value = checked,
                     enabled = enabled,
                     role = Role.Switch,
                     onValueChange = onCheckedChange,
                 )
-                .padding(vertical = AppSpacing.xs),
+                .padding(vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.iconTextGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -323,7 +323,7 @@ fun NotificationPrefRow(
                     icon != null -> Icon(
                         icon,
                         contentDescription = null,
-                        tint = DfThemeColors.primary(),
+                        tint = DfThemeColors.textSecondary(),
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -390,8 +390,8 @@ fun DigestHourPicker(
                 }
                 DfBadge(
                     text = DateUtils.toPersianDigits(String.format("%02d:00", hour)),
-                    color = DfThemeColors.primaryContainer(),
-                    textColor = DfThemeColors.primary(),
+                    color = DfThemeColors.surfaceVariant(),
+                    textColor = DfThemeColors.textPrimary(),
                 )
             }
         }
@@ -423,11 +423,11 @@ fun DigestHourPicker(
                                     showPicker = false
                                 },
                                 shape = AppShapes.Chip,
-                                color = if (selected) DfThemeColors.primaryContainer()
+                                color = if (selected) DfThemeColors.surfaceVariant()
                                     else DfThemeColors.surfaceVariant(),
                                 border = BorderStroke(
                                     1.dp,
-                                    if (selected) DfThemeColors.primary()
+                                    if (selected) DfThemeColors.textSecondary()
                                     else DfThemeColors.outlineSubtle(),
                                 ),
                             ) {
@@ -435,7 +435,7 @@ fun DigestHourPicker(
                                     DateUtils.toPersianDigits(String.format("%02d:00", option)),
                                     modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
                                     style = AppTypography.labelSmall,
-                                    color = if (selected) DfThemeColors.primary()
+                                    color = if (selected) DfThemeColors.textPrimary()
                                         else DfThemeColors.textPrimary(),
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                 )
@@ -470,8 +470,8 @@ fun SettingsInfoRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .defaultMinSize(minHeight = AppSpacing.listRowMinHeight)
-                    .padding(vertical = AppSpacing.xs),
+                    .defaultMinSize(minHeight = 52.dp)
+                    .padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.iconTextGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -512,7 +512,7 @@ fun SettingsInfoRow(
                         trailing,
                         modifier = Modifier.widthIn(max = 100.dp),
                         style = AppTypography.labelSmall,
-                        color = DfThemeColors.primary(),
+                        color = DfThemeColors.textSecondary(),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -553,7 +553,8 @@ fun ProfileEditSheet(
     DfModalBottomSheet(onDismissRequest = { if (!isSaving && !isUploadingAvatar) onDismiss() }, dismissOnScrimOrSwipe = !isSaving && !isUploadingAvatar) {
         DfSheetScaffold(
             title = "ویرایش پروفایل",
-            subtitle = "نام، شماره و عکس نمایشی خود را به‌روز کنید",
+            subtitle = "",
+            compactContent = true,
             icon = DfIcons.Pencil,
             onClose = if (isSaving || isUploadingAvatar) null else onDismiss,
             footer = {
@@ -605,7 +606,7 @@ fun LogoutButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.error().copy(alpha = 0.26f)),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(10.dp),
