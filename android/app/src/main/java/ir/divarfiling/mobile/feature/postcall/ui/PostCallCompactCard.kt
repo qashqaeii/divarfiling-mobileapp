@@ -79,7 +79,7 @@ fun PostCallCompactCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 Text(
@@ -185,7 +185,7 @@ fun PostCallCompactCard(
                             text = primaryText,
                             onClick = onPrimary,
                             enabled = primaryEnabled,
-                            compact = false,
+                            compact = true,
                             modifier = Modifier.weight(1f),
                         )
                     }
