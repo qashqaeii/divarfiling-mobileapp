@@ -156,7 +156,7 @@ fun AgencyActivityScreen(
                 item {
                     TeamAgencyScreenHeader(
                         title = "فعالیت آژانس",
-                        subtitle = "رویدادهای تیم",
+                        subtitle = "",
                         icon = DfIcons.Clock,
                         accent = AgencyHeaderAccent.Management,
                         onBack = onBack,
@@ -258,7 +258,7 @@ fun AgencyActivityScreen(
                                     timeLabel = DateUtils.formatRelativeFa(event.createdAt),
                                     eventType = event.eventType,
                                     isLast = true,
-                                    modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                 )
                             }
                         }
