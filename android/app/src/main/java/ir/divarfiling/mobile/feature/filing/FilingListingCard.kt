@@ -72,7 +72,7 @@ fun FilingListingCard(
     val advertiserBadge = ListingAdvertiserUtils.badgeStyle(listing)
     val txLabel = ListingPriceUtils.transactionLabel(listing)
     val isRental = ListingPriceUtils.isRental(listing)
-    val txAccent = if (isRental) DfThemeColors.info() else DfThemeColors.primary()
+    val txAccent = DfThemeColors.textSecondary()
     val location = listing.locationSummary?.takeIf { it.isNotBlank() }
         ?: listOfNotNull(listing.district, listing.city).filter { it.isNotBlank() }.joinToString("، ")
     val primaryPrice = ListingPriceUtils.primaryPriceLine(listing)
@@ -100,26 +100,26 @@ fun FilingListingCard(
         shape = RoundedCornerShape(12.dp),
         color = FilingChrome.surface(),
         border = FilingChrome.border(),
-        shadowElevation = 1.dp,
+        shadowElevation = 0.dp,
         tonalElevation = 0.dp,
         interactionSource = interaction,
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(11.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp),
+            Modifier.fillMaxWidth().padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.Top) {
-                val imageWidth = if (LocalDensity.current.fontScale >= 1.3f) 82.dp else 100.dp
+                val imageWidth = if (LocalDensity.current.fontScale >= 1.3f) 64.dp else 76.dp
                 Column(Modifier.width(imageWidth), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     DfListingImage(thumbnailUrl = listing.thumbnailUrl,
                         onRemoteImageFailure = { healthReporter.report(listing.token) },
-                        modifier = Modifier.fillMaxWidth().height(80.dp).clip(RoundedCornerShape(10.dp)),
+                        modifier = Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(10.dp)),
                         contentScale = ContentScale.Crop)
                     ListingSourceHealthBadge(listing.sourceHealth)
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(listOfNotNull(txLabel, marketLabel).joinToString(" · "),
                         style = AppTypography.labelLarge, color = marketAccent, fontWeight = FontWeight.Bold)
                     Text(listing.title?.takeIf { it.isNotBlank() } ?: "بدون عنوان",
@@ -133,19 +133,12 @@ fun FilingListingCard(
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     primaryPrice?.let { price ->
-                        Surface(shape = RoundedCornerShape(8.dp), color = DfThemeColors.primary().copy(alpha = .09f)) {
-                            Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Icon(DfIcons.Tag, null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
-                                Text("${price.label}: ${price.value}", style = AppTypography.cardTitle,
-                                    fontWeight = FontWeight.Bold, color = DfThemeColors.primary())
-                            }
-                        }
+                        Text("${price.label}: ${price.value}", style = AppTypography.cardTitle,
+                            fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
                     }
                 }
             }
             if (specs.isNotEmpty()) {
-                androidx.compose.material3.HorizontalDivider(color = DfThemeColors.cardOutline(false))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     specs.forEachIndexed { index, (icon, label) ->
                         if (index > 0) Box(Modifier.width(1.dp).height(14.dp).background(DfThemeColors.cardOutline(false)))
@@ -158,7 +151,6 @@ fun FilingListingCard(
                         }
                     }
                 }
-                androidx.compose.material3.HorizontalDivider(color = DfThemeColors.cardOutline(false))
             }
             if (secondaryPrices.isNotEmpty() || valuePresentation != null) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -203,8 +195,8 @@ fun FilingListingCard(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("جزئیات", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.primary())
-                    Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.primary(), modifier = Modifier.size(15.dp))
+                    Text("جزئیات", style = AppTypography.labelLarge, fontWeight = FontWeight.Medium, color = DfThemeColors.textSecondary())
+                    Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(15.dp))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (onOpenDivar != null) ListingIconAction(DfIcons.ExternalLink, "مشاهده در دیوار", onOpenDivar)
@@ -218,7 +210,7 @@ fun FilingListingCard(
 @Composable
 private fun ListingMetricStrip(icon: ImageVector, label: String, accent: Color, modifier: Modifier, colored: Boolean) {
     Surface(modifier = modifier, shape = RoundedCornerShape(8.dp),
-        color = if (colored) accent.copy(alpha = .09f) else DfThemeColors.surfaceVariant().copy(alpha = .45f)) {
+        color = Color.Transparent) {
         Row(Modifier.padding(horizontal = 5.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
             Icon(icon, null, tint = accent, modifier = Modifier.size(15.dp))
@@ -289,9 +281,8 @@ private fun ListingIconAction(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(8.dp),
-        color = DfThemeColors.surfaceVariant().copy(alpha = .22f),
-        border = FilingChrome.border(),
-        modifier = Modifier.size(width = 40.dp, height = 32.dp),
+        color = Color.Transparent,
+        modifier = Modifier.size(48.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
