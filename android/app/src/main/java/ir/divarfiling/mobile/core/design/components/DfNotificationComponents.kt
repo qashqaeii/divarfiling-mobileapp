@@ -58,7 +58,7 @@ fun DfNotificationSection(
 ) {
     val accent = when (kind) {
         DfNotificationSectionKind.Action -> DfThemeColors.error()
-        DfNotificationSectionKind.Unread -> DfThemeColors.primary()
+        DfNotificationSectionKind.Unread -> DfThemeColors.textPrimary()
         DfNotificationSectionKind.Older -> DfThemeColors.textMuted()
     }
     val chipBackground = accent.copy(alpha = if (DfThemeColors.isDark()) 0.16f else 0.10f)
@@ -72,13 +72,13 @@ fun DfNotificationSection(
     ) {
         Box(
             modifier = Modifier
-                .size(8.dp)
+                .size(5.dp)
                 .clip(CircleShape)
                 .background(accent),
         )
         Text(
             text = title,
-            style = AppTypography.sectionTitle,
+            style = AppTypography.labelLarge,
             fontWeight = FontWeight.Bold,
             color = DfThemeColors.textPrimary(),
             maxLines = 1,
@@ -118,12 +118,12 @@ fun DfNotificationToolbar(
             onClick = onMarkAllRead,
             enabled = enabled,
             shape = AppShapes.Chip,
-            color = DfThemeColors.primaryContainer().copy(
+            color = DfThemeColors.surfaceVariant().copy(
                 alpha = if (DfThemeColors.isDark()) 0.28f else 0.55f,
             ),
             border = BorderStroke(
                 1.dp,
-                DfThemeColors.primary().copy(alpha = if (enabled) 0.28f else 0.12f),
+                DfThemeColors.textPrimary().copy(alpha = if (enabled) 0.28f else 0.12f),
             ),
             shadowElevation = 0.dp,
             modifier = Modifier
@@ -139,13 +139,13 @@ fun DfNotificationToolbar(
                     CircularProgressIndicator(
                         modifier = Modifier.size(14.dp),
                         strokeWidth = 1.5.dp,
-                        color = DfThemeColors.primary(),
+                        color = DfThemeColors.textPrimary(),
                     )
                 } else {
                     Icon(
                         imageVector = DfIcons.Check,
                         contentDescription = null,
-                        tint = DfThemeColors.primary(),
+                        tint = DfThemeColors.textPrimary(),
                         modifier = Modifier.size(14.dp),
                     )
                 }
@@ -154,7 +154,7 @@ fun DfNotificationToolbar(
                     style = AppTypography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = if (enabled || isMarkingAllRead) {
-                        DfThemeColors.primary()
+                        DfThemeColors.textPrimary()
                     } else {
                         DfThemeColors.textMuted()
                     },
@@ -175,7 +175,7 @@ fun DfNotificationUnreadBadge(
     Surface(
         modifier = modifier.defaultMinSize(minWidth = 22.dp, minHeight = 22.dp),
         shape = AppShapes.Chip,
-        color = DfThemeColors.primaryContainer(),
+        color = DfThemeColors.surfaceVariant(),
         shadowElevation = 0.dp,
     ) {
         Box(
@@ -186,7 +186,7 @@ fun DfNotificationUnreadBadge(
                 text = DateUtils.toPersianDigits(label),
                 style = AppTypography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = DfThemeColors.onPrimaryContainer(),
+                color = DfThemeColors.textPrimary(),
                 maxLines = 1,
             )
         }
@@ -211,8 +211,7 @@ fun DfNotificationItem(
     val compact = kind == DfNotificationSectionKind.Older
     val actionRequired = kind == DfNotificationSectionKind.Action
     val containerColor = if (!isRead) DfThemeColors.surface() else DfThemeColors.surface().copy(alpha = 0.92f)
-    val borderColor = if (actionRequired || !isRead) visual.accent.copy(alpha = 0.25f)
-        else DfThemeColors.outlineSubtle()
+    val borderColor = DfThemeColors.outlineSubtle()
 
     Surface(
         onClick = onClick,
@@ -226,28 +225,27 @@ fun DfNotificationItem(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth()
-                .defaultMinSize(minHeight = if (compact) 64.dp else AppSpacing.listRowMinHeight)
-                .padding(horizontal = 14.dp, vertical = 13.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .defaultMinSize(minHeight = if (compact) 56.dp else 64.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.Top,
         ) {
             Box(
-                modifier = Modifier.size(if (compact) 36.dp else 42.dp)
-                    .clip(AppShapes.IconContainer).background(visual.container),
+                modifier = Modifier.size(28.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(visual.icon, contentDescription = null, tint = visual.accent,
+                Icon(visual.icon, contentDescription = null, tint = if (isRead && !actionRequired) DfThemeColors.textSecondary() else visual.accent,
                     modifier = Modifier.size(if (compact) 18.dp else 21.dp))
             }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (!isRead) {
                         Box(modifier = Modifier.size(7.dp).clip(CircleShape)
-                            .background(DfThemeColors.primary()))
+                            .background(DfThemeColors.textPrimary()))
                     }
                     Text(
                         text = title,
@@ -260,7 +258,7 @@ fun DfNotificationItem(
                 }
                 if (body.isNotBlank()) {
                     Text(body, style = AppTypography.bodyDescription,
-                        color = DfThemeColors.textSecondary(), maxLines = 4,
+                        color = DfThemeColors.textSecondary(), maxLines = 3,
                         overflow = TextOverflow.Ellipsis)
                 }
                 Row(
