@@ -65,16 +65,16 @@ fun ExtractStatsCard(
     val accent = when {
         !canExtractNow -> DfThemeColors.error()
         usagePercent >= 80 -> DfThemeColors.warning()
-        else -> DfThemeColors.primary()
+        else -> DfThemeColors.textPrimary()
     }
 
     ExtractSectionCard(modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
-            ExtractSectionTitle(title = "سهمیه امروز", iconRes = ir.divarfiling.mobile.core.design.components.DfDecorIcons.Database)
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            ExtractSectionTitle(title = "سهمیه امروز", icon = DfIcons.BarChart)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
@@ -157,12 +157,12 @@ fun ExtractStatsCard(
                         text = if (showDetails) "بستن جزئیات عملکرد" else "جزئیات عملکرد",
                         style = AppTypography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = DfThemeColors.primary(),
+                        color = DfThemeColors.textPrimary(),
                     )
                     Icon(
                         imageVector = if (showDetails) DfIcons.ChevronUp else DfIcons.ChevronDown,
                         contentDescription = null,
-                        tint = DfThemeColors.primary(),
+                        tint = DfThemeColors.textPrimary(),
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -179,7 +179,7 @@ fun ExtractStatsCard(
                 StatTile(
                     label = "استخراج امروز",
                     value = DateUtils.toPersianDigits(extractionsToday.toString()),
-                    accent = DfThemeColors.primary(),
+                    accent = DfThemeColors.textPrimary(),
                     modifier = Modifier.weight(1f),
                 )
             }
