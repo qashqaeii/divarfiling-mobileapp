@@ -61,7 +61,7 @@ fun ListingDetailHeader(
     val isRent = listing.rent != null || listing.deposit != null
     val marketPresentation = ListingValueUtils.presentationFor(listing.market)
     val floorLabel = when {
-        !listing.floor.isNullOrBlank() && !listing.totalFloors.isNullOrBlank() ->
+        !listing.floor.isNullOrBlank() && !listing.totalFloors.isNullOrBlank() && !listing.floor.contains("از") && !listing.floor.contains("/") ->
             "${listing.floor} از ${listing.totalFloors}"
         !listing.floor.isNullOrBlank() -> listing.floor
         else -> "—"
@@ -71,7 +71,7 @@ fun ListingDetailHeader(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = AppSpacing.screenHorizontal),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (isRent) {
             // Match both rental price cards to the taller card even when the
@@ -83,13 +83,13 @@ fun ListingDetailHeader(
                 PriceHeroCard(
                     label = "ودیعه / رهن",
                     value = listing.deposit?.takeIf { it > 0 }?.let(FormatUtils::formatPriceToman) ?: "—",
-                    hint = listing.deposit?.takeIf { it > 0 }?.let(FormatUtils::formatPriceShort),
+                    hint = null,
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
                 PriceHeroCard(
                     label = "اجاره ماهانه",
                     value = listing.rent?.takeIf { it > 0 }?.let(FormatUtils::formatPriceToman) ?: "—",
-                    hint = listing.rent?.takeIf { it > 0 }?.let(FormatUtils::formatPriceShort),
+                    hint = null,
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
             }
@@ -98,7 +98,6 @@ fun ListingDetailHeader(
                 label = "قیمت فروش",
                 value = listing.price?.takeIf { it > 0 }?.let(FormatUtils::formatPriceToman) ?: "—",
                 hint = buildList {
-                    listing.price?.takeIf { it > 0 }?.let { add(FormatUtils.formatPriceShort(it)) }
                     listing.pricePerSqm?.let { add("هر متر ${FormatUtils.formatPriceToman(it)}") }
                 }.joinToString(" · ").ifBlank { null },
                 modifier = Modifier.fillMaxWidth(),
@@ -134,7 +133,7 @@ fun ListingDetailHeader(
                         Icon(
                             imageVector = DfIcons.MapPin,
                             contentDescription = null,
-                            tint = DfThemeColors.error(),
+                            tint = DfThemeColors.textSecondary(),
                             modifier = Modifier.size(15.dp),
                         )
                         Text(
@@ -155,26 +154,22 @@ fun ListingDetailHeader(
                     if (hasAnalysis && onAdvertiserAnalysisClick != null) {
                         AdvertiserAnalysisChip(
                             label = ListingAdvertiserUtils.compactBadgeLabel(listing),
-                            color = advertiserBadge.color,
-                            background = advertiserBadge.background,
+                            color = DfThemeColors.textSecondary(),
+                            background = Color.Transparent,
                             onClick = onAdvertiserAnalysisClick,
                             modifier = Modifier.weight(1f, fill = false),
                         )
                     } else {
                         StatusChip(
                             label = advertiserBadge.label,
-                            color = advertiserBadge.color,
-                            background = advertiserBadge.background,
+                            color = DfThemeColors.textSecondary(),
+                            background = Color.Transparent,
                         )
                     }
                     StatusChip(
                         label = if (listing.isExpired) "منقضی" else "فعال",
                         color = if (listing.isExpired) DfThemeColors.error() else DfThemeColors.success(),
-                        background = if (listing.isExpired) {
-                            DfThemeColors.errorContainer()
-                        } else {
-                            DfThemeColors.successContainer()
-                        },
+                        background = Color.Transparent,
                     )
                 }
 
@@ -193,7 +188,7 @@ fun ListingDetailHeader(
                     Surface(
                         onClick = onCopyAdCode,
                         shape = AppShapes.Chip,
-                        color = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
+                        color = Color.Transparent,
                         shadowElevation = 0.dp,
                     ) {
                         Row(
@@ -257,13 +252,13 @@ private fun ListingMarketValueRow(presentation: ListingValuePresentation) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = FilingChrome.shapeSmall,
-        color = accent.copy(alpha = 0.08f),
+        color = Color.Transparent,
         shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 8.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -273,9 +268,10 @@ private fun ListingMarketValueRow(presentation: ListingValuePresentation) {
                 tint = accent,
                 modifier = Modifier.size(16.dp),
             )
-            Column(
+            Row(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = "نسبت به بازار",
@@ -506,24 +502,24 @@ private fun ListingCoreAmenityRow(listing: ListingDetailDto) {
             chips.forEach { spec ->
                 Surface(
                     shape = AppShapes.Chip,
-                    color = DfThemeColors.success().copy(alpha = 0.1f),
-                    border = BorderStroke(1.dp, DfThemeColors.success().copy(alpha = 0.2f)),
+                    color = Color.Transparent,
+                    
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
                             imageVector = spec.icon,
                             contentDescription = null,
-                            tint = DfThemeColors.success(),
+                            tint = DfThemeColors.textSecondary(),
                             modifier = Modifier.size(13.dp),
                         )
                         Text(
                             text = spec.label,
                             style = AppTypography.labelSmall,
-                            color = DfThemeColors.success(),
+                            color = DfThemeColors.textSecondary(),
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
