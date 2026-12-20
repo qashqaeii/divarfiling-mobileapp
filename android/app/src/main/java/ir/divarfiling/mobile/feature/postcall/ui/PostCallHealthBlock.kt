@@ -53,8 +53,8 @@ fun PostCallHealthBlock(
             border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         ) {
           Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
           ) {
             val miuiAcknowledged = health.miuiBackgroundPopupStatus ==
                 MiuiBackgroundPopupStatus.UserAcknowledged
@@ -70,7 +70,7 @@ fun PostCallHealthBlock(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
@@ -188,7 +188,7 @@ private fun HealthLine(
     }
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = AppSpacing.xs),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
