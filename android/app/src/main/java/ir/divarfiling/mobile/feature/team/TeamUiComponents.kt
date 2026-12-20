@@ -751,8 +751,7 @@ fun TeamMemberSelectList(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun TeamAnnouncementListCard(
     item: TeamAnnouncementDto,
