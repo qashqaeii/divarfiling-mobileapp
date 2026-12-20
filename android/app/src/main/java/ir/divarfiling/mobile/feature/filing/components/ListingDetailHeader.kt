@@ -45,6 +45,47 @@ import ir.divarfiling.mobile.core.filing.ListingValuePresentation
 import ir.divarfiling.mobile.core.filing.ListingValueUtils
 import ir.divarfiling.mobile.core.network.ListingDetailDto
 
+@Composable
+fun ListingDetailIdentity(listing: ListingDetailDto, modifier: Modifier = Modifier) {
+    val locationParts = remember(listing) { ListingLocationUtils.parts(listing) }
+    val location = remember(locationParts) { ListingLocationUtils.headline(locationParts) }
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+                Text(
+                    text = listing.title ?: "—",
+                    style = AppTypography.sectionTitle,
+                    fontWeight = FontWeight.Bold,
+                    color = DfThemeColors.textPrimary(),
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                if (location.isNotBlank()) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = DfIcons.MapPin,
+                            contentDescription = null,
+                            tint = DfThemeColors.textSecondary(),
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Text(
+                            text = location,
+                            style = AppTypography.bodyDescription,
+                            color = DfThemeColors.textSecondary(),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun ListingDetailHeader(
@@ -56,8 +97,6 @@ fun ListingDetailHeader(
 ) {
     val advertiserBadge = ListingAdvertiserUtils.badgeStyle(listing)
     val hasAnalysis = ListingAdvertiserUtils.hasInteractiveAnalysis(listing)
-    val locationParts = remember(listing) { ListingLocationUtils.parts(listing) }
-    val location = remember(locationParts) { ListingLocationUtils.headline(locationParts) }
     val isRent = listing.rent != null || listing.deposit != null
     val marketPresentation = ListingValueUtils.presentationFor(listing.market)
     val floorLabel = when {
@@ -73,6 +112,7 @@ fun ListingDetailHeader(
             .padding(horizontal = AppSpacing.screenHorizontal),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        if (showTitle) ListingDetailIdentity(listing)
         if (isRent) {
             // Match both rental price cards to the taller card even when the
             // amount wraps to a second line or the user increases font size.
@@ -105,6 +145,15 @@ fun ListingDetailHeader(
             )
         }
 
+        ListingKeyStatsGrid(
+            area = listing.area?.let { FormatUtils.formatArea(it) } ?: "—",
+            rooms = listing.rooms?.let { FormatUtils.formatRooms(it) } ?: "—",
+            floor = floorLabel,
+            yearBuilt = listing.yearBuilt?.takeIf { it.isNotBlank() } ?: "—",
+        )
+
+        ListingCoreAmenityRow(listing = listing)
+
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = FilingChrome.shape,
@@ -116,35 +165,6 @@ fun ListingDetailHeader(
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                if(showTitle) Text(
-                    text = listing.title ?: "—",
-                    style = AppTypography.sectionTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-
-                if (location.isNotBlank()) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = DfIcons.MapPin,
-                            contentDescription = null,
-                            tint = DfThemeColors.textSecondary(),
-                            modifier = Modifier.size(15.dp),
-                        )
-                        Text(
-                            text = location,
-                            style = AppTypography.bodyDescription,
-                            color = DfThemeColors.textSecondary(),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -225,14 +245,7 @@ fun ListingDetailHeader(
             }
         }
 
-        ListingKeyStatsGrid(
-            area = listing.area?.let { FormatUtils.formatArea(it) } ?: "—",
-            rooms = listing.rooms?.let { FormatUtils.formatRooms(it) } ?: "—",
-            floor = floorLabel,
-            yearBuilt = listing.yearBuilt?.takeIf { it.isNotBlank() } ?: "—",
-        )
 
-        ListingCoreAmenityRow(listing = listing)
     }
 }
 
