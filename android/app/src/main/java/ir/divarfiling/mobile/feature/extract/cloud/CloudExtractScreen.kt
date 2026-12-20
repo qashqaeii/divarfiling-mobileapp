@@ -113,7 +113,7 @@ fun CloudExtractScreen(
                                 Text("استخراج ابری", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
                                 Text("مدیریت درخواست‌ها روی سرور", style = AppTypography.meta, color = DfThemeColors.textSecondary())
                             }
-                            IconButton(onClick = viewModel::refresh, modifier = Modifier.size(48.dp)) { Icon(DfIcons.RefreshCw, "به‌روزرسانی", tint = DfThemeColors.primary()) }
+                            IconButton(onClick = viewModel::refresh, modifier = Modifier.size(48.dp)) { Icon(DfIcons.RefreshCw, "به‌روزرسانی", tint = DfThemeColors.textPrimary()) }
                         }
                     }
                 }
@@ -151,7 +151,7 @@ fun CloudExtractScreen(
         }
     }
     if(createOpen) DfModalBottomSheet(onDismissRequest = { createOpen = false }, dismissOnScrimOrSwipe = !state.isSubmitting) {
-        DfSheetScaffold(title = "درخواست استخراج ابری", subtitle = "شهر، دسته و تعداد آگهی را انتخاب کنید.", onClose = { if(!state.isSubmitting) createOpen = false }, compactContent = true, bodyHeightFraction = .78f, footer = {
+        DfSheetScaffold(title = "درخواست استخراج ابری", subtitle = null, onClose = { if(!state.isSubmitting) createOpen = false }, compactContent = true, bodyHeightFraction = .72f, footer = {
             DfPrimaryButton(
                                 text = "شروع استخراج ابری",
                                 onClick = viewModel::createJob,
@@ -317,7 +317,7 @@ private fun CloudJobCard(
                 ) {
                     Text(
                         text = statusTitle,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
                         style = AppTypography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = when (statusTone) {
@@ -334,7 +334,7 @@ private fun CloudJobCard(
                 LinearProgressIndicator(
                     progress = { progress },
                     modifier = Modifier.fillMaxWidth(),
-                    color = DfThemeColors.primary(),
+                    color = DfThemeColors.textPrimary(),
                     trackColor = DfThemeColors.surfaceVariant(),
                 )
                 Text(
@@ -353,7 +353,7 @@ private fun CloudJobCard(
                 Text(
                     text = "برای باز کردن فایل، کارت را بزنید",
                     style = AppTypography.labelSmall,
-                    color = DfThemeColors.primary(),
+                    color = DfThemeColors.textPrimary(),
                     fontWeight = FontWeight.Medium,
                 )
             }
