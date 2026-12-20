@@ -310,7 +310,7 @@ private fun TeamAgencyKpiFeatured(metric: TeamMetric) {
 private fun TeamAgencyKpiCompact(metric: TeamMetric, modifier: Modifier = Modifier) {
     val shape = AppShapes.StatCard
     val base = modifier
-        .height(68.dp)
+        .heightIn(min = 68.dp)
         .clip(shape)
         .background(DfThemeColors.surface())
         .border(BorderStroke(1.dp, DfThemeColors.outlineSubtle()), shape)
@@ -321,18 +321,18 @@ private fun TeamAgencyKpiCompact(metric: TeamMetric, modifier: Modifier = Modifi
     }
     Column(
         modifier = sized.padding(horizontal = AppSpacing.xs, vertical = AppSpacing.xs),
-        verticalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(metric.icon, contentDescription = null, tint = metric.tint, modifier = Modifier.size(14.dp))
+            Icon(metric.icon, contentDescription = null, tint = metric.tint, modifier = Modifier.size(18.dp))
             Text(
                 metric.label,
                 style = AppTypography.labelSmall,
-                color = DfThemeColors.textMuted(),
-                maxLines = 1,
+                color = DfThemeColors.textSecondary(),
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -1948,7 +1948,7 @@ fun TeamDestinationCompact(
         enabled = enabled && onClick != null,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 72.dp),
+            .heightIn(min = 76.dp),
         shape = AppShapes.CardSmall,
         color = container,
         border = BorderStroke(1.dp, borderColor),
@@ -1957,7 +1957,7 @@ fun TeamDestinationCompact(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -1974,7 +1974,7 @@ fun TeamDestinationCompact(
                     title,
                     style = AppTypography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
@@ -1988,7 +1988,7 @@ fun TeamDestinationCompact(
                     }
                 },
                 style = AppTypography.labelSmall,
-                color = DfThemeColors.textMuted(),
+                color = DfThemeColors.textSecondary(),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 
