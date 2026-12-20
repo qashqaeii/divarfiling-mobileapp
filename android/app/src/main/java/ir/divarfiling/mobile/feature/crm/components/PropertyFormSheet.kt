@@ -52,6 +52,9 @@ import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetOptionRow
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfSheetExpandableSection
+import androidx.compose.runtime.saveable.rememberSaveable
+
 import ir.divarfiling.mobile.core.util.PhoneNormalizer
 import ir.divarfiling.mobile.feature.crm.FeatureWidget
 import ir.divarfiling.mobile.feature.crm.PropertyAmenityCatalog
@@ -107,6 +110,7 @@ fun PropertyFormSheet(
         iconContainerColor = DfThemeColors.surfaceVariant(),
         iconTint = DfThemeColors.textSecondary(),
         bodyHeightFraction = 0.92f,
+        compactContent = true,
         scrollable = true,
         onClose = onDismiss,
         footer = {
@@ -128,7 +132,7 @@ fun PropertyFormSheet(
             OutlinedTextField(
                 value = form.title,
                 onValueChange = { onFormChange(form.copy(title = it)) },
-                label = { Text("عنوان ملک") },
+                label = { Text("عنوان ملک *") },
                 placeholder = { Text("مثلاً آپارتمان ۱۲۰ متری ونک") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
@@ -235,7 +239,7 @@ fun PropertyFormSheet(
             }
         }
 
-        DfSheetSection(title = "موقعیت") {
+        CrmCompactFormSection(title = "موقعیت") {
             OutlinedTextField(
                 value = form.address,
                 onValueChange = { onFormChange(form.copy(address = it)) },
@@ -324,7 +328,7 @@ fun PropertyFormSheet(
             }
         }
 
-        DfSheetSection(title = "مشخصات فنی") {
+        CrmCompactFormSection(title = "مشخصات فنی") {
             DfAdaptiveFieldRow {
                 OutlinedTextField(
                     value = form.area,
@@ -394,7 +398,7 @@ fun PropertyFormSheet(
             )
         }
 
-        DfSheetSection(title = "ویژگی‌های ملک") {
+        CrmCompactFormSection(title = "ویژگی‌های ملک") {
             PropertyBoolSwitchRow(
                 label = "کمد دیواری",
                 checked = form.hasWardrobe,
@@ -415,7 +419,7 @@ fun PropertyFormSheet(
             )
         }
 
-        DfSheetSection(title = "رفاهی و تزئینات") {
+        CrmCompactFormSection(title = "رفاهی و تزئینات") {
             PropertyBoolSwitchRow(
                 label = "کاغذ دیواری",
                 checked = form.hasWallpaper,
@@ -436,7 +440,7 @@ fun PropertyFormSheet(
             )
         }
 
-        DfSheetSection(title = "امکانات سریع") {
+        CrmCompactFormSection(title = "امکانات سریع") {
             Text(
                 text = "امکانات پرکاربرد — بدون تکرار موارد مدیریت‌شده در بخش ویژگی‌ها",
                 style = MaterialTheme.typography.bodySmall,
@@ -477,7 +481,7 @@ fun PropertyFormSheet(
             )
         }
 
-        DfSheetSection(title = profile.title) {
+        CrmCompactFormSection(title = profile.title) {
             Text(
                 text = profile.hint,
                 style = MaterialTheme.typography.bodySmall,
@@ -535,7 +539,7 @@ fun PropertyFormSheet(
             }
         }
 
-        DfSheetSection(title = "وضعیت سکونت") {
+        CrmCompactFormSection(title = "وضعیت سکونت") {
             Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                 PropertyChoiceChip(
                     label = "تخلیه است",
@@ -589,7 +593,7 @@ fun PropertyFormSheet(
             )
         }
 
-        DfSheetSection(title = "تصاویر") {
+        CrmCompactFormSection(title = "تصاویر") {
             Text(
                 text = "اولین تصویر به‌عنوان کاور نمایش داده می‌شود. از گالری یک یا چند عکس انتخاب کنید.",
                 style = AppTypography.labelSmall,
@@ -860,4 +864,21 @@ private fun Boolean?.toTriPayload(): String = when (this) {
     true -> "دارد"
     false -> "ندارد"
     null -> ""
+}
+
+
+@Composable
+internal fun CrmCompactFormSection(
+    title: String,
+    subtitle: String? = null,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    var expanded by rememberSaveable(title) { mutableStateOf(false) }
+    DfSheetExpandableSection(
+        title = title,
+        subtitle = subtitle,
+        expanded = expanded,
+        onToggle = { expanded = !expanded },
+        content = content,
+    )
 }
