@@ -63,7 +63,7 @@ fun PostCallStickyActions(
                         text = when {
                             state.isSubmittingLead -> "در حال ثبت…"
                             needsFollowUp -> "تلاش دوباره"
-                            else -> "ثبت مخاطب"
+                            else -> "افزودن مخاطب"
                         },
                         onClick = viewModel::submitPrimaryAction,
                         enabled = !isSaving &&
@@ -82,7 +82,7 @@ fun PostCallStickyActions(
                 }
                 if (!state.leadSaved && state.leadName.isBlank()) {
                     Text(
-                        "برای ثبت، نام مخاطب را وارد کنید. «بعداً» اطلاعات واردشده را برای ادامه نگه می‌دارد.",
+                        "نام مخاطب را وارد کنید.",
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textSecondary(),
                         textAlign = TextAlign.Center,
@@ -123,7 +123,7 @@ private fun PostCallExistingFooter(
         state.outcomeSaved && hasNote && !state.noteSaved -> "ثبت یادداشت"
         PostCallSessionPolicy.isSessionComplete(state) -> "ثبت شد"
         isMissed -> "ثبت یادآوری"
-        hasOutcome || hasNote || state.followUpReminderEnabled -> "ثبت اطلاعات"
+        hasOutcome || hasNote || state.followUpReminderEnabled -> "ذخیره"
         else -> "بستن"
     }
 
@@ -151,7 +151,7 @@ private fun PostCallExistingFooter(
     } else if (!isMissed && contact?.id != null) {
         DfAdaptiveFieldRow {
             DfSecondaryButton(
-                text = "مشاهده پرونده",
+                text = "مشاهده مخاطب",
                 onClick = { contact.id.let(onOpenContact) },
                 compact = true,
                 modifier = Modifier.weight(1f),
