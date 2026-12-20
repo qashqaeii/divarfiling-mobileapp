@@ -801,23 +801,51 @@ private fun ListingDetailCommandPanel(
         onDelete?.let { add(DfMoreAction("حذف آگهی", it, DfIcons.Trash, destructive = true)) }
     }
     Surface(color = DfScreenContainerColor, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            ListingHeaderIcon("بازگشت", DfIcons.ChevronLeft, onBack)
-            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-            ListingHeaderIcon("تلفن مالک", DfIcons.Phone, onOwnerPhone)
-            ListingHeaderIcon(if (isAddedToPersonal) "املاک من" else "ذخیره ملک", DfIcons.Building,
-                if (isAddedToPersonal) onViewPersonalProperty else onSaveAsPersonal)
-            ListingHeaderIcon("اشتراک‌گذاری", DfIcons.Share2, onShare)
-            androidx.compose.material3.IconButton(onClick = onFavoriteToggle, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    if (isFavorite) androidx.compose.material.icons.Icons.Filled.Favorite else androidx.compose.material.icons.Icons.Outlined.FavoriteBorder,
-                    if (isFavorite) "حذف از علاقه‌مندی" else "افزودن به علاقه‌مندی",
-                    tint = if (isFavorite) DfThemeColors.error() else DfThemeColors.textPrimary(),
-                    modifier = Modifier.size(22.dp)
-                )
+        Column(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                ListingHeaderIcon("بازگشت", DfIcons.ChevronLeft, onBack)
+                Text("جزئیات ملک", modifier = Modifier.weight(1f),
+                    style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textPrimary())
+                androidx.compose.material3.IconButton(onClick = onFavoriteToggle, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        if (isFavorite) androidx.compose.material.icons.Icons.Filled.Favorite else androidx.compose.material.icons.Icons.Outlined.FavoriteBorder,
+                        if (isFavorite) "حذف از علاقه‌مندی" else "افزودن به علاقه‌مندی",
+                        tint = if (isFavorite) DfThemeColors.error() else DfThemeColors.textPrimary(),
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                ListingHeaderIcon("عملیات بیشتر", DfIcons.MoreVertical, { showMore = true })
             }
-            ListingHeaderIcon("عملیات بیشتر", DfIcons.MoreVertical, { showMore = true })
+            Row(Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Button(onClick = onOwnerPhone, modifier = Modifier.weight(1.3f).heightIn(min = 48.dp),
+                    shape = FilingChrome.shapeSmall,
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)) {
+                    Icon(DfIcons.Phone, null, modifier = Modifier.size(18.dp))
+                    Text("تماس مالک", modifier = Modifier.padding(start = 5.dp), style = AppTypography.labelLarge)
+                }
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { if (isAddedToPersonal) onViewPersonalProperty?.invoke() else onSaveAsPersonal() },
+                    enabled = !isAddedToPersonal || onViewPersonalProperty != null,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    shape = FilingChrome.shapeSmall,
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)) {
+                    Icon(DfIcons.Building, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
+                    Text(if (isAddedToPersonal) "املاک من" else "ذخیره", modifier = Modifier.padding(start = 4.dp),
+                        style = AppTypography.labelSmall, color = DfThemeColors.textPrimary())
+                }
+                androidx.compose.material3.OutlinedButton(onClick = onShare,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    shape = FilingChrome.shapeSmall,
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)) {
+                    Icon(DfIcons.Share2, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
+                    Text("اشتراک", modifier = Modifier.padding(start = 4.dp), style = AppTypography.labelSmall,
+                        color = DfThemeColors.textPrimary())
+                }
+            }
+            HorizontalDivider(color = DfThemeColors.cardOutline(false))
         }
     }
     DfMoreActionsSheet(visible = showMore, onDismiss = { showMore = false }, actions = actions)
