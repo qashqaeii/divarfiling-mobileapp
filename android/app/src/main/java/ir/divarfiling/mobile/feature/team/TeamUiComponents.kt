@@ -1404,21 +1404,21 @@ fun TeamAdvisorCompactCard(
     val active = advisor.isActive
     val (seatBg, seatFg) = when (advisor.seatAssignmentState()) {
         AgencySeatAssignmentState.Active,
-        AgencySeatAssignmentState.Unknown -> DfThemeColors.primaryContainer() to DfThemeColors.primary()
+        AgencySeatAssignmentState.Unknown -> DfThemeColors.surfaceVariant() to DfThemeColors.textSecondary()
         AgencySeatAssignmentState.Expired -> DfThemeColors.errorContainer() to DfThemeColors.error()
         AgencySeatAssignmentState.Unassigned -> DfThemeColors.warningContainer() to DfThemeColors.warning()
     }
     DfCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TeamAvatar(name = displayName, accent = accent, size = 36.dp)
+                TeamAvatar(name = displayName, accent = accent, size = 32.dp)
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -1441,7 +1441,7 @@ fun TeamAdvisorCompactCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (advisor.phone.isNotBlank() && advisor.name.isNotBlank()) {
+                    if (advisor.phone.isNotBlank() && !displayName.contains(advisor.phone) && !displayName.contains(DateUtils.toPersianDigits(advisor.phone))) {
                         Text(
                             advisor.phone,
                             style = AppTypography.labelSmall.copy(textDirection = TextDirection.Ltr),
@@ -1560,13 +1560,13 @@ fun TeamInvitationCompactCard(
 
     Surface(
         modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.SoftScale),
-        shape = AppShapes.Card,
+        shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
@@ -1574,21 +1574,7 @@ fun TeamInvitationCompactCard(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(
-                    shape = AppShapes.IconContainer,
-                    color = DfThemeColors.surfaceVariant(),
-                    modifier = Modifier.size(32.dp),
-                    border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.12f)),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = roleIcon,
-                            contentDescription = null,
-                            tint = DfThemeColors.primary(),
-                            modifier = Modifier.size(21.dp),
-                        )
-                    }
-                }
+                Icon(roleIcon, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(22.dp))
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -1619,12 +1605,10 @@ fun TeamInvitationCompactCard(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = AppShapes.CardSmall,
-                    color = DfThemeColors.primaryContainer().copy(
-                        alpha = if (DfThemeColors.isDark()) 0.25f else 0.35f,
-                    ),
+                    color = DfThemeColors.surface(),
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                         horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
