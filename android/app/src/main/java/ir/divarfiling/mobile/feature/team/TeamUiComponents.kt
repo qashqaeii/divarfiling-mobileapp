@@ -1940,15 +1940,15 @@ fun TeamDestinationCompact(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val primary = DfThemeColors.primary()
+    val primary = DfThemeColors.textSecondary()
     val borderColor = if (highlighted) primary.copy(alpha = 0.35f) else DfThemeColors.outlineSubtle()
-    val container = if (highlighted) primary.copy(alpha = 0.06f) else DfThemeColors.surface()
+    val container = if (highlighted) DfThemeColors.surfaceVariant().copy(alpha = 0.35f) else DfThemeColors.surface()
     Surface(
         onClick = { onClick?.invoke() },
         enabled = enabled && onClick != null,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 92.dp),
+            .heightIn(min = 72.dp),
         shape = AppShapes.CardSmall,
         color = container,
         border = BorderStroke(1.dp, borderColor),
@@ -1965,12 +1965,10 @@ fun TeamDestinationCompact(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
-                        .clip(AppShapes.IconContainer)
-                        .background(primary.copy(alpha = if (highlighted) 0.18f else 0.10f)),
+                        .size(22.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(icon, contentDescription = null, tint = primary, modifier = Modifier.size(16.dp))
+                    Icon(icon, contentDescription = null, tint = primary, modifier = Modifier.size(20.dp))
                 }
                 Text(
                     title,
@@ -1993,7 +1991,7 @@ fun TeamDestinationCompact(
                 color = DfThemeColors.textMuted(),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = true),
+                
             )
         }
     }
@@ -2020,7 +2018,7 @@ fun TeamActivityTimelineRow(
 ) {
     val visual = activityEventVisual(eventType)
     val tint = when (visual.tintKey) {
-        AgencyActivityTint.Primary -> DfThemeColors.primary()
+        AgencyActivityTint.Primary -> DfThemeColors.textSecondary()
         AgencyActivityTint.Info -> DfThemeColors.info()
         AgencyActivityTint.Success -> DfThemeColors.success()
         AgencyActivityTint.Warning -> DfThemeColors.warning()
@@ -2035,23 +2033,20 @@ fun TeamActivityTimelineRow(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.width(36.dp),
+            modifier = Modifier.width(24.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(32.dp)
-                    .clip(AppShapes.IconContainer)
-                    .background(tint.copy(alpha = 0.12f))
-                    .border(BorderStroke(1.dp, tint.copy(alpha = 0.22f)), AppShapes.IconContainer),
+                    .size(24.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(visual.icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+                Icon(visual.icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
             }
             if (!isLast) {
                 Box(
                     modifier = Modifier
                         .width(2.dp)
-                        .height(28.dp)
+                        .height(18.dp)
                         .padding(top = 4.dp)
                         .clip(RoundedCornerShape(1.dp))
                         .background(DfThemeColors.outlineSubtle()),
