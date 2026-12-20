@@ -483,15 +483,12 @@ fun TeamMessageFolderBar(
                 onClick = { onSelect(folder) },
                 modifier = Modifier.weight(1f),
                 shape = AppShapes.CardSmall,
-                color = if (active) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
-                border = BorderStroke(
-                    1.dp,
-                    if (active) DfThemeColors.primary() else DfThemeColors.outlineSubtle(),
-                ),
+                color = if (active) DfThemeColors.surfaceVariant() else Color.Transparent,
+
             ) {
                 Text(
                     folder.label,
-                    modifier = Modifier.padding(vertical = 8.dp, horizontal = AppSpacing.xs),
+                    modifier = Modifier.padding(vertical = 10.dp, horizontal = AppSpacing.xs),
                     style = AppTypography.labelSmall,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                     color = if (active) DfThemeColors.primary() else DfThemeColors.textSecondary(),
@@ -518,7 +515,7 @@ fun TeamThreadListCard(
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Progressive),
-        shape = AppShapes.Card,
+        shape = AppShapes.CardSmall,
         color = if (unread) {
             DfThemeColors.surfaceVariant().copy(alpha = 0.45f)
         } else {
@@ -534,14 +531,14 @@ fun TeamThreadListCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.sm, vertical = 8.dp),
+                .padding(horizontal = AppSpacing.sm, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box {
                 TeamAvatar(
                     name = title,
-                    size = 40.dp,
+                    size = 34.dp,
                     accent = if (unread) DfThemeColors.primary() else accent,
                 )
                 if (unread) {
@@ -584,30 +581,10 @@ fun TeamThreadListCard(
                         fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Normal,
                     )
                 }
-                Text(
-                    preview,
-                    style = AppTypography.bodyDescription,
-                    color = if (unread) DfThemeColors.textPrimary() else DfThemeColors.textSecondary(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (thread.kind == "broadcast" || thread.isStarred) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                        if (thread.kind == "broadcast") {
-                            DfBadge(
-                                text = "گروهی",
-                                color = DfThemeColors.warningContainer(),
-                                textColor = DfThemeColors.warning(),
-                            )
-                        }
-                        if (thread.isStarred) {
-                            DfBadge(
-                                text = "ستاره‌دار",
-                                color = DfThemeColors.primaryContainer(),
-                                textColor = DfThemeColors.primary(),
-                            )
-                        }
-                    }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(preview, style = AppTypography.labelLarge, color = DfThemeColors.textSecondary(), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    if (thread.kind == "broadcast") Text("گروهی", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                    if (thread.isStarred) Text("★", color = DfThemeColors.warning(), style = AppTypography.labelSmall)
                 }
             }
         }
@@ -1178,43 +1155,12 @@ fun TeamMessagesComposeSheetContent(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
-        DfTextField(
-            value = query,
-            onValueChange = onQueryChange,
-            label = "جستجوی همکار",
-            placeholder = "نام یا موبایل…",
-            singleLine = true,
-        )
-        if (selected != null) {
-            Surface(
-                shape = AppShapes.CardSmall,
-                color = DfThemeColors.primaryContainer().copy(alpha = 0.35f),
-                border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.25f)),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(AppSpacing.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                ) {
-                    TeamAvatar(name = selected.name, size = 32.dp, accent = DfThemeColors.textSecondary())
-                    Column(Modifier.weight(1f)) {
-                        Text("گیرنده", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-                        Text(selected.name, fontWeight = FontWeight.SemiBold)
-                    }
-                    DfBadge(
-                        text = selected.roleLabel.ifBlank { "عضو" },
-                        color = DfThemeColors.primaryContainer(),
-                        textColor = DfThemeColors.primary(),
-                    )
-                }
-            }
-        }
+        TeamMessageSearchField(query, onQueryChange, "نام یا موبایل همکار")
+        if (selected != null) Text("گیرنده: " + PresentationLabels.memberDisplayName(selected.name, selected.phone), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 180.dp),
+                .heightIn(max = 280.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             if (filtered.isEmpty()) {
@@ -1227,7 +1173,7 @@ fun TeamMessagesComposeSheetContent(
                 }
             } else {
                 items(filtered, key = { it.id }) { member ->
-                    TeamMemberSelectRow(
+                    TeamMessageRecipientRow(
                         member = member,
                         selected = member.id == selectedMemberId,
                         onClick = { onMemberSelect(member.id) },
@@ -1236,12 +1182,15 @@ fun TeamMessagesComposeSheetContent(
             }
         }
         if (showMessageField) {
-            DfTextField(
+            ir.divarfiling.mobile.feature.ai.voice.VoiceTextField(
                 value = body,
                 onValueChange = onBodyChange,
                 label = "متن پیام",
                 singleLine = false,
                 minLines = 2,
+                maxLines = 5,
+                placeholder = "بنویسید یا صحبت کنید…",
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
@@ -2059,3 +2008,36 @@ fun teamListContentPadding(bottomExtra: Dp = 0.dp): PaddingValues {
     return PaddingValues(bottom = AppSpacing.xxxl + AppSpacing.sheetFooterInset + bottomExtra)
 }
 
+
+
+@Composable
+fun TeamMessageSearchField(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
+    Surface(modifier = modifier.fillMaxWidth(), shape = AppShapes.CardSmall, color = DfThemeColors.surface()) {
+        Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(DfIcons.Search, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
+            androidx.compose.foundation.text.BasicTextField(value = value, onValueChange = onValueChange, singleLine = true, modifier = Modifier.weight(1f),
+                textStyle = AppTypography.labelLarge.copy(color = DfThemeColors.textPrimary()),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(DfThemeColors.primary()),
+                decorationBox = { inner -> Box { if (value.isEmpty()) Text(placeholder, style = AppTypography.labelLarge, color = DfThemeColors.textSecondary()); inner() } })
+            if (value.isNotEmpty()) IconButton(onClick = { onValueChange("") }) { Icon(DfIcons.SearchX, contentDescription = "پاک کردن جست‌وجو", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp)) }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TeamMessageRecipientRow(member: TeamMemberDto, selected: Boolean, onClick: () -> Unit) {
+    val name = PresentationLabels.memberDisplayName(member.name, member.phone)
+    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = AppShapes.CardSmall,
+        color = if (selected) DfThemeColors.surfaceVariant() else DfThemeColors.surface(),
+        border = if (selected) BorderStroke(1.dp, DfThemeColors.primary()) else null) {
+        Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TeamAvatar(name = name, size = 32.dp, accent = DfThemeColors.textSecondary())
+            Column(Modifier.weight(1f)) {
+                Text(name, style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(member.roleLabel.ifBlank { member.role }, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+            }
+            androidx.compose.material3.RadioButton(selected = selected, onClick = null)
+        }
+    }
+}
