@@ -78,7 +78,7 @@ fun AgencyHubSeatsSummaryCard(
         onClick = { onClick?.invoke() },
         enabled = onClick != null,
         modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.SoftScale),
-        shape = AppShapes.Hero,
+        shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
@@ -107,12 +107,7 @@ fun AgencyHubSeatsSummaryCard(
                         Icon(DfIcons.Lock, contentDescription = null, tint = primary, modifier = Modifier.size(22.dp))
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("خلاصه صندلی‌ها", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-                        Text(
-                            "لایسنس فعال آژانس",
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textSecondary(),
-                        )
+                        Text("خلاصه صندلی‌ها", style = AppTypography.labelLarge, fontWeight = FontWeight.Bold)
                     }
                 }
                 DfBadge(
@@ -130,7 +125,7 @@ fun AgencyHubSeatsSummaryCard(
                 color = primary,
                 trackColor = DfThemeColors.surfaceVariant(),
             )
-            DfAdaptiveKpiRow {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 AgencyHubSeatStatChip(
                     label = "تخصیص",
                     value = assigned,
@@ -150,17 +145,9 @@ fun AgencyHubSeatsSummaryCard(
                     modifier = Modifier.weight(1f),
                 )
             }
-            if (!expiry.isNullOrBlank()) {
-                Text(expiry, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-            }
-            if (onClick != null) {
-                Text(
-                    "مدیریت صندلی‌ها",
-                    style = AppTypography.labelSmall,
-                    color = primary,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.align(Alignment.End),
-                )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(expiry.orEmpty(), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), modifier = Modifier.weight(1f))
+                if (onClick != null) Icon(DfIcons.ChevronLeft, contentDescription = "مدیریت صندلی‌ها", tint = primary, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -177,7 +164,7 @@ private fun AgencyHubSeatStatChip(
         modifier = modifier
             .clip(AppShapes.CardSmall)
             
-            .padding(vertical = AppSpacing.xs, horizontal = AppSpacing.sm),
+            .padding(vertical = 2.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -213,20 +200,15 @@ fun AgencyHubAttentionPanel(
     if (items.isEmpty()) return
     DfCard(modifier = modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AgencySectionHeader(
-                    title = "نیازمند توجه",
-                    subtitle = "",
-                    icon = DfIcons.Sparkles,
-                    accent = AgencyHeaderAccent.Management,
-                )
+                Text("نیازمند توجه", style = AppTypography.labelLarge, fontWeight = FontWeight.Bold)
             }
             items.forEach { item ->
                 val (icon, tint) = attentionVisual(item.kind, item.level)
@@ -234,7 +216,6 @@ fun AgencyHubAttentionPanel(
                     onClick = { onItemClick(item) },
                     shape = AppShapes.CardSmall,
                     color = DfThemeColors.surface(),
-                    border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
                 ) {
                     Row(
                         modifier = Modifier
@@ -367,12 +348,12 @@ fun AgencyHubExpandableSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { expanded = !expanded }
-                    .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+                    .padding(horizontal = AppSpacing.xs, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(title, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                    Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold)
                     if (!subtitle.isNullOrBlank()) {
                         Text(
                             subtitle,
@@ -413,6 +394,36 @@ fun AgencyHubExpandableSection(
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 ) {
                     content()
+                }
+            }
+        }
+    }
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AgencyHubCompactMetrics(metrics: List<TeamMetric>, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= 320.dp && androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.15f) 4 else 2
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            metrics.chunked(columns).forEach { group ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    group.forEach { metric ->
+                        Surface(
+                            onClick = { metric.onClick?.invoke() },
+                            enabled = metric.onClick != null,
+                            modifier = Modifier.weight(1f),
+                            shape = AppShapes.CardSmall,
+                            color = DfThemeColors.surface(),
+                        ) {
+                            Column(Modifier.padding(horizontal = 3.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(metric.value, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+                                Text(when (metric.label) { "سرنخ بدون مشاور" -> "سرنخ آزاد"; "معاملات فعال" -> "معاملات"; else -> metric.label }, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                    repeat(columns - group.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
