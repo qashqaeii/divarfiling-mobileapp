@@ -88,7 +88,7 @@ fun AgencyAdvisorProfileHero(
     val score = if (showPerformance) scorePct.coerceIn(0, 100) else 0
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Hero,
+        shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
@@ -96,11 +96,7 @@ fun AgencyAdvisorProfileHero(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(accent.copy(alpha = 0.15f), accent.copy(alpha = 0.035f), Color.Transparent),
-                    ),
-                )
+                
                 .padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
@@ -108,7 +104,7 @@ fun AgencyAdvisorProfileHero(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TeamAvatar(name = displayName, size = 60.dp, accent = accent)
+                TeamAvatar(name = displayName, size = 44.dp, accent = accent)
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -611,14 +607,14 @@ private fun Advisor360OverviewPanel(
         }
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = AppShapes.Hero,
+            shape = AppShapes.CardSmall,
             color = DfThemeColors.surface(),
             border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
             shadowElevation = 0.dp,
         ) {
             Column(
                 Modifier
-                    .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.1f), Color.Transparent)))
+                    
                     .padding(AppSpacing.cardPadding),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
@@ -820,14 +816,7 @@ fun AgencyAdvisorManagementAction(
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
-                shape = AppShapes.IconContainer,
-                color = if (destructive) DfThemeColors.errorContainer() else DfThemeColors.primaryContainer(),
-            ) {
-                Box(modifier = Modifier.size(42.dp), contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
-                }
-            }
+            Icon(icon, contentDescription = null, tint = if (destructive) tint else DfThemeColors.textSecondary(), modifier = Modifier.size(22.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     title,
@@ -904,15 +893,7 @@ fun AgencyAdvisorRoleChoice(
 
 @Composable
 private fun Advisor360EntityIcon(icon: ImageVector, tint: Color) {
-    Surface(
-        shape = AppShapes.IconContainer,
-        color = tint.copy(alpha = if (DfThemeColors.isDark()) 0.16f else 0.09f),
-        modifier = Modifier.size(42.dp),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
-        }
-    }
+    Icon(icon, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(22.dp))
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -1204,7 +1185,7 @@ fun AgencyAdvisorActivityMix(
     val maxValue = metrics.maxOf { it.second }.coerceAtLeast(1)
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Hero,
+        shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
@@ -1272,7 +1253,7 @@ fun AgencyAdvisorRecentActivityPanel(
     if (activities.isEmpty()) return
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Hero,
+        shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
