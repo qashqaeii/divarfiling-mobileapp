@@ -71,7 +71,6 @@ fun FilingListingCard(
     val healthReporter: ListingImageHealthViewModel = androidx.hilt.navigation.compose.hiltViewModel()
     val advertiserBadge = ListingAdvertiserUtils.badgeStyle(listing)
     val txLabel = ListingPriceUtils.transactionLabel(listing)
-    val isRental = ListingPriceUtils.isRental(listing)
     val txAccent = DfThemeColors.textSecondary()
     val location = listing.locationSummary?.takeIf { it.isNotBlank() }
         ?: listOfNotNull(listing.district, listing.city).filter { it.isNotBlank() }.joinToString("، ")
@@ -90,7 +89,6 @@ fun FilingListingCard(
         listing.yearBuilt?.trim()?.takeIf { it.isNotBlank() }?.let { DfIcons.Calendar to "سال ${DateUtils.toPersianDigits(it)}" },
     )
     val marketAccent = valuePresentation?.let { valueTierAccent(it.tier) } ?: txAccent
-    val marketLabel = valuePresentation?.shortLabel
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().dfReveal(reveal).graphicsLayer {
@@ -120,8 +118,7 @@ fun FilingListingCard(
                     ListingSourceHealthBadge(listing.sourceHealth)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(listOfNotNull(txLabel, marketLabel).joinToString(" · "),
-                        style = AppTypography.labelLarge, color = marketAccent, fontWeight = FontWeight.Bold)
+                    Text(txLabel, style = AppTypography.meta, color = txAccent)
                     Text(listing.title?.takeIf { it.isNotBlank() } ?: "بدون عنوان",
                         style = AppTypography.cardTitle.copy(fontSize = 15.sp),
                         fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary(),
@@ -139,18 +136,8 @@ fun FilingListingCard(
                 }
             }
             if (specs.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    specs.forEachIndexed { index, (icon, label) ->
-                        if (index > 0) Box(Modifier.width(1.dp).height(14.dp).background(DfThemeColors.cardOutline(false)))
-                        Row(Modifier.weight(1f).padding(horizontal = 3.dp, vertical = 3.dp),
-                            horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Icon(icon, null, modifier = Modifier.size(15.dp), tint = DfThemeColors.textSecondary())
-                            Text(label, style = AppTypography.labelSmall, fontWeight = FontWeight.Bold,
-                                color = DfThemeColors.textPrimary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
+                Text(specs.joinToString(" · ") { it.second }, style = AppTypography.meta,
+                    color = DfThemeColors.textSecondary())
             }
             if (secondaryPrices.isNotEmpty() || valuePresentation != null) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -171,19 +158,9 @@ fun FilingListingCard(
                     Text("${price.label}: ${price.value}", style = AppTypography.meta, color = DfThemeColors.textSecondary())
                 }
             }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(DfIcons.User, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(16.dp))
-                    Text(advertiserBadge.label, style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold,
-                        color = DfThemeColors.textPrimary())
-                }
-                if (amenityLabels.isNotEmpty()) Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(DfIcons.Building, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(14.dp))
-                    Text(amenityLabels.joinToString(" · "), style = AppTypography.meta,
-                        color = DfThemeColors.textSecondary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
+            if (amenityLabels.isNotEmpty()) {
+                Text(amenityLabels.joinToString(" · "), style = AppTypography.meta,
+                    color = DfThemeColors.textSecondary())
             }
             val extra = buildList {
                 if (ListingRetentionUtils.isWarning(listing.retention)) add(ListingRetentionUtils.badgeText(listing.retention?.daysRemaining))
@@ -195,10 +172,10 @@ fun FilingListingCard(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("جزئیات", style = AppTypography.labelLarge, fontWeight = FontWeight.Medium, color = DfThemeColors.textSecondary())
-                    Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(15.dp))
+                    Icon(DfIcons.User, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(16.dp))
+                    Text(advertiserBadge.label, style = AppTypography.labelLarge, color = DfThemeColors.textPrimary(), fontWeight = FontWeight.Medium)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
                     if (onOpenDivar != null) ListingIconAction(DfIcons.ExternalLink, "مشاهده در دیوار", onOpenDivar)
                     if (onShare != null) ListingIconAction(DfIcons.Share2, "اشتراک", onShare)
                 }
