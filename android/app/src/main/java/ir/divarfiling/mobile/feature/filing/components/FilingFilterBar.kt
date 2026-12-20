@@ -64,6 +64,14 @@ fun FilingSearchFilterPanel(
     modifier: Modifier = Modifier,
     showSearch: Boolean = true,
 ) {
+    if (!showSearch) {
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilingFilterSheetRow("نوع معامله", selectedTransaction, transactions, FilingDatasetFilters.ALL_TRANSACTIONS, onTransactionChange)
+            FilingFilterSheetRow("شهر", selectedCity, cities, FilingDatasetFilters.ALL_CITIES, onCityChange)
+            FilingFilterSheetRow("فرمت فایل", selectedFormat, formats, FilingDatasetFilters.ALL_FORMATS, onFormatChange, FilingDatasetFilters::formatDisplayLabel)
+        }
+        return
+    }
     val reveal = rememberDfReveal(index = 5)
     val hasActiveFilters = selectedFormat != FilingDatasetFilters.ALL_FORMATS ||
         selectedCity != FilingDatasetFilters.ALL_CITIES ||
@@ -285,7 +293,7 @@ private fun FilingFilterChip(
             border = FilingChrome.border(emphasized = selected),
             interactionSource = interaction,
             modifier = Modifier
-                .defaultMinSize(minHeight = 40.dp)
+                .defaultMinSize(minHeight = 48.dp)
                 .graphicsLayer {
                     scaleX = pressScale
                     scaleY = pressScale
@@ -325,6 +333,17 @@ private fun FilingFilterChip(
                     },
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun FilingFilterSheetRow(label: String, value: String, options: List<String>, defaultValue: String, onSelect: (String) -> Unit, optionLabel: (String) -> String = { it }) {
+    Surface(shape = FilingChrome.shapeSmall, color = FilingChrome.surface(), border = FilingChrome.border()) {
+        Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(label, modifier = Modifier.weight(1f), style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+            FilingFilterChip(value, options, value != defaultValue, onSelect, optionLabel)
         }
     }
 }
