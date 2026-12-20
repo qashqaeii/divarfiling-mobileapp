@@ -217,7 +217,7 @@ fun ExtractScreen(
             if(!state.isRunning) {
                 item(key = "extract-scope") {
                     Column(Modifier.padding(horizontal = AppSpacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("تنظیمات استخراج", style = AppTypography.labelLarge, fontWeight = FontWeight.Bold)
+                        Text("تنظیمات استخراج", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold, color = DfThemeColors.textSecondary())
                         ExtractWorkspaceRow("موقعیت", locationLabel, DfIcons.MapPin, enabled = canExtract, onClick = { panel = "location" })
                         ExtractWorkspaceRow("نوع معامله و فیلترها", state.transactionType + " · " + state.subcategoryLabel +
                             " · تا " + DateUtils.toPersianDigits(state.maxItems.toString()) + " آگهی" +
@@ -229,6 +229,7 @@ fun ExtractScreen(
                 }
                 item(key = "schedule-tools") {
                     Column(Modifier.padding(horizontal = AppSpacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("استخراج خودکار", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold, color = DfThemeColors.textSecondary())
                         ExtractWorkspaceRow("ثبت زمان‌بندی", "اجرای دوره‌ای با تنظیمات فعلی", DfIcons.Clock, enabled = canExtract, onClick = { panel = "schedule" })
                         ExtractWorkspaceRow("زمان‌بندی‌های من", "مدیریت و تاریخچه اجرا", DfIcons.ListTodo, onClick = onOpenSchedules)
                     }
@@ -293,7 +294,7 @@ fun ExtractScreen(
                     else -> "سهمیه و عملکرد"
                 }, subtitle = null,
                     compactContent = true, bodyHeightFraction = if (active == "schedule" || active == "stats") .68f else .84f, onClose = { focus.clearFocus(); panel = null },
-                    footer = { DfPrimaryButton(text = if (active == "schedule" || active == "stats") "بستن" else "تأیید", onClick = { focus.clearFocus(); panel = null }, modifier = Modifier.fillMaxWidth()) }) {
+                    footer = { if (active != "schedule") DfPrimaryButton(text = if (active == "stats") "بستن" else "تأیید", onClick = { focus.clearFocus(); panel = null }, modifier = Modifier.fillMaxWidth()) }) {
                     when(active) {
                         "location" -> ExtractLocationCard(
                     query = state.placeQuery,
