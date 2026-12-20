@@ -1,6 +1,5 @@
 package ir.divarfiling.mobile.feature.crm.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,16 +19,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import ir.divarfiling.mobile.core.design.DivarFilingTheme
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import ir.divarfiling.mobile.core.design.AppElevations
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
-import ir.divarfiling.mobile.core.design.DfColors
+import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.FormatUtils
 import ir.divarfiling.mobile.core.design.components.DfDropdown
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
+import ir.divarfiling.mobile.core.design.components.DfTextField
+import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfCompactSheetSection
 import ir.divarfiling.mobile.core.design.components.DfMoneyField
@@ -75,11 +80,10 @@ fun DealFinanceCard(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Column(
-            modifier = Modifier.padding(AppSpacing.md),
+            modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
@@ -104,38 +108,28 @@ fun DealFinanceCard(
                     )
                 }
                 deal.payoutStatusLabel?.takeIf { it.isNotBlank() }?.let { payout ->
-                    Surface(
-                        shape = AppShapes.Chip,
-                        color = DfThemeColors.primaryContainer(),
-                    ) {
-                        Text(
-                            text = payout,
-                            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
-                            style = AppTypography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = DfThemeColors.onPrimaryContainer(),
-                        )
-                    }
+                    Text(payout, modifier = Modifier.weight(0.6f), style = AppTypography.labelSmall,
+                        color = DfThemeColors.textSecondary(), textAlign = TextAlign.End)
+
                 }
             }
             // Keep large values on their own line so the payout badge cannot
             // squeeze a 9-12 digit amount on narrow devices or large fonts.
             Text(
                 text = if (hasCommission) {
-                    FormatUtils.formatPriceToman(displayCommission)
+                    financeAmount(displayCommission)
                 } else {
                     "کمیسیون ثبت نشده"
                 },
-                style = if (compact) AppTypography.cardTitle else AppTypography.sectionTitle,
+                style = AppTypography.sectionTitle,
                 fontWeight = FontWeight.Bold,
                 color = if (hasCommission) DfThemeColors.textPrimary()
                     else DfThemeColors.textMuted(),
-                maxLines = 3,
             )
 
             if (dealValue != null && dealValue > 0L) {
                 Text(
-                    text = "ارزش معامله: ${FormatUtils.formatPriceToman(dealValue)}",
+                    text = "ارزش معامله: ${financeAmount(dealValue)}",
                     style = AppTypography.labelSmall,
                     color = DfThemeColors.textSecondary(),
                 )
@@ -148,52 +142,34 @@ fun DealFinanceCard(
             }
 
             if (hasCommission && (advisor > 0L || agency > 0L)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(AppShapes.Chip)
-                        .height(8.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(advisor.toFloat().coerceAtLeast(0.01f) / totalSplit.toFloat())
-                            .height(8.dp)
-                            .background(DfThemeColors.success()),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .weight(agency.toFloat().coerceAtLeast(0.01f) / totalSplit.toFloat())
-                            .height(8.dp)
-                            .background(DfThemeColors.primary()),
-                    )
+                Row(Modifier.fillMaxWidth().clip(AppShapes.Chip).height(5.dp)) {
+                    if (advisor > 0L) Box(Modifier.weight(advisor.toFloat() / totalSplit.toFloat())
+                        .height(5.dp).background(DfThemeColors.success()))
+                    if (agency > 0L) Box(Modifier.weight(agency.toFloat() / totalSplit.toFloat())
+                        .height(5.dp).background(DfThemeColors.textMuted()))
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    FinanceMiniStat("سهم شما", advisor, DfThemeColors.success())
-                    FinanceMiniStat("سهم املاک", agency, DfThemeColors.primary())
+                DfAdaptiveFieldRow {
+                    FinanceMiniStat("سهم شما", advisor, DfThemeColors.textPrimary(), Modifier.weight(1f))
+                    FinanceMiniStat("سهم املاک", agency, DfThemeColors.textPrimary(), Modifier.weight(1f))
                 }
             }
 
             if (!compact) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    FinanceMiniStat("خریدار", deal.buyerCommissionAmount ?: 0L, DfThemeColors.textSecondary())
-                    FinanceMiniStat("فروشنده", deal.sellerCommissionAmount ?: 0L, DfThemeColors.textSecondary())
+                HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                DfAdaptiveFieldRow {
+                    FinanceMiniStat("خریدار", deal.buyerCommissionAmount ?: 0L, DfThemeColors.textPrimary(), Modifier.weight(1f))
+                    FinanceMiniStat("فروشنده", deal.sellerCommissionAmount ?: 0L, DfThemeColors.textPrimary(), Modifier.weight(1f))
                 }
                 deal.receivedAmount?.takeIf { it > 0L }?.let { received ->
                     Text(
-                        text = "وصول‌شده: ${FormatUtils.formatPriceToman(received)}",
+                        text = "وصول‌شده: ${financeAmount(received)}",
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textSecondary(),
                     )
                 }
                 deal.dealCosts?.takeIf { it > 0L }?.let { costs ->
                     Text(
-                        text = "هزینه‌ها: ${FormatUtils.formatPriceToman(costs)}",
+                        text = "هزینه‌ها: ${financeAmount(costs)}",
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textMuted(),
                     )
@@ -202,14 +178,14 @@ fun DealFinanceCard(
 
             deal.netAdvisor?.let { net ->
                 Text(
-                    text = "خالص شما: ${FormatUtils.formatPriceToman(net)}",
+                    text = "خالص شما: ${financeAmount(net)}",
                     style = AppTypography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = DfThemeColors.success(),
+                    color = if (net >= 0) DfThemeColors.success() else DfThemeColors.error(),
                 )
             }
 
-            DealsSolidButton(
+            DfSecondaryButton(
                 text = if (compact) "مشاهده و ویرایش مالی" else "تنظیمات کامل مالی",
                 onClick = onEdit,
                 modifier = Modifier.fillMaxWidth(),
@@ -219,11 +195,11 @@ fun DealFinanceCard(
 }
 
 @Composable
-private fun FinanceMiniStat(label: String, amount: Long, color: Color) {
-    Column {
-        Text(text = label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+private fun FinanceMiniStat(label: String, amount: Long, color: Color, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(text = label, modifier = Modifier.weight(0.9f), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         Text(
-            text = FormatUtils.formatPriceShort(amount),
+            text = financeAmount(amount),
             style = AppTypography.labelLarge,
             fontWeight = FontWeight.Bold,
             color = color,
@@ -283,7 +259,6 @@ fun DealFinanceSheet(
     DfSheetScaffold(
         compactContent = true,
         title = "تنظیمات مالی معامله",
-        subtitle = "کمیسیون طرفین، سهم مشاور و املاک، هزینه و وصول",
         icon = DfIcons.Coins,
         iconTint = DfThemeColors.textSecondary(),
         onClose = onDismiss,
@@ -298,19 +273,23 @@ fun DealFinanceSheet(
             )
         },
     ) {
-        DfCompactSheetSection(title = "پیش‌نمایش محاسبه") {
+        DfCompactSheetSection(title = "خلاصه محاسبه") {
             if (basis > 0L) {
                 Text(
-                    "مبنای محاسبه: ${FormatUtils.formatPriceToman(basis)}",
+                    "مبنای محاسبه: ${financeAmount(basis)}",
                     style = AppTypography.labelSmall,
                     color = DfThemeColors.textMuted(),
                 )
             }
-            FinancePreviewRow("کمیسیون کل", preview.total, emphasized = true)
-            FinancePreviewRow("سهم مشاور", preview.advisor)
-            FinancePreviewRow("سهم املاک", preview.agency)
+            Text("کمیسیون کل", style = AppTypography.labelLarge, color = DfThemeColors.textSecondary())
+            Text(financeAmount(preview.total), style = AppTypography.statNumber, color = DfThemeColors.textPrimary())
+            DfAdaptiveFieldRow {
+                FinanceMiniStat("سهم مشاور", preview.advisor, DfThemeColors.textPrimary(), Modifier.weight(1f))
+                FinanceMiniStat("سهم املاک", preview.agency, DfThemeColors.textPrimary(), Modifier.weight(1f))
+            }
             HorizontalDivider(color = DfThemeColors.outlineSubtle())
-            FinancePreviewRow("خالص مشاور (پس از هزینه)", preview.net, valueColor = DfThemeColors.success())
+            FinancePreviewRow("خالص مشاور (پس از هزینه)", preview.net,
+                valueColor = if (preview.net >= 0) DfThemeColors.success() else DfThemeColors.error())
         }
         DfCompactSheetSection(title = "نحوه محاسبه") {
             DfDropdown(
@@ -329,22 +308,14 @@ fun DealFinanceSheet(
             )
         }
         DfCompactSheetSection(title = "کمیسیون طرفین") {
-            OutlinedTextField(
-                value = buyerRate,
-                onValueChange = onBuyerRateChange,
-                label = { Text("نرخ خریدار / مستأجر (٪)") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                enabled = !isSubmitting,
-            )
-            OutlinedTextField(
-                value = sellerRate,
-                onValueChange = onSellerRateChange,
-                label = { Text("نرخ فروشنده / مالک (٪)") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                enabled = !isSubmitting,
-            )
+            DfAdaptiveFieldRow {
+                DfTextField(value = buyerRate, onValueChange = onBuyerRateChange, label = "نرخ خریدار / مستأجر (٪)",
+                    modifier = Modifier.weight(1f), enabled = !isSubmitting,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                DfTextField(value = sellerRate, onValueChange = onSellerRateChange, label = "نرخ فروشنده / مالک (٪)",
+                    modifier = Modifier.weight(1f), enabled = !isSubmitting,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            }
             if (commissionMode == "fixed") {
                 DfMoneyField(
                     value = buyerAmount,
@@ -363,22 +334,14 @@ fun DealFinanceSheet(
             }
         }
         DfCompactSheetSection(title = "تقسیم دفتر") {
-            OutlinedTextField(
-                value = advisorPercent,
-                onValueChange = onAdvisorPercentChange,
-                label = { Text("سهم مشاور (٪)") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                enabled = !isSubmitting,
-            )
-            OutlinedTextField(
-                value = agencyPercent,
-                onValueChange = onAgencyPercentChange,
-                label = { Text("سهم املاک (٪)") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                enabled = !isSubmitting,
-            )
+            DfAdaptiveFieldRow {
+                DfTextField(value = advisorPercent, onValueChange = onAdvisorPercentChange, label = "سهم مشاور (٪)",
+                    modifier = Modifier.weight(1f), enabled = !isSubmitting,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                DfTextField(value = agencyPercent, onValueChange = onAgencyPercentChange, label = "سهم املاک (٪)",
+                    modifier = Modifier.weight(1f), enabled = !isSubmitting,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            }
         }
         DfCompactSheetSection(title = "وصول") {
             DfMoneyField(
@@ -402,10 +365,11 @@ fun DealFinanceSheet(
                 enabled = !isSubmitting,
                 onSelect = { onPayoutChange(payoutValue(it)) },
             )
-            OutlinedTextField(
+            DfTextField(
                 value = notes,
                 onValueChange = onNotesChange,
-                label = { Text("یادداشت مالی") },
+                label = "یادداشت مالی",
+                singleLine = false,
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2,
                 enabled = !isSubmitting,
@@ -418,7 +382,6 @@ fun DealFinanceSheet(
 private fun FinancePreviewRow(
     label: String,
     amount: Long,
-    emphasized: Boolean = false,
     valueColor: Color = DfThemeColors.textPrimary(),
 ) {
     Row(
@@ -426,15 +389,19 @@ private fun FinancePreviewRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+        Text(text = label, modifier = Modifier.weight(0.9f), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         Text(
-            text = FormatUtils.formatPriceToman(amount),
-            style = if (emphasized) AppTypography.cardTitle else AppTypography.labelLarge,
+            text = financeAmount(amount),
+            modifier = Modifier.weight(1.1f),
+            textAlign = TextAlign.End,
+            style = AppTypography.labelLarge,
             fontWeight = FontWeight.Bold,
             color = valueColor,
         )
     }
 }
+
+private fun financeAmount(amount: Long): String = DateUtils.toPersianDigits(FormatUtils.formatPriceToman(amount))
 
 data class FinancePreview(
     val total: Long,
@@ -470,4 +437,25 @@ fun computeFinancePreview(
     val advisor = kotlin.math.round(total * adv / 100.0).toLong()
     val agency = (total - advisor).coerceAtLeast(0)
     return FinancePreview(total = total, advisor = advisor, agency = agency, net = advisor - costs)
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 740, name = "Deal finance edit compact")
+@Preview(showBackground = true, widthDp = 393, heightDp = 852,
+    uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES, name = "Deal finance edit dark")
+@Composable
+private fun DealFinanceSheetPreview() {
+    DivarFilingTheme {
+        Surface(color = DfThemeColors.surface()) {
+            DealFinanceSheet(
+                dealKind = "sale", commissionMode = "percent", buyerRate = "0.5", sellerRate = "0.5",
+                buyerAmount = "", sellerAmount = "", advisorPercent = "70", agencyPercent = "30",
+                costs = "2500000", received = "0", payoutStatus = "unpaid", notes = "",
+                basis = 12_500_000_000L, isSubmitting = false,
+                onDealKindChange = {}, onCommissionModeChange = {}, onBuyerRateChange = {}, onSellerRateChange = {},
+                onBuyerAmountChange = {}, onSellerAmountChange = {}, onAdvisorPercentChange = {}, onAgencyPercentChange = {},
+                onCostsChange = {}, onReceivedChange = {}, onPayoutChange = {}, onNotesChange = {},
+                onSave = {}, onDismiss = {},
+            )
+        }
+    }
 }

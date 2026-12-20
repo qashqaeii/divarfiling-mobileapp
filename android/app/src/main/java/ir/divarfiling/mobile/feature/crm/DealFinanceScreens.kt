@@ -3,7 +3,6 @@ package ir.divarfiling.mobile.feature.crm
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
-import ir.divarfiling.mobile.core.design.components.DfDetailSectionSelector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -16,13 +15,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import ir.divarfiling.mobile.core.design.components.DfSnackbarHost as SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -36,30 +43,38 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
-import ir.divarfiling.mobile.core.design.DfColors
+import ir.divarfiling.mobile.core.design.DateUtils
+import ir.divarfiling.mobile.core.design.DivarFilingTheme
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.FormatUtils
-import ir.divarfiling.mobile.core.design.components.DfActionButton
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
+import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.design.components.DfCardListSkeleton
 import ir.divarfiling.mobile.core.design.components.DfDetailPageHeader
 import ir.divarfiling.mobile.core.design.components.DfEmptyState
 import ir.divarfiling.mobile.core.design.components.DfEmptyVariant
 import ir.divarfiling.mobile.core.design.components.DfErrorBanner
-import ir.divarfiling.mobile.core.design.components.DfHeaderSections
 import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfPullRefresh
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.feature.crm.components.DealsSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfCompactSheetSection
-import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.network.DealFinanceDashboardData
 import ir.divarfiling.mobile.core.network.DealFinanceDealRowDto
 import ir.divarfiling.mobile.core.network.DealFinanceDefaultsDto
@@ -84,92 +99,95 @@ fun DealFinanceDashboardScreen(
     }
 
     Scaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        DfPullRefresh(
-            isRefreshing = state.isRefreshing,
-            onRefresh = viewModel::refresh,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .statusBarsPadding(),
-        ) {
-            when {
-                state.isLoading && state.dashboard == null -> DfCardListSkeleton()
-                state.dashboard != null -> {
-                    val dash = state.dashboard!!
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = AppSpacing.xxxl),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
-                    ) {
-                        item {
-                            DfDetailPageHeader(
-                                title = "مالی معاملات",
-                                subtitle = dash.periodLabel,
-                                sectionLabel = DfHeaderSections.CRM,
-                                titleIconRes = DfDecorIcons.Coins,
-                                onBack = onBack,
-                                showBottomDivider = true,
-                            )
-                        }
-                        state.error?.let { err ->
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+            FinanceHeader(
+                periodLabel = state.dashboard?.periodLabel.orEmpty(),
+                onBack = onBack,
+                onSettings = if (state.dashboard != null) { { viewModel.toggleSettings(true) } } else null,
+            )
+            DfPullRefresh(
+                isRefreshing = state.isRefreshing,
+                onRefresh = viewModel::refresh,
+                modifier = Modifier.weight(1f),
+            ) {
+                when {
+                    state.isLoading && state.dashboard == null -> DfCardListSkeleton()
+                    state.dashboard != null -> {
+                        val dash = state.dashboard!!
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(bottom = AppSpacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                        ) {
+                            state.error?.let { err ->
+                                item {
+                                    DfErrorBanner(
+                                        message = err,
+                                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                                    )
+                                }
+                            }
                             item {
-                                DfErrorBanner(
-                                    message = err,
-                                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                                FinancePeriodRow(
+                                    periods = dash.periods.map { it.id to it.label },
+                                    selected = dash.period,
+                                    onSelect = viewModel::selectPeriod,
                                 )
                             }
-                        }
-                        item {
-                            FinancePeriodRow(
-                                periods = dash.periods.map { it.id to it.label },
-                                selected = dash.period,
-                                onSelect = viewModel::selectPeriod,
-                                onSettings = { viewModel.toggleSettings(true) },
-                            )
-                        }
-                        item { FinanceHero(dash.kpis) }
-                        item {
-                            DfDetailSectionSelector(listOf("deals" to "معاملات", "stats" to "شاخص‌های مالی", "payout" to "سهم و تسویه", "forecast" to "روند و پیش‌بینی"),
-                                financeSection, { financeSection = it }, Modifier.padding(horizontal = AppSpacing.screenHorizontal))
-                        }
-                        if(financeSection == "stats") item { FinanceKpiGrid(dash.kpis) }
-                        if(financeSection == "payout") {
-                            item { FinanceSplitCard(dash) }
-                            item { FinancePayoutCard(dash.payout) }
-                        }
-                        if(financeSection == "forecast") {
-                            item { FinanceMonthlyCard(dash.monthly) }
-                            item { FinanceForecastCard(dash) }
-                        }
-                        if (financeSection == "deals" && dash.deals.isEmpty()) {
+                            item { FinanceHero(dash.kpis) }
                             item {
-                                DfEmptyState(
-                                    title = "معامله بسته‌شده‌ای در این بازه نیست",
-                                    subtitle = "با بستن معاملات، درآمد مشاور و سهم املاک اینجا دیده می‌شود.",
-                                    variant = DfEmptyVariant.NoResults,
-                                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                                FinanceLinearTabs(
+                                    options = listOf("deals" to "معاملات", "stats" to "شاخص‌ها", "payout" to "سهم و تسویه", "forecast" to "روند و پیش‌بینی"),
+                                    selected = financeSection, onSelect = { financeSection = it }, underline = true,
                                 )
                             }
-                        } else if(financeSection == "deals") {
-                            items(dash.deals, key = { it.id }) { row ->
-                                FinanceDealRow(
-                                    row = row,
-                                    onClick = { onDealClick(row.id) },
-                                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                                )
+                            if(financeSection == "stats") item { FinanceKpiGrid(dash.kpis) }
+                            if(financeSection == "payout") {
+                                item { FinanceSplitCard(dash) }
+                                item { FinancePayoutCard(dash.payout) }
+                            }
+                            if(financeSection == "forecast") {
+                                item { FinanceMonthlyCard(dash.monthly) }
+                                item { FinanceForecastCard(dash) }
+                            }
+                            if (financeSection == "deals" && dash.deals.isEmpty()) {
+                                item {
+                                    DfEmptyState(
+                                        title = "معامله بسته‌شده‌ای در این بازه نیست",
+                                        subtitle = "با بستن معاملات، درآمد مشاور و سهم املاک اینجا دیده می‌شود.",
+                                        variant = DfEmptyVariant.NoResults,
+                                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                                    )
+                                }
+                            } else if(financeSection == "deals") {
+                                item {
+                                    Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.xs),
+                                        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Text("معاملات بسته‌شده", style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
+                                        Text(DateUtils.toPersianDigits(dash.kpis.closedCount.toString()) + " معامله",
+                                            style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                                    }
+                                }
+                                items(dash.deals, key = { it.id }) { row ->
+                                    FinanceDealRow(
+                                        row = row,
+                                        onClick = { onDealClick(row.id) },
+                                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                                    )
+                                }
                             }
                         }
                     }
-                }
-                else -> {
-                    DfErrorBanner(
-                        message = state.error ?: "بارگذاری داشبورد مالی ممکن نشد",
-                        modifier = Modifier.padding(AppSpacing.screenHorizontal),
-                    )
+                    else -> {
+                        DfErrorBanner(
+                            message = state.error ?: "بارگذاری داشبورد مالی ممکن نشد",
+                            modifier = Modifier.padding(AppSpacing.screenHorizontal),
+                        )
+                    }
                 }
             }
         }
@@ -194,120 +212,121 @@ fun DealFinanceDashboardScreen(
 }
 
 @Composable
-private fun FinancePeriodRow(
-    periods: List<Pair<String, String>>,
+private fun FinanceHeader(periodLabel: String, onBack: () -> Unit, onSettings: (() -> Unit)?) {
+    DfDetailPageHeader(
+        title = "مالی معاملات",
+        subtitle = periodLabel.takeIf { it.isNotBlank() },
+        onBack = onBack,
+        framed = false,
+        actions = {
+            onSettings?.let { settings ->
+                IconButton(onClick = settings, modifier = Modifier.size(48.dp)) {
+                    Icon(DfIcons.Settings, "پیش‌فرض کمیسیون", tint = DfThemeColors.textSecondary())
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun FinancePeriodRow(periods: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
+    FinanceLinearTabs(periods, selected, onSelect, underline = false)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FinanceLinearTabs(
+    options: List<Pair<String, String>>,
     selected: String,
     onSelect: (String) -> Unit,
-    onSettings: () -> Unit,
+    underline: Boolean,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = AppSpacing.screenHorizontal),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        periods.forEach { (id, label) ->
-            DfActionButton(
-                text = label,
-                filled = id == selected,
-                onClick = { onSelect(id) },
-            )
+    Column(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+            options.forEach { (id, label) ->
+                val active = id == selected
+                Surface(onClick = { onSelect(id) }, color = Color.Transparent,
+                    modifier = Modifier.semantics { this.selected = active }) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.heightIn(min = if (underline) 46.dp else 48.dp)
+                            .padding(horizontal = 8.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+                            Text(label, style = AppTypography.labelLarge,
+                                color = if (active) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                        }
+                        if (underline) Box(Modifier.height(2.dp).width(28.dp).background(
+                            if (active) DfThemeColors.primary() else Color.Transparent))
+                    }
+                }
+            }
         }
-        DfActionButton(
-            text = "پیش‌فرض",
-            icon = DfIcons.Settings,
-            onClick = onSettings,
-        )
+        if (underline) HorizontalDivider(color = DfThemeColors.outlineSubtle())
     }
 }
 
+private fun financeMoney(amount: Long): String = DateUtils.toPersianDigits(FormatUtils.formatPriceToman(amount))
+
+/** One unframed summary surface, not three competing KPI cards. */
 @Composable
 private fun FinanceHero(kpis: DealFinanceKpisDto) {
-    Column(
-        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
-            FinanceHeroCard(
-                "درآمد مشاور", kpis.advisorIncome, DfColors.Green, DfColors.GreenLight,
-                modifier = Modifier.weight(1f),
-            )
-            FinanceHeroCard(
-                "سهم املاک", kpis.agencyIncome, DfColors.Purple, DfColors.PurpleContainer,
-                modifier = Modifier.weight(1f),
-            )
+    Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surface(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(DfIcons.Coins, null, modifier = Modifier.size(19.dp), tint = DfThemeColors.textSecondary())
+                Text("درآمد مشاور", style = AppTypography.labelLarge, color = DfThemeColors.textSecondary())
+            }
+            Text(financeMoney(kpis.advisorIncome), style = AppTypography.statNumber,
+                color = DfThemeColors.textPrimary(), fontWeight = FontWeight.Bold)
+            HorizontalDivider(color = DfThemeColors.outlineSubtle())
+            FinanceMetricPair("سهم املاک", kpis.agencyIncome, "حجم معاملات", kpis.volume)
         }
-        FinanceHeroCard("حجم معاملات", kpis.volume, DfColors.Blue, DfColors.BlueLight)
     }
 }
 
 @Composable
-private fun FinanceHeroCard(
-    label: String,
-    amount: Long,
-    tint: androidx.compose.ui.graphics.Color,
-    background: androidx.compose.ui.graphics.Color,
-    modifier: Modifier = Modifier,
+private fun FinanceMetric(label: String, value: Long, modifier: Modifier = Modifier, tint: Color = DfThemeColors.textPrimary()) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+        Text(financeMoney(value), style = AppTypography.cardTitle, color = tint)
+    }
+}
+
+/** Stack only on narrow windows or large text; never truncate an amount. */
+@Composable
+private fun FinanceMetricPair(
+    firstLabel: String, firstAmount: Long, secondLabel: String, secondAmount: Long,
+    firstTint: Color = DfThemeColors.textPrimary(), secondTint: Color = DfThemeColors.textPrimary(),
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
-        color = background.copy(alpha = 0.38f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, tint.copy(alpha = 0.2f)),
-        shadowElevation = 1.dp,
-    ) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
-            Text(
-                label, style = AppTypography.labelSmall,
-                fontWeight = FontWeight.SemiBold, color = DfThemeColors.textSecondary(),
-            )
-            Text(
-                FormatUtils.formatPriceToman(amount),
-                style = AppTypography.cardTitle,
-                fontWeight = FontWeight.Bold,
-                color = DfThemeColors.textPrimary(),
-                maxLines = 2,
-            )
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val stack = maxWidth < 300.dp || LocalDensity.current.fontScale > 1.25f
+        if (stack) {
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                FinanceMetric(firstLabel, firstAmount, tint = firstTint)
+                FinanceMetric(secondLabel, secondAmount, tint = secondTint)
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                FinanceMetric(firstLabel, firstAmount, Modifier.weight(1f), firstTint)
+                FinanceMetric(secondLabel, secondAmount, Modifier.weight(1f), secondTint)
+            }
         }
     }
 }
 
 @Composable
 private fun FinanceKpiGrid(kpis: DealFinanceKpisDto) {
-    Column(
-        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs), modifier = Modifier.fillMaxWidth()) {
-            FinanceKpiChip("کمیسیون کل", kpis.commissionTotal, Modifier.weight(1f))
-            FinanceKpiChip("خالص شما", kpis.netIncome, Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs), modifier = Modifier.fillMaxWidth()) {
-            FinanceKpiChip("وصول‌شده", kpis.received, Modifier.weight(1f))
-            FinanceKpiChip("معوق", kpis.outstanding, Modifier.weight(1f))
-        }
-    }
-}
-
-@Composable
-private fun FinanceKpiChip(label: String, amount: Long, modifier: Modifier = Modifier) {
-    Surface(shape = AppShapes.Card, color = DfThemeColors.surface(), modifier = modifier) {
-        Column(modifier = Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(text = label, style = AppTypography.labelSmall, color = DfColors.TextMuted)
-            Text(
-                text = FormatUtils.formatPriceShort(amount),
-                style = AppTypography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = DfColors.TextPrimary,
-            )
+    Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surface(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            FinanceMetricPair("کمیسیون کل", kpis.commissionTotal, "خالص شما", kpis.netIncome,
+                secondTint = if (kpis.netIncome >= 0) DfThemeColors.success() else DfThemeColors.error())
+            HorizontalDivider(color = DfThemeColors.outlineSubtle())
+            FinanceMetricPair("وصول‌شده", kpis.received, "معوق", kpis.outstanding,
+                firstTint = DfThemeColors.success(),
+                secondTint = if (kpis.outstanding > 0) DfThemeColors.warning() else DfThemeColors.textPrimary())
         }
     }
 }
@@ -316,77 +335,59 @@ private fun FinanceKpiChip(label: String, amount: Long, modifier: Modifier = Mod
 private fun FinanceSplitCard(dash: DealFinanceDashboardData) {
     val advisor = dash.split.advisorPercent.coerceIn(0, 100)
     val agency = (100 - advisor).coerceAtLeast(0)
-    Surface(
-        shape = AppShapes.Card,
-        color = DfThemeColors.surface(),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppSpacing.screenHorizontal),
-    ) {
-        Column(modifier = Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-            Text("تقسیم کمیسیون", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-            Row(modifier = Modifier.fillMaxWidth().clip(AppShapes.Chip).height(12.dp)) {
-                if (advisor > 0) Box(Modifier.weight(advisor.toFloat()).height(12.dp).background(DfColors.Green))
-                if (agency > 0) Box(Modifier.weight(agency.toFloat()).height(12.dp).background(DfColors.Purple))
-            }
-            Text(
-                text = "مشاور $advisor٪ · ${FormatUtils.formatPriceShort(dash.split.advisor)}   |   املاک $agency٪ · ${FormatUtils.formatPriceShort(dash.split.agency)}",
-                style = AppTypography.labelSmall,
-                color = DfColors.TextMuted,
-            )
+    FinancePanel("تقسیم کمیسیون") {
+        Row(Modifier.fillMaxWidth().clip(AppShapes.Chip).height(6.dp)) {
+            if (advisor > 0) Box(Modifier.weight(advisor.toFloat()).height(6.dp).background(DfThemeColors.success()))
+            if (agency > 0) Box(Modifier.weight(agency.toFloat()).height(6.dp).background(DfThemeColors.textMuted()))
+        }
+        FinanceMetricPair("مشاور · ${DateUtils.toPersianDigits(advisor.toString())}٪", dash.split.advisor,
+            "املاک · ${DateUtils.toPersianDigits(agency.toString())}٪", dash.split.agency)
+    }
+}
+
+@Composable
+private fun FinancePanel(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surface(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            Text(title, style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
+            content()
         }
     }
 }
 
 @Composable
 private fun FinancePayoutCard(rows: List<DealFinancePayoutDto>) {
-    Surface(
-        shape = AppShapes.Card,
-        color = DfThemeColors.surface(),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppSpacing.screenHorizontal),
-    ) {
-        Column(modifier = Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-            Text("وصول کمیسیون", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-            rows.forEach { row ->
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("${row.label} · ${row.count}", style = AppTypography.labelSmall, color = DfColors.TextSecondary)
-                    Text(FormatUtils.formatPriceShort(row.amount), style = AppTypography.labelSmall, fontWeight = FontWeight.Bold)
-                }
-            }
+    FinancePanel("وصول کمیسیون") {
+        if (rows.isEmpty()) Text("وضعیت وصول ثبت نشده", style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+        rows.forEachIndexed { index, row ->
+            FinanceLedgerRow("${row.label} · ${DateUtils.toPersianDigits(row.count.toString())}", row.amount,
+                if (row.status == "paid") DfThemeColors.success() else DfThemeColors.textPrimary())
+            if (index < rows.lastIndex) HorizontalDivider(color = DfThemeColors.outlineSubtle())
         }
     }
 }
 
 @Composable
+private fun FinanceLedgerRow(label: String, amount: Long, tint: Color = DfThemeColors.textPrimary()) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(label, modifier = Modifier.weight(0.8f), style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+        Text(financeMoney(amount), modifier = Modifier.weight(1.2f), style = AppTypography.labelLarge,
+            color = tint, textAlign = TextAlign.End)
+    }
+}
+
+@Composable
 private fun FinanceMonthlyCard(months: List<DealFinanceMonthDto>) {
-    Surface(
-        shape = AppShapes.Card,
-        color = DfThemeColors.surface(),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppSpacing.screenHorizontal),
-    ) {
-        Column(modifier = Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-            Text("روند شش ماه", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                months.forEach { month ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .width(14.dp)
-                                .height((40 + month.advisorPct).coerceAtMost(110).dp)
-                                .clip(AppShapes.Chip)
-                                .background(DfColors.Green.copy(alpha = 0.85f)),
-                        )
-                        Text(month.label, style = AppTypography.labelSmall, color = DfColors.TextMuted)
-                    }
-                }
+    val maxAdvisor = months.maxOfOrNull { it.advisor.coerceAtLeast(0L) }?.coerceAtLeast(1L) ?: 1L
+    FinancePanel("روند درآمد مشاور · شش ماه") {
+        if (months.isEmpty()) Text("هنوز داده‌ای برای نمایش نیست", style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+        months.forEach { month ->
+            FinanceLedgerRow(month.label, month.advisor)
+            Box(Modifier.fillMaxWidth().height(4.dp).clip(AppShapes.Chip).background(DfThemeColors.surfaceVariant())) {
+                val fraction = (month.advisor.coerceAtLeast(0L).toDouble() / maxAdvisor.toDouble()).toFloat().coerceIn(0f, 1f)
+                if (fraction > 0f) Box(Modifier.fillMaxWidth(fraction).height(4.dp).background(DfThemeColors.success()))
             }
         }
     }
@@ -394,41 +395,50 @@ private fun FinanceMonthlyCard(months: List<DealFinanceMonthDto>) {
 
 @Composable
 private fun FinanceForecastCard(dash: DealFinanceDashboardData) {
-    Surface(
-        shape = AppShapes.Card,
-        color = DfColors.PurpleContainer.copy(alpha = 0.55f),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppSpacing.screenHorizontal),
-    ) {
-        Column(modifier = Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("پیش‌بینی قیف فعال", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-            Text(
-                text = "${dash.forecast.activeCount} معامله فعال · سهم مورد انتظار ${FormatUtils.formatPriceToman(dash.forecast.weightedAdvisor)}",
-                style = AppTypography.labelSmall,
-                color = DfColors.TextSecondary,
-            )
+    FinancePanel("پیش‌بینی قیف فعال") {
+        Text(DateUtils.toPersianDigits(dash.forecast.activeCount.toString()) + " معامله فعال",
+            style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+        FinanceMetric("سهم مورد انتظار مشاور", dash.forecast.weightedAdvisor)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FinanceDealRow(row: DealFinanceDealRowDto, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(onClick = onClick, shape = AppShapes.CardSmall, color = DfThemeColors.surface(), modifier = modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(row.title, modifier = Modifier.weight(1f), style = AppTypography.cardTitle,
+                    color = DfThemeColors.textPrimary())
+                Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(18.dp))
+            }
+            val subtitle = listOf(row.customerName, row.dealKindLabel, row.payoutStatusLabel).filter { it.isNotBlank() }.joinToString(" · ")
+            if (subtitle.isNotBlank()) Text(subtitle, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+            FinanceMetricPair("سهم شما", row.advisorCommission, "سهم املاک", row.agencyCommission)
         }
     }
 }
 
+@Preview(showBackground = true, widthDp = 360, name = "Finance dashboard light")
+@Preview(showBackground = true, widthDp = 393, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES, name = "Finance dashboard dark")
 @Composable
-private fun FinanceDealRow(
-    row: DealFinanceDealRowDto,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(onClick = onClick, shape = AppShapes.Card, color = DfThemeColors.surface(), modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(row.title, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(
-                text = listOf(row.customerName, row.dealKindLabel, row.payoutStatusLabel).filter { it.isNotBlank() }.joinToString(" · "),
-                style = AppTypography.labelSmall,
-                color = DfColors.TextMuted,
-            )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("شما ${FormatUtils.formatPriceShort(row.advisorCommission)}", color = DfColors.Green, style = AppTypography.labelSmall, fontWeight = FontWeight.Bold)
-                Text("املاک ${FormatUtils.formatPriceShort(row.agencyCommission)}", color = DfColors.Purple, style = AppTypography.labelSmall, fontWeight = FontWeight.Bold)
+private fun FinanceDashboardPreview() {
+    DivarFilingTheme {
+        val kpis = DealFinanceKpisDto(advisorIncome = 185_000_000L, agencyIncome = 79_000_000L,
+            volume = 26_400_000_000L, commissionTotal = 264_000_000L, netIncome = 178_000_000L,
+            received = 160_000_000L, outstanding = 104_000_000L, closedCount = 4)
+        Surface(color = DfScreenContainerColor) {
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                FinanceHeader("ماه جاری", {}, {})
+                FinancePeriodRow(listOf("month" to "ماه جاری", "quarter" to "سه ماه", "year" to "سال جاری"), "month", {})
+                FinanceHero(kpis)
+                FinanceLinearTabs(listOf("deals" to "معاملات", "stats" to "شاخص‌ها", "payout" to "سهم و تسویه",
+                    "forecast" to "روند و پیش‌بینی"), "deals", {}, true)
+                FinanceDealRow(DealFinanceDealRowDto(id = 1, title = "فروش آپارتمان جردن",
+                    customerName = "محمد رضایی", payoutStatusLabel = "وصول‌شده", dealKindLabel = "فروش",
+                    advisorCommission = 87_500_000L, agencyCommission = 37_500_000L), {},
+                    Modifier.padding(horizontal = AppSpacing.screenHorizontal))
             }
         }
     }
@@ -467,58 +477,46 @@ private fun FinanceDefaultsSheet(
         },
     ) {
         DfCompactSheetSection(title = "فروش") {
-            OutlinedTextField(
-                value = defaults.saleBuyerRate.toString(),
-                onValueChange = onSaleBuyerChange,
-                label = { Text("نرخ خریدار (٪)") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                enabled = !isSubmitting,
-            )
-            OutlinedTextField(
-                value = defaults.saleSellerRate.toString(),
-                onValueChange = onSaleSellerChange,
-                label = { Text("نرخ فروشنده (٪)") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                enabled = !isSubmitting,
-            )
+            DfAdaptiveFieldRow {
+                DfTextField(value = defaults.saleBuyerRate.toString(), onValueChange = onSaleBuyerChange,
+                    label = "نرخ خریدار (٪)", modifier = Modifier.weight(1f), enabled = !isSubmitting,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                DfTextField(value = defaults.saleSellerRate.toString(), onValueChange = onSaleSellerChange,
+                    label = "نرخ فروشنده (٪)", modifier = Modifier.weight(1f), enabled = !isSubmitting,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            }
         }
         DfCompactSheetSection(title = "اجاره") {
-            OutlinedTextField(
-                value = defaults.rentBuyerRate.toString(),
-                onValueChange = onRentBuyerChange,
-                label = { Text("نرخ مستأجر (٪)") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                enabled = !isSubmitting,
-            )
-            OutlinedTextField(
-                value = defaults.rentSellerRate.toString(),
-                onValueChange = onRentSellerChange,
-                label = { Text("نرخ مالک (٪)") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                enabled = !isSubmitting,
-            )
+            DfAdaptiveFieldRow {
+                DfTextField(value = defaults.rentBuyerRate.toString(), onValueChange = onRentBuyerChange,
+                    label = "نرخ مستأجر (٪)", modifier = Modifier.weight(1f), enabled = !isSubmitting,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                DfTextField(value = defaults.rentSellerRate.toString(), onValueChange = onRentSellerChange,
+                    label = "نرخ مالک (٪)", modifier = Modifier.weight(1f), enabled = !isSubmitting,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            }
         }
         DfCompactSheetSection(title = "تقسیم دفتر") {
-            OutlinedTextField(
-                value = defaults.advisorSharePercent.toString(),
-                onValueChange = onAdvisorChange,
-                label = { Text("سهم مشاور (٪)") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                enabled = !isSubmitting,
-            )
-            OutlinedTextField(
-                value = defaults.agencySharePercent.toString(),
-                onValueChange = onAgencyChange,
-                label = { Text("سهم املاک (٪)") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                enabled = !isSubmitting,
-            )
+            DfAdaptiveFieldRow {
+                DfTextField(value = defaults.advisorSharePercent.toString(), onValueChange = onAdvisorChange,
+                    label = "سهم مشاور (٪)", modifier = Modifier.weight(1f), enabled = !isSubmitting,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                DfTextField(value = defaults.agencySharePercent.toString(), onValueChange = onAgencyChange,
+                    label = "سهم املاک (٪)", modifier = Modifier.weight(1f), enabled = !isSubmitting,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 740, name = "Finance defaults compact")
+@Preview(showBackground = true, widthDp = 393, heightDp = 852,
+    uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES, name = "Finance defaults dark")
+@Composable
+private fun FinanceDefaultsPreview() {
+    DivarFilingTheme {
+        Surface(color = DfThemeColors.surface()) {
+            FinanceDefaultsSheet(DealFinanceDefaultsDto(), false, {}, {}, {}, {}, {}, {}, {}, {})
         }
     }
 }

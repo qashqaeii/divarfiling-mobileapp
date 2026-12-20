@@ -284,12 +284,11 @@ fun DealCommissionSplitsSummary(
     val alloc = data.allocatedPercent.coerceIn(0.0, 100.0)
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
+        shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Column(
-            Modifier.padding(AppSpacing.md),
+            Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
@@ -299,29 +298,32 @@ fun DealCommissionSplitsSummary(
             ) {
                 Text(
                     "تقسیم کمیسیون",
+                    modifier = Modifier.weight(1f),
                     style = AppTypography.cardTitle,
                     fontWeight = FontWeight.Bold,
                     color = DfThemeColors.textPrimary(),
                 )
                 Text(
-                    FormatUtils.formatPriceToman(data.totalCommission),
+                    ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(FormatUtils.formatPriceToman(data.totalCommission)),
+                    modifier = Modifier.weight(1f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
                     style = AppTypography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.primary(),
+                    color = DfThemeColors.textPrimary(),
                 )
             }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(6.dp)
+                    .height(5.dp)
                     .background(DfThemeColors.surfaceVariant(), AppShapes.Chip),
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(alloc.toFloat() / 100f)
-                        .height(6.dp)
+                        .height(5.dp)
                         .background(
-                            if (data.isComplete) DfThemeColors.success() else DfThemeColors.primary(),
+                            if (data.isComplete) DfThemeColors.success() else DfThemeColors.textMuted(),
                             AppShapes.Chip,
                         ),
                 )
@@ -343,7 +345,9 @@ fun DealCommissionSplitsSummary(
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        FormatUtils.formatPriceToman(row.amount ?: 0L),
+                        ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(FormatUtils.formatPriceToman(row.amount ?: 0L)),
+                        modifier = Modifier.weight(1f),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.End,
                         style = AppTypography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = DfThemeColors.textPrimary(),

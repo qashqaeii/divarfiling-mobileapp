@@ -1,6 +1,10 @@
 package ir.divarfiling.mobile.feature.crm.components
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
+import ir.divarfiling.mobile.core.design.AppShapes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -73,10 +77,14 @@ fun DealCommissionSplitSheet(
         },
     ) {
         DfCompactSheetSection(title = "جمع تقسیم") {
-            Text(
-                "کمیسیون کل: ${FormatUtils.formatPriceToman(data.totalCommission)}",
-                style = AppTypography.bodyDescription,
-            )
+            Text("کمیسیون کل", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+            Text(DateUtils.toPersianDigits(FormatUtils.formatPriceToman(data.totalCommission)),
+                style = AppTypography.statNumber, color = DfThemeColors.textPrimary())
+            Box(Modifier.fillMaxWidth().height(5.dp).clip(AppShapes.Chip).background(DfThemeColors.surfaceVariant())) {
+                val fraction = (total / 100.0).toFloat().coerceIn(0f, 1f)
+                if (fraction > 0f) Box(Modifier.fillMaxWidth(fraction).height(5.dp)
+                    .background(if (valid) DfThemeColors.success() else DfThemeColors.warning()))
+            }
             Text(
                 text = if (valid) "۱۰۰٪ تخصیص داده شده ✓"
                     else "جمع فعلی: ${DateUtils.toPersianDigits(String.format(java.util.Locale.US, "%.1f", total).removeSuffix(".0"))}٪ از ۱۰۰٪",
