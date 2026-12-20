@@ -752,6 +752,7 @@ fun TeamMemberSelectList(
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun TeamAnnouncementListCard(
     item: TeamAnnouncementDto,
@@ -760,98 +761,46 @@ fun TeamAnnouncementListCard(
 ) {
     val important = item.importance == "important" || item.importance == "urgent"
     val unread = !item.isRead
-    val accent = when {
-        unread && important -> DfThemeColors.error()
-        unread -> DfThemeColors.primary()
-        else -> DfThemeColors.outlineSubtle()
-    }
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Progressive),
-        color = if (unread) DfThemeColors.surfaceVariant().copy(alpha = 0.45f) else DfThemeColors.surface(),
-        border = BorderStroke(
-            1.dp,
-            if (unread) DfThemeColors.primary().copy(alpha = 0.18f) else DfThemeColors.outlineSubtle(),
-        ),
+        modifier = modifier.fillMaxWidth(),
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
-        shape = AppShapes.Card,
+        shape = AppShapes.CardSmall,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.md),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
         ) {
-            Surface(
-                modifier = Modifier.size(44.dp),
-                shape = AppShapes.IconContainer,
-                color = accent.copy(alpha = if (DfThemeColors.isDark()) 0.2f else 0.09f),
-                border = BorderStroke(1.dp, accent.copy(alpha = 0.12f)),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        if (important) DfIcons.Bell else DfIcons.MessageSquare,
-                        contentDescription = null,
-                        tint = if (important) DfThemeColors.error() else DfThemeColors.primary(),
-                        modifier = Modifier.size(21.dp),
-                    )
-                }
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        item.title,
-                        style = AppTypography.cardTitle,
-                        fontWeight = if (unread) FontWeight.Bold else FontWeight.SemiBold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
+            Icon(
+                if (important) DfIcons.Bell else DfIcons.MessageSquare,
+                contentDescription = null,
+                tint = if (important) DfThemeColors.warning() else DfThemeColors.textSecondary(),
+                modifier = Modifier.padding(top = 2.dp).size(20.dp),
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(item.title, style = AppTypography.labelLarge,
+                        fontWeight = if (unread) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     if (unread) {
-                        DfBadge(
-                            text = "جدید",
-                            color = DfThemeColors.primaryContainer(),
-                            textColor = DfThemeColors.primary(),
-                        )
+                        Box(Modifier.size(7.dp).background(DfThemeColors.primary(), CircleShape))
+                        Text("جدید", style = AppTypography.labelSmall, color = DfThemeColors.primary())
                     }
                 }
-                Text(
-                    item.bodyPreview.ifBlank { item.body },
-                    style = AppTypography.bodyDescription,
-                    color = DfThemeColors.textSecondary(),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                    if (important) {
-                        DfBadge(
-                            text = "مهم",
-                            color = DfThemeColors.errorContainer(),
-                            textColor = DfThemeColors.error(),
-                        )
-                    }
-                    if (item.isPinned) {
-                        DfBadge(
-                            text = "سنجاق",
-                            color = DfThemeColors.warningContainer(),
-                            textColor = DfThemeColors.warning(),
-                        )
-                    }
-                    Text(
-                        DateUtils.formatRelativeFa(item.publishedAt),
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
-                    )
+                Text(item.bodyPreview.ifBlank { item.body }, style = AppTypography.bodyDescription,
+                    color = DfThemeColors.textSecondary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (item.isPinned) Text("سنجاق‌شده", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                    if (important) Text(if (item.importance == "urgent") "فوری" else "مهم",
+                        style = AppTypography.labelSmall, color = DfThemeColors.warning())
+                    Text(DateUtils.formatRelativeFa(item.publishedAt), style = AppTypography.labelSmall,
+                        color = DfThemeColors.textMuted())
                 }
             }
+            Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(16.dp))
         }
     }
 }
