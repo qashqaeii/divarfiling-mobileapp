@@ -26,9 +26,9 @@ private fun money(n:Number?):String=if(n==null)"داده کافی نیست" else
 @Composable
 private fun ValCard(title:String,subtitle:String,content:@Composable ColumnScope.()->Unit){
     Surface(Modifier.fillMaxWidth(),shape=FilingChrome.shape,color=FilingChrome.surface(),border=FilingChrome.border()){
-        Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-            Text(title,style=AppTypography.sectionTitle,fontWeight=FontWeight.Bold,color=DfThemeColors.textPrimary())
-            Text(subtitle,style=AppTypography.meta,color=DfThemeColors.textSecondary())
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)){
+            Text(title, style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold,color=DfThemeColors.textPrimary())
+            if (subtitle.isNotBlank()) Text(subtitle, style = AppTypography.meta,color=DfThemeColors.textSecondary())
             content()
         }
     }
@@ -60,7 +60,7 @@ internal fun ValuationStudio(state:ValuationUiState,datasetMode:String,onCatalog
         ValCard("استودیو ارزش‌گذاری ملک","برآورد از قیمت پیشنهادی آگهی‌های مشابه همین دیتاست؛ مستقل از فیلترهای عمومی تحلیل."){
             if(f["subject_id"]!=null){
                 Text("ملک از رادار انتخاب شده؛ نوع ملک و مشخصات را تأیید کنید. خود ملک از نمونه‌های مشابه حذف می‌شود.",
-                    style=AppTypography.meta,color=DfThemeColors.primary())
+                    style=AppTypography.meta,color=DfThemeColors.textSecondary())
                 TextButton(onClick={onDraft(f-"subject_id")},modifier=Modifier.heightIn(min=48.dp)){Text("حذف ارتباط با ملک مرجع")}
             }
             FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
@@ -128,18 +128,18 @@ private fun ValuationReport(r:ValuationResult){
         ValLine("موقعیت",listOf(r.subject.city,r.subject.neighborhood,r.subject.street).filter{it.isNotBlank()}.joinToString(" · "))
         if(r.available&&estimate!=null){
             Text("میانه قیمت پیشنهادی مشابه‌ها",style=AppTypography.meta,color=DfThemeColors.textSecondary())
-            Text(money(estimate.central),style=AppTypography.sectionTitle,color=DfThemeColors.primary(),fontWeight=FontWeight.Bold)
+            Text(money(estimate.central),style=AppTypography.sectionTitle,color=DfThemeColors.textSecondary(),fontWeight=FontWeight.Bold)
             Surface(shape=FilingChrome.shapeSmall,color=DfThemeColors.surfaceVariant().copy(alpha=.4f)){
                 Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                     ValLine("چارک پایین",money(estimate.low))
-                    LinearProgressIndicator(progress={if(estimate.high==estimate.low) .5f else ((estimate.central-estimate.low).toDouble()/(estimate.high-estimate.low)).toFloat().coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth().height(7.dp),color=DfThemeColors.primary())
+                    LinearProgressIndicator(progress={if(estimate.high==estimate.low) .5f else ((estimate.central-estimate.low).toDouble()/(estimate.high-estimate.low)).toFloat().coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth().height(4.dp),color=DfThemeColors.textSecondary())
                     ValLine("چارک بالا",money(estimate.high))
                     Text("بازه ۵۰٪ میانی قیمت‌ها؛ نه بازه پیش‌بینی یا قیمت قطعی معامله.",style=AppTypography.meta)
                 }
             }
             r.evidenceScore?.let{
                 ValLine("امتیاز پوشش شواهد (نه اطمینان آماری)",fa("$it از 100"))
-                LinearProgressIndicator(progress={(it/100f).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth().height(7.dp),color=DfThemeColors.primary())
+                LinearProgressIndicator(progress={(it/100f).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth().height(4.dp),color=DfThemeColors.textSecondary())
             }
             ValLine("نمونه استفاده‌شده",number(r.usedCount))
             ValLine("نمونه واجد شرایط",number(r.eligibleCount))
