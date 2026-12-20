@@ -1,13 +1,11 @@
 package ir.divarfiling.mobile.feature.crm.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,7 +22,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
-import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfIcons
@@ -72,7 +69,7 @@ internal fun PropertyStorageManageScaffold(
                     Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surfaceVariant().copy(alpha = .35f)) {
                         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(DfIcons.Folder, null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(32.dp))
+                            Icon(DfIcons.Folder, null, tint = Color(0xFFE0AC3D), modifier = Modifier.size(32.dp))
                             Text("هنوز $itemLabel ثبت نشده است", style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
                             Text("با دکمه پایین اولین مورد را بسازید.", style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
                         }
@@ -112,12 +109,11 @@ internal fun PropertyStorageManageCard(
         modifier = Modifier.fillMaxWidth(),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, if (pinned) color.copy(alpha = .45f) else DfThemeColors.outlineSubtle()),
     ) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PropertyFolderIconBadge(faIcon = icon, color = color, size = 40.dp, iconSize = 20.dp)
+                PropertyFolderIconBadge(faIcon = icon, color = color, size = 28.dp, iconSize = 22.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(name, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold,
                         color = DfThemeColors.textPrimary(), modifier = Modifier.fillMaxWidth())
@@ -130,7 +126,7 @@ internal fun PropertyStorageManageCard(
                 color = DfThemeColors.textSecondary(), modifier = Modifier.fillMaxWidth())
             HorizontalDivider(color = DfThemeColors.outlineSubtle())
             FlowRow(modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 StorageManagementAction("بالا", DfIcons.ChevronUp, enabled && canMoveUp, onClick = onMoveUp)
                 StorageManagementAction("پایین", DfIcons.ChevronDown, enabled && canMoveDown, onClick = onMoveDown)
@@ -153,18 +149,16 @@ private fun StorageManagementAction(
     onClick: () -> Unit,
 ) {
     val tint = when {
-        !enabled -> DfThemeColors.textMuted()
+        !enabled -> DfThemeColors.textSecondary().copy(alpha = 0.38f)
         destructive -> DfThemeColors.error()
         active -> DfThemeColors.primary()
         else -> DfThemeColors.textSecondary()
     }
-    Surface(onClick = onClick, enabled = enabled, shape = AppShapes.CardSmall,
-        color = if (active) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant().copy(alpha = .3f),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
-        Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Icon(icon, null, tint = tint, modifier = Modifier.size(16.dp))
-            Text(label, style = AppTypography.labelSmall, color = tint, fontWeight = FontWeight.Medium)
-        }
+    androidx.compose.material3.IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(48.dp),
+    ) {
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
     }
 }

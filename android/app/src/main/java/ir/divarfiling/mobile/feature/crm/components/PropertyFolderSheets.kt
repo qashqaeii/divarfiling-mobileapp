@@ -1,6 +1,12 @@
 package ir.divarfiling.mobile.feature.crm.components
 
-import androidx.compose.foundation.BorderStroke
+import ir.divarfiling.mobile.core.design.DfThemeColors
+import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -12,12 +18,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -28,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
@@ -124,8 +127,6 @@ fun PropertyFolderFormSheet(
     modifier: Modifier = Modifier,
 ) {
     val previewColor = parseFolderColor(selectedColor)
-    val previewName = name.trim().ifBlank { "نام زونکن" }
-    val previewCount = 0
 
     Column(
         modifier = modifier
@@ -134,33 +135,7 @@ fun PropertyFolderFormSheet(
             .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.sm),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ZonkanBrandIcon(size = 28.dp)
-            Text(
-                text = title,
-                style = AppTypography.cardTitle,
-                fontWeight = FontWeight.Bold,
-                color = DfColors.TextPrimary,
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PropertyFolderIconBadge(
-                faIcon = selectedIcon,
-                color = previewColor,
-                size = 28.dp,
-                iconSize = 22.dp,
-            )
-            Text(previewName, style = AppTypography.labelLarge, color = DfColors.TextPrimary)
-        }
-
+        StorageFormHeader(title, selectedIcon, previewColor)
         OutlinedTextField(
             value = name,
             onValueChange = onNameChange,
@@ -180,7 +155,7 @@ fun PropertyFolderFormSheet(
         )
 
         if (availableCabinets.isNotEmpty()) {
-            Text("کمد", style = AppTypography.labelLarge, color = DfColors.TextSecondary)
+            Text("کمد", style = AppTypography.labelLarge, color = DfThemeColors.textSecondary())
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -188,7 +163,7 @@ fun PropertyFolderFormSheet(
                 CabinetChip(
                     label = "بدون کمد",
                     selected = selectedCabinetId == null,
-                    color = DfColors.TextMuted,
+                    color = DfThemeColors.textMuted(),
                     onClick = { onCabinetChange(null) },
                 )
                 availableCabinets.forEach { cabinet ->
@@ -212,64 +187,18 @@ fun PropertyFolderFormSheet(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(DfIcons.Pin, contentDescription = null, tint = DfColors.TextSecondary, modifier = Modifier.size(18.dp))
+                Icon(DfIcons.Pin, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
                 Text("سنجاق در ابتدای لیست", style = AppTypography.labelLarge)
             }
             Switch(checked = isPinned, onCheckedChange = onPinnedChange)
         }
 
-        Text("رنگ", style = AppTypography.labelLarge, color = DfColors.TextSecondary)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
-            PropertyFolderConstants.COLORS.forEach { hex ->
-                val c = parseFolderColor(hex)
-                Surface(
-                    onClick = { onColorChange(hex) },
-                    shape = CircleShape,
-                    color = c,
-                    border = BorderStroke(
-                        2.dp,
-                        if (hex == selectedColor) DfColors.TextPrimary else Color.Transparent,
-                    ),
-                    modifier = Modifier.size(30.dp),
-                ) {}
-            }
-        }
-
-        Text("آیکن", style = AppTypography.labelLarge, color = DfColors.TextSecondary)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
-            PropertyFolderConstants.ICONS.forEach { faIcon ->
-                val isSelected = faIcon == selectedIcon
-                Surface(
-                    onClick = { onIconChange(faIcon) },
-                    shape = AppShapes.Chip,
-                    color = if (isSelected) previewColor.copy(alpha = 0.10f) else Color.Transparent,
-                    border = null,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .padding(8.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = folderIconVector(faIcon),
-                            contentDescription = faIcon,
-                            tint = if (isSelected) previewColor else DfColors.TextSecondary,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-            }
-        }
-
+        StorageAppearance(
+            PropertyFolderConstants.COLORS.toList(), PropertyFolderConstants.ICONS.toList(),
+            selectedColor, selectedIcon, onColorChange, onIconChange,
+        )
         if (showDelete) {
-            HorizontalDivider(color = DfColors.OutlineSubtle)
+            HorizontalDivider(color = DfThemeColors.outlineSubtle())
             DfSecondaryButton(
                 text = "حذف زونکن",
                 onClick = onDelete,
@@ -295,14 +224,76 @@ private fun CabinetChip(
     Surface(
         onClick = onClick,
         shape = AppShapes.Chip,
-        color = if (selected) color.copy(alpha = 0.10f) else DfColors.SurfaceVariant.copy(alpha = 0.25f),
+        color = if (selected) color.copy(alpha = 0.10f) else DfThemeColors.surfaceVariant().copy(alpha = 0.25f),
         border = null,
     ) {
         Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = 8.dp),
+            text = if (selected) "✓ $label" else label,
+            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = AppSpacing.sm, vertical = 14.dp),
             style = AppTypography.labelSmall,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
         )
     }
+}
+
+@Composable
+internal fun StorageFormHeader(title: String, icon: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PropertyFolderIconBadge(icon, color, size = 28.dp, iconSize = 22.dp)
+        Text(title, Modifier.weight(1f), style = AppTypography.cardTitle,
+            fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+        Box(Modifier.size(10.dp).background(color, CircleShape))
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun StorageAppearance(
+    colors: List<String>, icons: List<String>, selectedColor: String, selectedIcon: String,
+    onColorChange: (String) -> Unit, onIconChange: (String) -> Unit,
+) {
+    Text("رنگ", style = AppTypography.labelLarge, color = DfThemeColors.textSecondary())
+    FlowRow(Modifier.fillMaxWidth()) {
+        colors.forEach { hex ->
+            val chosen = hex == selectedColor
+            Box(Modifier.size(48.dp).clip(CircleShape)
+                .selectable(chosen, role = Role.RadioButton, onClick = { onColorChange(hex) })
+                .semantics { contentDescription = "رنگ $hex" }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(24.dp).background(parseFolderColor(hex), CircleShape))
+                if (chosen) Box(Modifier.size(10.dp).background(Color.White, CircleShape))
+            }
+        }
+    }
+    Text("آیکن", style = AppTypography.labelLarge, color = DfThemeColors.textSecondary())
+    FlowRow(Modifier.fillMaxWidth()) {
+        icons.forEach { key ->
+            val chosen = key == selectedIcon
+            Box(Modifier.size(48.dp).clip(CircleShape)
+                .selectable(chosen, role = Role.RadioButton, onClick = { onIconChange(key) })
+                .semantics { contentDescription = storageIconLabel(key) }, contentAlignment = Alignment.Center) {
+                PropertyFolderIconBadge(key, if (chosen) DfThemeColors.textPrimary() else DfThemeColors.textSecondary(),
+                    size = 28.dp, iconSize = 21.dp)
+                if (chosen) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp)
+                    .size(5.dp).background(DfThemeColors.primary(), CircleShape))
+            }
+        }
+    }
+}
+
+private fun storageIconLabel(key: String) = when (key) {
+    "fa-book" -> "کتاب"
+    "fa-book-open" -> "کتاب باز"
+    "fa-folder" -> "پوشه"
+    "fa-folder-open" -> "پوشه باز"
+    "fa-building" -> "ساختمان"
+    "fa-city" -> "شهر"
+    "fa-key" -> "کلید"
+    "fa-star" -> "ستاره"
+    "fa-briefcase" -> "کیف"
+    "fa-layer-group" -> "لایه‌ها"
+    "fa-house-chimney" -> "خانه"
+    "fa-landmark" -> "بنای تاریخی"
+    "fa-map-pin" -> "موقعیت"
+    "fa-tag" -> "برچسب"
+    else -> key
 }

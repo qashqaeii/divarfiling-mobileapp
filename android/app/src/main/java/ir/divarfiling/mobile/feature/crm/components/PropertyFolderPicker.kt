@@ -1,6 +1,5 @@
 package ir.divarfiling.mobile.feature.crm.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
@@ -60,17 +59,16 @@ fun PropertyFolderPicker(
                         onValueChange = { onToggle(folder.id, it) },
                     ),
                     shape = AppShapes.CardSmall,
-                    color = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant(),
-                    border = BorderStroke(1.dp, if (selected) accent else DfThemeColors.outlineSubtle()),
+                    color = if (selected) accent.copy(alpha = 0.08f) else androidx.compose.ui.graphics.Color.Transparent,
                 ) {
                     Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(folderIconVector(folder.icon), null, tint = DfThemeColors.warning(), modifier = Modifier.size(18.dp))
+                        PropertyFolderIconBadge(folder.icon, parseFolderColor(folder.color), size = 22.dp, iconSize = 19.dp)
                         Box(Modifier.size(7.dp).background(parseFolderColor(folder.color), CircleShape))
                         Text(folder.name, style = AppTypography.labelLarge,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (selected) DfThemeColors.onPrimaryContainer() else DfThemeColors.textPrimary())
-                        if (selected) Icon(DfIcons.Check, null, tint = DfThemeColors.onPrimaryContainer(), modifier = Modifier.size(16.dp))
+                            color = DfThemeColors.textPrimary())
+                        if (selected) Icon(DfIcons.Check, null, tint = accent, modifier = Modifier.size(16.dp))
                     }
                 }
             }
