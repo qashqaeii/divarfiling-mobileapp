@@ -226,20 +226,35 @@ fun TeamHubScreen(
                                 item {
                                     val available = home.capabilities.canAccessAgencySpace
                                     val propertyCount = home.spaceKpis?.activeProperties
-                                    TeamDestinationCompact(
-                                        title = "فضای آژانس",
-                                        subtitle = when {
-                                            available -> "فایل‌ها و مخاطبین مشترک آژانس"
-                                            home.capabilities.agencySpaceEnabled -> "نیازمند عضویت فعال و اشتراک آژانس"
-                                            else -> "از میزکار وب فعال کنید"
-                                        },
-                                        icon = DfIcons.Layers,
-                                        metric = if (available) propertyCount?.let { "${DateUtils.toPersianDigits(it.toString())} فایل فعال" } else null,
-                                        highlighted = available,
+                                    Surface(
+                                        onClick = onOpenAgencySpace,
                                         enabled = available,
-                                        onClick = if (available) onOpenAgencySpace else null,
-                                        modifier = Modifier.padding(horizontal = pad),
-                                    )
+                                        modifier = Modifier.padding(horizontal = pad).fillMaxWidth(),
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                                    ) {
+                                        Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                                                Icon(DfIcons.Layers, contentDescription = null, tint = DfThemeColors.textPrimary(), modifier = Modifier.size(26.dp))
+                                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                    Text("فضای آژانس", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+                                                    Text(when {
+                                                        available -> "فایل‌ها و مخاطبین مشترک"
+                                                        home.capabilities.agencySpaceEnabled -> "نیازمند عضویت فعال و اشتراک آژانس"
+                                                        else -> "از میزکار وب فعال کنید"
+                                                    }, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                                                }
+                                            }
+                                            if (available) {
+                                                androidx.compose.material3.HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                                                    Text(propertyCount?.let { "${DateUtils.toPersianDigits(it.toString())} فایل فعال" }.orEmpty(), style = AppTypography.labelLarge, color = DfThemeColors.textPrimary(), modifier = Modifier.weight(1f))
+                                                    Text("ورود به فضای آژانس", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary())
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                             item {
