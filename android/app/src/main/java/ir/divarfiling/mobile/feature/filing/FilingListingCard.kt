@@ -21,8 +21,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,7 +85,6 @@ fun FilingListingCard(
         listing.rooms?.takeIf { it >= 0 }?.let { FormatUtils.formatRooms(it) },
         listing.floor?.takeIf { it.isNotBlank() }?.let { "طبقه $it" },
     )
-    var menuOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().dfReveal(reveal).graphicsLayer {
@@ -101,7 +98,8 @@ fun FilingListingCard(
         tonalElevation = 0.dp,
         interactionSource = interaction,
     ) {
-        Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Column(Modifier.fillMaxWidth().padding(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.Top) {
             Column(Modifier.width(76.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 DfListingImage(thumbnailUrl = listing.thumbnailUrl,
@@ -130,9 +128,6 @@ fun FilingListingCard(
                 }
                 Text(txLabel, style = AppTypography.meta,
                     color = DfThemeColors.textSecondary())
-                valuePresentation?.let {
-                    ListingValueInline(it)
-                }
                 val important = buildList {
                     if (ListingRetentionUtils.isWarning(listing.retention)) add(ListingRetentionUtils.badgeText(listing.retention?.daysRemaining))
                     if (listing.isAddedToPersonal) add("املاک من")
@@ -141,19 +136,17 @@ fun FilingListingCard(
                 if (important.isNotEmpty()) Text(important.joinToString(" · "), style = AppTypography.meta,
                     color = DfThemeColors.textSecondary())
             }
-            if (onOpenDivar != null || onShare != null) Box {
-                ListingIconAction(DfIcons.MoreVertical, "عملیات آگهی") { menuOpen = true }
-                androidx.compose.material3.DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    onOpenDivar?.let { action ->
-                        androidx.compose.material3.DropdownMenuItem(text = { Text("مشاهده در دیوار") },
-                            onClick = { menuOpen = false; action() })
-                    }
-                    onShare?.let { action ->
-                        androidx.compose.material3.DropdownMenuItem(text = { Text("اشتراک‌گذاری") },
-                            onClick = { menuOpen = false; action() })
-                    }
+
+        }
+        if (valuePresentation != null || onOpenDivar != null || onShare != null) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    valuePresentation?.let { ListingValueInline(it) }
                 }
+                onOpenDivar?.let { ListingIconAction(DfIcons.ExternalLink, "مشاهده در دیوار", it) }
+                onShare?.let { ListingIconAction(DfIcons.Share2, "اشتراک‌گذاری", it) }
             }
+        }
         }
     }
 }
@@ -240,7 +233,7 @@ private fun ListingIconAction(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = DfThemeColors.textSecondary(),
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(16.dp),
             )
         }
     }
