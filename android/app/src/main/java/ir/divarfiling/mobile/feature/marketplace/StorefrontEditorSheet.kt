@@ -56,10 +56,10 @@ fun StorefrontEditorSheet(profile: StorefrontProfile, busy: Boolean, error: Stri
     DfModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }, dismissOnScrimOrSwipe = !busy) {
         DfSheetScaffold(
             title = if (agency) "ویرایش ویترین آژانس" else "ویرایش ویترین مشاور",
-            subtitle = "اطلاعات عمومی و نحوه نمایش ویترین",
+            
             icon = DfIcons.Building,
             onClose = if (busy) null else onDismiss,
-            bodyHeightFraction = 0.82f,
+            bodyHeightFraction = 0.88f,
             compactContent = true,
             contentScrollKey = section,
             footer = {
