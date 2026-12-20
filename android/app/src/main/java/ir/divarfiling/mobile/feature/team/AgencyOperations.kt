@@ -1473,6 +1473,9 @@ fun AgencySeatsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val pad = teamHorizontalPadding()
+    var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var filter by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("all") }
+    var filtersOpen by remember { mutableStateOf(false) }
     var firstResumeHandled by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.error, state.successMessage) {
@@ -1485,6 +1488,15 @@ fun AgencySeatsScreen(
         onPauseOrDispose { }
     }
 
+    if (filtersOpen) {
+        DfModalBottomSheet(onDismissRequest = { filtersOpen = false }) {
+            DfSheetScaffold(title = "فیلتر صندلی‌ها", onClose = { filtersOpen = false }, bodyHeightFraction = 0.42f) {
+                listOf("all" to "همه", "free" to "آزاد", "assigned" to "تخصیص‌یافته", "eligible" to "مشاوران بدون صندلی").forEach { (key, label) ->
+                    DfSoftChip(text = label, selected = filter == key, onClick = { filter = key; filtersOpen = false })
+                }
+            }
+        }
+    }
     if (state.showAssign) {
         val available = state.payload?.availableLicenses.orEmpty()
         val eligible = state.payload?.members.orEmpty().filter { it.eligibleForSeatAssignment() }
@@ -1495,12 +1507,9 @@ fun AgencySeatsScreen(
                     DfSheetScaffold(
                         title = "انتخاب صندلی",
                         subtitle = "تخصیص لایسنس به ${PresentationLabels.memberDisplayName(target.name, target.phone)}",
-                        sectionLabel = "آژانس",
                         icon = DfIcons.Lock,
-                        iconContainerColor = DfThemeColors.surfaceVariant(),
-                        iconTint = DfThemeColors.primary(),
                         onClose = viewModel::dismissAssign,
-                        bodyHeightFraction = 0.72f,
+                        bodyHeightFraction = 0.58f,
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                             Text(
@@ -1537,12 +1546,9 @@ fun AgencySeatsScreen(
                     DfSheetScaffold(
                         title = "انتخاب مشاور",
                         subtitle = "صندلی شماره ${DateUtils.toPersianDigits(license.sequence.toString())}",
-                        sectionLabel = "آژانس",
                         icon = DfIcons.UserPlus,
-                        iconContainerColor = DfThemeColors.surfaceVariant(),
-                        iconTint = DfThemeColors.primary(),
                         onClose = viewModel::dismissAssign,
-                        bodyHeightFraction = 0.72f,
+                        bodyHeightFraction = 0.58f,
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                             Text(
@@ -1611,7 +1617,6 @@ fun AgencySeatsScreen(
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-            TeamAmbientBackground()
             DfPullRefresh(
                 isRefreshing = state.isRefreshing,
                 onRefresh = { viewModel.refresh() },
@@ -1619,12 +1624,12 @@ fun AgencySeatsScreen(
             ) {
                 LazyColumn(
                     contentPadding = teamListContentPadding(),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
                     item(key = "header") {
                         TeamAgencyScreenHeader(
                             title = "صندلی‌ها و لایسنس‌ها",
-                            subtitle = "مدیریت ظرفیت و تخصیص مشاوران",
+                            subtitle = "",
                             icon = DfIcons.Lock,
                             accent = AgencyHeaderAccent.Management,
                             onBack = onBack,
@@ -1660,6 +1665,32 @@ fun AgencySeatsScreen(
                                     )
                                 }
                             }
+                            val term = query.trim()
+                            val shownAssigned = assigned.filter { member ->
+                                (filter == "all" || filter == "assigned") && (term.isEmpty() ||
+                                    listOf(member.name, member.phone, member.plan, member.sequence?.toString().orEmpty(), DateUtils.toPersianDigits(member.sequence?.toString().orEmpty())).any { it.contains(term, ignoreCase = true) })
+                            }
+                            val shownAvailable = available.filter { license ->
+                                (filter == "all" || filter == "free") && (term.isEmpty() ||
+                                    listOf(license.plan, license.sequence.toString(), DateUtils.toPersianDigits(license.sequence.toString())).any { it.contains(term, ignoreCase = true) })
+                            }
+                            val shownEligible = eligible.filter { member ->
+                                (filter == "all" || filter == "eligible") && (term.isEmpty() || member.name.contains(term, ignoreCase = true) || member.phone.contains(term))
+                            }
+                            item(key = "seat-controls") {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                                    OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true,
+                                        placeholder = { Text("نام مشاور یا شماره صندلی") }, modifier = Modifier.weight(1f))
+                                    DfSoftChip(text = if (filter == "all") "فیلتر" else "فیلتر فعال", selected = filter != "all", onClick = { filtersOpen = true })
+                                }
+                            }
+                            if ((term.isNotEmpty() || filter != "all") && shownAssigned.isEmpty() && shownAvailable.isEmpty() && shownEligible.isEmpty()) {
+                                item(key = "no-results") {
+                                    DfEmptyState(title = "نتیجه‌ای یافت نشد", subtitle = "جست‌وجو یا فیلتر را تغییر دهید.", variant = DfEmptyVariant.Empty,
+                                        actionLabel = "پاک کردن فیلترها", onAction = { query = ""; filter = "all" }, modifier = Modifier.padding(horizontal = pad))
+                                }
+                            }
                             if (assigned.isEmpty() && eligible.isEmpty() && available.isEmpty()) {
                                 item(key = "empty") {
                                     DfEmptyState(
@@ -1670,15 +1701,15 @@ fun AgencySeatsScreen(
                                     )
                                 }
                             }
-                            if (available.isNotEmpty()) {
+                            if (shownAvailable.isNotEmpty()) {
                                 item(key = "available-title") {
                                     TeamSectionLabel(
                                         title = "صندلی‌های آزاد",
-                                        subtitle = "${DateUtils.toPersianDigits(available.size.toString())} صندلی آمادهٔ تخصیص",
+                                        subtitle = "${DateUtils.toPersianDigits(shownAvailable.size.toString())} صندلی آمادهٔ تخصیص",
                                         modifier = Modifier.padding(horizontal = pad),
                                     )
                                 }
-                                items(available, key = { "free-${it.id}" }) { license ->
+                                items(shownAvailable, key = { "free-${it.id}" }) { license ->
                                     AgencySeatFreeRow(
                                         license = license,
                                         unassignedCount = eligible.size,
@@ -1688,15 +1719,15 @@ fun AgencySeatsScreen(
                                     )
                                 }
                             }
-                            if (assigned.isNotEmpty()) {
+                            if (shownAssigned.isNotEmpty()) {
                                 item(key = "occupied-title") {
                                     TeamSectionLabel(
                                         title = "صندلی‌های تخصیص‌یافته",
-                                        subtitle = "${DateUtils.toPersianDigits(assigned.size.toString())} تخصیص ثبت‌شده",
+                                        subtitle = "${DateUtils.toPersianDigits(shownAssigned.size.toString())} تخصیص ثبت‌شده",
                                         modifier = Modifier.padding(horizontal = pad),
                                     )
                                 }
-                                items(assigned, key = { "assigned-${it.id}" }) { member ->
+                                items(shownAssigned, key = { "assigned-${it.id}" }) { member ->
                                     AgencySeatOccupiedRow(
                                         member = member,
                                         enabled = !state.isSubmitting && !state.isRefreshing,
@@ -1705,15 +1736,15 @@ fun AgencySeatsScreen(
                                     )
                                 }
                             }
-                            if (eligible.isNotEmpty()) {
+                            if (shownEligible.isNotEmpty()) {
                                 item(key = "eligible-title") {
                                     TeamSectionLabel(
                                         title = "مشاوران بدون صندلی",
-                                        subtitle = "${DateUtils.toPersianDigits(eligible.size.toString())} مشاور واجد شرایط",
+                                        subtitle = "${DateUtils.toPersianDigits(shownEligible.size.toString())} مشاور واجد شرایط",
                                         modifier = Modifier.padding(horizontal = pad),
                                     )
                                 }
-                                items(eligible, key = { "candidate-${it.id}" }) { member ->
+                                items(shownEligible, key = { "candidate-${it.id}" }) { member ->
                                     AgencyMemberWithoutSeatRow(
                                         member = member,
                                         enabled = !state.isSubmitting && !state.isRefreshing && available.isNotEmpty(),
