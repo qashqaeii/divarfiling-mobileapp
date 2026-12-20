@@ -40,8 +40,8 @@ object PostCallCallKindVisuals {
         PostCallLogic.CallEndKind.Answered -> softVisual(
             baseAccent = DfThemeColors.success(),
             icon = DfIcons.PhoneIncoming,
-            kindLabel = "تماس پاسخ‌داده‌شده",
-            sheetSectionLabel = "ثبت نتیجه مکالمه",
+            kindLabel = "تماس ورودی",
+            sheetSectionLabel = "تماس چطور پیش رفت؟",
         )
         PostCallLogic.CallEndKind.Outgoing -> softVisual(
             baseAccent = DfThemeColors.info(),
