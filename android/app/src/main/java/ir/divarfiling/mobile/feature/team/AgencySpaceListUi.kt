@@ -226,6 +226,7 @@ private fun AgencySpacePropertyCard(
             onOpen = onOpen,
             onCopy = onCopy,
             onViewCopied = onViewCopied,
+            compact = compact,
         )
     }
 }
@@ -313,6 +314,7 @@ private fun AgencySpaceContactCard(
             onOpen = onOpen,
             onCopy = onCopy,
             onViewCopied = onViewCopied,
+            compact = compact,
         )
     }
 }
@@ -387,6 +389,7 @@ private fun AgencySpaceInventoryActions(
     onOpen: () -> Unit,
     onCopy: () -> Unit,
     onViewCopied: (kind: String, targetId: Long) -> Unit,
+    compact: Boolean,
 ) {
     if (selectMode) {
         if (!canSelectAgencySpaceForModeration(item)) {
@@ -397,7 +400,7 @@ private fun AgencySpaceInventoryActions(
     }
     Row(modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-        DfSecondaryButton(
+        if (!compact) DfSecondaryButton(
             text = if (item.canEdit) "جزئیات و دسترسی" else "مشاهده پرونده",
             onClick = onOpen,
             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
@@ -537,7 +540,7 @@ fun AgencySpaceFilterSheet(
             subtitle = "جست‌وجوی دقیق در انتشارهای تیم",
             sectionLabel = "آژانس",
             icon = DfIcons.Filter,
-            iconContainerColor = DfThemeColors.primaryContainer(),
+            iconContainerColor = DfThemeColors.surfaceVariant(),
             iconTint = DfThemeColors.textSecondary(),
             bodyHeightFraction = 0.86f,
             onClose = onDismiss,
