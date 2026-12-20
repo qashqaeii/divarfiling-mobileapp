@@ -63,7 +63,7 @@ internal fun IntelligenceSnapshotCard(
                     val median = cohort.statistics[cohort.metric]?.median
                     val metricLabel = if (cohort.mode == "sale") "میانه قیمت هر متر مربع" else "میانه رهن معادل"
                     Surface(Modifier.fillMaxWidth(), shape = FilingChrome.shapeSmall, color = DfThemeColors.surfaceVariant().copy(alpha = 0.25f)) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(metricLabel, style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
                             Text(DateUtils.toPersianDigits(median?.takeIf { it.isFinite() }?.let {
                                 NumberFormat.getIntegerInstance(Locale.US).format(it) + " تومان"
