@@ -67,93 +67,44 @@ fun ExtractLoadingExperience(
     }
 
     DfCard(modifier = modifier.fillMaxWidth()) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
-                ) {
-                    Text(
-                        if (batchJobTotal > 1) "استخراج گروهی…" else "در حال استخراج…",
-                        style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.Bold,
-                        color = DfThemeColors.textPrimary(),
-                    )
-                    if (!batchJobLabel.isNullOrBlank()) {
-                        Text(
-                            if (batchJobTotal > 1) {
-                                "دسته ${DateUtils.toPersianDigits(batchJobIndex.toString())} از ${DateUtils.toPersianDigits(batchJobTotal.toString())} — $batchJobLabel"
-                            } else {
-                                batchJobLabel
-                            },
-                            style = AppTypography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = DfThemeColors.textPrimary(),
-                        )
-                    }
-                    Text(
-                        "$percentLabel · ${formatDuration(elapsedSeconds)}",
-                        style = AppTypography.bodyDescription,
-                        color = DfThemeColors.textSecondary(),
-                    )
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = DfThemeColors.textSecondary())
+                Column(Modifier.weight(1f)) {
+                    Text(if (batchJobTotal > 1) "استخراج گروهی" else "در حال استخراج", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+                    Text(phase.label + " · " + phase.hint, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
                 }
-                CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp, color = DfThemeColors.textSecondary())
             }
-
-            val progressModifier = Modifier
-                .fillMaxWidth()
-                .height(4.dp)
-                .clip(AppShapes.Chip)
+            if (!batchJobLabel.isNullOrBlank()) {
+                Text(batchJobLabel, style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+            }
+            if (batchJobTotal > 1) {
+                Text("دسته ${DateUtils.toPersianDigits(batchJobIndex.toString())} از ${DateUtils.toPersianDigits(batchJobTotal.toString())}", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+            }
+            androidx.compose.material3.HorizontalDivider(color = DfThemeColors.outlineSubtle())
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(DateUtils.toPersianDigits(progressCurrent.toString()), style = androidx.compose.material3.MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+                    Text(if (hasMeasuredProgress) "از ${DateUtils.toPersianDigits(progressTotal.toString())} آگهی" else "آگهی دریافت‌شده", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                }
+                if (hasMeasuredProgress) Text(percentLabel, style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary())
+            }
+            val progressModifier = Modifier.fillMaxWidth().height(4.dp).clip(AppShapes.Chip)
             if (hasMeasuredProgress) {
-                LinearProgressIndicator(
-                    progress = { barProgress },
-                    modifier = progressModifier,
-                    color = DfThemeColors.textPrimary(),
-                    trackColor = DfThemeColors.surfaceVariant(),
-                )
+                LinearProgressIndicator(progress = { barProgress }, modifier = progressModifier, color = DfThemeColors.textPrimary(), trackColor = DfThemeColors.surfaceVariant())
             } else {
-                LinearProgressIndicator(
-                    modifier = progressModifier,
-                    color = DfThemeColors.textPrimary(),
-                    trackColor = DfThemeColors.surfaceVariant(),
-                )
+                LinearProgressIndicator(modifier = progressModifier, color = DfThemeColors.textPrimary(), trackColor = DfThemeColors.surfaceVariant())
             }
-
-            if (hasMeasuredProgress) {
-                Text(
-                    "${DateUtils.toPersianDigits(progressCurrent.toString())} از ${DateUtils.toPersianDigits(progressTotal.toString())} آگهی",
-                    style = AppTypography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = DfThemeColors.textPrimary(),
-                )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                Column(Modifier.weight(1f)) {
+                    Text("زمان سپری‌شده", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                    Text(DateUtils.toPersianDigits(formatDuration(elapsedSeconds)), style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+                }
+                Column(Modifier.weight(1f)) {
+                    Text("زمان تقریبی باقی‌مانده", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                    Text(if (batchJobTotal > 1) "—" else DateUtils.toPersianDigits(remainingLabel), style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+                }
             }
-
-            Text(
-                if (hasMeasuredProgress) "زمان باقی‌مانده تقریبی: $remainingLabel" else "زمان سپری‌شده: ${formatDuration(elapsedSeconds)}",
-                style = AppTypography.labelSmall,
-                color = DfThemeColors.textMuted(),
-            )
-
-            Text(
-                text = when (phase) {
-                    ExtractPhase.Connecting, ExtractPhase.Preparing, ExtractPhase.LaunchingDivar ->
-                        "در حال آماده‌سازی و برقراری ارتباط"
-                    ExtractPhase.Extracting -> "در حال دریافت آگهی‌ها"
-                    ExtractPhase.Downloading -> "در حال تکمیل اطلاعات آگهی‌ها"
-                    ExtractPhase.Saving -> "در حال ذخیره‌سازی در فایلینگ"
-                    ExtractPhase.Completed -> "استخراج تکمیل شد"
-                },
-                style = AppTypography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.textSecondary(),
-            )
-
         }
     }
 }
