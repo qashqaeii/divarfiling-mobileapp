@@ -540,42 +540,27 @@ private fun SmartMatchEntryCard(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Card,
-        color = Color.Transparent,
-        shadowElevation = 2.dp,
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        shadowElevation = 0.dp,
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(AppShapes.Card)
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            DfThemeColors.primary().copy(alpha = 0.12f),
-                            DfThemeColors.info().copy(alpha = 0.08f),
-                        ),
-                    ),
-                )
-                .padding(AppSpacing.md),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(DfThemeColors.primaryContainer()),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
+                Icon(
                         DfIcons.Sparkles,
                         contentDescription = null,
                         tint = DfThemeColors.primary(),
                         modifier = Modifier.size(20.dp),
                     )
-                }
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -920,8 +905,8 @@ private fun PropertyContactCard(
 ) {
     DfPremiumCard(onClick = onClick) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -961,7 +946,7 @@ private fun PropertySpecsPanel(
 ) {
     val property = detail.property
     val profile = detail.featureProfile
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PropertyAmenitiesPanel(
             parking = PropertyAmenityResolver.effectiveParking(property, profile),
             storage = PropertyAmenityResolver.effectiveStorage(property, profile),
@@ -1221,15 +1206,7 @@ fun PropertyLinkContactSheet(
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(AppShapes.IconContainer)
-                    .background(DfThemeColors.primaryContainer()),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(DfIcons.User, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
-            }
+            Icon(DfIcons.User, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
             Column {
                 Text("اتصال مالک به فایل", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold)
                 Text(
