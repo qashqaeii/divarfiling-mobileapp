@@ -251,13 +251,13 @@ fun DatasetsScreen(
                                 Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(if (alphabetical) "حروف الفبا" else "جدیدترین", style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
-                                    Icon(DfIcons.ChevronLeft, contentDescription = "مرتب‌سازی فایل‌ها", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(16.dp))
+                                    Icon(DfIcons.ChevronDown, contentDescription = "مرتب‌سازی فایل‌ها", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(16.dp))
                                 }
                             }
-                            androidx.compose.material3.DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
+                            ir.divarfiling.mobile.core.design.components.DfPremiumDropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
                                 listOf(false to "جدیدترین", true to "حروف الفبا").forEach { (mode, label) ->
-                                    androidx.compose.material3.DropdownMenuItem(
-                                        text = { Text(label, color = if (alphabetical == mode) DfThemeColors.primary() else DfThemeColors.textPrimary()) },
+                                    ir.divarfiling.mobile.core.design.components.DfPremiumDropdownMenuItem(
+                                        text = label, selected = alphabetical == mode,
                                         onClick = { alphabetical = mode; sortOpen = false },
                                     )
                                 }
@@ -350,7 +350,7 @@ fun DatasetsScreen(
     }
     if(datasetStatsOpen) {
         DfModalBottomSheet(onDismissRequest = { datasetStatsOpen = false }) {
-            DfSheetScaffold(title = "آمار فایلینگ", subtitle = "بر اساس فایل‌های بارگذاری‌شده", onClose = { datasetStatsOpen = false }, compactContent = true, bodyHeightFraction = .65f) {
+            DfSheetScaffold(title = "آمار فایلینگ", subtitle = "بر اساس فایل‌های بارگذاری‌شده", onClose = { datasetStatsOpen = false }, compactContent = true, bodyHeightFraction = .48f) {
                 if(state.isLoading && state.datasets.isEmpty()) CircularProgressIndicator(Modifier.size(24.dp))
                 else FilingStatsRow(totalAds = filingHubStats.totalAds, filesCount = filingHubStats.filesCount,
                     estimatedSizeGb = filingHubStats.estimatedSizeGb, datasetsThisMonth = filingHubStats.datasetsThisMonth)
