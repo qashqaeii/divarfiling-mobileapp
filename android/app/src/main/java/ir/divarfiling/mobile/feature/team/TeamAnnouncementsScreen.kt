@@ -282,11 +282,7 @@ fun TeamAnnouncementsScreen(
             DfSheetScaffold(
                 title = detail.title,
                 subtitle = detail.createdBy.ifBlank { "اعلامیه آژانس" },
-                sectionLabel = "آژانس",
-                icon = DfIcons.Bell,
-                iconContainerColor = DfThemeColors.surfaceVariant(),
-                iconTint = DfThemeColors.textSecondary(),
-                onClose = viewModel::dismissDetail,
+                                onClose = viewModel::dismissDetail,
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                     androidx.compose.foundation.layout.Row(
@@ -384,7 +380,7 @@ fun TeamAnnouncementsScreen(
             ) {
                 AgencyConversationHeader(
                     title = "اطلاعیه جدید",
-                    subtitle = "انتشار برای تیم آژانس",
+                    
                     onBack = { viewModel.toggleCreate(false) },
                 )
                 Column(
@@ -392,7 +388,7 @@ fun TeamAnnouncementsScreen(
                         .weight(1f)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = pad, vertical = AppSpacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
                     state.error?.let { error ->
                         DfErrorBanner(
@@ -414,8 +410,8 @@ fun TeamAnnouncementsScreen(
                         label = "متن اطلاعیه",
                         placeholder = "متن کامل اطلاعیه برای مشاوران",
                         singleLine = false,
-                        minLines = 4,
-                        maxLines = 10,
+                        minLines = 3,
+                        maxLines = 8,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Surface(
@@ -484,10 +480,15 @@ fun TeamAnnouncementsScreen(
                             } else {
                                 "تابلو اطلاع‌رسانی تیم"
                             },
-                            icon = DfIcons.Sparkles,
+                            icon = DfIcons.Bell,
                             accent = AgencyHeaderAccent.Management,
                             onBack = onBack,
                             actions = {
+                                if (state.canCreate) {
+                                    androidx.compose.material3.IconButton(onClick = { viewModel.toggleCreate(true) }) {
+                                        Icon(DfIcons.Plus, contentDescription = "اطلاعیه جدید", tint = DfThemeColors.textPrimary())
+                                    }
+                                }
                                 if (state.unread > 0) {
                                     ir.divarfiling.mobile.core.design.components.DfMaterialTextButton(
                                         onClick = viewModel::markAllRead,
@@ -502,25 +503,6 @@ fun TeamAnnouncementsScreen(
                                 }
                             },
                         )
-                    }
-                    item(key = "announcement-summary") {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                        ) {
-                            Text(
-                                "${DateUtils.toPersianDigits(state.items.size.toString())} اطلاعیه",
-                                style = AppTypography.labelLarge,
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (state.canCreate) {
-                                androidx.compose.material3.TextButton(onClick = { viewModel.toggleCreate(true) }) {
-                                    Icon(DfIcons.Plus, contentDescription = null)
-                                    Text("اطلاعیه جدید")
-                                }
-                            }
-                        }
                     }
                     item {
                         DfFilterChipRow(
@@ -537,6 +519,7 @@ fun TeamAnnouncementsScreen(
                             modifier = Modifier.padding(horizontal = pad),
                         )
                     }
+                    item { Text("${DateUtils.toPersianDigits(state.items.size.toString())} اطلاعیه", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), modifier = Modifier.padding(horizontal = pad)) }
                     state.error?.let { err ->
                         if (!state.isLoading && state.items.isEmpty()) {
                             item {
