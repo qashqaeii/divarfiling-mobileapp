@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -152,7 +153,7 @@ fun MoreHubScreen(
         MoreHubSection(
             "سایت اختصاصی املاک",
             listOf(
-                MoreHubItem("سایت‌ساز املاک", "ساخت سایت و انتشار فایل‌های ملکی", DfIcons.LayoutGrid,
+                MoreHubItem("سایت‌ساز", "ساخت سایت و انتشار فایل‌های ملکی", DfIcons.LayoutGrid,
                     MoreHubAction.Navigate("website-builder"), featured = true),
             ),
         ),
@@ -170,7 +171,7 @@ fun MoreHubScreen(
         MoreHubSection(
             "استخراج و فایلینگ",
             listOf(
-                MoreHubItem("استخراج حرفه‌ای", "استخراج کامل آگهی‌های دیوار", DfIcons.Download, MoreHubAction.Navigate("extract"), featured = true),
+                MoreHubItem("استخراج", "استخراج کامل آگهی‌های دیوار", DfIcons.Database, MoreHubAction.Navigate("extract"), featured = true),
             ),
         ),
         MoreHubSection("آژانس و ابزارهای هوشمند", agencyToolsItems),
@@ -216,7 +217,7 @@ fun MoreHubScreen(
     )
 
     // These high-frequency paths stay visible without a long scroll.
-    val quickNames = listOf("استخراج حرفه‌ای", "معاملات", "ابزارها", "دستیار AI", "سایت‌ساز املاک", "قراردادها")
+    val quickNames = listOf("استخراج", "معاملات", "ابزارها", "دستیار AI", "سایت‌ساز", "قراردادها")
     val quickItems = quickNames.mapNotNull { name ->
         sections.asSequence().flatMap { it.items.asSequence() }.firstOrNull { it.title == name }
     }
@@ -327,7 +328,7 @@ fun MoreHubScreen(
                         DfPanelSearchField(
                             query = searchQuery,
                             onQueryChange = { searchQuery = it },
-                            placeholder = "جست‌وجو در امکانات و خدمات...",
+                            placeholder = "جست‌وجوی امکانات…",
                         )
                         if (searchQuery.isNotBlank()) {
                             TextButton(
@@ -469,7 +470,7 @@ private fun MoreHubQuickSection(
         items.chunked(columns).forEach { pair ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 pair.forEach { item ->
                     MoreHubQuickTile(
@@ -492,7 +493,7 @@ private fun MoreHubQuickTile(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.heightIn(min = 76.dp),
+        modifier = modifier.height(if (LocalDensity.current.fontScale >= 1.3f) 96.dp else 80.dp),
         onClick = onClick,
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
@@ -500,19 +501,19 @@ private fun MoreHubQuickTile(
         shadowElevation = 0.dp,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(item.icon, contentDescription = null,
-                tint = DfThemeColors.primary(), modifier = Modifier.size(23.dp))
+                tint = DfThemeColors.textSecondary(), modifier = Modifier.size(22.dp))
             Text(
                 item.title,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                style = AppTypography.labelLarge,
-                fontWeight = FontWeight.Bold,
+                style = AppTypography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
                 color = DfThemeColors.textPrimary(),
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
 
@@ -537,9 +538,9 @@ private fun MoreHubSectionBlock(
         ) {
             Text(
                 section.title,
-                style = AppTypography.cardTitle,
-                fontWeight = FontWeight.Bold,
-                color = DfThemeColors.textPrimary(),
+                style = AppTypography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.textSecondary(),
             )
         }
         Surface(
@@ -581,12 +582,11 @@ private fun MoreHubRow(
 ) {
     val tint = when {
         item.destructive -> DfThemeColors.error()
-        item.featured -> DfThemeColors.primary()
         else -> DfThemeColors.textSecondary()
     }
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp).dfMotionReveal(DfRevealPattern.Progressive),
+        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp),
         shape = if (inGroup) AppShapes.CardSmall else AppShapes.Card,
         color = if (inGroup) Color.Transparent else DfThemeColors.surface(),
         border = if (inGroup) null else BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
@@ -594,7 +594,7 @@ private fun MoreHubRow(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(
-                horizontal = AppSpacing.sm, vertical = 6.dp,
+                horizontal = AppSpacing.sm, vertical = 4.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
@@ -602,7 +602,7 @@ private fun MoreHubRow(
             Icon(item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+                verticalArrangement = Arrangement.spacedBy(1.dp),
             ) {
                 Text(
                     item.title,
@@ -612,7 +612,7 @@ private fun MoreHubRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (item.subtitle.isNotBlank() && !item.destructive) {
+                if (item.subtitle.isNotBlank() && !item.destructive && (!inGroup || item.badgeCount > 0)) {
                     Text(
                         item.subtitle,
                         style = AppTypography.labelSmall,
@@ -623,14 +623,14 @@ private fun MoreHubRow(
                 }
             }
             if (item.badgeCount > 0) {
-                Surface(shape = AppShapes.Chip, color = DfThemeColors.error()) {
+                Surface(shape = AppShapes.Chip, color = DfThemeColors.surfaceVariant()) {
                     Text(
                         text = ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(
                             if (item.badgeCount > 99) "99+" else item.badgeCount.toString(),
                         ),
                         style = AppTypography.labelSmall,
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
+                        color = DfThemeColors.textPrimary(),
+                        fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = AppSpacing.xs, vertical = 3.dp),
                     )
                 }
@@ -652,7 +652,7 @@ private fun MoreHubRow(
 private fun MoreHubContentPreview() {
     val popular = listOf(
         MoreHubItem("معاملات", "پیگیری فرصت‌های فروش", DfIcons.Handshake, MoreHubAction.Navigate("deals")),
-        MoreHubItem("استخراج حرفه‌ای", "استخراج آگهی‌ها", DfIcons.Download, MoreHubAction.Navigate("extract")),
+        MoreHubItem("استخراج", "استخراج آگهی‌ها", DfIcons.Download, MoreHubAction.Navigate("extract")),
         MoreHubItem("ابزارها", "محاسبه‌گرهای مشاور", DfIcons.Calculator, MoreHubAction.Navigate("tools")),
         MoreHubItem("دستیار AI", "دستیار هوشمند", DfIcons.Sparkles, MoreHubAction.Navigate("ai")),
     )
