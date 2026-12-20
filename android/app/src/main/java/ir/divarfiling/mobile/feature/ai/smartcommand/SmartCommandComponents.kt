@@ -458,19 +458,19 @@ private fun InputAndPreviewStep(
         if (!showWrongIntent && state.missingMessages.isNotEmpty() && !showConfirm) {
             SmartCommandIncompleteBanner(
                 messages = state.missingMessages,
-                modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.sm),
+                modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.xs),
             )
         }
         if (!showWrongIntent && state.ambiguousMessages.isNotEmpty() && state.phase != SmartCommandPhase.ResolvingContact) {
             SmartCommandAmbiguousBanner(
                 messages = state.ambiguousMessages,
-                modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.sm),
+                modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.xs),
             )
         }
         if (!showWrongIntent && state.previewLines.isNotEmpty() && state.showStructuredPreview) {
             SmartCommandPreviewSection(
                 lines = state.previewLines,
-                modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.sm),
+                modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.xs),
             )
         }
         when (state.parseResult?.intent) {
@@ -507,7 +507,7 @@ private fun ReminderPreviewSection(edit: ReminderPreviewEdit, onChange: (Reminde
     var showEdit by remember { mutableStateOf(false) }
     SmartCommandDetailGroup(
         title = "یادآوری",
-        modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.sm),
+        modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.xs),
     ) {
         SmartCommandPreviewRow("مخاطب", edit.contactName)
         SmartCommandPreviewRow("زمان", edit.dueAtDisplay.ifBlank { "${edit.dateText} ${edit.timeText}".trim() })
@@ -540,7 +540,7 @@ private fun ContactPreviewSection(edit: ContactPreviewEdit, onChange: (ContactPr
     }
     SmartCommandDetailGroup(
         title = "ثبت مخاطب جدید",
-        modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.sm),
+        modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.xs),
         accent = if (needsCompletion) "نیاز به تکمیل" else null,
     ) {
         SmartCommandPreviewRow("نام", edit.name)
@@ -604,7 +604,7 @@ private fun PropertyPreviewSection(edit: PropertyPreviewEdit, onChange: (Propert
     var showEdit by remember { mutableStateOf(needsCompletion) }
     SmartCommandDetailGroup(
         title = "ثبت ملک",
-        modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.sm),
+        modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.xs),
         accent = if (needsCompletion) "نیاز به تکمیل" else null,
     ) {
         SmartCommandPreviewRow("نوع ملک", edit.propertyType)
@@ -705,7 +705,7 @@ private fun ContactResolveStep(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = AppSpacing.xl),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             if (resolveInFlight) {
                 Row(
