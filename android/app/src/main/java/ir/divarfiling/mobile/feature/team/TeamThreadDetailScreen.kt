@@ -81,12 +81,12 @@ fun TeamThreadDetailScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            TeamAmbientBackground()
             Column(modifier = Modifier.fillMaxSize()) {
                 TeamAgencyScreenHeader(
                     title = title,
                     subtitle = if (thread?.kind == "broadcast") "پیام گروهی" else "گفت‌وگوی مستقیم",
                     icon = DfIcons.MessageCircle,
+                    dense = true,
                     accent = AgencyHeaderAccent.Conversation,
                     onBack = onBack,
                     actions = {
@@ -95,7 +95,7 @@ fun TeamThreadDetailScreen(
                             enabled = thread != null && !state.isStarSubmitting,
                         ) {
                             Icon(
-                                imageVector = if (thread?.isStarred == true) DfIcons.Star else DfIcons.Star,
+                                imageVector = DfIcons.Star,
                                 contentDescription = if (thread?.isStarred == true) "حذف ستاره" else "ستاره‌دار کردن مکالمه",
                                 tint = if (thread?.isStarred == true) {
                                     DfThemeColors.warning()
@@ -139,7 +139,7 @@ fun TeamThreadDetailScreen(
                                     horizontal = pad,
                                     vertical = AppSpacing.sm,
                                 ),
-                                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                             ) {
                                 items(timeline, key = { entry ->
                                     when (entry) {
@@ -149,7 +149,7 @@ fun TeamThreadDetailScreen(
                                 }) { entry ->
                                     when (entry) {
                                         is TeamChatTimelineEntry.Date -> TeamChatDatePill(entry.label)
-                                        is TeamChatTimelineEntry.Message -> TeamChatBubble(entry.message)
+                                        is TeamChatTimelineEntry.Message -> TeamChatBubble(entry.message, showSender = thread?.kind == "broadcast")
                                     }
                                 }
                             }
