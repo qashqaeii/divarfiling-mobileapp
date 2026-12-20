@@ -258,7 +258,7 @@ fun AgencyActivityScreen(
                                     timeLabel = DateUtils.formatRelativeFa(event.createdAt),
                                     eventType = event.eventType,
                                     isLast = true,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                 )
                             }
                         }
