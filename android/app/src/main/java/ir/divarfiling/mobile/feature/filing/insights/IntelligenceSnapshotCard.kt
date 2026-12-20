@@ -44,7 +44,7 @@ internal fun IntelligenceSnapshotCard(
                 fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
             if (loading) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 1.5.dp, color = DfThemeColors.textSecondary())
                     Text("در حال دریافت آمار جدید…", style = AppTypography.meta, color = DfThemeColors.textSecondary())
                 }
             }
@@ -53,22 +53,22 @@ internal fun IntelligenceSnapshotCard(
                     style = AppTypography.bodyDescription, color = DfThemeColors.textPrimary())
                 Text(error, style = AppTypography.meta, color = DfThemeColors.textSecondary())
                 Surface(onClick = onRetry, shape = FilingChrome.shapeSmall,
-                    color = DfThemeColors.primary().copy(alpha = 0.12f)) {
+                    color = DfThemeColors.surfaceVariant()) {
                     Text("تلاش مجدد", modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-                        style = AppTypography.labelLarge, color = DfThemeColors.primary())
+                        style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
                 }
             }
             if (snapshot != null) {
                 snapshot.cohorts.values.filter { cohortMode == null || it.mode == cohortMode }.forEach { cohort ->
                     val median = cohort.statistics[cohort.metric]?.median
                     val metricLabel = if (cohort.mode == "sale") "میانه قیمت هر متر مربع" else "میانه رهن معادل"
-                    Surface(Modifier.fillMaxWidth(), shape = FilingChrome.shapeSmall, color = DfThemeColors.primaryContainer()) {
+                    Surface(Modifier.fillMaxWidth(), shape = FilingChrome.shapeSmall, color = DfThemeColors.surfaceVariant().copy(alpha = 0.25f)) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(metricLabel, style = AppTypography.labelLarge, color = DfThemeColors.onPrimaryContainer())
+                            Text(metricLabel, style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
                             Text(DateUtils.toPersianDigits(median?.takeIf { it.isFinite() }?.let {
                                 NumberFormat.getIntegerInstance(Locale.US).format(it) + " تومان"
-                            } ?: "داده کافی نیست"), style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.onPrimaryContainer())
-                            Text("نمونه تحلیل‌شده: " + DateUtils.toPersianDigits(cohort.analyzedCount.toString()), style = AppTypography.meta, color = DfThemeColors.onPrimaryContainer())
+                            } ?: "داده کافی نیست"), style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+                            Text("نمونه تحلیل‌شده: " + DateUtils.toPersianDigits(cohort.analyzedCount.toString()), style = AppTypography.meta, color = DfThemeColors.textSecondary())
                         }
                     }
                 }
