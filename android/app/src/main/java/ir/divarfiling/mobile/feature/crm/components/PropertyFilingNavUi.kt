@@ -34,8 +34,8 @@ import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 
-private val FilingNavShape = RoundedCornerShape(20.dp)
-private val CompactCardShape = RoundedCornerShape(14.dp)
+private val FilingNavShape = RoundedCornerShape(14.dp)
+private val CompactCardShape = RoundedCornerShape(10.dp)
 
 @Composable
 fun PropertyFilingNavSurface(
@@ -46,7 +46,7 @@ fun PropertyFilingNavSurface(
         modifier = modifier.fillMaxWidth(),
         shape = FilingNavShape,
         color = DfThemeColors.surface(),
-        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {
@@ -121,20 +121,12 @@ fun FilingTierHeader(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(22.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(DfThemeColors.primary().copy(alpha = 0.1f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = DfThemeColors.primary(),
-                    modifier = Modifier.size(16.dp),
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = Color(0xFFE0AC3D),
+                modifier = Modifier.size(18.dp),
+            )
             Text(
                 text = label,
                 style = AppTypography.labelSmall,
@@ -167,23 +159,13 @@ fun FilingNavIconButton(
     onClick: () -> Unit,
     primary: Boolean = false,
 ) {
-    val borderColor = if (primary) {
-        DfThemeColors.primary().copy(alpha = 0.35f)
-    } else {
-        DfThemeColors.outlineSubtle()
-    }
-    val background = if (primary) {
-        DfThemeColors.primaryContainer().copy(alpha = 0.55f)
-    } else {
-        DfThemeColors.surface()
-    }
     val tint = if (primary) DfThemeColors.primary() else DfThemeColors.textSecondary()
 
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(8.dp),
-        color = background,
-        border = androidx.compose.foundation.BorderStroke(1.dp, borderColor),
+        color = Color.Transparent,
+        border = null,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {
@@ -212,15 +194,15 @@ fun ZonkanCompactFolderCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val borderColor = if (selected) color.copy(alpha = 0.55f) else DfThemeColors.outlineSubtle()
-    val background = if (selected) color.copy(alpha = 0.08f) else DfThemeColors.surface()
+    val borderColor = if (selected) DfThemeColors.primary().copy(alpha = 0.35f) else Color.Transparent
+    val background = if (selected) DfThemeColors.primary().copy(alpha = 0.06f) else DfThemeColors.surfaceVariant().copy(alpha = 0.22f)
 
     Box(
         modifier = modifier
             .widthIn(min = 100.dp, max = 118.dp)
             .clip(CompactCardShape)
             .background(background)
-            .border(1.dp, borderColor, CompactCardShape)
+            .border(if (selected) 1.dp else 0.dp, borderColor, CompactCardShape)
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 8.dp),
     ) {
@@ -248,7 +230,7 @@ fun ZonkanCompactFolderCard(
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        color = if (selected) color.copy(alpha = 0.92f) else DfThemeColors.textPrimary(),
+                        color = DfThemeColors.textPrimary(),
                     )
                     if (pinned) {
                         Icon(
@@ -264,7 +246,7 @@ fun ZonkanCompactFolderCard(
                     style = AppTypography.labelSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    color = if (selected) color.copy(alpha = 0.72f) else DfThemeColors.textMuted(),
+                    color = DfThemeColors.textMuted(),
                     fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
                 )
             }
@@ -284,8 +266,7 @@ fun ZonkanCompactCreateCard(
         modifier = modifier
             .widthIn(min = 100.dp, max = 118.dp)
             .clip(CompactCardShape)
-            .background(accent.copy(alpha = 0.06f))
-            .border(1.dp, accent.copy(alpha = 0.28f), CompactCardShape)
+            .background(DfThemeColors.surfaceVariant().copy(alpha = 0.22f))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 8.dp),
     ) {
@@ -293,21 +274,13 @@ fun ZonkanCompactCreateCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(26.dp)
-                    .clip(AppShapes.Chip)
-                    .background(accent.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    DfIcons.Plus,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Icon(
+                DfIcons.Plus,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(20.dp),
+            )
+            Column(verticalArrangement/ = Arrangement.spacedBy(1.dp)) {
                 Text(
                     text = title,
                     style = AppTypography.labelSmall,

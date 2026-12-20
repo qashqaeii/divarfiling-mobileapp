@@ -47,12 +47,12 @@ internal fun AgencyCabinetRail(
                     }
                 }
                 Surface(onClick = onCreate, shape = AppShapes.CardSmall,
-                    color = DfThemeColors.primaryContainer(),
-                    border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = .22f))) {
+                    color = DfThemeColors.surfaceVariant().copy(alpha = .25f),
+                    border = null) {
                     Row(Modifier.heightIn(min = 44.dp).padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Icon(DfIcons.Plus, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
-                        Text("زونکن جدید", style = AppTypography.labelSmall, fontWeight = FontWeight.Bold, color = DfThemeColors.primary())
+                        Icon(DfIcons.Plus, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(16.dp))
+                        Text("زونکن جدید", style = AppTypography.labelSmall, fontWeight = FontWeight.Medium, color = DfThemeColors.textPrimary())
                     }
                 }
             }
@@ -87,14 +87,14 @@ internal fun AgencyCabinetTile(
     val accent = DfThemeColors.primary()
     Surface(
         modifier = modifier.clickable(onClick = onClick),
-        color = if (selected) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
+        color = if (selected) DfThemeColors.primary().copy(alpha = .06f) else DfThemeColors.surface(),
         shape = RoundedCornerShape(11.dp),
-        border = BorderStroke(1.dp, if (selected) accent else DfThemeColors.outlineSubtle()),
+        border = null,
     ) {
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(if (all) DfIcons.Layers else DfIcons.Folder, contentDescription = null,
-                tint = accent, modifier = Modifier.size(22.dp))
+                tint = if (all) DfThemeColors.textSecondary() else androidx.compose.ui.graphics.Color(0xFFE0AC3D), modifier = Modifier.size(22.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(name, style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold,
                     color = if (selected) accent else DfThemeColors.textPrimary(), maxLines = 1, overflow = TextOverflow.Ellipsis)

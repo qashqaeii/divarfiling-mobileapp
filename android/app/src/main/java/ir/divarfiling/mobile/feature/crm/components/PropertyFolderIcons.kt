@@ -98,31 +98,13 @@ fun Modifier.zonkanFolderGlassSurface(
     selected: Boolean,
     shape: Shape = AppShapes.CardSmall,
 ): Modifier {
-    val shadowColor = color.copy(alpha = if (selected) 0.30f else 0.11f)
-    val elevation = if (selected) AppElevations.floating else AppElevations.card
+    // Flat, theme-aware selection surface: no tinted glass, gradients or shadows.
     return this
-        .shadow(
-            elevation = elevation,
-            shape = shape,
-            ambientColor = shadowColor,
-            spotColor = shadowColor,
-        )
         .clip(shape)
-        .background(zonkanFolderGlassBrush(color = color, selected = selected))
-        .background(
-            Brush.linearGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = if (selected) 0.40f else 0.30f),
-                    Color.White.copy(alpha = 0.10f),
-                    Color.Transparent,
-                ),
-                start = Offset(0f, 0f),
-                end = Offset(220f, 140f),
-            ),
-        )
+        .background(if (selected) color.copy(alpha = 0.09f) else Color.Transparent)
         .border(
-            width = if (selected) 1.5.dp else 1.dp,
-            brush = zonkanFolderGlassBorderBrush(color = color, selected = selected),
+            width = if (selected) 1.dp else 0.dp,
+            color = if (selected) color.copy(alpha = 0.35f) else Color.Transparent,
             shape = shape,
         )
 }
@@ -136,20 +118,13 @@ fun PropertyFolderIconBadge(
     iconSize: Dp = 18.dp,
 ) {
     Box(
-        modifier = modifier
-            .size(size)
-            .liquidGlassSurface(
-                shape = CircleShape,
-                variant = DfGlassButtonVariant.Accent,
-                accent = color,
-                elevation = AppElevations.none,
-            ),
+        modifier = modifier.size(size),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = folderIconVector(faIcon),
             contentDescription = null,
-            tint = color,
+            tint = if (faIcon.startsWith("fa-folder")) Color(0xFFE0AC3D) else color,
             modifier = Modifier.size(iconSize),
         )
     }

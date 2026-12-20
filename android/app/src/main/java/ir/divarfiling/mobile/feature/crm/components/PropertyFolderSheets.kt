@@ -131,14 +131,14 @@ fun PropertyFolderFormSheet(
         modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+            .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ZonkanBrandIcon(size = 36.dp)
+            ZonkanBrandIcon(size = 28.dp)
             Text(
                 text = title,
                 style = AppTypography.cardTitle,
@@ -147,17 +147,19 @@ fun PropertyFolderFormSheet(
             )
         }
 
-        Text("پیش‌نمایش", style = AppTypography.labelLarge, color = DfColors.TextSecondary)
-        ZonkanFolderCard(
-            name = previewName,
-            count = previewCount,
-            color = previewColor,
-            icon = selectedIcon,
-            selected = true,
-            pinned = isPinned,
-            onClick = {},
+        Row(
             modifier = Modifier.fillMaxWidth(),
-        )
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PropertyFolderIconBadge(
+                faIcon = selectedIcon,
+                color = previewColor,
+                size = 28.dp,
+                iconSize = 22.dp,
+            )
+            Text(previewName, style = AppTypography.labelLarge, color = DfColors.TextPrimary)
+        }
 
         OutlinedTextField(
             value = name,
@@ -172,8 +174,8 @@ fun PropertyFolderFormSheet(
             onValueChange = onDescriptionChange,
             label = { Text("توضیح (اختیاری)") },
             placeholder = { Text("توضیح کوتاه برای یادآوری") },
-            minLines = 2,
-            maxLines = 3,
+            minLines = 1,
+            maxLines = 2,
             modifier = Modifier.fillMaxWidth(),
         )
 
@@ -210,7 +212,7 @@ fun PropertyFolderFormSheet(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(DfIcons.Pin, contentDescription = null, tint = DfColors.Purple, modifier = Modifier.size(18.dp))
+                Icon(DfIcons.Pin, contentDescription = null, tint = DfColors.TextSecondary, modifier = Modifier.size(18.dp))
                 Text("سنجاق در ابتدای لیست", style = AppTypography.labelLarge)
             }
             Switch(checked = isPinned, onCheckedChange = onPinnedChange)
@@ -231,7 +233,7 @@ fun PropertyFolderFormSheet(
                         2.dp,
                         if (hex == selectedColor) DfColors.TextPrimary else Color.Transparent,
                     ),
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier.size(30.dp),
                 ) {}
             }
         }
@@ -246,16 +248,13 @@ fun PropertyFolderFormSheet(
                 Surface(
                     onClick = { onIconChange(faIcon) },
                     shape = AppShapes.Chip,
-                    color = if (isSelected) previewColor.copy(alpha = 0.14f) else DfColors.SurfaceVariant,
-                    border = BorderStroke(
-                        1.5.dp,
-                        if (isSelected) previewColor.copy(alpha = 0.6f) else DfColors.OutlineSubtle,
-                    ),
+                    color = if (isSelected) previewColor.copy(alpha = 0.10f) else Color.Transparent,
+                    border = null,
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
-                            .padding(10.dp),
+                            .size(38.dp)
+                            .padding(8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -296,8 +295,8 @@ private fun CabinetChip(
     Surface(
         onClick = onClick,
         shape = AppShapes.Chip,
-        color = if (selected) color.copy(alpha = 0.14f) else DfColors.SurfaceVariant,
-        border = BorderStroke(1.dp, if (selected) color.copy(alpha = 0.55f) else DfColors.OutlineSubtle),
+        color = if (selected) color.copy(alpha = 0.10f) else DfColors.SurfaceVariant.copy(alpha = 0.25f),
+        border = null,
     ) {
         Text(
             text = label,
