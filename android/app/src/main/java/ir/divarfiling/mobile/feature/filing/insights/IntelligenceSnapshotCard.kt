@@ -10,6 +10,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -57,25 +59,31 @@ internal fun IntelligenceSnapshotCard(
                 }
             }
             if (snapshot != null) {
+                snapshot.cohorts.values.filter { cohortMode == null || it.mode == cohortMode }.forEach { cohort ->
+                    val median = cohort.statistics[cohort.metric]?.median
+                    val metricLabel = if (cohort.mode == "sale") "میانه قیمت هر متر مربع" else "میانه رهن معادل"
+                    Surface(Modifier.fillMaxWidth(), shape = FilingChrome.shapeSmall, color = DfThemeColors.primaryContainer()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(metricLabel, style = AppTypography.labelLarge, color = DfThemeColors.onPrimaryContainer())
+                            Text(DateUtils.toPersianDigits(median?.takeIf { it.isFinite() }?.let {
+                                NumberFormat.getIntegerInstance(Locale.US).format(it) + " تومان"
+                            } ?: "داده کافی نیست"), style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.onPrimaryContainer())
+                            Text("نمونه تحلیل‌شده: " + DateUtils.toPersianDigits(cohort.analyzedCount.toString()), style = AppTypography.meta, color = DfThemeColors.onPrimaryContainer())
+                        }
+                    }
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SnapshotMetric("آگهی‌های انتخاب‌شده", snapshot.counts.selected.toString(), Modifier.weight(1f))
                     SnapshotMetric("آگهی‌های یکتا", snapshot.counts.unique.toString(), Modifier.weight(1f))
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                var expanded by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+                androidx.compose.material3.TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (expanded) "بستن جزئیات کیفیت داده" else "جزئیات کیفیت داده", style = AppTypography.labelLarge)
+                }
+                if (expanded) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SnapshotMetric("تکراری حذف‌شده", snapshot.counts.duplicatesRemoved.toString(), Modifier.weight(1f))
                     SnapshotMetric("معامله نامشخص", snapshot.counts.unclassifiedTransaction.toString(), Modifier.weight(1f))
-                }
-                snapshot.cohorts.values.filter { cohortMode == null || it.mode == cohortMode }.forEach { cohort ->
-                    val label = when (cohort.mode) { "sale" -> "فروش"; "rent" -> "اجاره"; else -> cohort.mode }
-                    Text(label, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
-                    val median = cohort.statistics[cohort.metric]?.median
-                    val metricLabel = if (cohort.mode == "sale") "میانه هر متر مربع" else "میانه رهن معادل"
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SnapshotMetric("نمونه تحلیل‌شده", cohort.analyzedCount.toString(), Modifier.weight(1f))
-                        SnapshotMetric(metricLabel, median?.takeIf { it.isFinite() }?.let {
-                            NumberFormat.getIntegerInstance(Locale.US).format(it) + " تومان"
-                        } ?: "داده کافی نیست", Modifier.weight(1f))
-                    }
                 }
                 Text("مبالغ بر اساس قیمت پیشنهادی آگهی‌ها هستند، نه قیمت قطعی معامله.",
                     style = AppTypography.meta, color = DfThemeColors.textSecondary())
@@ -87,8 +95,8 @@ internal fun IntelligenceSnapshotCard(
 @Composable
 private fun SnapshotMetric(label: String, value: String, modifier: Modifier = Modifier) {
     Surface(modifier = modifier, shape = FilingChrome.shapeSmall,
-        color = DfThemeColors.surfaceVariant().copy(alpha = 0.38f)) {
-        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        color = androidx.compose.ui.graphics.Color.Transparent) {
+        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(label, style = AppTypography.meta, color = DfThemeColors.textSecondary())
             Text(DateUtils.toPersianDigits(value), style = AppTypography.labelLarge,
                 fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
