@@ -48,9 +48,9 @@ internal fun competitionValid(g: CompetitionGroupV2): Boolean =
 private fun RadarCard(title: String, subtitle: String, content: @Composable ColumnScope.() -> Unit) {
     Surface(Modifier.fillMaxWidth(), shape = FilingChrome.shape, color = FilingChrome.surface(),
         border = FilingChrome.border()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
-            Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textSecondary())
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary())
+            if (subtitle.isNotBlank()) Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textSecondary())
             content()
         }
     }
@@ -122,10 +122,10 @@ internal fun OpportunityRadarPanel(radar: OpportunityRadarV2?, onValuation: (Opp
 @Composable
 private fun OpportunityCard(row: OpportunityV2, metric: String, onDetails: () -> Unit) {
     val extreme = row.flags["extreme"] == true
-    val accent = if (extreme) DfThemeColors.error() else DfThemeColors.primary()
+    val accent = if (extreme) DfThemeColors.error() else DfThemeColors.textSecondary()
     Surface(Modifier.fillMaxWidth(), shape = FilingChrome.shape, color = FilingChrome.surface(),
         border = FilingChrome.border()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(row.title.ifBlank { "ملک بدون عنوان" }, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold)
@@ -174,7 +174,7 @@ private fun OpportunityDetailsSheet(row: OpportunityV2, radar: OpportunityRadarV
                 val maximum = radar.methodology.weights[key]
                 RadarLine(label, if(value!=null && maximum!=null) fa("$value از $maximum") else "نامشخص")
                 if(value!=null && maximum!=null && maximum>0) LinearProgressIndicator(progress={ (value.toFloat()/maximum).coerceIn(0f,1f) },
-                    modifier=Modifier.fillMaxWidth().height(7.dp),color=DfThemeColors.primary())
+                    modifier=Modifier.fillMaxWidth().height(4.dp),color=DfThemeColors.textSecondary())
             }
             Text("دلایل پیشنهاد", style = AppTypography.labelLarge, fontWeight = FontWeight.Bold)
             row.reasons.forEach { Text("• " + radarReason(it), style = AppTypography.bodyDescription) }
@@ -211,9 +211,9 @@ internal fun NeighborhoodCompetitionPanel(competition: NeighborhoodCompetitionV2
             Text("${g.city} · ${g.neighborhood}",style=AppTypography.labelLarge,fontWeight=FontWeight.Bold)
             Text("${fa(g.count.toString())} آگهی",style=AppTypography.meta,color=DfThemeColors.textSecondary())
             RadarLine("مشاور و مشاور پنهان احتمالی",number(g.consultantShare)+"٪")
-            LinearProgressIndicator(progress={ (g.consultantShare/100).toFloat() },modifier=Modifier.fillMaxWidth().height(8.dp),color=DfThemeColors.primary())
+            LinearProgressIndicator(progress={ (g.consultantShare/100).toFloat() },modifier=Modifier.fillMaxWidth().height(4.dp),color=DfThemeColors.textSecondary())
             RadarLine("مالک احتمالی",number(g.ownerShare)+"٪")
-            LinearProgressIndicator(progress={ (g.ownerShare/100).toFloat() },modifier=Modifier.fillMaxWidth().height(8.dp),color=MaterialTheme.colorScheme.tertiary)
+            LinearProgressIndicator(progress={ (g.ownerShare/100).toFloat() },modifier=Modifier.fillMaxWidth().height(4.dp),color=MaterialTheme.colorScheme.tertiary)
             RadarLine("نامشخص / سایر",fa(g.other.toString()))
             TextButton(onClick={onApply((filters-"geo_cell")+mapOf("geo_city" to g.city,"geo_neighborhood" to g.neighborhood))},
                 modifier=Modifier.heightIn(min=48.dp)){Text("تحلیل این محله")}
