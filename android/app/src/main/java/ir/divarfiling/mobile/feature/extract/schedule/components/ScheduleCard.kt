@@ -70,7 +70,7 @@ fun ScheduleCard(
     onToggleRuns: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val accent = scheduleIntervalAccent(schedule.intervalHours)
+    val accent = DfThemeColors.textSecondary()
     val isExpanded = runs != null
     var confirmDelete by remember(schedule.id) { mutableStateOf(false) }
     if(confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("حذف زمان‌بندی") }, text = { Text("زمان‌بندی انتخاب‌شده حذف شود؟") }, confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete() }) { Text("حذف", color = DfThemeColors.error()) } }, dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("انصراف") } })
@@ -138,10 +138,10 @@ fun ScheduleCard(
                             checked = schedule.isEnabled,
                             onCheckedChange = { onToggle() },
                             colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
-                                checkedTrackColor = accent,
-                                uncheckedThumbColor = Color.White,
-                                uncheckedTrackColor = DfThemeColors.outline(),
+                                checkedThumbColor = DfThemeColors.surface(),
+                                checkedTrackColor = DfThemeColors.textPrimary(),
+                                uncheckedThumbColor = DfThemeColors.textSecondary(),
+                                uncheckedTrackColor = DfThemeColors.surfaceVariant(),
                             ),
                         )
                         Text(
@@ -167,8 +167,8 @@ fun ScheduleCard(
                 }
 
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    DfPrimaryButton(text = "اجرای فوری", onClick = onRunNow, enabled = schedule.lastStatus != "running", modifier = Modifier.weight(1f))
-                    DfSecondaryButton(text = if(isExpanded) "بستن تاریخچه" else "تاریخچه", onClick = onToggleRuns, modifier = Modifier.weight(1f))
+                    DfPrimaryButton(text = "اجرای فوری", compact = true, onClick = onRunNow, enabled = schedule.lastStatus != "running", modifier = Modifier.weight(1f))
+                    DfSecondaryButton(text = if(isExpanded) "بستن تاریخچه" else "تاریخچه", compact = true, onClick = onToggleRuns, modifier = Modifier.weight(1f))
                     IconButton(onClick = { confirmDelete = true }, modifier = Modifier.size(48.dp)) { Icon(DfIcons.Trash, "حذف زمان‌بندی", tint = DfThemeColors.error()) }
                 }
 
@@ -208,10 +208,10 @@ private fun ScheduleTimelinePanel(schedule: ExtractionScheduleDto) {
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                DfThemeColors.primaryContainer().copy(alpha = 0.45f),
+                DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
                 AppShapes.CardSmall,
             )
-            .padding(horizontal = AppSpacing.sm, vertical = 10.dp),
+            .padding(horizontal = AppSpacing.sm, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         if (isRunning) {
@@ -225,7 +225,7 @@ private fun ScheduleTimelinePanel(schedule: ExtractionScheduleDto) {
             androidx.compose.material3.LinearProgressIndicator(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(6.dp)
+                    .height(3.dp)
                     .clip(AppShapes.Chip),
                 color = DfThemeColors.info(),
                 trackColor = DfThemeColors.surface(),
@@ -237,7 +237,7 @@ private fun ScheduleTimelinePanel(schedule: ExtractionScheduleDto) {
                     title = "اجرای بعدی",
                     relative = scheduleNextRunLabel(nextRun),
                     absolute = scheduleDateTimeLabel(nextRun),
-                    accent = DfThemeColors.primary(),
+                    accent = DfThemeColors.textPrimary(),
                 )
             }
         }
