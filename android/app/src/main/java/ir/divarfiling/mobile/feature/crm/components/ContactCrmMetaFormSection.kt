@@ -315,7 +315,7 @@ fun ContactTagsPickerField(
         shadowElevation = 0.dp,
     ) {
         Column(
-            modifier = Modifier.padding(AppSpacing.md),
+            modifier = Modifier.padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
@@ -330,7 +330,7 @@ fun ContactTagsPickerField(
                     Icon(
                         imageVector = DfIcons.Tag,
                         contentDescription = null,
-                        tint = DfColors.Purple,
+                        tint = DfThemeColors.primary(),
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
@@ -343,7 +343,7 @@ fun ContactTagsPickerField(
                 Text(
                     text = if (selected.isEmpty()) "بدون برچسب" else "${selected.size} برچسب",
                     style = AppTypography.labelSmall,
-                    color = if (selected.isEmpty()) DfThemeColors.textMuted() else DfColors.Purple,
+                    color = if (selected.isEmpty()) DfThemeColors.textMuted() else DfThemeColors.primary(),
                 )
             }
 
@@ -361,8 +361,8 @@ fun ContactTagsPickerField(
                     selected.forEach { tag ->
                         Surface(
                             shape = AppShapes.Chip,
-                            color = DfColors.Purple.copy(alpha = 0.10f),
-                            border = BorderStroke(0.7.dp, DfColors.Purple.copy(alpha = 0.16f)),
+                            color = DfThemeColors.primary().copy(alpha = 0.10f),
+                            border = BorderStroke(0.7.dp, DfThemeColors.primary().copy(alpha = 0.16f)),
                         ) {
                             Row(
                                 modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
@@ -372,7 +372,7 @@ fun ContactTagsPickerField(
                                 Text(
                                     text = tag,
                                     style = AppTypography.labelSmall,
-                                    color = DfColors.Purple,
+                                    color = DfThemeColors.primary(),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -389,7 +389,7 @@ fun ContactTagsPickerField(
                                         imageVector = DfIcons.X,
                                         contentDescription = "حذف برچسب",
                                         modifier = Modifier.size(12.dp),
-                                        tint = DfColors.Purple,
+                                        tint = DfThemeColors.primary(),
                                     )
                                 }
                             }
