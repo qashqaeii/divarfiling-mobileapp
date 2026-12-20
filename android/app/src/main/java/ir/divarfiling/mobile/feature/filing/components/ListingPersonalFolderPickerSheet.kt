@@ -134,12 +134,12 @@ fun ListingPersonalFolderPickerSheet(
     )
 
     DfSheetScaffold(
+        compactContent = true,
         title = "افزودن به املاک من",
         subtitle = subtitle,
-        sectionLabel = "فایلینگ",
         icon = DfIcons.Building,
-        iconContainerColor = DfThemeColors.primaryContainer(),
-        iconTint = DfThemeColors.primary(),
+        iconContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+        iconTint = DfThemeColors.textSecondary(),
         onClose = if (!isSubmitting) onDismiss else null,
         scrollable = false,
         bodyHeightFraction = 0.86f,
@@ -163,10 +163,10 @@ fun ListingPersonalFolderPickerSheet(
             modifier = Modifier.fillMaxWidth(),
             shape = FilingChrome.shape,
             color = FilingChrome.surface(),
-            shadowElevation = FilingChrome.elevation,
+            shadowElevation = 0.dp,
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 FilingSectionTitle(
@@ -435,7 +435,7 @@ private fun ListingTransferSummaryCard(listing: ListingDetailDto) {
         modifier = Modifier.fillMaxWidth(),
         shape = FilingChrome.shape,
         color = Color.Transparent,
-        shadowElevation = FilingChrome.elevationRaised,
+        shadowElevation = 0.dp,
     ) {
         Box(
             modifier = Modifier
