@@ -53,7 +53,7 @@ import ir.divarfiling.mobile.feature.postcall.ui.PostCallSettingsBlock
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun SettingsScreen(
     onLoggedOut: () -> Unit,
@@ -77,7 +77,8 @@ fun SettingsScreen(
     val context = LocalContext.current
 
     fun openWeb(url: String) {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+            .onFailure { android.widget.Toast.makeText(context, "امکان باز کردن لینک وجود ندارد", android.widget.Toast.LENGTH_SHORT).show() }
     }
 
     LaunchedEffect(state.successMessage, state.error, state.showAvatarPicker) {
@@ -172,10 +173,8 @@ fun SettingsScreen(
                     )
                 }
 
-                item(key = "settings-sections") {
-                    DfDetailSectionSelector(listOf("account" to "حساب و اشتراک", "notifications" to "اعلان‌ها",
-                        "postcall" to "دستیار تماس", "device" to "دستگاه").filter { it.first != "postcall" || PostCallFeatureFlags.ENABLED },
-                        settingsSection, { settingsSection = it }, Modifier.padding(horizontal = AppSpacing.screenHorizontal))
+                stickyHeader(key = "settings-sections") {
+                    SettingsTabBar(settingsSection, { settingsSection = it }, PostCallFeatureFlags.ENABLED)
                 }
                 if(settingsSection == "account") {
                 item {
@@ -202,7 +201,7 @@ fun SettingsScreen(
 
                 item {
                     SettingsSectionTitle(
-                        title = "میانبرها",
+                        title = "خدمات و پشتیبانی",
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                     )
                 }
@@ -249,14 +248,7 @@ fun SettingsScreen(
                     )
                 }
 
-                item {
-                    Text(
-                        "ساخته‌شده برای مشاورانی که هر روز در حرکت‌اند.",
-                        style = AppTypography.bodyDescription,
-                        color = DfThemeColors.textMuted(),
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                    )
-                }
+
                 }
                 if(settingsSection == "postcall") {
                 if (PostCallFeatureFlags.ENABLED && state.postCallPermissions != null) {
@@ -325,7 +317,7 @@ fun SettingsScreen(
                 if(settingsSection == "notifications") {
                 item {
                     SettingsSectionTitle(
-                        title = "اعلان‌ها",
+                        title = "مشتریان و برنامه کاری",
                         subtitle = if (state.isSavingPrefs) {
                             "در حال ذخیره…"
                         } else {
@@ -371,17 +363,6 @@ fun SettingsScreen(
                                 showDivider = true,
                             )
                             NotificationPrefRow(
-                                title = "اطلاعیه‌ها و پشتیبانی",
-                                subtitle = "پیام‌های مدیریتی، به‌روزرسانی و پشتیبانی",
-                                icon = DfIcons.Sparkles,
-                                checked = state.notificationPrefs.announcements,
-                                onCheckedChange = { v ->
-                                    viewModel.updatePref { it.copy(announcements = v) }
-                                },
-                                enabled = !state.isSavingPrefs,
-                                showDivider = true,
-                            )
-                            NotificationPrefRow(
                                 title = "فایل مناسب مشتری",
                                 subtitle = "فایل‌های پیشنهادی برای مخاطب",
                                 icon = DfIcons.Star,
@@ -392,6 +373,14 @@ fun SettingsScreen(
                                 enabled = !state.isSavingPrefs,
                                 showDivider = true,
                             )
+                            DigestHourPicker(hour = state.notificationPrefs.digestHour, onHourChange = viewModel::onDigestHourChange)
+                        }
+                    }
+                }
+                item { SettingsSectionTitle("استخراج و اشتراک", modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) }
+                item {
+                    DfCard(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) {
+                        Column {
                             NotificationPrefRow(
                                 title = "پایان استخراج",
                                 subtitle = "پس از پایان بارگذاری فایل",
@@ -425,9 +414,16 @@ fun SettingsScreen(
                                 enabled = !state.isSavingPrefs,
                                 showDivider = true,
                             )
-                            DigestHourPicker(
-                                hour = state.notificationPrefs.digestHour,
-                                onHourChange = viewModel::onDigestHourChange,
+                            NotificationPrefRow(
+                                title = "اطلاعیه‌ها و پشتیبانی",
+                                subtitle = "پیام‌های مدیریتی، به‌روزرسانی و پشتیبانی",
+                                icon = DfIcons.Sparkles,
+                                checked = state.notificationPrefs.announcements,
+                                onCheckedChange = { v ->
+                                    viewModel.updatePref { it.copy(announcements = v) }
+                                },
+                                enabled = !state.isSavingPrefs,
+                                showDivider = true,
                             )
                         }
                     }
