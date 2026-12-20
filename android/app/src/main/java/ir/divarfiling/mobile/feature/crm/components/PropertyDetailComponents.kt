@@ -180,9 +180,9 @@ fun PropertyDetailMediaHeader(
     ) {
         Surface(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), shape = AppShapes.CardSmall, color = DfThemeColors.surface()) {
             Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) { Icon(DfIcons.ChevronLeft, "بازگشت", tint = DfThemeColors.textSecondary()) }
+                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ChevronLeft, "بازگشت", tint = DfThemeColors.textSecondary()) }
                 Text(property.title, Modifier.weight(1f), style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                onEdit?.let { action -> IconButton(onClick = action, modifier = Modifier.size(40.dp)) { Icon(DfIcons.Pencil, "ویرایش ملک", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(19.dp)) } }
+                onEdit?.let { action -> IconButton(onClick = action, modifier = Modifier.size(48.dp)) { Icon(DfIcons.Pencil, "ویرایش ملک", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(19.dp)) } }
             }
         }
         if (!property.propertyCode.isNullOrBlank() || !property.acquisitionSource.isNullOrBlank()) {
@@ -447,7 +447,7 @@ private fun PropertyDetailSummaryCard(
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.padding(AppSpacing.sm),
@@ -600,7 +600,7 @@ fun PropertyDetailSpecsGrid(
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.padding(AppSpacing.sm),
@@ -627,22 +627,14 @@ private fun PropertySpecTile(label: String, value: String, icon: ImageVector) {
         color = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(AppShapes.IconContainer)
-                    .background(DfThemeColors.surfaceVariant()),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(icon, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(14.dp))
-            }
+            Icon(icon, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
             Column {
                 Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-                Text(value, style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold, color = DfColors.TextPrimary)
+                Text(value, style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary())
             }
         }
     }
@@ -672,7 +664,7 @@ fun PropertyDetailAmenities(
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.padding(AppSpacing.sm),
@@ -707,16 +699,15 @@ private fun PropertyAmenityChip(
     icon: ImageVector? = null,
     iconRes: Int? = null,
 ) {
-    val isYes = hasFeature == true
     val color = when (hasFeature) {
-        true -> DfColors.Green
-        false -> DfColors.TextMuted
-        null -> DfColors.Amber
+        true -> DfThemeColors.success()
+        false -> DfThemeColors.textMuted()
+        null -> DfThemeColors.warning()
     }
     val bg = when (hasFeature) {
-        true -> DfColors.GreenLight
-        false -> DfColors.SurfaceVariant
-        null -> DfColors.AmberLight
+        true -> DfThemeColors.successContainer()
+        false -> DfThemeColors.surfaceVariant()
+        null -> DfThemeColors.surfaceVariant()
     }
     Surface(shape = AppShapes.Chip, color = bg) {
         Row(
@@ -841,13 +832,12 @@ private fun PropertyQuickAction(
         modifier = modifier.defaultMinSize(minHeight = 48.dp),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 5.dp),
+                .padding(horizontal = 4.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
@@ -963,7 +953,7 @@ private fun PropertyDetailInfoCard(
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.padding(AppSpacing.sm),
@@ -972,7 +962,7 @@ private fun PropertyDetailInfoCard(
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 when {
                     iconRes != null -> DfDecorImage(resId = iconRes, size = 16.dp)
-                    icon != null -> Icon(icon, null, tint = DfColors.Purple, modifier = Modifier.size(16.dp))
+                    icon != null -> Icon(icon, null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
                 }
                 Text(title, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
             }
