@@ -66,20 +66,19 @@ fun AgencySpacePremiumHero(
         ?: customer?.budgetLabel?.takeIf { it.isNotBlank() }
         ?: customer?.financeLabel?.takeIf { it.isNotBlank() }
         ?: ""
-    val tint = if (isProperty) DfThemeColors.info() else DfThemeColors.primary()
+    val tint = DfThemeColors.textSecondary()
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Hero,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, tint.copy(alpha = 0.2f)),
-        shadowElevation = 3.dp,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(tint.copy(alpha = 0.13f),
-                    DfThemeColors.surface())))
-                .padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                
+                .padding(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -120,7 +119,7 @@ fun AgencySpacePremiumHero(
                     subtitle,
                     style = AppTypography.cardTitle,
                     fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.primary(),
+                    color = DfThemeColors.textPrimary(),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -420,7 +419,7 @@ fun AgencySpaceCopyActionBar(
         // Paint the whole navigation inset; only the content moves above the gesture bar.
         modifier = Modifier.fillMaxWidth(),
         color = DfThemeColors.surface(),
-        shadowElevation = 9.dp,
+        shadowElevation = 0.dp,
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Column(
