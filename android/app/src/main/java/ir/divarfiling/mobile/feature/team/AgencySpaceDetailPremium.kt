@@ -150,7 +150,7 @@ fun AgencySpacePremiumHero(
                 }
                 if (item.alreadyCopied) {
                     DfBadge(
-                        text = "در CRM من",
+                        text = "در مخاطبین من",
                         color = DfThemeColors.successContainer(),
                         textColor = DfThemeColors.success(),
                     )
@@ -218,7 +218,7 @@ fun AgencySpacePublicationRecord(
                 DateUtils.toPersianDigits(it.toString()), DfIcons.Sparkles)
         }
         if (item.copyCreatedAtDisplay.isNotBlank() && item.alreadyCopied) {
-            AgencySpaceInfoTile("زمان ذخیره در CRM شما",
+            AgencySpaceInfoTile("زمان ذخیره در پرونده‌های شما",
                 item.copyCreatedAtDisplay, DfIcons.Check)
         }
     }
@@ -293,9 +293,9 @@ fun AgencySpacePersonalCrmStatus(
     AgencySpaceDetailSection(title = "نسخهٔ شخصی شما", modifier = modifier) {
         Text(
             when {
-                item.ownsSourceInCrm -> "شما مالک نسخهٔ اصلی این مورد در CRM شخصی هستید."
+                item.ownsSourceInCrm -> "شما مالک نسخهٔ اصلی این مورد در پرونده‌های شخصی هستید."
                 isProperty -> "نسخه‌ای از این فایل در املاک من ذخیره شده است."
-                else -> "نسخه‌ای از این مخاطب در CRM شخصی شما ذخیره شده است."
+                else -> "نسخه‌ای از این مخاطب در پرونده‌های شخصی شما ذخیره شده است."
             },
             style = AppTypography.bodyDescription,
             color = DfThemeColors.textSecondary(),
@@ -325,7 +325,7 @@ fun AgencySpaceDetailManagement(
     if (!item.canEdit && !item.canUnpublish && !item.canModerate && !item.canRestore) return
     AgencySpaceDetailSection(title = "مدیریت انتشار", modifier = modifier) {
         Text(
-            "این اقدامات فقط انتشار مشترک را مدیریت می‌کنند؛ اطلاعات CRM شخصی حذف نمی‌شود.",
+            "این اقدامات فقط انتشار مشترک را مدیریت می‌کنند؛ اطلاعات پرونده‌های شخصی حذف نمی‌شود.",
             style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(),
         )
         if (item.canEdit) {
