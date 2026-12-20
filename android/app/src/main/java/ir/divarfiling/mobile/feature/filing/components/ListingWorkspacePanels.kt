@@ -108,9 +108,9 @@ fun ListingNotesSheet(
     onDismiss: () -> Unit,
 ) {
     DfSheetScaffold(
+        compactContent = true,
         title = "یادداشت آگهی",
         subtitle = "برچسب و یادداشت فقط برای فایلینگ شما ذخیره می‌شود",
-        sectionLabel = "فایلینگ",
         icon = DfIcons.StickyNote,
         iconContainerColor = DfThemeColors.warningContainer(),
         iconTint = DfThemeColors.warning(),
@@ -131,10 +131,10 @@ fun ListingNotesSheet(
             shape = FilingChrome.shape,
             color = FilingChrome.surface(),
             border = FilingChrome.border(),
-            shadowElevation = FilingChrome.elevation,
+            shadowElevation = 0.dp,
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
                 FilingSectionTitle(
@@ -176,10 +176,10 @@ fun ListingNotesSheet(
             shape = FilingChrome.shape,
             color = FilingChrome.surface(),
             border = FilingChrome.border(),
-            shadowElevation = FilingChrome.elevation,
+            shadowElevation = 0.dp,
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
                 FilingSectionTitle(
@@ -356,7 +356,7 @@ private fun ListingOccupancyRow(
             shape = FilingChrome.shapeSmall,
             color = FilingChrome.surface(),
             border = FilingChrome.border(),
-            shadowElevation = FilingChrome.elevation,
+            shadowElevation = 0.dp,
             content = { content() },
         )
     } else {
@@ -364,7 +364,7 @@ private fun ListingOccupancyRow(
             shape = FilingChrome.shapeSmall,
             color = FilingChrome.surface(),
             border = FilingChrome.border(),
-            shadowElevation = FilingChrome.elevation,
+            shadowElevation = 0.dp,
             content = { content() },
         )
     }
@@ -383,7 +383,7 @@ private fun ListingContactRow(
         shape = FilingChrome.shapeSmall,
         color = FilingChrome.surface(),
         border = FilingChrome.border(),
-        shadowElevation = FilingChrome.elevation,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
@@ -479,7 +479,7 @@ fun ListingAiSummarySection(
         modifier = modifier.fillMaxWidth(),
         shape = FilingChrome.shape,
         color = Color.Transparent,
-        shadowElevation = FilingChrome.elevationRaised,
+        shadowElevation = 0.dp,
         border = FilingChrome.border(),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -506,7 +506,7 @@ fun ListingAiSummarySection(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -568,7 +568,7 @@ fun ListingAiSummarySection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(FilingChrome.surface())
-                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 when {
