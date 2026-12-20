@@ -135,6 +135,8 @@ fun DatasetsScreen(
     var transactionFilter by rememberSaveable { mutableStateOf(FilingDatasetFilters.ALL_TRANSACTIONS) }
     var datasetFiltersOpen by rememberSaveable { mutableStateOf(false) }
     var datasetStatsOpen by rememberSaveable { mutableStateOf(false) }
+    var alphabetical by rememberSaveable { mutableStateOf(false) }
+    var sortOpen by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val datasetFilterCount = listOf(formatFilter != FilingDatasetFilters.ALL_FORMATS, cityFilter != FilingDatasetFilters.ALL_CITIES,
         transactionFilter != FilingDatasetFilters.ALL_TRANSACTIONS).count { it }
@@ -165,6 +167,16 @@ fun DatasetsScreen(
             transactionFilter = transactionFilter,
             localQuery = searchDraft,
         )
+    }
+
+    val sortedDatasets = remember(filteredDatasets, alphabetical) {
+        if (alphabetical) {
+            val collator = java.text.Collator.getInstance(java.util.Locale.forLanguageTag("fa-IR"))
+            filteredDatasets.sortedWith(Comparator { first, second ->
+                val result = collator.compare(ir.divarfiling.mobile.core.filing.DatasetDisplayUtils.displayTitle(first), ir.divarfiling.mobile.core.filing.DatasetDisplayUtils.displayTitle(second))
+                if (result != 0) result else first.id.compareTo(second.id)
+            })
+        } else filteredDatasets.sortedWith(compareByDescending<ir.divarfiling.mobile.core.network.DatasetDto> { it.createdAt.orEmpty().ifBlank { it.updatedAt.orEmpty() } }.thenBy { it.id })
     }
 
     val context = LocalContext.current
@@ -230,7 +242,28 @@ fun DatasetsScreen(
                     }
                 }
                 item(key = "dataset-count") {
-                    Text("${DateUtils.toPersianDigits(filteredDatasets.size.toString())} فایل در فهرست", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal))
+                    Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("${DateUtils.toPersianDigits(filteredDatasets.size.toString())} فایل در فهرست",
+                            style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                        Box {
+                            Surface(onClick = { sortOpen = true }, shape = AppShapes.CardSmall, color = DfThemeColors.surface()) {
+                                Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(if (alphabetical) "حروف الفبا" else "جدیدترین", style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+                                    Icon(DfIcons.ChevronLeft, contentDescription = "مرتب‌سازی فایل‌ها", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(16.dp))
+                                }
+                            }
+                            androidx.compose.material3.DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
+                                listOf(false to "جدیدترین", true to "حروف الفبا").forEach { (mode, label) ->
+                                    androidx.compose.material3.DropdownMenuItem(
+                                        text = { Text(label, color = if (alphabetical == mode) DfThemeColors.primary() else DfThemeColors.textPrimary()) },
+                                        onClick = { alphabetical = mode; sortOpen = false },
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
                 state.error?.let { error ->
                     item { DfErrorBanner(error, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) }
@@ -258,27 +291,18 @@ fun DatasetsScreen(
                         }
                     }
                 } else {
-                    val groupedDatasets = FilingDatasetFilters.groupByLocation(filteredDatasets)
-                    groupedDatasets.forEach { (location, datasets) ->
-                        item(key = "group-$location") {
-                            FilingDatasetsSection(
-                                title = location,
-                                count = datasets.size,
-                            ) {}
-                        }
-                        itemsIndexed(datasets, key = { _, dataset -> "dataset-${dataset.id}" }) { index, dataset ->
-                            FilingDatasetCard(
-                                dataset = dataset,
-                                onClick = { onDatasetClick(dataset.id) },
-                                onExport = { viewModel.openExportSheet(dataset) },
-                                onDelete = { viewModel.openDeleteSheet(dataset) },
-                                onInsights = onDatasetInsights?.let { action -> { action(dataset.id) } },
-                                onMap = onDatasetMap?.let { action -> { action(dataset.id) } },
-                                showLocation = location == FilingDatasetFilters.UNGROUPED_LOCATION,
-                                entranceIndex = index,
-                                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                            )
-                        }
+                    itemsIndexed(sortedDatasets, key = { _, dataset -> "dataset-${dataset.id}" }) { index, dataset ->
+                        FilingDatasetCard(
+                            dataset = dataset,
+                            onClick = { onDatasetClick(dataset.id) },
+                            onExport = { viewModel.openExportSheet(dataset) },
+                            onDelete = { viewModel.openDeleteSheet(dataset) },
+                            onInsights = onDatasetInsights?.let { action -> { action(dataset.id) } },
+                            onMap = onDatasetMap?.let { action -> { action(dataset.id) } },
+                            showLocation = true,
+                            entranceIndex = index,
+                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                        )
                     }
                     if (state.hasMore) {
                         item {
