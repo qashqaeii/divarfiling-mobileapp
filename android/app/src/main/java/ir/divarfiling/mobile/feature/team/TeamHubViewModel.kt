@@ -19,6 +19,8 @@ import javax.inject.Inject
 data class TeamHubUiState(
     val userName: String = "",
     val home: AgencyHomeDto? = null,
+    val members: List<ir.divarfiling.mobile.core.network.AgencyAdvisorDto> = emptyList(),
+    val membersUnavailable: Boolean = false,
     val notifications: List<TeamPanelNotificationDto> = emptyList(),
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
@@ -63,8 +65,11 @@ class TeamHubViewModel @Inject constructor(
                             is ApiResult.Error -> emptyList()
                         }
                     } else emptyList()
+                    val roster = if (home.data.hasAgency) repository.getAgencyAdvisors() else null
                     _uiState.update {
                         it.copy(
+                            members = when (roster) { is ApiResult.Success -> roster.data.advisors.take(3); else -> emptyList() },
+                            membersUnavailable = roster is ApiResult.Error,
                             home = home.data,
                             notifications = notifications,
                             isLoading = false,
