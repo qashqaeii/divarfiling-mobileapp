@@ -133,7 +133,7 @@ fun AgencyDashboardHeader(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = AppShapes.Hero,
+            shape = AppShapes.CardSmall,
             color = DfThemeColors.surface(),
             border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
             shadowElevation = 0.dp,
@@ -141,17 +141,13 @@ fun AgencyDashboardHeader(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(accent.copy(alpha = 0.1f), Color.Transparent),
-                        ),
-                    )
+                    
                     .padding(AppSpacing.sm),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 DfHubBackButton(onClick = onBack, compact = true)
-                TeamAgencyLogo(agencyName = title, logoUrl = logoUrl, size = 52.dp, accent = accent)
+                TeamAgencyLogo(agencyName = title, logoUrl = logoUrl, size = 40.dp, accent = accent)
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -215,7 +211,7 @@ fun AgencyManagementHeader(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = AppShapes.Hero,
+            shape = AppShapes.CardSmall,
             color = DfThemeColors.surface(),
             border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
             shadowElevation = 0.dp,
@@ -223,14 +219,10 @@ fun AgencyManagementHeader(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(tint.copy(alpha = 0.11f), Color.Transparent),
-                        ),
-                    )
+                    
                     .padding(
                         horizontal = if (compactWidth) AppSpacing.xs else AppSpacing.sm,
-                        vertical = if (dense) AppSpacing.sm else AppSpacing.md,
+                        vertical = AppSpacing.sm,
                     ),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -242,7 +234,7 @@ fun AgencyManagementHeader(
                     DfHubBackButton(onClick = onBack, compact = true)
                     AgencyHeaderIconContainer(
                         icon = icon,
-                        tint = tint,
+                        tint = DfThemeColors.textSecondary(),
                         size = if (compactWidth || dense) 38.dp else 44.dp,
                     )
                     Column(
@@ -322,7 +314,7 @@ fun AgencyDetailProfileHeader(
             .padding(top = AppSpacing.xs, bottom = AppSpacing.sm),
     ) {
         Surface(
-            shape = AppShapes.Hero,
+            shape = AppShapes.CardSmall,
             color = DfThemeColors.surface(),
             border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
             shadowElevation = 0.dp,
@@ -331,17 +323,13 @@ fun AgencyDetailProfileHeader(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(accent.copy(alpha = 0.1f), Color.Transparent),
-                        ),
-                    )
+                    
                     .padding(AppSpacing.sm),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 DfHubBackButton(onClick = onBack, compact = true)
-                TeamAvatar(name = avatarName, size = 56.dp, accent = accent)
+                TeamAvatar(name = avatarName, size = 40.dp, accent = accent)
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         title,
