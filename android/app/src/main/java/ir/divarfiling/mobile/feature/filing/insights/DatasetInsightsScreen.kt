@@ -240,8 +240,8 @@ fun DatasetInsightsScreen(
 
 @Composable
 private fun InsightsPageHeader(title: String, subtitle: String, onBack: () -> Unit, showLegacy: Boolean, onToggleLegacy: () -> Unit) {
-    Surface(Modifier.fillMaxWidth(), shape = FilingChrome.shapeSmall, color = FilingChrome.surface(), border = FilingChrome.border()) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Surface(Modifier.fillMaxWidth(), shape = FilingChrome.shapeSmall, color = DfScreenContainerColor) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) { Icon(DfIcons.ChevronLeft, "بازگشت") }
             Column(Modifier.weight(1f)) {
                 Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -284,8 +284,8 @@ private fun InsightsOverviewSection(
     webUrl: String,
 ) {
     val context = LocalContext.current
-    FilingSectionCard(raised = true) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    FilingSectionCard(raised = false) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FilingSectionTitle(
                 title = "نمای کلی",
                 subtitle = "شاخص‌های پایهٔ این پوشه",
@@ -416,8 +416,8 @@ private fun InsightsSummarySection(
     kpis: List<InsightKpi>,
     blocks: List<InsightBlock>,
 ) {
-    FilingSectionCard(raised = true) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    FilingSectionCard(raised = false) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FilingSectionTitle(
                 title = "خلاصه تحلیل",
                 subtitle = "شاخص‌ها و سیگنال‌های کلیدی",
@@ -456,7 +456,7 @@ private fun InsightsGroupedSection(
     blocks: List<InsightBlock>,
     style: InsightGroupStyle,
 ) {
-    FilingSectionCard(raised = style == InsightGroupStyle.Opportunity) {
+    FilingSectionCard(raised = false) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             FilingSectionTitle(
                 title = title,
