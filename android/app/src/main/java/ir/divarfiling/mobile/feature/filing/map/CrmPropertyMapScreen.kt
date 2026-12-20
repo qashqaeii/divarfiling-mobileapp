@@ -78,13 +78,7 @@ fun CrmPropertyMapScreen(
     var filterMode by rememberSaveable { mutableStateOf(0) }
     var showMapOptions by rememberSaveable { mutableStateOf(false) }
     val shownMarkers = markers.filter { marker ->
-        when (filterMode) {
-            1 -> marker.transactionStatus?.contains("sale", ignoreCase = true) == true ||
-                marker.transactionStatus?.contains("فروش") == true
-            2 -> marker.transactionStatus?.contains("rent", ignoreCase = true) == true ||
-                marker.transactionStatus?.contains("اجاره") == true
-            else -> true
-        }
+        filterMode == 0 || crmMapDealMode(marker) == filterMode
     }
     val listMarkers = shownMarkers.filter { marker ->
         val q = propertySearch.trim()
@@ -341,8 +335,7 @@ fun CrmPropertyMapScreen(
                                     color = DfThemeColors.textSecondary(),
                                 )
                                 Text(
-                                    text = listOfNotNull(marker.priceLabel, marker.depositLabel, marker.rentLabel)
-                                        .distinct().joinToString(" + ").ifBlank { "قیمت ثبت نشده" },
+                                    text = crmMapPrices(marker).joinToString(" · ").ifBlank { "قیمت ثبت نشده" },
                                     style = AppTypography.bodyDescription,
                                     color = DfThemeColors.primary(),
                                     maxLines = 2,
@@ -377,15 +370,14 @@ private fun PropertyMapPreviewCard(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val prices = listOfNotNull(marker.priceLabel, marker.depositLabel?.let { "رهن: $it" }, marker.rentLabel?.let { "اجاره: $it" })
-        .filter { it.isNotBlank() && it != "—" }.distinct()
+    val prices = crmMapPrices(marker)
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(marker.title.orEmpty().ifBlank { "فایل ملکی" }, style = AppTypography.cardTitle,
@@ -398,9 +390,9 @@ private fun PropertyMapPreviewCard(
                 }
             }
             prices.ifEmpty { listOf("قیمت ثبت نشده") }.forEach { price ->
-                Text(price, style = AppTypography.labelLarge, color = DfThemeColors.primary())
+                Text(price, style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
             }
-            val specs = listOfNotNull(marker.areaLabel, marker.rooms).filter { it.isNotBlank() }.joinToString(" · ")
+            val specs = listOfNotNull(marker.areaLabel, marker.rooms?.takeIf { it.isNotBlank() }?.let { "$it خواب" }).filter { it.isNotBlank() }.joinToString(" · ")
             if (specs.isNotBlank()) Text(specs, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Surface(onClick = onOpen, modifier = Modifier.weight(1f), shape = RoundedCornerShape(10.dp), color = DfThemeColors.primary()) {
@@ -423,4 +415,31 @@ private fun PropertyMapPreviewCard(
             }
         }
     }
+}
+
+
+private fun usableMapPrice(value: String?): String? =
+    value?.trim()?.takeUnless { it.isBlank() || it == "—" || it == "-" }
+
+internal fun crmMapDealMode(marker: DatasetMapMarkerDto): Int {
+    val mode = marker.dealMode.orEmpty().trim().lowercase()
+    if (mode.contains("اجاره") || mode.contains("رهن") || mode.contains("rent") || mode.contains("lease")) return 2
+    if (mode.contains("فروش") || mode.contains("sale") || mode.contains("sell")) return 1
+    val price = marker.priceLabel.orEmpty()
+    if (usableMapPrice(marker.depositLabel) != null || usableMapPrice(marker.rentLabel) != null ||
+        price.contains("اجاره") || price.contains("رهن")) return 2
+    if (price.contains("فروش") || price.contains("قیمت کل")) return 1
+    return 0
+}
+
+internal fun crmMapPrices(marker: DatasetMapMarkerDto): List<String> {
+    val deposit = usableMapPrice(marker.depositLabel)
+    val rent = usableMapPrice(marker.rentLabel)
+    if (crmMapDealMode(marker) == 2 && (deposit != null || rent != null)) {
+        return listOfNotNull(
+            deposit?.let { if (it.startsWith("رهن") || it.startsWith("ودیعه")) it else "رهن: $it" },
+            rent?.let { if (it.startsWith("اجاره")) it else "اجاره: $it" }
+        )
+    }
+    return listOfNotNull(usableMapPrice(marker.priceLabel))
 }
