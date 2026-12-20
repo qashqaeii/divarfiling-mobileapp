@@ -41,7 +41,7 @@ fun PostCallSettingsBlock(
             Column {
                 NotificationPrefRow(
                     title = "فعال‌سازی دستیار",
-                    subtitle = "تشخیص پایان تماس و پیشنهاد ثبت در CRM",
+                    subtitle = "تشخیص پایان تماس و پیشنهاد ثبت مخاطب شما",
                     icon = DfIcons.PhoneIncoming,
                     checked = enabled,
                     onCheckedChange = onToggle,
