@@ -28,9 +28,9 @@ fun PostCallOnboardingCard(
     modifier: Modifier = Modifier,
 ) {
     DfCard(modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                Icon(DfIcons.Phone, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(22.dp))
+                Icon(DfIcons.Phone, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(22.dp))
                 Text(
                 "دستیار پس از تماس",
                 style = AppTypography.cardTitle,
@@ -51,7 +51,7 @@ fun PostCallOnboardingCard(
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 DfPrimaryButton(
                     text = "فعال‌سازی",
