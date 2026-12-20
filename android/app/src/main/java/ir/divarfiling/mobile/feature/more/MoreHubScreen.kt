@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -226,7 +229,7 @@ fun MoreHubScreen(
                     item.subtitle.contains(normalizedQuery, ignoreCase = true)
             }
         } else {
-            section.items.filterNot { item -> item.title in quickNames }
+            section.items.filterNot { item -> item.title in quickNames || item.destructive }
         }
         if (available.isEmpty()) null else section.copy(items = available)
     }
@@ -358,6 +361,10 @@ fun MoreHubScreen(
                     }
                 }
                 if (searchQuery.isBlank()) {
+                    item(key = "more-logout") {
+                        val logout = sections.flatMap { it.items }.first { it.destructive }
+                        MoreHubRow(item = logout, onClick = { handleItem(logout) }, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal))
+                    }
                     item(key = "more-footer") {
                         Text(
                             "فایلینگ دیوار · نسخه ${BuildConfig.VERSION_NAME}",
@@ -441,27 +448,24 @@ private fun MoreHubQuickSection(
     onItemClick: (MoreHubItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val columns = if (LocalConfiguration.current.screenWidthDp < 360 || LocalDensity.current.fontScale >= 1.3f) 2 else 3
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                DfIcons.Zap, contentDescription = null,
-                tint = DfThemeColors.primary(), modifier = Modifier.size(19.dp),
-            )
             Text(
                 "دسترسی سریع",
-                style = AppTypography.cardTitle,
-                fontWeight = FontWeight.Bold,
-                color = DfThemeColors.textPrimary(),
+                style = AppTypography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.textSecondary(),
             )
         }
-        items.chunked(3).forEach { pair ->
+        items.chunked(columns).forEach { pair ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
@@ -473,6 +477,7 @@ private fun MoreHubQuickSection(
                         modifier = Modifier.weight(1f),
                     )
                 }
+                repeat(columns - pair.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -495,7 +500,7 @@ private fun MoreHubQuickTile(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(item.icon, contentDescription = null,
@@ -541,7 +546,7 @@ private fun MoreHubSectionBlock(
             shape = AppShapes.Card,
             color = DfThemeColors.surface(),
             border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-            shadowElevation = 1.dp,
+            shadowElevation = 0.dp,
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 section.items.forEachIndexed { index, item ->
@@ -554,7 +559,7 @@ private fun MoreHubSectionBlock(
                     if (index < section.items.lastIndex) {
                         HorizontalDivider(
                             modifier = Modifier.padding(
-                                start = AppSpacing.md, end = AppSpacing.md,
+                                start = 44.dp, end = AppSpacing.sm,
                             ),
                             color = DfThemeColors.outlineSubtle().copy(alpha = 0.75f),
                         )
@@ -606,7 +611,7 @@ private fun MoreHubRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (item.subtitle.isNotBlank()) {
+                if (item.subtitle.isNotBlank() && !item.destructive) {
                     Text(
                         item.subtitle,
                         style = AppTypography.labelSmall,
@@ -620,7 +625,7 @@ private fun MoreHubRow(
                 Surface(shape = AppShapes.Chip, color = DfThemeColors.error()) {
                     Text(
                         text = ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(
-                            item.badgeCount.coerceAtMost(99).toString(),
+                            if (item.badgeCount > 99) "99+" else item.badgeCount.toString(),
                         ),
                         style = AppTypography.labelSmall,
                         color = Color.White,
