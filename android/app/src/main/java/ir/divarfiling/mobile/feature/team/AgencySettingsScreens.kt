@@ -159,7 +159,7 @@ fun AgencyProfileScreen(
             item {
                 TeamAgencyScreenHeader(
                     title = "پروفایل آژانس",
-                    subtitle = "نام و مسیریابی سرنخ",
+                    subtitle = "",
                     icon = DfIcons.Building,
                     accent = AgencyHeaderAccent.Detail,
                     onBack = onBack,
@@ -209,34 +209,18 @@ fun AgencyProfileScreen(
                                 modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
                                 verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                             ) {
-                                Text(
-                                    "روش توزیع",
-                                    style = AppTypography.cardTitle,
-                                    fontWeight = FontWeight.Bold,
-                                    color = DfThemeColors.textPrimary(),
-                                )
-                                Text(
-                                    "روش ارجاع سرنخ‌های جدید به مشاوران.",
-                                    style = AppTypography.labelSmall,
-                                    color = DfThemeColors.textSecondary(),
-                                )
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                                    items(s.leadRoutingOptions, key = { it.value }) { opt ->
-                                        DfSoftChip(
-                                            text = opt.label,
+                                s.leadRoutingOptions.forEach { opt ->
+                                    androidx.compose.foundation.layout.Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                    ) {
+                                        androidx.compose.material3.RadioButton(
                                             selected = routing == opt.value,
-                                            onClick = { if (s.permissions.canEdit && !state.isSaving) routing = opt.value },
+                                            onClick = { routing = opt.value },
+                                            enabled = s.permissions.canEdit && !state.isSaving,
                                         )
+                                        Text(opt.label, style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
                                     }
-                                }
-                                val selectedPolicy = s.leadRoutingOptions.firstOrNull { it.value == routing }
-                                if (selectedPolicy != null) {
-                                    Text(
-                                        "انتخاب فعلی: ${selectedPolicy.label}",
-                                        style = AppTypography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = DfThemeColors.primary(),
-                                    )
                                 }
                             }
                         }
@@ -368,7 +352,7 @@ fun AgencyAuditScreen(
                                     actorName = entry.actorName,
                                     timeLabel = entry.timeLabel,
                                     isLast = true,
-                                    modifier = Modifier.padding(AppSpacing.sm),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                 )
                             }
                         }
