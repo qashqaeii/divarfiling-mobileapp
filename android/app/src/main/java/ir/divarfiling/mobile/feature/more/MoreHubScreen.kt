@@ -285,10 +285,19 @@ fun MoreHubScreen(
                     DfHubPageHeader(
                         title = "بیشتر",
                         subtitle = "",
-                        userName = state.userName,
-                        notificationCount = state.notificationBadgeCount,
-                        onNotificationsClick = onNavigateNotifications,
-                        onMenuClick = onNavigateSettings,
+                        toolbarContent = {
+                            ir.divarfiling.mobile.core.design.components.DfHubHeaderIconButton(
+                                icon = DfIcons.Bell,
+                                contentDescription = "اعلان‌ها",
+                                onClick = onNavigateNotifications,
+                                badgeCount = state.notificationBadgeCount,
+                            )
+                            ir.divarfiling.mobile.core.design.components.DfHubHeaderIconButton(
+                                icon = DfIcons.User,
+                                contentDescription = "پروفایل و تنظیمات",
+                                onClick = onNavigateSettings,
+                            )
+                        },
                         onBack = onBack,
                     )
                 }
