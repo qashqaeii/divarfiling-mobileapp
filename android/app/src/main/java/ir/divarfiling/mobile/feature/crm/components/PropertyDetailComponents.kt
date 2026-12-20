@@ -33,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -47,18 +46,14 @@ import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfColors
-import ir.divarfiling.mobile.core.design.DfComponentSpec
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfDecorImage
-import ir.divarfiling.mobile.core.design.components.DfDropdown
 import ir.divarfiling.mobile.core.design.components.DfMoreAction
 import ir.divarfiling.mobile.core.design.components.DfMoreActionsSheet
 import ir.divarfiling.mobile.core.design.FormatUtils
 import ir.divarfiling.mobile.core.design.components.DfImageGallery
-import ir.divarfiling.mobile.core.design.components.DfListingImage
-import ir.divarfiling.mobile.core.design.components.DfSheetOptionRow
 import ir.divarfiling.mobile.core.network.PropertyDetailData
 import ir.divarfiling.mobile.core.network.PropertyDto
 import ir.divarfiling.mobile.feature.crm.CrmConstants
@@ -73,113 +68,55 @@ fun PropertyFileAccessPanel(
     val publicShare = detail.publicShare
     val agencyCopy = detail.agencySpaceProvenance
 
-    var expanded by rememberSaveable(property.id.toString()) { mutableStateOf(false) }
     val publicActive = publicShare?.let { it.isActive && it.shareUrl.isNotBlank() } == true
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
-    ) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
-            Surface(
-                onClick = { expanded = !expanded },
-                modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp),
-                color = Color.Transparent,
-                shape = AppShapes.CardSmall,
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Surface(
-                        shape = AppShapes.CardSmall,
-                        color = DfThemeColors.primaryContainer(),
-                    ) {
-                        Icon(
-                            DfIcons.Lock,
-                            contentDescription = null,
-                            tint = DfThemeColors.primary(),
-                            modifier = Modifier.padding(10.dp).size(20.dp),
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            "دسترسی و انتشار",
-                            style = AppTypography.cardTitle,
-                            fontWeight = FontWeight.Bold,
-                            color = DfThemeColors.textPrimary(),
-                        )
-                        Text(
-                            if (publicActive) "لینک عمومی فعال · ${publicShare?.viewCount ?: 0} بازدید"
-                            else if (detail.canEdit) "مدیریت فایل و اشتراک‌گذاری"
-                            else "دسترسی مشاهده فایل",
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
-                        )
-                    }
-                    Icon(
-                        if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
-                        contentDescription = if (expanded) "بستن دسترسی و انتشار" else "باز کردن دسترسی و انتشار",
-                        tint = DfThemeColors.primary(),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
-            if (expanded) {
-                androidx.compose.material3.HorizontalDivider(
-                    color = DfThemeColors.outlineSubtle().copy(alpha = 0.65f),
-                )
+    val summary = listOfNotNull(
+        if (detail.canEdit) "ویرایش و مدیریت" else "فقط مشاهده",
+        if (publicActive) "لینک عمومی فعال" else null,
+        if (detail.maskSensitive) "محرمانه" else null,
+    ).joinToString(" · ")
+    PropertyDetailSection("دسترسی و انتشار", DfIcons.Lock, modifier, summary = summary,
+        identity = property.id) {
+        PropertyAccessRow(
+            label = "مالکیت",
+            value = if (detail.canEdit) "شما — ویرایش و مدیریت" else "فقط مشاهده",
+            accent = if (detail.canEdit) DfThemeColors.success() else DfThemeColors.textSecondary(),
+        )
+        PropertyAccessRow(
+            label = "انتشار شخصی",
+            value = property.publishStatus?.takeIf { it.isNotBlank() } ?: "ثبت نشده",
+            accent = PropertyFilters.publishDotColor(property.publishStatus),
+        )
+        if (detail.maskSensitive) {
             PropertyAccessRow(
-                label = "مالکیت",
-                value = if (detail.canEdit) "شما — ویرایش و مدیریت" else "فقط مشاهده",
-                accent = if (detail.canEdit) DfThemeColors.success() else DfThemeColors.textSecondary(),
+                label = "حالت محرمانه",
+                value = "یادداشت و مدارک در اشتراک مخفی می‌مانند",
+                accent = DfThemeColors.warning(),
             )
+        }
+        publicShare?.let { share ->
+            val active = share.isActive && share.shareUrl.isNotBlank()
             PropertyAccessRow(
-                label = "انتشار شخصی",
-                value = property.publishStatus?.takeIf { it.isNotBlank() } ?: "ثبت نشده",
-                accent = PropertyFilters.publishDotColor(property.publishStatus),
+                label = "لینک عمومی",
+                value = if (active) {
+                    "فعال · ${share.viewCount} بازدید"
+                } else {
+                    "غیرفعال"
+                },
+                accent = if (active) DfThemeColors.info() else DfThemeColors.textMuted(),
             )
-            if (detail.maskSensitive) {
-                PropertyAccessRow(
-                    label = "حالت محرمانه",
-                    value = "یادداشت و مدارک در اشتراک مخفی می‌مانند",
-                    accent = DfThemeColors.warning(),
-                )
-            }
-            publicShare?.let { share ->
-                val active = share.isActive && share.shareUrl.isNotBlank()
-                PropertyAccessRow(
-                    label = "لینک عمومی",
-                    value = if (active) {
-                        "فعال · ${share.viewCount} بازدید"
-                    } else {
-                        "غیرفعال"
-                    },
-                    accent = if (active) DfThemeColors.info() else DfThemeColors.textMuted(),
-                )
-            }
-            agencyCopy?.takeIf { it.label.isNotBlank() || it.publisherName.isNotBlank() }?.let { provenance ->
-                PropertyAccessRow(
-                    label = "منبع آژانس",
-                    value = listOfNotNull(
-                        provenance.label.takeIf { it.isNotBlank() },
-                        provenance.publisherName.takeIf { it.isNotBlank() }?.let { "ناشر: $it" },
-                    ).joinToString(" · "),
-                    accent = DfThemeColors.primary(),
-                )
-            }
-            if (detail.canEdit && onTeamShare != null) {
-                TextButton(onClick = onTeamShare, modifier = Modifier.align(Alignment.End)) {
-                    Text("مدیریت اشتراک با تیم", color = DfThemeColors.primary(), fontWeight = FontWeight.SemiBold)
-                }
-            }
-            }
+        }
+        agencyCopy?.takeIf { it.label.isNotBlank() || it.publisherName.isNotBlank() }?.let { provenance ->
+            PropertyAccessRow(
+                label = "منبع آژانس",
+                value = listOfNotNull(
+                    provenance.label.takeIf { it.isNotBlank() },
+                    provenance.publisherName.takeIf { it.isNotBlank() }?.let { "ناشر: $it" },
+                ).joinToString(" · "),
+                accent = DfThemeColors.primary(),
+            )
+        }
+        if (detail.canEdit && onTeamShare != null) {
+            PropertyDetailActionRow("مدیریت اشتراک با تیم", DfIcons.Users, onTeamShare)
         }
     }
 }
@@ -193,8 +130,7 @@ private fun PropertyAccessRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 44.dp)
-            .padding(vertical = 9.dp),
+            .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -210,8 +146,6 @@ private fun PropertyAccessRow(
             fontWeight = FontWeight.Medium,
             color = accent,
             modifier = Modifier.weight(0.64f),
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -977,7 +911,7 @@ fun PropertyTxStatusSection(
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).padding(12.dp),
+            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).padding(horizontal = 12.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

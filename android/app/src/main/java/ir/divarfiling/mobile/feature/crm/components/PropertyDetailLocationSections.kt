@@ -4,8 +4,8 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -37,11 +37,7 @@ import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
-import ir.divarfiling.mobile.core.design.components.DfDecorIcons
-import ir.divarfiling.mobile.core.design.components.DfDecorImage
-import ir.divarfiling.mobile.core.design.components.DfFeatureCard
 import ir.divarfiling.mobile.core.design.components.DfFeatureAction
-import ir.divarfiling.mobile.core.design.components.DfFeatureStatus
 import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.network.MapNavigationDto
 import ir.divarfiling.mobile.core.network.NearbyPoiGroupDto
@@ -66,109 +62,29 @@ fun PropertyLocationSection(
         lat in -90.0..90.0 && lng in -180.0..180.0 &&
         !(lat == 0.0 && lng == 0.0)
 
-    DfFeatureCard(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(
-                    shape = AppShapes.CardSmall,
-                    color = DfThemeColors.primaryContainer(),
-                ) {
-                    Icon(
-                        DfIcons.MapPin,
-                        contentDescription = null,
-                        tint = DfThemeColors.primary(),
-                        modifier = Modifier.padding(9.dp).size(20.dp),
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "موقعیت ملک",
-                        style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.Bold,
-                        color = DfThemeColors.textPrimary(),
-                    )
-                    Text(
-                        if (hasCoords) "موقعیت روی نقشه ثبت شده" else "موقعیت دقیق ثبت نشده",
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
-                    )
-                }
-                if (canEdit) {
-                    Surface(
-                        onClick = onEditLocation,
-                        enabled = !isSubmitting,
-                        shape = AppShapes.Chip,
-                        color = DfThemeColors.primaryContainer(),
-                        border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.18f)),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(DfIcons.Pencil, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
-                            Text(
-                                if (hasCoords) "ویرایش" else "ثبت موقعیت",
-                                style = AppTypography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = DfThemeColors.primary(),
-                            )
-                        }
-                    }
-                }
-            }
-            Text(
-                PropertyFilters.locationLabel(property),
-                style = AppTypography.bodyDescription,
-                color = DfThemeColors.textPrimary(),
-            )
-            property.address?.takeIf { it.isNotBlank() }?.let { address ->
-                Text(address, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-            }
-            property.postalCode?.takeIf { it.isNotBlank() }?.let { postal ->
-                Text("کد پستی: $postal", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-            }
-            if (hasCoords) {
-                ListingMiniMap(
-                    latitude = lat!!,
-                    longitude = lng!!,
-                    title = property.title,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            } else {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = AppShapes.CardSmall,
-                    color = DfThemeColors.surfaceVariant(),
-                    border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(DfIcons.MapPin, contentDescription = null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(20.dp))
-                        Text(
-                            "برای نمایش نقشه و مسیریابی، موقعیت ملک را ثبت کنید.",
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textSecondary(),
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
-            if (hasCoords && mapNavigation != null) {
-                HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.55f))
-                PropertyNavigationSection(mapNavigation = mapNavigation)
+    val location = PropertyFilters.locationLabel(property).takeIf { it != "—" }
+    val summary = listOfNotNull(location, if (hasCoords) "نقشه ثبت شده" else "بدون موقعیت دقیق").joinToString(" · ")
+    PropertyDetailSection("موقعیت ملک", DfIcons.MapPin, modifier, summary = summary, identity = property.id) {
+        propertyLocationDossierRows(property).forEach { (label, value) ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(label, Modifier.weight(0.3f), style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
+                Text(value, Modifier.weight(0.7f), style = AppTypography.bodyDescription, color = DfThemeColors.textPrimary())
             }
         }
+        if (hasCoords) {
+            ListingMiniMap(latitude = lat!!, longitude = lng!!, title = property.title,
+                modifier = Modifier.fillMaxWidth())
+        } else {
+            Text("برای نمایش نقشه و مسیریابی، موقعیت ملک را ثبت کنید.",
+                style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+        }
+        if (canEdit) {
+            PropertyDetailActionRow(
+                label = if (hasCoords) "ویرایش موقعیت" else "ثبت موقعیت",
+                icon = DfIcons.Pencil, onClick = onEditLocation, enabled = !isSubmitting)
+        }
+        if (hasCoords && mapNavigation != null) PropertyNavigationSection(mapNavigation = mapNavigation)
     }
 }
 
@@ -190,10 +106,10 @@ fun PropertyNavigationSection(
 
     Column(
             modifier = modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                "مسیریابی با برنامه دلخواه",
+                "مسیریابی",
                 style = AppTypography.labelSmall,
                 color = DfThemeColors.textMuted(),
             )
@@ -215,7 +131,7 @@ fun PropertyNavigationSection(
                         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
+                            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -253,80 +169,39 @@ fun PropertyNearbyPoisSection(
     val categoryCount = nearbyPoisCtx?.categoryCount ?: 22
     val displayPayload = payload ?: nearbyPoisCtx?.initialPayload
 
-    var expanded by rememberSaveable(property.id.toString()) { mutableStateOf(true) }
     var showAllGroups by rememberSaveable(property.id.toString()) { mutableStateOf(false) }
-    DfFeatureCard(modifier = modifier.fillMaxWidth()) {
-    Column(
-        modifier = Modifier.padding(AppSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-    ) {
-        Surface(
-            onClick = { expanded = !expanded },
-            modifier = Modifier.fillMaxWidth(),
-            color = androidx.compose.ui.graphics.Color.Transparent,
-            shape = AppShapes.CardSmall,
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(shape = AppShapes.CardSmall, color = DfThemeColors.primaryContainer()) {
-                    Icon(
-                        DfIcons.MapPin, null,
-                        tint = DfThemeColors.primary(),
-                        modifier = Modifier.padding(9.dp).size(20.dp),
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "امکانات و دسترسی‌ها",
-                        style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.Bold,
-                        color = DfThemeColors.textPrimary(),
-                    )
+    val score = (displayPayload?.accessScore ?: nearbyPoisCtx?.accessScore)?.score?.takeIf { it in 0..100 }
+    val status = when {
+        !hasCoords -> "نیاز به ثبت موقعیت"
+        isLoading || processing -> "در حال محاسبه"
+        failed -> "محاسبه ناموفق؛ تلاش مجدد"
+        hasStored -> displayPayload?.foundCount?.takeIf { it > 0 }?.let { "$it مورد شناسایی‌شده" }
+            ?: "اطلاعات امکانات اطراف ثبت شده"
+        else -> "$categoryCount دسته امکانات"
+    }
+    val summary = DateUtils.toPersianDigits(listOfNotNull(score?.let { "امتیاز $it از ۱۰۰" }, status).joinToString(" · "))
+    PropertyDetailSection("امکانات و دسترسی‌ها", DfIcons.Compass, modifier,
+        summary = summary, identity = property.id) {
+        if (canEdit && hasCoords) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                ir.divarfiling.mobile.core.design.components.DfMaterialTextButton(
+                    onClick = { onFetch(hasStored || failed || processing) },
+                    enabled = !isLoading,
+                ) {
                     Text(
                         when {
-                            processing && hasStored -> "در حال به‌روزرسانی اطلاعات"
-                            processing -> "پردازش خودکار امکانات"
-                            failed -> "محاسبه ناموفق؛ امکان تلاش مجدد"
-                            hasStored -> "اطلاعات امکانات اطراف ثبت شده"
-                            else -> "$categoryCount دسته‌بندی امکانات اطراف"
+                            isLoading -> "در حال محاسبه…"
+                            failed -> "تلاش مجدد"
+                            processing -> "محاسبه مجدد"
+                            hasStored -> "به‌روزرسانی اطلاعات"
+                            else -> "محاسبه امکانات اطراف"
                         },
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
+                        color = DfThemeColors.primary(),
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
-                Icon(
-                    if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
-                    contentDescription = if (expanded) "بستن امکانات و دسترسی‌ها" else "باز کردن امکانات و دسترسی‌ها",
-                    tint = DfThemeColors.primary(),
-                    modifier = Modifier.size(20.dp),
-                )
             }
         }
-        if (expanded) {
-            HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.6f))
-            if (canEdit && hasCoords) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    ir.divarfiling.mobile.core.design.components.DfMaterialTextButton(
-                        onClick = { onFetch(hasStored || failed || processing) },
-                        enabled = !isLoading,
-                    ) {
-                        Text(
-                            when {
-                                isLoading -> "در حال محاسبه…"
-                                failed -> "تلاش مجدد"
-                                processing -> "محاسبه مجدد"
-                                hasStored -> "به‌روزرسانی اطلاعات"
-                                else -> "محاسبه امکانات اطراف"
-                            },
-                            color = DfThemeColors.primary(),
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
-            }
 
         if (!hasCoords) {
             Surface(
@@ -343,72 +218,74 @@ fun PropertyNearbyPoisSection(
             }
         } else {
 
-        if (isLoading || processing) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = AppSpacing.md),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(22.dp),
-                    strokeWidth = 2.dp,
-                    color = DfThemeColors.primary(),
-                )
-                Text(
-                    "در حال دریافت امکانات اطراف…",
-                    modifier = Modifier.padding(start = AppSpacing.sm),
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
-                )
+            if (isLoading || processing) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        strokeWidth = 2.dp,
+                        color = DfThemeColors.primary(),
+                    )
+                    Text(
+                        "در حال دریافت امکانات اطراف…",
+                        modifier = Modifier.padding(start = AppSpacing.sm),
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textMuted(),
+                    )
+                }
             }
-        }
 
-        (displayPayload?.accessScore ?: nearbyPoisCtx?.accessScore)?.let { score ->
-            PropertyAccessScoreCard(score)
-        }
+            (displayPayload?.accessScore ?: nearbyPoisCtx?.accessScore)?.let { score ->
+                PropertyAccessScoreCard(score)
+            }
 
-        displayPayload?.let { data ->
-            if (data.foundCount > 0 || data.groups.isNotEmpty()) {
-                NearbyPoisMetaRow(payload = data)
-                data.highlights.takeIf { it.isNotEmpty() }?.let { highlights ->
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        highlights.forEach { item ->
-                            NearbyPoiHighlightPill(item)
+            displayPayload?.let { data ->
+                if (data.foundCount > 0 || data.groups.isNotEmpty()) {
+                    NearbyPoisMetaRow(payload = data)
+                    data.highlights.takeIf { it.isNotEmpty() }?.let { highlights ->
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            highlights.forEach { item ->
+                                NearbyPoiHighlightPill(item)
+                            }
                         }
                     }
+                    val visibleGroups = if (showAllGroups) data.groups else data.groups.take(2)
+                    visibleGroups.forEach { group -> NearbyPoiGroupCard(group) }
+                    if (data.groups.size > 2) DfFeatureAction(
+                        text = if (showAllGroups) "نمایش کمتر" else DateUtils.toPersianDigits("همه ${data.groups.size} دسته امکانات"),
+                        onClick = { showAllGroups = !showAllGroups }, modifier = Modifier.fillMaxWidth(), secondary = true,
+                        icon = if (showAllGroups) DfIcons.ChevronUp else DfIcons.ChevronDown,
+                    )
+                } else if (!isLoading) {
+                    Text(
+                        if (canEdit) "داده‌ای یافت نشد. دوباره «محاسبه» را بزنید." else "داده‌ای یافت نشد.",
+                        style = AppTypography.labelSmall,
+                        color = DfThemeColors.textMuted(),
+                    )
                 }
-                val visibleGroups = if (showAllGroups) data.groups else data.groups.take(2)
-                visibleGroups.forEach { group -> NearbyPoiGroupCard(group) }
-                if (data.groups.size > 2) DfFeatureAction(
-                    text = if (showAllGroups) "نمایش کمتر" else DateUtils.toPersianDigits("همه ${data.groups.size} دسته امکانات"),
-                    onClick = { showAllGroups = !showAllGroups }, modifier = Modifier.fillMaxWidth(), secondary = true,
-                    icon = if (showAllGroups) DfIcons.ChevronUp else DfIcons.ChevronDown,
-                )
-            } else if (!isLoading) {
+            }
+            if (displayPayload == null && !isLoading && !processing) {
                 Text(
-                    "داده‌ای یافت نشد. دوباره «محاسبه» را بزنید.",
+                    when {
+                        !canEdit -> "اطلاعات امکانات اطراف هنوز در دسترس نیست."
+                        failed -> "محاسبه انجام نشد. برای تلاش دوباره اقدام کنید."
+                        else -> "برای نمایش مترو، بیمارستان، پارک و… دکمه «محاسبه» را بزنید."
+                    },
                     style = AppTypography.labelSmall,
                     color = DfThemeColors.textMuted(),
                 )
             }
         }
-        if (displayPayload == null && !isLoading && !processing) {
-            Text(
-                if (failed) "محاسبه انجام نشد. برای تلاش دوباره اقدام کنید." else "برای نمایش مترو، بیمارستان، پارک و… دکمه «محاسبه» را بزنید.",
-                style = AppTypography.labelSmall,
-                color = DfThemeColors.textMuted(),
-            )
-        }
-        }
     }
-    }
-}
 }
 
 @Composable
@@ -421,7 +298,7 @@ private fun NearbyPoisMetaRow(payload: NearbyPoisPayloadDto) {
     }
     if (parts.isEmpty()) return
     Text(
-        parts.joinToString(" · "),
+        DateUtils.toPersianDigits(parts.joinToString(" · ")),
         style = AppTypography.labelSmall,
         color = DfThemeColors.primary(),
         fontWeight = FontWeight.Medium,
@@ -446,22 +323,12 @@ private fun NearbyPoiHighlightPill(item: NearbyPoiItemDto) {
 
 @Composable
 private fun NearbyPoiGroupCard(group: NearbyPoiGroupDto) {
-    DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                DateUtils.toPersianDigits("${group.label} (${group.foundCount})"),
-                style = AppTypography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
-            group.items.forEachIndexed { index, item ->
-                if (index > 0) {
-                    HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.35f))
-                }
-                NearbyPoiRow(item)
-            }
+    PropertyDetailSection(group.label, DfIcons.MapPin,
+        summary = DateUtils.toPersianDigits("${group.foundCount} مورد"),
+        identity = group.label) {
+        group.items.forEachIndexed { index, item ->
+            if (index > 0) HorizontalDivider(color = DfThemeColors.outlineSubtle())
+            NearbyPoiRow(item)
         }
     }
 }
@@ -512,25 +379,21 @@ private fun PropertyAccessScoreCard(access: PropertyAccessScoreDto) {
         shape = AppShapes.CardSmall,
         color = DfThemeColors.primaryContainer(),
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Box(Modifier.size(86.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(progress = { score / 100f }, modifier = Modifier.size(80.dp),
-                        color = DfThemeColors.onPrimaryContainer(), trackColor = DfThemeColors.onPrimaryContainer().copy(alpha = 0.15f), strokeWidth = 6.dp)
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(DateUtils.toPersianDigits(score.toString()), style = AppTypography.statNumber,
-                            color = DfThemeColors.onPrimaryContainer(), fontWeight = FontWeight.Bold)
-                        Text("از ۱۰۰", style = AppTypography.labelSmall, color = DfThemeColors.onPrimaryContainer())
-                    }
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("امتیاز دسترسی ملک", style = AppTypography.cardTitle, color = DfThemeColors.onPrimaryContainer(), fontWeight = FontWeight.Bold)
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("امتیاز دسترسی ملک", style = AppTypography.labelLarge,
+                        color = DfThemeColors.onPrimaryContainer(), fontWeight = FontWeight.SemiBold)
                     access.gradeLabel?.takeIf { it.isNotBlank() }?.let {
-                        Text(it, style = AppTypography.bodyDescription, color = DfThemeColors.onPrimaryContainer())
+                        Text(it, style = AppTypography.labelSmall, color = DfThemeColors.onPrimaryContainer())
                     }
-                    Text("بر اساس امکانات شناسایی‌شده اطراف", style = AppTypography.labelSmall, color = DfThemeColors.onPrimaryContainer())
                 }
+                Text(DateUtils.toPersianDigits("$score / ۱۰۰"), style = AppTypography.cardTitle,
+                    color = DfThemeColors.onPrimaryContainer(), fontWeight = FontWeight.Bold)
             }
+            LinearProgressIndicator(progress = { score / 100f }, modifier = Modifier.fillMaxWidth().height(6.dp),
+                color = DfThemeColors.onPrimaryContainer(), trackColor = DfThemeColors.onPrimaryContainer().copy(alpha = 0.15f))
             val groups = access.groups.filter { it.score != null && it.score in 0..100 && it.label.isNotBlank() }
             val visible = if (groupsExpanded) groups else groups.take(3)
             visible.forEach { group ->

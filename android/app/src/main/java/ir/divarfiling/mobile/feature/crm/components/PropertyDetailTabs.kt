@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,11 +27,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,7 +49,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -62,7 +58,6 @@ import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
-import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DfComponentSpec
@@ -71,13 +66,10 @@ import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfNbaAction
 import ir.divarfiling.mobile.core.design.components.DfNbaCard
 import ir.divarfiling.mobile.core.design.components.DfDecorImage
-import ir.divarfiling.mobile.core.design.components.DfBadge
 import ir.divarfiling.mobile.core.design.components.DfEmptyState
 import ir.divarfiling.mobile.core.design.components.DfPremiumCard
-import ir.divarfiling.mobile.core.design.components.DfFeatureCard
 import ir.divarfiling.mobile.core.design.components.DfFeatureAction
 import ir.divarfiling.mobile.core.design.components.DfFeatureStatus
-import ir.divarfiling.mobile.core.design.components.DfFeatureSection
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.FeatureProfilePanels
@@ -86,7 +78,6 @@ import ir.divarfiling.mobile.core.network.PropertyContactLinkDto
 import ir.divarfiling.mobile.core.network.PropertyDetailData
 import ir.divarfiling.mobile.core.network.PropertyDto
 import ir.divarfiling.mobile.feature.crm.PropertyDetailTab
-import ir.divarfiling.mobile.feature.filing.components.ListingAiSummarySection
 
 @Composable
 fun PropertyDetailTabbedContent(
@@ -281,7 +272,7 @@ fun PropertyDetailTabbedContent(
 
         if (selectedTab == PropertyDetailTab.OVERVIEW) {
             if (detail.canEdit && detail.availableFolders.isNotEmpty()) {
-                item {
+                item(key = "property-folders") {
                     PropertyFolderPicker(
                         property = property,
                         availableFolders = detail.availableFolders,
@@ -292,14 +283,14 @@ fun PropertyDetailTabbedContent(
                 }
             }
             if (property.isArchived) {
-                item {
+                item(key = "property-archived-info") {
                     PropertyArchivedInfoSection(
                         property = property,
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                     )
                 }
             }
-            item {
+            item(key = "property-status") {
                 PropertyTxStatusSection(
                     currentStatus = txStatus,
                     isSubmitting = isSubmitting,
@@ -309,7 +300,7 @@ fun PropertyDetailTabbedContent(
                 )
             }
             if (rentalRenewal?.isRental == true) {
-                item {
+                item(key = "property-renewal") {
                     PropertyRentalRenewalSection(
                         renewal = rentalRenewal,
                         canEdit = detail.canEdit,
@@ -318,22 +309,7 @@ fun PropertyDetailTabbedContent(
                     )
                 }
             }
-            onMarketplaceLeads?.let { action ->
-                item {
-                    ir.divarfiling.mobile.feature.marketplace.MarketplaceEntryCard(onClick = action, title = "درخواست‌ها و تطبیق بازار", subtitle = "متقاضیان این ملک و درخواست‌های عمومی منطبق", icon = DfIcons.Inbox, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal))
-                }
-            }
-            onMarketplace?.let { action ->
-                item {
-                    ir.divarfiling.mobile.feature.marketplace.MarketplaceEntryCard(
-                        onClick = action,
-                        title = "انتشار این ملک در بازار",
-                        subtitle = "وضعیت، پیش‌نمایش، تمدید و مدیریت آگهی",
-                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                    )
-                }
-            }
-            item {
+            item(key = "property-location") {
                 PropertyLocationSection(
                     property = property,
                     canEdit = detail.canEdit,
@@ -345,74 +321,69 @@ fun PropertyDetailTabbedContent(
             }
 
             detail.geoReverseCtx?.let { geo ->
-                item {
+                item(key = "property-smart-address") {
                     val context = LocalContext.current
                     var confirmAddress by rememberSaveable(geo.formattedAddress) { mutableStateOf(false) }
-                    DfFeatureCard(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal).fillMaxWidth()) {
-                        Column(
-                            modifier = Modifier.padding(AppSpacing.sm),
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                        ) {
-                            DfFeatureSection("آدرس هوشمند ملک", icon = DfIcons.MapPin)
-                            Text(
-                                when {
-                                    geo.hasStored && geo.formattedAddress.isNotBlank() -> geo.formattedAddress
-                                    geoReverseLoading -> "در حال تشخیص آدرس…"
-                                    !geo.hasCoords -> "ابتدا موقعیت ملک را ثبت کنید."
-                                    !geo.enabled -> "سرویس تشخیص آدرس در حال حاضر فعال نیست."
-                                    geo.failed -> "تشخیص آدرس ناموفق بود."
-                                    geo.pending -> "در انتظار پردازش آدرس"
-                                    else -> "آدرس هوشمند هنوز آماده نیست."
-                                },
-                                color = DfThemeColors.textSecondary(),
-                            )
-                            if (geo.hasStored) {
-                                val precision = when (geo.locationPrecision) {
-                                    "exact" -> "موقعیت دقیق‌تر"
-                                    "approximate" -> "موقعیت تقریبی"
-                                    else -> "دقت نامشخص"
-                                }
-                                val confidence = when (geo.result?.confidenceLevel) {
-                                    "high" -> "اطمینان بالا"
-                                    "medium" -> "اطمینان متوسط"
-                                    "low", "approximate" -> "اطمینان محدود"
-                                    else -> "اطمینان نامشخص"
-                                }
-                                DfFeatureStatus("$precision · $confidence", positive = geo.locationPrecision == "exact" && geo.result?.confidenceLevel == "high", warning = geo.locationPrecision != "exact")
-                                geo.result?.let { result ->
-                                    val street = result.street?.takeIf { it.isNotBlank() }
-                                        ?: result.fieldSources["street_suggested"]?.takeIf { it.isNotBlank() }
-                                    val neighborhood = result.neighbourhood?.takeIf { it.isNotBlank() }
-                                        ?: result.fieldSources["neighbourhood_suggested"]?.takeIf { it.isNotBlank() }
-                                    listOf("خیابان پیشنهادی" to street, "محله پیشنهادی" to neighborhood,
-                                        "نام پیشین خیابان" to result.oldStreetName).forEach { (label, value) ->
-                                        if (!value.isNullOrBlank()) {
-                                            Text("$label: $value", style = AppTypography.labelSmall,
-                                                color = DfThemeColors.textSecondary())
-                                        }
-                                    }
-                                    result.streetDistanceM?.takeIf { it.isFinite() && it >= 0 }?.let {
-                                        Text(DateUtils.toPersianDigits("فاصله تا خیابان: ${it.toInt()} متر"), style = AppTypography.labelSmall,
-                                            color = DfThemeColors.textMuted())
+                    val addressStatus = when {
+                        geo.hasStored && geo.formattedAddress.isNotBlank() -> geo.formattedAddress
+                        geoReverseLoading -> "در حال تشخیص آدرس…"
+                        !geo.hasCoords -> "ابتدا موقعیت ملک را ثبت کنید."
+                        !geo.enabled -> "سرویس تشخیص آدرس فعال نیست."
+                        geo.failed -> "تشخیص آدرس ناموفق بود."
+                        geo.pending -> "در انتظار پردازش آدرس"
+                        else -> "آدرس هوشمند هنوز آماده نیست."
+                    }
+                    PropertyDetailSection("آدرس هوشمند ملک", DfIcons.MapPin,
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                        summary = if (geoReverseLoading) "در حال تشخیص آدرس…" else addressStatus,
+                        identity = property.id, showSummaryWhenExpanded = false) {
+                        Text(addressStatus, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+                        if (geo.hasStored) {
+                            val precision = when (geo.locationPrecision) {
+                                "exact" -> "موقعیت دقیق‌تر"
+                                "approximate" -> "موقعیت تقریبی"
+                                else -> "دقت نامشخص"
+                            }
+                            val confidence = when (geo.result?.confidenceLevel) {
+                                "high" -> "اطمینان بالا"
+                                "medium" -> "اطمینان متوسط"
+                                "low", "approximate" -> "اطمینان محدود"
+                                else -> "اطمینان نامشخص"
+                            }
+                            DfFeatureStatus("$precision · $confidence", positive = geo.locationPrecision == "exact" && geo.result?.confidenceLevel == "high", warning = geo.locationPrecision != "exact")
+                            geo.result?.let { result ->
+                                val street = result.street?.takeIf { it.isNotBlank() }
+                                    ?: result.fieldSources["street_suggested"]?.takeIf { it.isNotBlank() }
+                                val neighborhood = result.neighbourhood?.takeIf { it.isNotBlank() }
+                                    ?: result.fieldSources["neighbourhood_suggested"]?.takeIf { it.isNotBlank() }
+                                listOf("خیابان پیشنهادی" to street, "محله پیشنهادی" to neighborhood,
+                                    "نام پیشین خیابان" to result.oldStreetName).forEach { (label, value) ->
+                                    if (!value.isNullOrBlank()) {
+                                        Text("$label: $value", style = AppTypography.labelSmall,
+                                            color = DfThemeColors.textSecondary())
                                     }
                                 }
-                                if (geo.formattedAddress.isNotBlank()) {
-                                    DfFeatureAction("کپی آدرس", {
-                                        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("آدرس ملک", geo.formattedAddress))
-                                    }, Modifier.fillMaxWidth(), secondary = true, icon = DfIcons.Copy)
-                                    if (detail.canEdit && property.address.orEmpty().trim() != geo.formattedAddress.trim()) {
-                                        DfFeatureAction("استفاده در پرونده ملک", { confirmAddress = true }, Modifier.fillMaxWidth(),
-                                            enabled = !geoReverseLoading && !isSubmitting, icon = DfIcons.Check)
-                                    }
+                                result.streetDistanceM?.takeIf { it.isFinite() && it >= 0 }?.let {
+                                    Text(DateUtils.toPersianDigits("فاصله تا خیابان: ${it.toInt()} متر"), style = AppTypography.labelSmall,
+                                        color = DfThemeColors.textMuted())
                                 }
                             }
-                            if (geoReverseLoading) androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                            if (geo.enabled && geo.hasCoords && detail.canEdit) {
-                                TextButton(onClick = onRetryGeoReverse, enabled = !geoReverseLoading && !isSubmitting) {
-                                    Text(if (geo.hasStored) "به‌روزرسانی آدرس" else "تشخیص آدرس")
+                            if (geo.formattedAddress.isNotBlank()) {
+                                PropertyDetailActionRow("کپی آدرس", DfIcons.Copy, {
+                                    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("آدرس ملک", geo.formattedAddress))
+                                })
+                                if (detail.canEdit && property.address.orEmpty().trim() != geo.formattedAddress.trim()) {
+                                    DfFeatureAction("استفاده در پرونده ملک", { confirmAddress = true }, Modifier.fillMaxWidth(),
+                                        enabled = !geoReverseLoading && !isSubmitting, icon = DfIcons.Check)
                                 }
                             }
+                        }
+                        if (geoReverseLoading) androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        if (geo.enabled && geo.hasCoords && detail.canEdit) {
+                            PropertyDetailActionRow(
+                                if (geo.hasStored) "به‌روزرسانی آدرس" else "تشخیص آدرس",
+                                DfIcons.RefreshCw, onRetryGeoReverse, enabled = !geoReverseLoading && !isSubmitting)
                         }
                     }
                     if (confirmAddress) {
@@ -429,7 +400,7 @@ fun PropertyDetailTabbedContent(
                     }
                 }
             }
-            item {
+            item(key = "property-nearby") {
                 PropertyNearbyPoisSection(
                     property = property,
                     nearbyPoisCtx = detail.nearbyPoisCtx,
@@ -440,8 +411,8 @@ fun PropertyDetailTabbedContent(
                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                 )
             }
-            item {
-                ListingAiSummarySection(
+            item(key = "property-ai-summary") {
+                PropertyCompactAiSummary(
                     title = "خلاصه هوشمند فایل",
                     summary = aiSummary,
                     isLoading = isSummarizing,
@@ -457,30 +428,40 @@ fun PropertyDetailTabbedContent(
                 )
             }
             aiAccessibility?.let { access ->
-                item {
-                    DfFeatureCard(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal).fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(AppSpacing.md),
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                            DfFeatureSection("دسترسی در خلاصه ملک", icon = DfIcons.Compass)
-                            access.score?.let { score ->
-                                Text(DateUtils.toPersianDigits("$score از ۱۰۰") +
-                                    (access.gradeLabel.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
-                                    color = DfThemeColors.primary(), fontWeight = FontWeight.Bold)
-                            }
-                            val metadata = listOf(access.radiusLabel, access.precisionNote, access.fetchedAtLabel)
-                                .filter { it.isNotBlank() }.joinToString(" · ")
-                            if (metadata.isNotBlank()) Text(metadata, style = AppTypography.labelSmall,
-                                color = DfThemeColors.textMuted())
-                            access.topGroups.take(3).forEach { Text(DateUtils.toPersianDigits(it), style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary()) }
-                            access.nearest.take(3).forEach { Text(DateUtils.toPersianDigits(it), style = AppTypography.labelSmall,
-                                color = DfThemeColors.textSecondary()) }
-                            Text("فاصله‌ها مستقیم و زمان پیاده‌روی تخمینی است.", style = AppTypography.labelSmall,
-                                color = DfThemeColors.textMuted())
+                item(key = "property-ai-accessibility") {
+                    PropertyDetailSection("دسترسی در خلاصه ملک", DfIcons.Compass,
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                        summary = access.score?.let { DateUtils.toPersianDigits("$it از ۱۰۰") } ?: access.gradeLabel,
+                        identity = property.id) {
+                        access.score?.let { score ->
+                            Text(DateUtils.toPersianDigits("$score از ۱۰۰") +
+                                (access.gradeLabel.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
+                                color = DfThemeColors.primary(), fontWeight = FontWeight.Bold)
                         }
+                        val metadata = listOf(access.radiusLabel, access.precisionNote, access.fetchedAtLabel)
+                            .filter { it.isNotBlank() }.joinToString(" · ")
+                        if (metadata.isNotBlank()) Text(metadata, style = AppTypography.labelSmall,
+                            color = DfThemeColors.textMuted())
+                        access.topGroups.take(3).forEach { Text(DateUtils.toPersianDigits(it), style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary()) }
+                        access.nearest.take(3).forEach { Text(DateUtils.toPersianDigits(it), style = AppTypography.labelSmall,
+                            color = DfThemeColors.textSecondary()) }
+                        Text("فاصله‌ها مستقیم و زمان پیاده‌روی تخمینی است.", style = AppTypography.labelSmall,
+                            color = DfThemeColors.textMuted())
                     }
                 }
             }
-            item {
+            onMarketplaceLeads?.let { action ->
+                item(key = "property-marketplace-leads") {
+                    PropertyDetailActionRow("درخواست‌ها و تطبیق بازار", DfIcons.Inbox, action, Modifier.padding(horizontal = AppSpacing.screenHorizontal))
+                }
+            }
+            onMarketplace?.let { action ->
+                item(key = "property-marketplace-publish") {
+                    PropertyDetailActionRow("انتشار و مدیریت در بازار", DfIcons.Upload, action,
+                        Modifier.padding(horizontal = AppSpacing.screenHorizontal))
+                }
+            }
+            item(key = "property-file-access") {
                 PropertyFileAccessPanel(
                     detail = detail,
                     onTeamShare = onTeamShare,
@@ -489,7 +470,7 @@ fun PropertyDetailTabbedContent(
             }
 
             if (detail.canEdit) {
-                item {
+                item(key = "property-archive-actions") {
                     PropertyArchiveActionsSection(
                         isArchived = property.isArchived,
                         isSubmitting = isSubmitting,
@@ -506,7 +487,7 @@ fun PropertyDetailTabbedContent(
     }
 }
 
-private fun propertyLocationDossierRows(property: PropertyDto): List<Pair<String, String>> =
+internal fun propertyLocationDossierRows(property: PropertyDto): List<Pair<String, String>> =
     buildList {
         property.city?.takeIf { it.isNotBlank() }?.let { add("شهر" to it) }
         property.district?.takeIf { it.isNotBlank() }?.let { add("منطقه" to it) }
@@ -689,7 +670,7 @@ private fun PropertyDossierPanel(
 
         PropertyDossierGroup(
             title = "معامله و قیمت",
-            iconRes = DfDecorIcons.Coins,
+            icon = DfIcons.Coins,
             rows = buildList {
                 property.dealMode?.let { add("نوع معامله" to it) }
                 property.publishStatus?.let { add("انتشار" to it) }
@@ -711,7 +692,7 @@ private fun PropertyDossierPanel(
         )
         PropertyDossierGroup(
             title = "مشخصات فنی",
-            iconRes = DfDecorIcons.Ruler,
+            icon = DfIcons.Ruler,
             rows = buildList {
                 property.propertyType?.let { add("نوع ملک" to it) }
                 PropertyFilters.formatArea(property.area)?.let { add("متراژ بنا" to it) }
@@ -722,11 +703,6 @@ private fun PropertyDossierPanel(
                 property.buildYear?.let { add("سال ساخت" to it.toString()) }
                 propertyFacadeType(property)?.let { add("نمای ساختمان" to it) }
             },
-        )
-        PropertyDossierGroup(
-            title = "موقعیت",
-            icon = DfIcons.MapPin,
-            rows = propertyLocationDossierRows(property),
         )
         PropertyDossierGroup(
             title = "امکانات",
@@ -777,16 +753,16 @@ private fun PropertyAmenitiesPanel(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DfDecorImage(resId = DfDecorIcons.Car, size = 16.dp)
+                Icon(DfIcons.Car, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
                 Text("امکانات کلیدی", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
-                PropertyAmenityTile("پارکینگ", DfDecorIcons.Car, parking, Modifier.weight(1f))
-                PropertyAmenityTile("انباری", DfDecorIcons.Storage, storage, Modifier.weight(1f))
-                PropertyAmenityTile("آسانسور", DfDecorIcons.Elevator, elevator, Modifier.weight(1f))
+                PropertyAmenityTile("پارکینگ", DfIcons.Car, parking, Modifier.weight(1f))
+                PropertyAmenityTile("انباری", DfIcons.Inbox, storage, Modifier.weight(1f))
+                PropertyAmenityTile("آسانسور", DfIcons.Layers, elevator, Modifier.weight(1f))
             }
         }
     }
@@ -795,7 +771,7 @@ private fun PropertyAmenitiesPanel(
 @Composable
 private fun PropertyAmenityTile(
     label: String,
-    iconRes: Int,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     value: Boolean?,
     modifier: Modifier = Modifier,
 ) {
@@ -824,11 +800,7 @@ private fun PropertyAmenityTile(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Icon(
-                when (label) {
-                    "پارکینگ" -> DfIcons.Car
-                    "انباری" -> DfIcons.Inbox
-                    else -> DfIcons.Layers
-                }, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp)
+                icon, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp)
             )
             Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), maxLines = 1)
             Text(
@@ -846,96 +818,54 @@ private fun PropertyDossierGroup(
     title: String,
     rows: List<Pair<String, String>>,
     modifier: Modifier = Modifier,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-    iconRes: Int? = null,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
 ) {
     if (rows.isEmpty()) return
-    var expanded by rememberSaveable(title) { mutableStateOf(false) }
-    DfPremiumCard(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
-            Surface(
-                onClick = { expanded = !expanded },
-                color = Color.Transparent,
-                modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    when {
-                        iconRes != null -> DfDecorImage(resId = iconRes, size = 18.dp)
-                        icon != null -> Icon(icon, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
-                    }
-                    Text(
-                        title,
-                        style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.Bold,
-                        color = DfThemeColors.textPrimary(),
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (!expanded) {
-                        Text(
-                            "${rows.size} مورد",
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
-                        )
-                    }
-                    Icon(
-                        if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
-                        contentDescription = if (expanded) "بستن $title" else "باز کردن $title",
-                        tint = DfThemeColors.primary(),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+    val summary = DateUtils.toPersianDigits("${rows.size} مورد")
+    PropertyDetailSection(title, icon, modifier, summary = summary) {
+        rows.forEachIndexed { index, (label, value) ->
+            if (index > 0) {
+                HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.55f))
             }
-            if (expanded) {
-                rows.forEachIndexed { index, (label, value) ->
-                    if (index > 0) {
-                        HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.55f))
-                    }
-                    val rowIcon = when (label) {
-                        "نوع معامله" -> DfIcons.Handshake
-                        "انتشار" -> DfIcons.Share2
-                        "رهن", "اجاره", "فروش" -> DfIcons.Coins
-                        "نوع ملک" -> DfIcons.Building
-                        "متراژ بنا", "متراژ زمین", "دهنه ملک" -> DfIcons.Ruler
-                        "اتاق" -> DfIcons.Bed
-                        "طبقه" -> DfIcons.Layers
-                        "سال ساخت", "ثبت", "بروزرسانی" -> DfIcons.Calendar
-                        "شهر", "منطقه", "محله", "خیابان", "آدرس", "کد پستی" -> DfIcons.MapPin
-                        "تصاویر" -> DfIcons.LayoutGrid
-                        else -> DfIcons.Info
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            rowIcon,
-                            contentDescription = null,
-                            tint = DfThemeColors.primary().copy(alpha = 0.8f),
-                            modifier = Modifier.size(17.dp),
-                        )
-                        Text(
-                            label,
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
-                            modifier = Modifier.weight(0.30f),
-                        )
-                        Text(
-                            value,
-                            style = AppTypography.labelLarge,
-                            fontWeight = FontWeight.Medium,
-                            color = DfThemeColors.textPrimary(),
-                            modifier = Modifier.weight(0.70f),
-                        )
-                    }
-                }
+            val rowIcon = when (label) {
+                "نوع معامله" -> DfIcons.Handshake
+                "انتشار" -> DfIcons.Share2
+                "رهن", "اجاره", "فروش" -> DfIcons.Coins
+                "نوع ملک" -> DfIcons.Building
+                "متراژ بنا", "متراژ زمین", "دهنه ملک" -> DfIcons.Ruler
+                "اتاق" -> DfIcons.Bed
+                "طبقه" -> DfIcons.Layers
+                "سال ساخت", "ثبت", "بروزرسانی" -> DfIcons.Calendar
+                "شهر", "منطقه", "محله", "خیابان", "آدرس", "کد پستی" -> DfIcons.MapPin
+                "تصاویر" -> DfIcons.LayoutGrid
+                "کمد دیواری", "دو نبش", "دو معبر" -> DfIcons.Check
+                "کاغذ دیواری", "کناف", "نورپردازی" -> DfIcons.Sparkles
+                else -> DfIcons.Info
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    rowIcon,
+                    contentDescription = null,
+                    tint = DfThemeColors.primary().copy(alpha = 0.8f),
+                    modifier = Modifier.size(17.dp),
+                )
+                Text(
+                    label,
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textMuted(),
+                    modifier = Modifier.weight(0.30f),
+                )
+                Text(
+                    value,
+                    style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = DfThemeColors.textPrimary(),
+                    modifier = Modifier.weight(0.70f),
+                )
             }
         }
     }
@@ -1423,65 +1353,32 @@ fun PropertyRentalRenewalSection(
     val cta = when {
         !canEdit || onSetup == null -> null
         !renewal.hasContractEnd || renewal.reminderState != "scheduled" -> {
-            if (renewal.hasContractEnd) "ویرایش پیگیری" else "تنظیم یادآور تمدید"
-        }
-        else -> "ویرایش پیگیری"
+        if (renewal.hasContractEnd) "ویرایش پیگیری" else "تنظیم یادآور تمدید"
     }
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-    ) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
+    else -> "ویرایش پیگیری"
+}
+PropertyDetailSection("تمدید قرارداد اجاره", DfIcons.Calendar, modifier,
+    summary = statusText) {
+        if (renewal.hasContractEnd) {
             Text(
-                "تمدید قرارداد اجاره",
+                "پایان قرارداد: ${renewal.contractEndJalali}",
                 style = AppTypography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
+                color = DfThemeColors.textMuted(),
             )
-            Text(
-                statusText,
-                style = AppTypography.bodyDescription,
-                color = DfThemeColors.textSecondary(),
-            )
-            if (renewal.hasContractEnd) {
+            if (renewal.followupJalali.isNotBlank()) {
+                val followupLabel = if (renewal.reminderState == "scheduled") {
+                    "پیگیری تمدید"
+                } else {
+                    "تاریخ پیشنهادی پیگیری"
+                }
                 Text(
-                    "پایان قرارداد: ${renewal.contractEndJalali}",
+                    "$followupLabel: ${renewal.followupJalali}",
                     style = AppTypography.labelSmall,
                     color = DfThemeColors.textMuted(),
                 )
-                if (renewal.followupJalali.isNotBlank()) {
-                    val followupLabel = if (renewal.reminderState == "scheduled") {
-                        "پیگیری تمدید"
-                    } else {
-                        "تاریخ پیشنهادی پیگیری"
-                    }
-                    Text(
-                        "$followupLabel: ${renewal.followupJalali}",
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
-                    )
-                }
-            }
-            if (cta != null && onSetup != null) {
-                Surface(onClick = onSetup, color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
-                    shape = AppShapes.CardSmall) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(cta, style = AppTypography.labelLarge, modifier = Modifier.weight(1f),
-                            color = DfThemeColors.textPrimary())
-                        Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.textSecondary(),
-                            modifier = Modifier.size(16.dp))
-                    }
-                }
             }
         }
+        if (cta != null && onSetup != null) PropertyDetailActionRow(cta, DfIcons.Calendar, onSetup)
     }
 }
 
@@ -1503,12 +1400,11 @@ fun PropertyArchivedInfoSection(
             modifier = Modifier.padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(
-                "این فایل در بایگانی است",
-                style = AppTypography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.textSecondary(),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(DfIcons.Folder, null, tint = DfThemeColors.warning(), modifier = Modifier.size(18.dp))
+                Text("این فایل در بایگانی است", style = AppTypography.labelLarge,
+                    fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary())
+            }
             if (!archivedLabel.isNullOrBlank()) {
                 Text(
                     "تاریخ بایگانی: $archivedLabel",
@@ -1549,7 +1445,7 @@ fun PropertyArchiveActionsSection(
                 border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.md, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -1569,24 +1465,18 @@ fun PropertyArchiveActionsSection(
     Surface(
         onClick = action,
         enabled = !isSubmitting,
-        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp),
+        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp),
         shape = AppShapes.Card,
         color = DfThemeColors.surface().copy(alpha = 0.9f),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.md, vertical = 14.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surfaceVariant()) {
-                Icon(
-                    if (isArchived) DfIcons.RotateCcw else DfIcons.Folder,
-                    contentDescription = null,
-                    tint = DfThemeColors.textSecondary(),
-                    modifier = Modifier.padding(9.dp).size(20.dp),
-                )
-            }
+            Icon(if (isArchived) DfIcons.RotateCcw else DfIcons.Folder,
+                contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     if (isSubmitting) "در حال پردازش…" else if (isArchived) "بازیابی فایل" else "انتقال به بایگانی",
