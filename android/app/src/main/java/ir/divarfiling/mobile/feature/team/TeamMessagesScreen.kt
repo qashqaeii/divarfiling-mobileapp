@@ -24,6 +24,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -60,6 +61,11 @@ fun TeamMessagesScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val pad = teamHorizontalPadding()
+    var query by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    val visibleThreads = state.threads.filter { thread ->
+        val q = query.trim()
+        q.isEmpty() || listOf(thread.participantsLabel, thread.subject, thread.lastMessage?.body.orEmpty()).any { it.contains(q, ignoreCase = true) }
+    }
     val unreadThreads = state.threads.sumOf { it.unreadCount }
 
     LaunchedEffect(state.successMessage, state.error, state.showCompose) {
@@ -76,13 +82,12 @@ fun TeamMessagesScreen(
         ) {
             DfSheetScaffold(
                 modifier = Modifier.navigationBarsPadding().imePadding(),
-                bodyHeightFraction = 0.88f,
+                bodyHeightFraction = 0.72f,
                 title = "پیام مستقیم جدید",
                 subtitle = "همکار را انتخاب کنید و پیام مستقیم بفرستید",
-                sectionLabel = "آژانس",
                 icon = DfIcons.MessageCircle,
                 iconContainerColor = DfThemeColors.surfaceVariant(),
-                iconTint = DfThemeColors.primary(),
+                iconTint = DfThemeColors.textSecondary(),
                 onClose = { viewModel.toggleCompose(false) },
                 footer = {
                     DfSheetActions(
@@ -126,7 +131,6 @@ fun TeamMessagesScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            TeamAmbientBackground()
             Column(modifier = Modifier.fillMaxSize()) {
                 TeamAgencyScreenHeader(
                     title = "صندوق پیام",
@@ -139,34 +143,18 @@ fun TeamMessagesScreen(
                     },
                     onBack = onBack,
                 )
-                Surface(
-                    onClick = { viewModel.toggleCompose(true) },
-                    enabled = !state.isLoadingMembers && !state.isSubmitting,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = pad, vertical = AppSpacing.xs),
-                    shape = AppShapes.Card,
-                    color = DfThemeColors.primaryContainer(),
-                    border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.22f)),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                Row(Modifier.fillMaxWidth().padding(horizontal = pad, vertical = AppSpacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = query, onValueChange = { query = it }, singleLine = true,
+                        placeholder = { Text("جست‌وجوی گفتگوها") }, modifier = Modifier.weight(1f),
+                    )
+                    androidx.compose.material3.IconButton(
+                        onClick = { viewModel.toggleCompose(true) },
+                        enabled = !state.isLoadingMembers && !state.isSubmitting,
                     ) {
-                        Icon(DfIcons.UserPlus, contentDescription = null, tint = DfThemeColors.primary())
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                if (state.isLoadingMembers) "در حال دریافت همکاران…" else "شروع گفت‌وگوی جدید",
-                                style = AppTypography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = DfThemeColors.primary(),
-                            )
-                            Text(
-                                "ارسال پیام مستقیم به اعضای فعال آژانس",
-                                style = AppTypography.labelSmall,
-                                color = DfThemeColors.textSecondary(),
-                            )
-                        }
-                        Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.primary())
+                        Icon(DfIcons.UserPlus, contentDescription = "گفت‌وگوی جدید", tint = DfThemeColors.primary())
                     }
                 }
                 DfPullRefresh(
@@ -176,43 +164,8 @@ fun TeamMessagesScreen(
                 ) {
                     LazyColumn(
                         contentPadding = teamListContentPadding(),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     ) {
-                        if (!state.isLoading) {
-                            item(key = "message-metrics") {
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
-                                    shape = AppShapes.Card,
-                                    color = DfThemeColors.surface(),
-                                    border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Text(
-                                                "مکالمه‌های این پوشه",
-                                                style = AppTypography.labelSmall,
-                                                color = DfThemeColors.textSecondary(),
-                                            )
-                                            Text(
-                                                DateUtils.toPersianDigits(state.threads.size.toString()),
-                                                style = AppTypography.sectionTitle,
-                                                fontWeight = FontWeight.Bold,
-                                                color = DfThemeColors.textPrimary(),
-                                            )
-                                        }
-                                        DfBadge(
-                                            text = "${DateUtils.toPersianDigits(unreadThreads.toString())} خوانده‌نشده",
-                                            color = DfThemeColors.primaryContainer(),
-                                            textColor = DfThemeColors.primary(),
-                                        )
-                                    }
-                                }
-                            }
-                        }
                         item {
                             TeamMessageFolderBar(
                                 selected = state.folder,
@@ -239,7 +192,12 @@ fun TeamMessagesScreen(
                                     modifier = Modifier.padding(horizontal = pad, vertical = AppSpacing.lg),
                                 )
                             }
-                            else -> items(state.threads, key = { it.id }) { thread ->
+                            visibleThreads.isEmpty() && state.threads.isNotEmpty() -> item {
+                                DfEmptyState(title = "گفت‌وگویی یافت نشد", subtitle = "عبارت جست‌وجو را تغییر دهید.",
+                                    variant = DfEmptyVariant.Empty, actionLabel = "پاک کردن جست‌وجو", onAction = { query = "" },
+                                    modifier = Modifier.padding(horizontal = pad))
+                            }
+                            else -> items(visibleThreads, key = { it.id }) { thread ->
                                 TeamThreadListCard(
                                     thread = thread,
                                     onClick = { onOpenThread(thread.id) },
