@@ -67,7 +67,7 @@ fun AgencyHubSeatsSummaryCard(
     modifier: Modifier = Modifier,
 ) {
     if (seats.total <= 0) return
-    val primary = DfThemeColors.primary()
+    val primary = DfThemeColors.textSecondary()
     val assigned = seats.assigned.coerceAtLeast(0)
     val total = seats.total.coerceAtLeast(1)
     val available = seats.available.coerceAtLeast(0)
@@ -81,17 +81,13 @@ fun AgencyHubSeatsSummaryCard(
         shape = AppShapes.Hero,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(primary.copy(alpha = 0.1f), Color.Transparent),
-                    ),
-                )
-                .padding(AppSpacing.md),
+                
+                .padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
@@ -105,10 +101,7 @@ fun AgencyHubSeatsSummaryCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
-                            .clip(AppShapes.IconContainer)
-                            .background(primary.copy(alpha = 0.14f))
-                            .border(BorderStroke(1.dp, primary.copy(alpha = 0.22f)), AppShapes.IconContainer),
+                            .size(24.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(DfIcons.Lock, contentDescription = null, tint = primary, modifier = Modifier.size(22.dp))
@@ -124,7 +117,7 @@ fun AgencyHubSeatsSummaryCard(
                 }
                 DfBadge(
                     text = "${DateUtils.toPersianDigits(assigned.toString())}/${DateUtils.toPersianDigits(total.toString())}",
-                    color = DfThemeColors.primaryContainer(),
+                    color = DfThemeColors.surfaceVariant(),
                     textColor = primary,
                 )
             }
@@ -132,7 +125,7 @@ fun AgencyHubSeatsSummaryCard(
                 progress = { fill },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(8.dp)
+                    .height(4.dp)
                     .clip(AppShapes.CardSmall),
                 color = primary,
                 trackColor = DfThemeColors.surfaceVariant(),
@@ -183,7 +176,7 @@ private fun AgencyHubSeatStatChip(
     Column(
         modifier = modifier
             .clip(AppShapes.CardSmall)
-            .background(tint.copy(alpha = 0.08f))
+            
             .padding(vertical = AppSpacing.xs, horizontal = AppSpacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -220,7 +213,7 @@ fun AgencyHubAttentionPanel(
     if (items.isEmpty()) return
     DfCard(modifier = modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(AppSpacing.md),
+            modifier = Modifier.padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
@@ -230,7 +223,7 @@ fun AgencyHubAttentionPanel(
             ) {
                 AgencySectionHeader(
                     title = "نیازمند توجه",
-                    subtitle = "اقدام‌های پیشنهادی برای امروز",
+                    subtitle = "",
                     icon = DfIcons.Sparkles,
                     accent = AgencyHeaderAccent.Management,
                 )
@@ -240,8 +233,8 @@ fun AgencyHubAttentionPanel(
                 Surface(
                     onClick = { onItemClick(item) },
                     shape = AppShapes.CardSmall,
-                    color = tint.copy(alpha = 0.06f),
-                    border = BorderStroke(1.dp, tint.copy(alpha = 0.18f)),
+                    color = DfThemeColors.surface(),
+                    border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
                 ) {
                     Row(
                         modifier = Modifier
@@ -252,9 +245,7 @@ fun AgencyHubAttentionPanel(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
-                                .clip(AppShapes.IconContainer)
-                                .background(tint.copy(alpha = 0.14f)),
+                                .size(24.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
@@ -311,7 +302,7 @@ fun AgencyHubQuickActionsRow(
     Column(modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Staggered), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
         AgencySectionHeader(
             title = "اقدام سریع",
-            subtitle = "کارهای پرتکرار مدیر",
+            subtitle = "",
             icon = DfIcons.Sparkles,
             accent = AgencyHeaderAccent.Conversation,
         )
@@ -322,25 +313,23 @@ fun AgencyHubQuickActionsRow(
                         shape = AppShapes.Card,
                         color = DfThemeColors.surface(),
                         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-                        shadowElevation = AppElevations.subtle,
+                        shadowElevation = 0.dp,
                         modifier = Modifier.weight(1f),
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.md),
+                            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(AppShapes.IconContainer)
-                                    .background(DfThemeColors.primaryContainer()),
+                                    .size(24.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     action.icon,
                                     contentDescription = null,
-                                    tint = DfThemeColors.primary(),
+                                    tint = DfThemeColors.textSecondary(),
                                     modifier = Modifier.size(20.dp),
                                 )
                             }
@@ -397,8 +386,8 @@ fun AgencyHubExpandableSection(
                 badge?.let {
                     DfBadge(
                         text = it,
-                        color = DfThemeColors.primaryContainer(),
-                        textColor = DfThemeColors.primary(),
+                        color = DfThemeColors.surfaceVariant(),
+                        textColor = DfThemeColors.textSecondary(),
                     )
                 }
                 headerAction?.invoke()
