@@ -283,6 +283,7 @@ fun MoreHubScreen(
                 item {
                     DfHubPageHeader(
                         title = "بیشتر",
+                        subtitle = "",
                         userName = state.userName,
                         notificationCount = state.notificationBadgeCount,
                         onNotificationsClick = onNavigateNotifications,
