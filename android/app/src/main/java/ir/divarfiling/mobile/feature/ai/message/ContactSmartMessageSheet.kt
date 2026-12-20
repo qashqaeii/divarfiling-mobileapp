@@ -130,6 +130,7 @@ fun ContactSmartMessageSheet(
 
             onClose = if (state.isGenerating) null else onDismiss,
             bodyHeightFraction = 0.84f,
+            compactContent = true,
 
             footer = {
 
@@ -250,7 +251,7 @@ fun ContactSmartMessageSheet(
 
                         horizontalAlignment = Alignment.CenterHorizontally,
 
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
 
                     ) {
 

@@ -123,7 +123,7 @@ fun DfDateTimeSelector(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -138,7 +138,7 @@ fun DfDateTimeSelector(
                 color = DfThemeColors.primaryContainer().copy(alpha = 0.75f),
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+                    modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(dateLabel, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
@@ -159,7 +159,7 @@ fun DfDateTimeSelector(
                 color = DfThemeColors.primaryContainer().copy(alpha = 0.75f),
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+                    modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(timeLabel, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
@@ -237,7 +237,7 @@ fun DfJalaliDateField(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         Surface(
             onClick = { if (enabled) showPicker = true },
@@ -344,7 +344,7 @@ fun DfJalaliDateTimeField(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         if (display.isBlank()) {
             Surface(
@@ -466,7 +466,7 @@ fun DfDateTimePickerDialog(
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 Surface(
                     shape = AppShapes.CardSmall,
@@ -536,7 +536,7 @@ internal fun DfJalaliDateFields(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         DfDropdown(
             label = "سال",
@@ -625,7 +625,7 @@ fun DfOccupancyVacancyDateSection(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         Surface(
             onClick = { expanded = !expanded },

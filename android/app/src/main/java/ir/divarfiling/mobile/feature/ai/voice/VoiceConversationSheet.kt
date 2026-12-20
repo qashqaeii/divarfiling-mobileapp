@@ -135,6 +135,7 @@ fun VoiceConversationSheet(onDismiss: () -> Unit) {
             icon = DfIcons.Mic,
             onClose = { close() },
             bodyHeightFraction = 0.78f,
+            compactContent = true,
             footer = {
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                     DfPrimaryButton(

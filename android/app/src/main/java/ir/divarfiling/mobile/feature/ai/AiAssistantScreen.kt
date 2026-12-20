@@ -137,7 +137,7 @@ fun AiAssistantScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = AppSpacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
                     item {
                         DfHubPageHeader(
@@ -222,7 +222,7 @@ fun AiAssistantScreen(
                         DfCard(modifier = Modifier.padding(horizontal = pad)) {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                             ) {
                                 Text(
                                     "نوع کار",
@@ -396,7 +396,7 @@ private fun AiQuotaHero(
                 ),
             )
             .border(BorderStroke(1.dp, DfThemeColors.outlineSubtle()), AppShapes.Hero)
-            .padding(AppSpacing.md),
+            .padding(AppSpacing.sm),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -474,7 +474,7 @@ private fun AiResultCard(
     DfCard(modifier = modifier) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

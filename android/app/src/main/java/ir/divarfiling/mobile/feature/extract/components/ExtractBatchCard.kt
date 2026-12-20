@@ -49,7 +49,7 @@ fun ExtractBatchCard(
     val estimate = jobCount * state.maxItems
 
     ExtractSectionCard(modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
             Row(
                 modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -72,7 +72,7 @@ fun ExtractBatchCard(
                 color = DfThemeColors.textSecondary(),
             )
             AnimatedVisibility(visible = expanded) {
-                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -107,7 +107,7 @@ fun ExtractBatchCard(
             }
 
             AnimatedVisibility(visible = state.batchPreset == ExtractBatchPreset.CUSTOM) {
-                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                     ExtractCategories.transactionTypes.forEach { tx ->
                         Text(
                             text = tx.label,

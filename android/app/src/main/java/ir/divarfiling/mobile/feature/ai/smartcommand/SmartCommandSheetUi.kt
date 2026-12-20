@@ -118,14 +118,14 @@ fun SmartCommandEntryHero(
             .alpha(alpha),
         shape = HeroShape,
         color = FilingChrome.surface(),
-        shadowElevation = FilingChrome.elevation,
-        border = FilingChrome.border(),
+        shadowElevation = 0.dp,
+        border = null,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(SmartAssistantBrushes.heroGlow, HeroShape)
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -288,7 +288,7 @@ fun SmartCommandComposer(
     } else {
         SmartAssistantBrushes.composerBorder
     }
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
         SmartCommandFieldLabel(text = fieldTitle, hint = fieldHint)
         Box(
             modifier = Modifier
@@ -381,7 +381,7 @@ private fun VoiceEngineLoadingPanel(stage: String, percent: Int?) {
         modifier = Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(DfThemeColors.primaryContainer())
-            .padding(14.dp),
+            .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
@@ -628,7 +628,7 @@ fun SmartCommandDetailGroup(
         )
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
