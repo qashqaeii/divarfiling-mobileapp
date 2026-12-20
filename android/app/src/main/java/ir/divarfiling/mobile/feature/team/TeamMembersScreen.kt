@@ -79,7 +79,7 @@ fun TeamMembersScreen(
     val snackbar = remember { SnackbarHostState() }
     val pad = teamHorizontalPadding()
     var roleFilter by rememberSaveable { mutableStateOf(AgencyRosterRoleFilter.ALL) }
-    var rosterStatsOpen by rememberSaveable { mutableStateOf(false) }
+    var rosterFiltersOpen by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(openInviteOnStart, state.canInvite) {
         if (openInviteOnStart && state.canInvite) viewModel.openInvite()
@@ -125,7 +125,7 @@ fun TeamMembersScreen(
         ) {
             DfSheetScaffold(
                 modifier = Modifier.navigationBarsPadding().imePadding(),
-                bodyHeightFraction = 0.68f,
+                bodyHeightFraction = 0.56f,
                 title = "دعوت عضو جدید",
                 subtitle = "نقش همکاری و شماره موبایل را مشخص کنید",
                 sectionLabel = "آژانس",
@@ -179,7 +179,7 @@ fun TeamMembersScreen(
                                 ),
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(12.dp),
+                                    modifier = Modifier.padding(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(5.dp),
                                 ) {
                                     Icon(
@@ -237,12 +237,46 @@ fun TeamMembersScreen(
         }
     }
 
+    if (rosterFiltersOpen) {
+        DfModalBottomSheet(onDismissRequest = { rosterFiltersOpen = false }) {
+            DfSheetScaffold(
+                modifier = Modifier.navigationBarsPadding(),
+                title = "فیلتر اعضا",
+                onClose = { rosterFiltersOpen = false },
+                footer = { DfSheetActions(primaryText = "انجام شد", onPrimary = { rosterFiltersOpen = false },
+                    onSecondary = { roleFilter = AgencyRosterRoleFilter.ALL; viewModel.setStatusFilter(AgencyAdvisorFilter.ALL) }) },
+            ) {
+                Text("نقش", style = AppTypography.labelLarge)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                    items(listOf(AgencyRosterRoleFilter.ALL to "همه", AgencyRosterRoleFilter.ADVISOR to "مشاوران", AgencyRosterRoleFilter.SECRETARY to "منشی‌ها")) { (role, label) ->
+                        DfSoftChip(text = label, selected = roleFilter == role, onClick = {
+                            roleFilter = role
+                            if (role == AgencyRosterRoleFilter.SECRETARY && state.statusFilter == AgencyAdvisorFilter.NO_SEAT) viewModel.setStatusFilter(AgencyAdvisorFilter.ALL)
+                        })
+                    }
+                }
+                Text("وضعیت", style = AppTypography.labelLarge)
+                val options = buildList {
+                    add(AgencyAdvisorFilter.ALL to "همه")
+                    add(AgencyAdvisorFilter.ACTIVE to "فعال")
+                    add(AgencyAdvisorFilter.INACTIVE to "غیرفعال")
+                    if (roleFilter != AgencyRosterRoleFilter.SECRETARY) add(AgencyAdvisorFilter.NO_SEAT to "بدون صندلی")
+                    if (state.canInvite) add(AgencyAdvisorFilter.INVITED to "دعوت‌شده")
+                }
+                options.chunked(3).forEach { group ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                        group.forEach { (key, label) -> DfSoftChip(text = label, selected = state.statusFilter == key, onClick = { viewModel.setStatusFilter(key) }) }
+                    }
+                }
+            }
+        }
+    }
+
     Scaffold(
         containerColor = DfScreenContainerColor,
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            TeamAmbientBackground()
             DfPullRefresh(
                 isRefreshing = state.isRefreshing,
                 onRefresh = { viewModel.load() },
@@ -285,139 +319,26 @@ fun TeamMembersScreen(
                         )
                     }
                     item(key = "roster-controls") {
-                        Column(
-                            modifier = Modifier.padding(horizontal = pad),
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Text(
-                                    "فهرست همکاران",
-                                    style = AppTypography.cardTitle,
-                                    fontWeight = FontWeight.Bold,
-                                    color = DfThemeColors.textPrimary(),
-                                )
-                                if (canInvite) {
-                                    TeamRosterInviteButton(onClick = viewModel::openInvite)
-                                }
-                            }
-                            DfTextField(
-                                value = state.query,
-                                onValueChange = viewModel::onQueryChange,
-                                modifier = Modifier.fillMaxWidth(),
-                                label = "جست‌وجوی اعضا",
-                                placeholder = "نام یا شماره موبایل",
-                                singleLine = true,
-                            )
+                        Row(Modifier.fillMaxWidth().padding(horizontal = pad),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                            DfTextField(value = state.query, onValueChange = viewModel::onQueryChange,
+                                modifier = Modifier.weight(1f), label = "جست‌وجو", placeholder = "نام یا موبایل", singleLine = true)
+                            DfSoftChip(text = if (hasFilters) "فیلتر فعال" else "فیلتر",
+                                selected = hasFilters, onClick = { rosterFiltersOpen = true })
                         }
                     }
-                    item(key = "roster-roles") {
-                        Column(
-                            modifier = Modifier.padding(horizontal = pad),
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                        ) {
-                            Text(
-                                "نوع همکاری",
-                                style = AppTypography.labelSmall,
-                                color = DfThemeColors.textMuted(),
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                                listOf(
-                                    AgencyRosterRoleFilter.ALL to "همه اعضا",
-                                    AgencyRosterRoleFilter.ADVISOR to "مشاوران",
-                                    AgencyRosterRoleFilter.SECRETARY to "منشی‌ها",
-                                ).forEach { (role, label) ->
-                                    DfSoftChip(
-                                        text = label,
-                                        selected = roleFilter == role,
-                                        onClick = {
-                                            roleFilter = role
-                                            if (role == AgencyRosterRoleFilter.SECRETARY &&
-                                                state.statusFilter == AgencyAdvisorFilter.NO_SEAT
-                                            ) {
-                                                viewModel.setStatusFilter(AgencyAdvisorFilter.ALL)
-                                            }
-                                        },
-                                    )
-                                }
+                    if (!state.isLoading) item(key = "roster-summary") {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = pad),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(DateUtils.toPersianDigits(advisors.size.toString()) + " عضو", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                Text(DateUtils.toPersianDigits(advisors.count { it.isActive }.toString()) + " فعال" +
+                                    if (canInvite) " · " + DateUtils.toPersianDigits(invitations.count { it.status == "pending" }.toString()) + " دعوت باز" else "",
+                                    style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                             }
-                        }
-                    }
-                    item(key = "roster-filters") {
-                        val options = buildList {
-                            add(AgencyAdvisorFilter.ALL to "همه")
-                            add(AgencyAdvisorFilter.ACTIVE to "فعال")
-                            if (roleFilter != AgencyRosterRoleFilter.SECRETARY) {
-                                add(AgencyAdvisorFilter.NO_SEAT to "بدون صندلی")
-                            }
-                            add(AgencyAdvisorFilter.INACTIVE to "غیرفعال")
-                            if (canInvite) add(AgencyAdvisorFilter.INVITED to "دعوت‌شده")
-                        }
-                        LazyRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(horizontal = pad),
-                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                        ) {
-                            items(options, key = { it.first }) { (key, label) ->
-                                DfSoftChip(
-                                    text = label,
-                                    selected = state.statusFilter == key,
-                                    onClick = { viewModel.setStatusFilter(key) },
-                                )
-                            }
-                        }
-                    }
-                    if(!state.isLoading) item(key = "roster-stats-toggle") {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("آمار نتایج فعلی", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                            DfSoftChip(text = if(rosterStatsOpen) "بستن آمار" else "مشاهده آمار", selected = rosterStatsOpen, onClick = { rosterStatsOpen = !rosterStatsOpen })
-                        }
-                    }
-                    if (!state.isLoading && rosterStatsOpen) {
-                        item(key = "roster-summary") {
-                            Column(
-                                modifier = Modifier.padding(horizontal = pad),
-                                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                            ) {
-                                Text(
-                                    "آمار نتایج فعلی",
-                                    style = AppTypography.labelSmall,
-                                    color = DfThemeColors.textMuted(),
-                                )
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                                ) {
-                                    TeamRosterMetric(
-                                        label = "اعضا",
-                                        count = advisors.size,
-                                        icon = DfIcons.Users,
-                                        tint = DfThemeColors.primary(),
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    if (state.canManageSeats && roleFilter != AgencyRosterRoleFilter.SECRETARY) {
-                                        TeamRosterMetric(
-                                            label = "صندلی فعال",
-                                            count = advisors.count { it.resolvedHasSeat() },
-                                            icon = DfIcons.Building,
-                                            tint = DfThemeColors.success(),
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                    if (canInvite) {
-                                        TeamRosterMetric(
-                                            label = "دعوت باز",
-                                            count = invitations.count { it.status == "pending" },
-                                            icon = DfIcons.UserPlus,
-                                            tint = DfThemeColors.info(),
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                }
-                            }
+                            if (canInvite) TeamRosterInviteButton(onClick = viewModel::openInvite)
                         }
                     }
                     state.error?.let { err ->
@@ -556,7 +477,7 @@ private fun TeamRosterInviteButton(onClick: () -> Unit) {
         border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.15f)),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
