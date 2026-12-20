@@ -27,46 +27,65 @@ internal object ContactLinkedListingShare {
         val digits = mobile?.let(PhoneNormalizer::digitsForMessaging)
         return buildList {
             if (digits != null) add(LinkedListingShareTarget("whatsapp", "https://wa.me/$digits", false))
-            for ((key, host) in profileHosts) {
-                val raw = socialLinks[key]?.trim().orEmpty()
-                val handle = profileHandle(raw, host)
-                val storedMobile = validMobile(raw)
-                // A malformed explicit identity is not a reason to guess another recipient.
-                val channelMobile = storedMobile ?: mobile.takeIf { raw.isBlank() }
-                val slug = when {
-                    handle != null -> handle
-                    key == "telegram" && (key in activeChannels || raw.isNotBlank()) && channelMobile != null ->
-                        "+${PhoneNormalizer.digitsForMessaging(channelMobile)}"
-                    key == "bale" && channelMobile != null -> PhoneNormalizer.baleUserId(channelMobile)
-                    else -> null
+            for (key in profileHosts.keys) {
+                if (key == "bale" || key in activeChannels || !socialLinks[key].isNullOrBlank()) {
+                    resolveTarget(key, socialLinks[key], phone)?.let { add(it) }
                 }
-                if (!slug.isNullOrBlank()) add(LinkedListingShareTarget(key, "https://$host/$slug", true))
             }
             if (mobile != null) add(LinkedListingShareTarget("sms", "smsto:$mobile", false))
         }
     }
 
-    private fun validMobile(raw: String?): String? {
+    internal fun resolveTarget(key: String, rawValue: String?, phone: String? = null): LinkedListingShareTarget? {
+        val host = profileHosts[key] ?: return null
+        val raw = rawValue?.trim().orEmpty()
+        val identity = profileIdentity(raw, host) ?: return null
+        val mobile = validMobile(identity) ?: validMobile(phone).takeIf { raw.isBlank() }
+        val handle = identity.takeIf {
+            it.matches(if (key == "telegram") Regex("[a-zA-Z][a-zA-Z0-9_]{1,31}") else Regex("[a-zA-Z0-9_.-]{2,64}")) &&
+                it.any(Char::isLetter) &&
+                it.lowercase() !in setOf("share", "login", "joinchat", "explore", "accounts", "contact", "help", "s", "joinc")
+        }
+        val slug = when {
+            handle != null -> handle
+            key == "telegram" && mobile != null -> "+${PhoneNormalizer.digitsForMessaging(mobile)}"
+            key == "bale" && mobile != null -> PhoneNormalizer.baleUserId(mobile)
+            else -> return null
+        }
+        return LinkedListingShareTarget(key, "https://$host/$slug", key != "telegram")
+    }
+
+    internal fun validMobile(raw: String?): String? {
         val value = raw?.trim().orEmpty()
         if (value.isBlank() || value.any { !it.isDigit() && it !in "+- ()" }) return null
         return PhoneNormalizer.normalize(value).takeIf { PhoneNormalizer.isValidIranMobile(it) }
     }
 
-    private fun profileHandle(raw: String, host: String): String? {
-        if (raw.isBlank()) return null
-        val handle = if (raw.contains("://")) {
-            val uri = runCatching { URI(raw) }.getOrNull() ?: return null
-            if (uri.scheme != "https" || uri.host?.lowercase() !in setOf(host, "www.$host") ||
-                uri.userInfo != null || uri.port != -1 || uri.query != null || uri.fragment != null) return null
-            uri.path.orEmpty().trim('/')
-        } else {
-            raw.removePrefix("@")
-        }
-        // Do not treat phone-derived social values, multi-segment URLs or generic service pages as identities.
-        if (!handle.matches(Regex("[a-zA-Z0-9_.-]{2,64}")) || handle.none { it.isLetter() }) return null
-        if (handle.lowercase() in setOf("share", "login", "joinchat", "explore", "accounts", "contact", "help")) return null
-        return handle
+    private fun profileIdentity(raw: String, host: String): String? {
+        if (raw.isBlank()) return ""
+        val candidate = if (raw.startsWith("$host/", ignoreCase = true) ||
+            raw.startsWith("www.$host/", ignoreCase = true)) "https://$raw" else raw
+        if (!candidate.contains("://")) return candidate.removePrefix("@").trim()
+        val uri = runCatching { URI(candidate) }.getOrNull() ?: return null
+        if (uri.scheme?.lowercase() !in setOf("http", "https") ||
+            uri.host?.lowercase() !in setOf(host, "www.$host") || uri.userInfo != null ||
+            uri.port != -1 || uri.query != null || uri.fragment != null) return null
+        return uri.path.orEmpty().trim('/').takeIf { it.isNotBlank() && '/' !in it }
     }
+
+    internal fun telegramNativeUri(target: LinkedListingShareTarget): String? {
+        if (target.key != "telegram") return null
+        val slug = target.uri.substringAfterLast('/')
+        return if (slug.startsWith("+")) "tg://resolve?phone=${slug.drop(1)}"
+            else "tg://resolve?domain=$slug"
+    }
+
+    private val preferredPackages = mapOf(
+        "telegram" to listOf("org.telegram.messenger", "org.telegram.messenger.web", "org.thunderdog.challegram"),
+        "rubika" to listOf("ir.resaneh1.iptv"),
+        "eitaa" to listOf("ir.eitaa.messenger"),
+        "soroush" to listOf("mobi.mmdt.ottplus", "mobi.mmdt.ott"),
+    )
 
     /** Preserve descriptive deposit/rent prices; bare amounts follow the CRM toman convention. */
     fun priceLabel(raw: String): String {
@@ -87,25 +106,35 @@ internal object ContactLinkedListingShare {
             }.joinToString("\n")
         }.takeIf { it.isNotEmpty() }?.plus("\n\n— پیشنهاد ویژه مشاور شما").orEmpty()
 
-    fun open(context: Context, target: LinkedListingShareTarget, message: String): Boolean {
-        if (message.isBlank()) return false
-        // Very long WhatsApp messages are copied instead of creating an oversized deep link.
-        val paste = target.pasteRequired || (target.key == "whatsapp" && message.length > 4000)
-        return runCatching {
-            val uri = Uri.parse(target.uri)
-            val intent = when {
-                target.key == "sms" -> Intent(Intent.ACTION_SENDTO, uri).putExtra("sms_body", message)
-                target.key == "whatsapp" && !paste -> Intent(Intent.ACTION_VIEW,
-                    uri.buildUpon().appendQueryParameter("text", message).build())
-                else -> Intent(Intent.ACTION_VIEW, uri)
-            }
-            if (paste) DossierShareActions.copyToClipboard(context, message)
-            context.startActivity(intent)
-            if (paste) Toast.makeText(context, "متن کپی شد؛ در گفتگوی مخاطب جای‌گذاری و ارسال کنید", Toast.LENGTH_LONG).show()
-            true
-        }.getOrElse {
-            Toast.makeText(context, "باز کردن پیام‌رسان ممکن نیست؛ دوباره امتحان کنید", Toast.LENGTH_SHORT).show()
-            false
+    fun open(context: Context, target: LinkedListingShareTarget, message: String): Boolean =
+        message.takeIf { it.isNotBlank() }?.let { openTarget(context, target, it) } ?: false
+
+    /** Prefer a recipient-specific app intent; fall back to that same verified HTTPS target. */
+    internal fun openTarget(context: Context, target: LinkedListingShareTarget, message: String? = null): Boolean {
+        val text = message.orEmpty()
+        val paste = text.isNotBlank() && (target.pasteRequired ||
+            (target.key in setOf("whatsapp", "telegram") && text.length > 4000))
+        fun withDraft(uri: Uri): Uri = if (text.isNotBlank() && !paste &&
+            target.key in setOf("whatsapp", "telegram")) uri.buildUpon().appendQueryParameter("text", text).build() else uri
+        fun launch(intent: Intent): Boolean = runCatching {
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.isSuccess
+        val web = withDraft(Uri.parse(target.uri))
+        if (paste) DossierShareActions.copyToClipboard(context, text)
+        val native = telegramNativeUri(target)?.let { withDraft(Uri.parse(it)) } ?: web
+        val opened = if (target.key == "sms") {
+            launch(Intent(Intent.ACTION_SENDTO, web).putExtra("sms_body", text))
+        } else {
+            preferredPackages[target.key].orEmpty().any { pkg ->
+                launch(Intent(Intent.ACTION_VIEW, native).setPackage(pkg))
+            } || (target.key == "telegram" && launch(Intent(Intent.ACTION_VIEW, native))) ||
+                launch(Intent(Intent.ACTION_VIEW, web))
         }
+        if (opened && paste) {
+            Toast.makeText(context, "متن کپی شد؛ در گفتگوی مخاطب جای‌گذاری کنید", Toast.LENGTH_LONG).show()
+        } else if (!opened) {
+            Toast.makeText(context, "باز کردن پیام‌رسان ممکن نیست", Toast.LENGTH_SHORT).show()
+        }
+        return opened
     }
 }

@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.feature.crm.CrmContactChannels
+import ir.divarfiling.mobile.feature.crm.ContactLinkedListingShare
 import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,7 +32,6 @@ import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfColors
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.FormatUtils
-import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DossierGroupPanel
 import ir.divarfiling.mobile.core.network.ContactDto
 import ir.divarfiling.mobile.feature.crm.CrmTypeProfiles
@@ -58,9 +58,8 @@ fun ContactProfileDossier(
             DossierGroupPanel(
                 title = section.title,
                 rows = section.rows,
-                iconRes = section.iconRes,
                 icon = section.icon,
-                accent = section.accent,
+                accent = DfThemeColors.textSecondary(),
                 initiallyExpanded = false,
                 modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
             )
@@ -78,8 +77,10 @@ private fun ContactCommunicationPanel(
         contact.phoneAlt?.takeIf { it.isNotBlank() }?.let { add(Triple("تلفن دوم", it, "phone")) }
         contact.email?.takeIf { it.isNotBlank() }?.let { add(Triple("ایمیل", it, "email")) }
         CrmContactChannels.socialNetworks.forEach { network ->
-            contact.socialLinks[network.key]?.takeIf { it.isNotBlank() }?.let {
-                add(Triple(network.label, it, network.key))
+            val saved = contact.socialLinks[network.key]?.takeIf { it.isNotBlank() }
+            if (saved != null || network.key in contact.activeChannels) {
+                val value = saved ?: contact.phone.takeIf { CrmContactChannels.usesPhoneForSocialHandle(network.key) }.orEmpty()
+                add(Triple(network.label, value, network.key))
             }
         }
         if ("whatsapp" in contact.activeChannels && !contact.phone.isNullOrBlank()) {
@@ -103,7 +104,7 @@ private fun ContactCommunicationPanel(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(DfIcons.Phone, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
+                Icon(DfIcons.Phone, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(16.dp))
                 Text("راه‌های ارتباطی", style = AppTypography.cardTitle, modifier = Modifier.weight(1f),
                     color = DfThemeColors.textPrimary())
                 Text("${DateUtils.toPersianDigits(rows.distinctBy { it.third to it.second }.size.toString())} مورد", style = AppTypography.labelSmall,
@@ -124,8 +125,10 @@ private fun ContactCommunicationPanel(
                         modifier = Modifier.size(20.dp), tint = DfThemeColors.textSecondary())
                     Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textPrimary(),
                         modifier = Modifier.weight(1f))
-                    if (channel == "phone" || channel == "email" || value != contact.phone) {
-                        Text(value, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(),
+                    val validSocial = channel !in CrmContactChannels.socialNetworks.map { it.key } ||
+                        ContactLinkedListingShare.resolveTarget(channel, value) != null
+                    if (!validSocial || channel == "phone" || channel == "email" || value != contact.phone) {
+                        Text(if (validSocial) value.ifBlank { "آیدی ثبت نشده" } else "آیدی معتبر لازم است", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(),
                             modifier = Modifier.weight(1.4f), maxLines = 1)
                     }
                     Icon(DfIcons.ChevronLeft, contentDescription = null,
@@ -140,7 +143,6 @@ private fun ContactCommunicationPanel(
 private data class ContactDossierSection(
     val title: String,
     val rows: List<Pair<String, String>>,
-    val iconRes: Int? = null,
     val icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     val accent: androidx.compose.ui.graphics.Color = DfColors.Purple,
 )
@@ -171,7 +173,7 @@ private fun buildContactDossierSections(
             ContactDossierSection(
                 title = "اطلاعات پایه",
                 rows = identityRows,
-                iconRes = DfDecorIcons.User,
+                icon = DfIcons.User,
                 accent = DfColors.Blue,
             ),
         )
@@ -214,7 +216,7 @@ private fun buildContactDossierSections(
             ContactDossierSection(
                 title = "محدوده مالی",
                 rows = moneyRows,
-                iconRes = DfDecorIcons.Coins,
+                icon = DfIcons.Coins,
                 accent = DfColors.Green,
             ),
         )
@@ -248,7 +250,7 @@ private fun buildContactDossierSections(
             ContactDossierSection(
                 title = "ترجیحات ملک",
                 rows = preferenceRows,
-                iconRes = DfDecorIcons.Building,
+                icon = DfIcons.Building,
                 accent = DfColors.Purple,
             ),
         )

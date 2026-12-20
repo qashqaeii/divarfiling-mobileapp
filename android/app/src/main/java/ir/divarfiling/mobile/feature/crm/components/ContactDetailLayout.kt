@@ -54,7 +54,6 @@ import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.FormatUtils
 import ir.divarfiling.mobile.core.design.components.AppAvatarSize
 import ir.divarfiling.mobile.core.design.components.AppContactAvatar
-import ir.divarfiling.mobile.core.design.components.DfGlassIconButton
 import ir.divarfiling.mobile.core.design.components.DfMoreAction
 import ir.divarfiling.mobile.core.design.components.DfMoreActionsSheet
 import ir.divarfiling.mobile.core.design.components.DfStatusTone
@@ -113,13 +112,13 @@ fun ContactDetailHero(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 androidx.compose.material3.IconButton(onClick = onBack) {
                     Icon(
                         imageVector = DfIcons.ChevronLeft,
                         contentDescription = "بازگشت",
-                        modifier = Modifier.rotate(180f),
+                        modifier = Modifier.size(22.dp).rotate(180f),
                         tint = DfThemeColors.textPrimary(),
                     )
                 }
@@ -128,34 +127,25 @@ fun ContactDetailHero(
                     modifier = Modifier.weight(1f),
                     style = AppTypography.cardTitle,
                     color = DfThemeColors.textPrimary(),
-                    maxLines = 1,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 visibleActions.take(1).forEach { action ->
-                    Surface(
-                        onClick = action.onClick,
-                        modifier = Modifier.size(40.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        color = DfThemeColors.surface(),
-                        border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle()),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            ContactQuickActionIcon(action = action, size = 19.dp)
-                        }
+                    androidx.compose.material3.IconButton(onClick = action.onClick, modifier = Modifier.size(48.dp)) {
+                        ContactQuickActionIcon(action = action, size = 22.dp)
                     }
                 }
                 if (showEdit) {
-                    DfGlassIconButton(
-                        icon = DfIcons.Pencil,
-                        contentDescription = "ویرایش مخاطب",
-                        onClick = onEdit,
-                    )
+                    androidx.compose.material3.IconButton(onClick = onEdit, modifier = Modifier.size(48.dp)) {
+                        Icon(DfIcons.Pencil, "ویرایش مخاطب", modifier = Modifier.size(22.dp),
+                            tint = DfThemeColors.textSecondary())
+                    }
                 }
                 if (moreActions.isNotEmpty() || visibleActions.size > 1) {
-                    DfGlassIconButton(
-                        icon = DfIcons.MoreVertical,
-                        contentDescription = "راه‌های ارتباطی و اقدامات بیشتر",
-                        onClick = { showMore = true },
-                    )
+                    androidx.compose.material3.IconButton(onClick = { showMore = true }, modifier = Modifier.size(48.dp)) {
+                        Icon(DfIcons.MoreVertical, "راه‌های ارتباطی و اقدامات بیشتر", modifier = Modifier.size(22.dp),
+                            tint = DfThemeColors.textSecondary())
+                    }
                 }
             }
             Row(

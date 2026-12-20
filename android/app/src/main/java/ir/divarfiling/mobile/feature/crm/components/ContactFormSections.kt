@@ -403,7 +403,7 @@ fun ContactChannelsFormSection(
 
     DfSheetSection(title = "پیام‌رسان‌ها و شبکه‌های اجتماعی") {
         Text(
-            text = "برای تلگرام، بله و… از شماره موبایل استفاده می‌شود؛ اینستاگرام نیاز به آیدی دارد.",
+            text = "تلگرام و بله با شماره یا آیدی؛ برای سایر پیام‌رسان‌ها آیدی یا لینک معتبر ثبت کنید.",
             style = MaterialTheme.typography.bodySmall,
             color = DfThemeColors.textMuted(),
         )
@@ -456,7 +456,7 @@ fun ContactChannelsFormSection(
                                         onSocialLinkChange(network.key, normalizedPhone)
                                     }
                                 },
-                                enabled = enabled && (!usesPhone || phoneReady || CrmContactChannels.requiresManualSocialHandle(network.key)),
+                                enabled = enabled,
                             )
                         }
                         AnimatedVisibility(
@@ -468,7 +468,7 @@ fun ContactChannelsFormSection(
                                 VoiceTextField(
                                     value = linkValue,
                                     onValueChange = { onSocialLinkChange(network.key, it) },
-                                    label = "آیدی ${network.label}",
+                                    label = "آیدی یا لینک ${network.label}",
                                     placeholder = network.placeholder,
                                     enabled = enabled,
                                     singleLine = true,
@@ -477,7 +477,7 @@ fun ContactChannelsFormSection(
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(
                                         text = if (normalizedPhone.isNotBlank()) {
-                                            "شناسه: $normalizedPhone"
+                                            "شماره پیش‌فرض: $normalizedPhone"
                                         } else {
                                             "پس از وارد کردن موبایل، شناسه خودکار ساخته می‌شود."
                                         },
@@ -489,7 +489,7 @@ fun ContactChannelsFormSection(
                                         onValueChange = { onSocialLinkChange(network.key, it) },
                                         label = "شناسه سفارشی (اختیاری)",
                                         placeholder = network.placeholder,
-                                        enabled = enabled && normalizedPhone.isNotBlank(),
+                                        enabled = enabled,
                                         singleLine = true,
                                     )
                                 }

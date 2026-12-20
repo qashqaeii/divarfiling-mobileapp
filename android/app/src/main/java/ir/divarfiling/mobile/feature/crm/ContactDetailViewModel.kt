@@ -1341,6 +1341,7 @@ class ContactDetailViewModel @Inject constructor(
                 activeChannels = state.editActiveChannels,
                 phone = PhoneNormalizer.normalize(v),
                 currentLinks = state.editSocialLinks,
+                previousPhone = state.editPhone,
             ),
         )
     }
@@ -1399,8 +1400,10 @@ class ContactDetailViewModel @Inject constructor(
         if (active) next.add(key) else next.remove(key)
         val nextLinks = state.editSocialLinks.toMutableMap()
         if (active) {
-            CrmContactChannels.autoSocialHandle(key, state.editPhone)?.let { nextLinks[key] = it }
-        } else if (CrmContactChannels.usesPhoneForSocialHandle(key)) {
+            if (nextLinks[key].isNullOrBlank()) CrmContactChannels.autoSocialHandle(key, state.editPhone)?.let { nextLinks[key] = it }
+        } else if (CrmContactChannels.usesPhoneForSocialHandle(key) &&
+            ContactLinkedListingShare.validMobile(nextLinks[key]) != null &&
+            ContactLinkedListingShare.validMobile(nextLinks[key]) == ContactLinkedListingShare.validMobile(state.editPhone)) {
             nextLinks.remove(key)
         }
         state.copy(editActiveChannels = next, editSocialLinks = nextLinks)

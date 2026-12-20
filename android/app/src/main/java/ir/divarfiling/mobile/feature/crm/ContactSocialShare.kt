@@ -1,8 +1,6 @@
 package ir.divarfiling.mobile.feature.crm
 
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.Color
@@ -10,7 +8,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import ir.divarfiling.mobile.R
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.share.DossierShareActions
-import ir.divarfiling.mobile.core.util.PhoneNormalizer
 
 data class ContactShareChannel(
     val key: String,
@@ -38,26 +35,14 @@ object ContactSocialShare {
         activeChannels: List<String>,
         socialLinks: Map<String, String>,
     ): List<ContactShareChannel> {
-        val normalizedPhone = phone?.trim().orEmpty()
-        val hasPhone = normalizedPhone.isNotBlank()
-        val active = activeChannels.map { it.trim() }.filter { it.isNotBlank() }.toSet()
-        val links = socialLinks.mapKeys { it.key.trim() }.filterValues { it.isNotBlank() }
-
-        fun isAvailable(key: String): Boolean = when (key) {
-            "whatsapp" -> hasPhone || "whatsapp" in active
-            "bale" -> hasPhone || "bale" in active || !links["bale"].isNullOrBlank()
-            "instagram" -> "instagram" in active && !links["instagram"].isNullOrBlank()
-            else -> when {
-                key !in active && key !in links.keys -> false
-                CrmContactChannels.usesPhoneForSocialHandle(key) ->
-                    !links[key].isNullOrBlank() || hasPhone
-                else -> !links[key].isNullOrBlank()
+        return messagingOrder.filter { key ->
+            when (key) {
+                "whatsapp" -> !phone.isNullOrBlank() || key in activeChannels
+                "bale" -> !phone.isNullOrBlank() || key in activeChannels || !socialLinks[key].isNullOrBlank()
+                else -> (key in activeChannels || !socialLinks[key].isNullOrBlank()) &&
+                    ContactLinkedListingShare.resolveTarget(key, socialLinks[key], phone) != null
             }
-        }
-
-        return messagingOrder
-            .filter { isAvailable(it) }
-            .mapNotNull { key -> channelButton(key) }
+        }.mapNotNull { channelButton(it) }
     }
 
     private fun channelButton(key: String): ContactShareChannel? = when (key) {
@@ -124,43 +109,15 @@ object ContactSocialShare {
      * Do not infer a username from a phone number: that may open the wrong account.
      */
     fun openContactProfile(context: Context, channel: String, rawHandle: String?) {
-        val raw = rawHandle?.trim().orEmpty()
-        if (raw.isEmpty()) {
-            Toast.makeText(context, "آدرس این شبکه اجتماعی برای مخاطب ثبت نشده است", Toast.LENGTH_SHORT).show()
+        val target = ContactLinkedListingShare.resolveTarget(channel, rawHandle)
+        if (target == null) {
+            Toast.makeText(context, "آیدی معتبر پیام‌رسان را در ویرایش مخاطب ثبت کنید", Toast.LENGTH_LONG).show()
             return
         }
-        val host = when (channel) {
-            "telegram" -> "t.me"
-            "bale" -> "ble.ir"
-            "rubika" -> "rubika.ir"
-            "eitaa" -> "eitaa.com"
-            "instagram" -> "instagram.com"
-            "soroush" -> "splus.ir"
-            else -> return
-        }
-        val candidate = if (raw.startsWith("https://", ignoreCase = true)) {
-            raw
-        } else if (raw.startsWith("http://", ignoreCase = true)) {
-            Toast.makeText(context, "لینک امن HTTPS لازم است", Toast.LENGTH_SHORT).show()
-            return
-        } else {
-            val handle = raw.removePrefix("@").trim().trim('/')
-            if (!handle.matches(Regex("[a-zA-Z0-9_.-]{2,64}"))) {
-                Toast.makeText(context, "آیدی معتبر برای این شبکه ثبت نشده است", Toast.LENGTH_SHORT).show()
-                return
-            }
-            "https://$host/$handle"
-        }
-        val uri = Uri.parse(candidate)
-        if (uri.scheme != "https" || uri.host?.lowercase() !in setOf(host, "www.$host")) {
-            Toast.makeText(context, "آدرس ثبت‌شده متعلق به این شبکه نیست", Toast.LENGTH_SHORT).show()
-            return
-        }
-        runCatching {
-            context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }.onFailure {
-            Toast.makeText(context, "برنامه یا مرورگر مناسب برای بازکردن لینک پیدا نشد", Toast.LENGTH_SHORT).show()
-        }
+        // Preserve the already-working Bale contact link for legacy stored mobile values.
+        val legacyBale = if (channel == "bale") ContactLinkedListingShare.validMobile(rawHandle) else null
+        ContactLinkedListingShare.openTarget(context,
+            if (legacyBale != null) target.copy(uri = "https://ble.ir/$legacyBale") else target)
     }
 
     fun open(context: Context, pending: PendingContactSocialShare) {
@@ -185,72 +142,15 @@ object ContactSocialShare {
         when (channel) {
             "whatsapp" -> DossierShareActions.openWhatsApp(context, text, phone)
             "bale" -> DossierShareActions.openBale(context, text, phone)
-            "telegram" -> openTelegram(context, text, socialLinks["telegram"], phone)
-            "rubika" -> openProfileLink(context, text, socialLinks["rubika"], phone, "https://rubika.ir/")
-            "soroush" -> openProfileLink(context, text, socialLinks["soroush"], phone, "https://splus.ir/")
-            "eitaa" -> openProfileLink(context, text, socialLinks["eitaa"], phone, "https://eitaa.com/")
-            "instagram" -> openInstagram(context, socialLinks["instagram"])
+            "telegram", "rubika", "soroush", "eitaa", "instagram" -> {
+                val target = ContactLinkedListingShare.resolveTarget(channel, socialLinks[channel], phone)
+                if (target != null) {
+                    ContactLinkedListingShare.open(context, target, text)
+                } else {
+                    Toast.makeText(context, "آیدی معتبر پیام‌رسان را در ویرایش مخاطب ثبت کنید", Toast.LENGTH_LONG).show()
+                }
+            }
             else -> DossierShareActions.shareText(context, text, "ارسال پیام")
         }
-    }
-
-    private fun openTelegram(context: Context, message: String, handle: String?, phone: String?) {
-        val username = normalizeHandle(handle) ?: phone?.let { PhoneNormalizer.normalize(it) }?.takeIf { it.isNotBlank() }
-        if (!username.isNullOrBlank()) {
-            val opened = runCatching {
-                context.startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/$username")),
-                )
-            }.isSuccess
-            if (opened) {
-                DossierShareActions.copyToClipboard(context, message)
-                Toast.makeText(context, "متن در کلیپ‌بورد — در تلگرام paste کنید", Toast.LENGTH_SHORT).show()
-                return
-            }
-        }
-        DossierShareActions.openTelegram(context, message)
-    }
-
-    private fun openProfileLink(
-        context: Context,
-        message: String,
-        handle: String?,
-        phone: String?,
-        baseUrl: String,
-    ) {
-        val slug = normalizeHandle(handle)
-            ?: phone?.let { PhoneNormalizer.baleUserId(it) }?.takeIf { it.isNotBlank() }
-        if (!slug.isNullOrBlank()) {
-            val opened = runCatching {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$baseUrl$slug")))
-            }.isSuccess
-            if (opened) {
-                DossierShareActions.copyToClipboard(context, message)
-                Toast.makeText(context, "متن کپی شد — در پیام paste کنید", Toast.LENGTH_SHORT).show()
-                return
-            }
-        }
-        DossierShareActions.shareText(context, message, "ارسال پیام")
-    }
-
-    private fun openInstagram(context: Context, handle: String?) {
-        val username = normalizeHandle(handle)?.removePrefix("@")
-        if (username.isNullOrBlank()) {
-            Toast.makeText(context, "آیدی اینستاگرام ثبت نشده", Toast.LENGTH_SHORT).show()
-            return
-        }
-        runCatching {
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse("https://instagram.com/$username")),
-            )
-        }.onFailure {
-            Toast.makeText(context, "امکان باز کردن اینستاگرام نیست", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun normalizeHandle(raw: String?): String? {
-        val value = raw?.trim().orEmpty()
-        if (value.isBlank()) return null
-        return value.removePrefix("@").removePrefix("https://").substringBefore("/")
     }
 }
