@@ -408,7 +408,7 @@ private fun AgencySpaceInventoryActions(
         )
         if (item.canCopy && !item.alreadyCopied) {
             DfSecondaryButton(
-                text = "کپی در CRM",
+                text = if (item.property != null) "ذخیره در فایل‌های من" else "ذخیره در مخاطبین من",
                 onClick = onCopy,
                 enabled = !isSubmitting,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
@@ -417,7 +417,7 @@ private fun AgencySpaceInventoryActions(
         } else if (item.alreadyCopied) {
             item.copyTargetId?.takeIf { it > 0L }?.let { targetId ->
                 DfSecondaryButton(
-                    text = "کپی موجود",
+                    text = "مشاهده ذخیره‌شده",
                     onClick = { onViewCopied(item.sourceKind, targetId) },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             compact = true,
@@ -507,7 +507,7 @@ private fun AgencySpaceCardFooter(
         }
         if (item.alreadyCopied) {
             DfBadge(
-                text = if (isProperty) "در فایل‌های من" else "در CRM من",
+                text = if (isProperty) "در فایل‌های من" else "در مخاطبین من",
                 color = DfThemeColors.successContainer(),
                 textColor = DfThemeColors.success(),
             )
@@ -727,7 +727,7 @@ fun AgencySpaceFilterSheet(
                     onValueChange = { onFiltersChange(filters.copy(publishedBefore = it)) },
                     label = "تا تاریخ",
                 )
-                Text("دسترسی و CRM", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Text("دسترسی و ذخیره", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                     items(
                         listOf(
@@ -746,7 +746,7 @@ fun AgencySpaceFilterSheet(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                     items(
                         listOf(
-                            "" to "کپی CRM",
+                            "" to "ذخیره‌ها",
                             "copied" to "کپی شده",
                             "not_copied" to "کپی نشده",
                         ),
