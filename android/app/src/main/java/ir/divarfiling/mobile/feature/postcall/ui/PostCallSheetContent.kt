@@ -24,6 +24,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import ir.divarfiling.mobile.core.design.components.DfSheetExpandableSection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,9 +82,9 @@ fun PostCallSheetContent(
     DfSheetScaffold(
         title = PostCallUiCopy.sheetTitle(state.mode, metadata.callEndKind),
         subtitle = headerSubtitle,
-        sectionLabel = callVisual.sheetSectionLabel,
+        compactContent = true,
         icon = callVisual.icon,
-        iconContainerColor = callVisual.container,
+        iconContainerColor = androidx.compose.ui.graphics.Color.Transparent,
         iconTint = callVisual.accent,
         onClose = if (saving) null else onDismiss,
         bodyHeightFraction = when {
@@ -111,7 +115,7 @@ fun PostCallSheetContent(
                         .padding(vertical = AppSpacing.lg),
                     horizontalArrangement = Arrangement.Center,
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp, color = callVisual.accent)
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 1.5.dp, color = DfThemeColors.textSecondary())
                     Text("  در حال بررسی اطلاعات مخاطب…", style = AppTypography.bodyDescription,
                         color = DfThemeColors.textSecondary(), modifier = Modifier.padding(top = 3.dp))
                 }
@@ -141,7 +145,7 @@ fun PostCallSheetContent(
                             shape = RoundedCornerShape(14.dp),
                             color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
                         ) {
-                            Column(modifier = Modifier.padding(AppSpacing.md)) {
+                            Column(modifier = Modifier.padding(AppSpacing.sm)) {
                                 Text(
                                     c.fullName,
                                     style = AppTypography.labelLarge,
@@ -159,7 +163,7 @@ fun PostCallSheetContent(
                                 Text(
                                     "انتخاب این مخاطب",
                                     style = AppTypography.labelSmall,
-                                    color = DfThemeColors.primary(),
+                                    color = DfThemeColors.textPrimary(),
                                     modifier = Modifier.padding(top = AppSpacing.xs),
                                 )
                             }
@@ -184,15 +188,14 @@ fun PostCallSheetContent(
                     ) {
                         Surface(
                             modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape),
-                            color = callVisual.container,
+                                .size(26.dp),
+                            color = androidx.compose.ui.graphics.Color.Transparent,
                         ) {
                             Icon(
                                 DfIcons.User,
                                 contentDescription = null,
                                 tint = callVisual.accent,
-                                modifier = Modifier.padding(12.dp),
+                                modifier = Modifier.size(24.dp),
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
@@ -215,6 +218,12 @@ fun PostCallSheetContent(
                     contact?.status?.takeIf { it.isNotBlank() }?.let {
                         MetaLine("وضعیت", it)
                     }
+                    var detailsExpanded by rememberSaveable(metadata.phone) { mutableStateOf(false) }
+                    DfSheetExpandableSection(
+                        title = "جزئیات پرونده",
+                        expanded = detailsExpanded,
+                        onToggle = { detailsExpanded = !detailsExpanded },
+                    ) {
                     contact?.lastFollowUp?.summary?.takeIf { it.isNotBlank() }?.let {
                         MetaLine("آخرین پیگیری", it)
                     }
@@ -223,6 +232,7 @@ fun PostCallSheetContent(
                     }
                     contact?.budgetSummary?.takeIf { it.isNotBlank() }?.let {
                         MetaLine("بودجه", it)
+                    }
                     }
                 }
                 val showOutcomeSection = !isMissed && (isOutgoing || state.expanded || isAnswered)
@@ -244,8 +254,8 @@ fun PostCallSheetContent(
                                     label = { Text(outcome, style = AppTypography.labelSmall) },
                                     enabled = !state.outcomeSaved && !state.isSubmittingSession,
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = DfThemeColors.primaryContainer(),
-                                        selectedLabelColor = DfThemeColors.primary(),
+                                        selectedContainerColor = DfThemeColors.surfaceVariant(),
+                                        selectedLabelColor = DfThemeColors.textPrimary(),
                                     ),
                                 )
                             }
@@ -308,8 +318,8 @@ fun PostCallSheetContent(
                                 enabled = !state.leadSaved && !state.isSubmittingLead,
                                 label = { Text(type, style = AppTypography.labelSmall) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = DfThemeColors.primaryContainer(),
-                                    selectedLabelColor = DfThemeColors.primary(),
+                                    selectedContainerColor = DfThemeColors.surfaceVariant(),
+                                    selectedLabelColor = DfThemeColors.textPrimary(),
                                 ),
                             )
                         }
@@ -389,25 +399,13 @@ private fun PostCallNoteSections(
     placeholder: String,
 ) {
     if (noteHeader.isNotBlank()) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            color = DfThemeColors.surfaceVariant().copy(alpha = 0.52f),
+        var headerExpanded by rememberSaveable(noteHeader) { mutableStateOf(false) }
+        DfSheetExpandableSection(
+            title = "اطلاعات خودکار تماس",
+            expanded = headerExpanded,
+            onToggle = { headerExpanded = !headerExpanded },
         ) {
-            Column(modifier = Modifier.padding(AppSpacing.sm)) {
-                Text(
-                    "اطلاعات تماس برای ثبت در CRM",
-                    style = AppTypography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = DfThemeColors.textSecondary(),
-                )
-                Text(
-                    noteHeader,
-                    style = AppTypography.bodyDescription,
-                    color = DfThemeColors.textPrimary(),
-                    modifier = Modifier.padding(top = AppSpacing.xxs),
-                )
-            }
+            Text(noteHeader, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
         }
     }
     DfSheetSection("توضیحات", subtitle = "اختیاری · می‌توانید با صدا هم یادداشت کنید") {
