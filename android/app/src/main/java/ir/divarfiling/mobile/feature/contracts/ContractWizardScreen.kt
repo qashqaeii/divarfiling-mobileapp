@@ -5,6 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.size
+import ir.divarfiling.mobile.core.design.DfIcons
+import ir.divarfiling.mobile.core.design.components.DfPanelSearchField
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.displayCutout
@@ -98,6 +103,7 @@ fun ContractWizardScreen(
     if (state.showPrepareSendConfirm) {
         DfConfirmBottomSheet(
             compactContent = true,
+            sectionLabel = null,
             title = if (state.finalizeWithoutSms) "ثبت قرارداد بدون پیامک" else "ارسال قرارداد برای طرفین",
             message = if (state.finalizeWithoutSms) {
                 "قرارداد توسط شما ثبت و قفل می‌شود. هیچ پیامکی ارسال نمی‌شود و تأیید یا امضای دیجیتال طرفین ثبت نخواهد شد. از درستی اطلاعات مطمئن شوید."
@@ -114,6 +120,7 @@ fun ContractWizardScreen(
     if (state.showVersionConflictDialog) {
         DfConfirmBottomSheet(
             compactContent = true,
+            sectionLabel = null,
             title = "نسخه جدیدتری وجود دارد",
             message = "تغییرات جدید روی سرور ثبت شده است. برای جلوگیری از جایگزینی اطلاعات، آخرین نسخه را بارگذاری کنید. ویرایش‌های محلی تا زمان تصمیم شما ذخیره نخواهند شد.",
             confirmText = "دریافت نسخه جدید",
@@ -127,6 +134,7 @@ fun ContractWizardScreen(
     if (state.showSaveBeforeLeaveDialog) {
         DfConfirmBottomSheet(
             compactContent = true,
+            sectionLabel = null,
             title = "ذخیره پیش از تغییر مرحله",
             message = "این مرحله تغییر کرده است. برای حفظ اطلاعات، تغییرات را ذخیره کنید و سپس به مرحله انتخابی بروید.",
             confirmText = "ذخیره و ادامه",
@@ -137,6 +145,7 @@ fun ContractWizardScreen(
     }
 
     Scaffold(
+        modifier = Modifier.imePadding(),
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         containerColor = DfThemeColors.background(),
         snackbarHost = { SnackbarHost(snackbarHost) },
@@ -177,7 +186,7 @@ fun ContractWizardScreen(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text("در حال بارگذاری ویزارد…", color = DfThemeColors.textSecondary())
+                    Text("در حال دریافت اطلاعات قرارداد…", color = DfThemeColors.textSecondary())
                 }
             }
             state.error != null -> {
@@ -269,7 +278,7 @@ fun ContractWizardScreen(
                             ) {
                                 Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text("موارد ناقص", style = AppTypography.labelLarge, fontWeight = FontWeight.Bold)
-                                    state.validationErrors.take(8).forEach { err ->
+                                    state.validationErrors.forEach { err ->
                                         Text("• $err", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                                     }
                                 }
@@ -343,7 +352,7 @@ fun ContractWizardScreen(
                                     viewModel::requestFinalizeWithoutSms
                                 } else null,
                             )
-                            else -> DfEmptyState(title = "مرحله نامشخص", subtitle = "از stepper مرحله دیگری را انتخاب کنید")
+                            else -> DfEmptyState(title = "مرحله نامشخص", subtitle = "مرحله دیگری را انتخاب کنید")
                         }
                     }
                 }
@@ -355,21 +364,25 @@ fun ContractWizardScreen(
         DfModalBottomSheet(onDismissRequest = viewModel::closePicker) {
             DfSheetScaffold(
                 compactContent = true,
-                title = if (state.pickerTarget == WizardPickerTarget.Party) "انتخاب مخاطب CRM" else "انتخاب فایل CRM",
+                title = if (state.pickerTarget == WizardPickerTarget.Party) "انتخاب مخاطب" else "انتخاب ملک",
+                icon = if (state.pickerTarget == WizardPickerTarget.Party) DfIcons.Users else DfIcons.Home,
+                iconTint = DfThemeColors.textSecondary(),
+                bodyHeightFraction = 0.82f,
                 onClose = viewModel::closePicker,
                 scrollable = true,
             ) {
-                DfTextField(
-                    value = state.pickerQuery,
-                    onValueChange = viewModel::onPickerQueryChange,
-                    label = "جستجو",
-                    singleLine = true,
+                DfPanelSearchField(
+                    query = state.pickerQuery, onQueryChange = viewModel::onPickerQueryChange,
+                    placeholder = if (state.pickerTarget == WizardPickerTarget.Party) "نام یا شماره مخاطب" else "جست‌وجوی ملک",
+                    onSearch = { viewModel.onPickerQueryChange(state.pickerQuery) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (state.pickerApplying) {
-                    Text("در حال بارگذاری مخاطب…", color = DfThemeColors.textMuted())
+                    LinearProgressIndicator(Modifier.fillMaxWidth(), color = DfThemeColors.primary())
+                    Text("در حال دریافت اطلاعات…", color = DfThemeColors.textSecondary())
                 } else if (state.pickerLoading) {
-                    Text("در حال جستجو…", color = DfThemeColors.textMuted())
+                    LinearProgressIndicator(Modifier.fillMaxWidth(), color = DfThemeColors.primary())
+                    Text("در حال جست‌وجو…", color = DfThemeColors.textSecondary())
                 } else if (state.pickerItems.isEmpty()) {
                     DfEmptyState(title = "نتیجه‌ای نیست", subtitle = "عبارت دیگری را امتحان کنید")
                 } else {
@@ -380,8 +393,11 @@ fun ContractWizardScreen(
                             color = androidx.compose.ui.graphics.Color.Transparent,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Column(Modifier.padding(vertical = AppSpacing.sm)) {
-                                Text(item.displayTitle(), fontWeight = FontWeight.SemiBold)
+                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = AppSpacing.xs),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(if (state.pickerTarget == WizardPickerTarget.Party) DfIcons.User else DfIcons.Home, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(item.displayTitle(), fontWeight = FontWeight.SemiBold, style = AppTypography.labelLarge)
                                 if (item.displaySubtitle().isNotBlank()) {
                                     Text(
                                         item.displaySubtitle(),
@@ -389,6 +405,8 @@ fun ContractWizardScreen(
                                         color = DfThemeColors.textMuted(),
                                     )
                                 }
+                            }
+                            Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(16.dp))
                             }
                         }
                         if (index < state.pickerItems.lastIndex) androidx.compose.material3.HorizontalDivider(color = DfThemeColors.outlineSubtle())
@@ -443,7 +461,7 @@ private fun WizardStepper(
                 Surface(onClick = { onStepClick(index) }, color = Color.Transparent,
                     modifier = Modifier.semantics { this.selected = active }) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.heightIn(min = 46.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
                             Text(step.label.takeIf { it.isNotBlank() && it != step.key } ?: localizedContractStep(step.key),
                                 style = AppTypography.labelLarge,
                                 color = if (active) DfThemeColors.primary() else DfThemeColors.textSecondary(),
@@ -472,13 +490,9 @@ private fun WizardBottomBar(
     Surface(color = DfThemeColors.surface()) {
         Column {
         HorizontalDivider(color = DfThemeColors.outlineSubtle())
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
+        ContractFooterActions(
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding()
                 .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
             if (stepIndex > 0) {
                 DfSecondaryButton(

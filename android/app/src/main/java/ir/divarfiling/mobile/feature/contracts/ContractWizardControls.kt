@@ -165,10 +165,11 @@ fun WizardChoiceChips(
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             options.forEach { opt ->
-                DfCompactSheetChoice(
+                ContractChoice(
                     text = opt.label,
                     selected = selected == opt.value,
-                    onClick = { if (enabled) onSelect(opt.value) },
+                    onClick = { onSelect(opt.value) },
+                    enabled = enabled,
                 )
             }
         }
@@ -196,10 +197,11 @@ fun WizardStringChoiceChips(
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             options.forEach { opt ->
-                DfCompactSheetChoice(
+                ContractChoice(
                     text = opt,
                     selected = selected == opt,
-                    onClick = { if (enabled) onSelect(opt) },
+                    onClick = { onSelect(opt) },
+                    enabled = enabled,
                 )
             }
         }

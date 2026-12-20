@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -71,15 +74,8 @@ fun HandoverPhotosGrid(
             subtitle = "مدارک تصویری مرتبط با وضعیت ملک",
             icon = DfIcons.Upload,
             accessory = {
-                Surface(shape = AppShapes.Chip, color = DfThemeColors.primaryContainer()) {
-                    Text(
-                        DateUtils.toPersianDigits(photos.size.toString()),
-                        style = AppTypography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = DfThemeColors.primary(),
-                        modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
-                    )
-                }
+                Text(DateUtils.toPersianDigits(photos.size.toString()), style = AppTypography.labelLarge,
+                    color = DfThemeColors.textSecondary())
             },
         )
         if (photos.isEmpty()) {
@@ -159,7 +155,6 @@ private fun HandoverPhotoThumb(
         modifier = modifier,
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surfaceVariant().copy(alpha = 0.4f),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             when {
@@ -211,12 +206,12 @@ private fun HandoverPhotoPreview(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             modifier = Modifier.fillMaxWidth(0.94f),
-            shape = AppShapes.Hero,
+            shape = AppShapes.CardSmall,
             color = DfThemeColors.surface(),
-            shadowElevation = 8.dp,
+            shadowElevation = 0.dp,
         ) {
             Column(
-                modifier = Modifier.padding(AppSpacing.md),
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(AppSpacing.sm),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
                 HandoverSectionHeading(
@@ -225,7 +220,7 @@ private fun HandoverPhotoPreview(
                     icon = DfIcons.File,
                 )
                 Box(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp, max = 560.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 460.dp)
                         .clip(AppShapes.CardSmall)
                         .pointerInput(file.absolutePath) {
                             detectTransformGestures { _, pan, scale, _ ->
@@ -259,10 +254,7 @@ private fun HandoverPhotoPreview(
                         CircularProgressIndicator(color = DfThemeColors.primary())
                     }
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                ) {
+                DfAdaptiveFieldRow {
                     DfSecondaryButton(
                         text = "بستن",
                         onClick = onDismiss,

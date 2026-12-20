@@ -76,7 +76,7 @@ fun ContractFiltersBottomSheet(
                         "lease" to "رهن و اجاره",
                         "jv" to "مشارکت",
                     ).forEach { (key, label) ->
-                        DfCompactSheetChoice(
+                        ContractChoice(
                             text = label,
                             selected = draft.contractType == key,
                             onClick = { onDraftChange(draft.copy(contractType = key)) },
@@ -94,7 +94,7 @@ fun ContractFiltersBottomSheet(
                         "true" to "متصل به معامله",
                         "false" to "مستقل",
                     ).forEach { (key, label) ->
-                        DfCompactSheetChoice(
+                        ContractChoice(
                             text = label,
                             selected = draft.dealLinked == key,
                             onClick = { onDraftChange(draft.copy(dealLinked = key)) },
@@ -108,22 +108,18 @@ fun ContractFiltersBottomSheet(
                     style = AppTypography.labelSmall,
                     color = DfThemeColors.textSecondary(),
                 )
-                DfTextField(
-                    value = draft.dateFrom,
-                    onValueChange = { onDraftChange(draft.copy(dateFrom = it)) },
-                    label = "از تاریخ شمسی",
-                    placeholder = "۱۴۰۵/۰۸/۲۰",
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                DfTextField(
-                    value = draft.dateTo,
-                    onValueChange = { onDraftChange(draft.copy(dateTo = it)) },
-                    label = "تا تاریخ شمسی",
-                    placeholder = "۱۴۰۵/۰۸/۲۰",
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                DfAdaptiveFieldRow {
+                    DfTextField(
+                        value = draft.dateFrom, onValueChange = { onDraftChange(draft.copy(dateFrom = it)) },
+                        label = "از تاریخ شمسی", placeholder = "۱۴۰۵/۰۸/۲۰",
+                        singleLine = true, modifier = Modifier.weight(1f),
+                    )
+                    DfTextField(
+                        value = draft.dateTo, onValueChange = { onDraftChange(draft.copy(dateTo = it)) },
+                        label = "تا تاریخ شمسی", placeholder = "۱۴۰۵/۰۸/۲۰",
+                        singleLine = true, modifier = Modifier.weight(1f),
+                    )
+                }
                 if (!datesValid || !rangeValid) {
                     Text(
                         "تاریخ معتبر وارد کنید؛ تاریخ شروع نباید بعد از پایان باشد.",
@@ -139,7 +135,7 @@ fun ContractFiltersBottomSheet(
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
                     ContractSortOption.entries.forEach { option ->
-                        DfCompactSheetChoice(
+                        ContractChoice(
                             text = option.label,
                             selected = draft.sort == option.apiValue,
                             onClick = { onDraftChange(draft.copy(sort = option.apiValue)) },

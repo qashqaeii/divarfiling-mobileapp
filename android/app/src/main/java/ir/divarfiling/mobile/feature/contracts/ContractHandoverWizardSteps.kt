@@ -5,6 +5,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -55,61 +61,35 @@ fun HandoverWizardStepper(
     val steps = wizard.handoverSteps()
     val currentIndex = steps.indexOfFirst { it.key == currentStep }.coerceAtLeast(0)
     val percent = handoverCompletionPercent(wizard, currentStep)
-    HandoverHeroSurface {
-        HandoverSectionHeading(
-            title = "صورت‌جلسه تحویل",
-            subtitle = "ثبت دقیق وضعیت ملک هنگام تحویل",
-            icon = DfIcons.ClipboardList,
-            accessory = {
-                Surface(
-                    shape = AppShapes.Chip,
-                    color = DfThemeColors.primaryContainer(),
-                ) {
-                    Text(
-                        "${DateUtils.toPersianDigits(percent.toString())}٪",
-                        modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
-                        style = AppTypography.labelLarge,
-                        color = DfThemeColors.primary(),
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            },
-        )
-        LinearProgressIndicator(
-            progress = { percent / 100f },
-            modifier = Modifier.fillMaxWidth(),
-            color = DfThemeColors.primary(),
-            trackColor = DfThemeColors.primaryContainer(),
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                steps.getOrNull(currentIndex)?.title ?: handoverStepTitle(currentStep),
-                style = AppTypography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.textPrimary(),
-            )
-            if (steps.isNotEmpty()) {
-                Text(
-                    "مرحله ${DateUtils.toPersianDigits((currentIndex + 1).toString())} از " +
-                        DateUtils.toPersianDigits(steps.size.toString()),
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textSecondary(),
-                )
-            }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(steps.getOrNull(currentIndex)?.title ?: handoverStepTitle(currentStep),
+                modifier = Modifier.weight(1f), style = AppTypography.cardTitle,
+                fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary())
+            if (steps.isNotEmpty()) Text(
+                "مرحله ${DateUtils.toPersianDigits((currentIndex + 1).toString())} از ${DateUtils.toPersianDigits(steps.size.toString())}",
+                style = AppTypography.labelLarge, color = DfThemeColors.textSecondary())
+            Text("${DateUtils.toPersianDigits(percent.toString())}٪",
+                style = AppTypography.labelLarge, color = DfThemeColors.primary())
         }
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
+        LinearProgressIndicator(progress = { (percent / 100f).coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth().height(4.dp), color = DfThemeColors.primary(),
+            trackColor = DfThemeColors.surfaceVariant())
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
             steps.forEach { info ->
-                DfSoftChip(
-                    text = info.title,
-                    selected = info.key == currentStep,
-                    onClick = { onStepClick(info.key) },
-                )
+                val active = info.key == currentStep
+                Surface(onClick = { onStepClick(info.key) }, color = Color.Transparent,
+                    modifier = Modifier.semantics { selected = active }) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                            Text(info.title, style = AppTypography.labelLarge,
+                                color = if (active) DfThemeColors.primary() else DfThemeColors.textSecondary())
+                        }
+                        Box(Modifier.width(28.dp).height(2.dp).background(if (active) DfThemeColors.primary() else Color.Transparent))
+                    }
+                }
             }
         }
     }
@@ -121,7 +101,7 @@ fun HandoverBasicStepContent(
     enabled: Boolean,
     onChange: (String?, String?, Int?, Int?, String?) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
         HandoverPanel {
             HandoverSectionHeading(
                 title = "زمان و مکان تحویل",
@@ -217,32 +197,17 @@ private fun PartyPickSection(
         Surface(
             onClick = { onSelect(card.index) },
             enabled = enabled,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics { this.selected = selected },
             shape = AppShapes.CardSmall,
-            color = if (selected) DfThemeColors.primaryContainer().copy(alpha = 0.48f)
-                else DfThemeColors.surfaceVariant().copy(alpha = 0.35f),
-            border = BorderStroke(
-                if (selected) 1.5.dp else 1.dp,
-                if (selected) DfThemeColors.primary().copy(alpha = 0.5f)
-                else DfThemeColors.outlineSubtle(),
-            ),
+            color = Color.Transparent,
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(
-                    shape = AppShapes.IconContainer,
-                    color = if (selected) DfThemeColors.primaryContainer()
-                    else DfThemeColors.surfaceVariant(),
-                ) {
-                    Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                        Icon(DfIcons.User, contentDescription = null,
-                            tint = if (selected) DfThemeColors.primary()
-                            else DfThemeColors.textSecondary())
-                    }
-                }
+                Icon(DfIcons.User, null, tint = if (selected) DfThemeColors.primary()
+                    else DfThemeColors.textSecondary(), modifier = Modifier.size(22.dp))
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -275,7 +240,7 @@ fun HandoverKeysStepContent(
     onKeyTypeChange: (Int, String) -> Unit,
     onRemoveCustom: (Int) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
         HandoverSectionHeading(
             title = "کلیدها و دسترسی‌ها",
             subtitle = "تعداد کلیدهای تحویل‌شده را برای هر محل به‌صورت جداگانه ثبت کنید.",
@@ -326,12 +291,12 @@ fun HandoverKeysStepContent(
                         Surface(
                             onClick = { onCountDelta(index, -1) },
                             enabled = enabled && (key.count.toIntOrNull() ?: 0) > 0,
-                            modifier = Modifier.size(44.dp),
-                            shape = AppShapes.IconContainer,
-                            color = DfThemeColors.surfaceVariant(),
+                            modifier = Modifier.size(48.dp),
+                            shape = AppShapes.CardSmall,
+                            color = Color.Transparent,
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Text("−", style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
+                                Text("−", style = AppTypography.cardTitle, color = DfThemeColors.textPrimary(), modifier = Modifier.semantics { contentDescription = "کاهش تعداد" })
                             }
                         }
                         Text(
@@ -343,9 +308,9 @@ fun HandoverKeysStepContent(
                         Surface(
                             onClick = { onCountDelta(index, 1) },
                             enabled = enabled,
-                            modifier = Modifier.size(44.dp),
-                            shape = AppShapes.IconContainer,
-                            color = DfThemeColors.primaryContainer(),
+                            modifier = Modifier.size(48.dp),
+                            shape = AppShapes.CardSmall,
+                            color = Color.Transparent,
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(DfIcons.Plus, contentDescription = "افزایش تعداد",
@@ -394,7 +359,7 @@ fun HandoverMetersStepContent(
     enabled: Boolean,
     onUpdate: (Int, String?, String?, String?) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
         HandoverSectionHeading(
             title = "قرائت کنتورها",
             subtitle = "شماره و میزان مصرف هر کنتور را در لحظه تحویل ثبت کنید.",
@@ -463,7 +428,7 @@ fun HandoverConditionsStepContent(
 ) {
     val checked = state.conditions.count { it.status != "unchecked" && it.status.isNotBlank() }
     val attention = state.conditions.count { handoverStatusTone(it.status) == "error" }
-    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
         HandoverHeroSurface {
             HandoverSectionHeading(
                 title = "بررسی وضعیت ملک",
@@ -537,13 +502,12 @@ fun HandoverConditionsStepContent(
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
                     statuses.forEach { (value, label) ->
-                        FilterChip(
+                        ContractChoice(
+                            text = label,
                             selected = item.status == value,
                             onClick = { onStatus(index, value) },
-                            label = { Text(label, style = AppTypography.labelSmall) },
                             enabled = enabled,
-                            shape = AppShapes.Chip,
-                        )
+                            )
                     }
                 }
                 DfTextField(
@@ -601,7 +565,7 @@ fun HandoverEquipmentStepContent(
     onAddRow: () -> Unit,
     onRemove: (Int) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
         HandoverSectionHeading(
             title = "تجهیزات و ملحقات تحویلی",
             subtitle = "اقلام و تجهیزات موجود را با تعداد و وضعیت دقیق آن‌ها ثبت کنید.",
@@ -620,13 +584,12 @@ fun HandoverEquipmentStepContent(
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
                     state.commonEquipment.forEach { name ->
-                        FilterChip(
+                        ContractChoice(
+                            text = name,
                             selected = state.equipment.any { it.name == name },
                             onClick = { onChip(name) },
-                            label = { Text(name, style = AppTypography.labelSmall) },
                             enabled = enabled,
-                            shape = AppShapes.Chip,
-                        )
+                            )
                     }
                 }
             }
@@ -671,13 +634,12 @@ fun HandoverEquipmentStepContent(
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
                     options.forEach { (value, label) ->
-                        FilterChip(
+                        ContractChoice(
+                            text = label,
                             selected = equipment.status == value,
                             onClick = { onUpdate(index, null, null, value, null) },
-                            label = { Text(label, style = AppTypography.labelSmall) },
                             enabled = enabled,
-                            shape = AppShapes.Chip,
-                        )
+                            )
                     }
                 }
                 DfTextField(
@@ -719,7 +681,7 @@ fun HandoverReviewStepContent(
     val issueCount = issues.count { it.reviewString("message").isNotBlank() }
     val inspectCount = state.conditions.count { it.status.isNotBlank() && it.status != "unchecked" }
     val damagedCount = state.conditions.count { handoverStatusTone(it.status) == "error" }
-    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
         HandoverHeroSurface {
             HandoverSectionHeading(
                 title = "بازبینی نهایی",

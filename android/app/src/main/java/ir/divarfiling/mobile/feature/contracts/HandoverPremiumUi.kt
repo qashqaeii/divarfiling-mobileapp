@@ -37,13 +37,11 @@ internal fun HandoverPanel(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
+        shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = 1.dp,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             content()
@@ -65,15 +63,7 @@ internal fun HandoverSectionHeading(
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface(
-            color = accent.copy(alpha = 0.1f),
-            shape = AppShapes.IconContainer,
-            border = BorderStroke(1.dp, accent.copy(alpha = 0.12f)),
-        ) {
-            Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
-            }
-        }
+        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -83,15 +73,11 @@ internal fun HandoverSectionHeading(
                 style = AppTypography.cardTitle,
                 fontWeight = FontWeight.Bold,
                 color = DfThemeColors.textPrimary(),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
-            Text(
+            if (subtitle.isNotBlank()) Text(
                 subtitle,
                 style = AppTypography.labelSmall,
                 color = DfThemeColors.textSecondary(),
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         accessory?.invoke(this)
@@ -105,7 +91,7 @@ internal fun HandoverLabelValue(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = 42.dp),
+        modifier = modifier.fillMaxWidth().padding(vertical = AppSpacing.xs),
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.md),
         verticalAlignment = Alignment.Top,
     ) {
@@ -114,7 +100,6 @@ internal fun HandoverLabelValue(
             style = AppTypography.labelSmall,
             color = DfThemeColors.textSecondary(),
             modifier = Modifier.weight(0.38f),
-            maxLines = 2,
         )
         Text(
             value.ifBlank { "ثبت نشده" },
@@ -122,8 +107,6 @@ internal fun HandoverLabelValue(
             fontWeight = FontWeight.Medium,
             color = if (value.isBlank()) DfThemeColors.textMuted() else DfThemeColors.textPrimary(),
             modifier = Modifier.weight(0.62f),
-            maxLines = 4,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -135,22 +118,11 @@ internal fun HandoverHeroSurface(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Hero,
+        shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.15f)),
-        shadowElevation = 2.dp,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            DfThemeColors.primaryContainer().copy(alpha = 0.42f),
-                            DfThemeColors.surface(),
-                        ),
-                    ),
-                )
-                .padding(AppSpacing.md),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             content()

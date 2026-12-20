@@ -355,15 +355,14 @@ fun ContractDetailClauseRow(clause: ContractClauseSummaryDto, index: Int) {
         Box(
             modifier = Modifier
                 .size(24.dp)
-                .clip(CircleShape)
-                .background(DfThemeColors.primaryContainer()),
+                .clip(CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 DateUtils.toPersianDigits(index.toString()),
                 style = AppTypography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = DfThemeColors.primary(),
+                color = DfThemeColors.textSecondary(),
             )
         }
         Text(
@@ -404,11 +403,9 @@ fun ContractDetailHandoverBlock(
         modifier = Modifier.fillMaxWidth(),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.2f)),
-        shadowElevation = 1.dp,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             HandoverSectionHeading(
@@ -419,17 +416,9 @@ fun ContractDetailHandoverBlock(
                 icon = DfIcons.ClipboardList,
                 accent = accent,
             )
-            Surface(
-                color = accent.copy(alpha = 0.1f),
-                shape = AppShapes.Chip,
-            ) {
-                Text(
-                    label,
-                    style = AppTypography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = accent,
-                    modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
-                )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(accent))
+                Text(label, style = AppTypography.labelLarge, color = accent)
             }
             if (exists) {
                 handoverDate?.takeIf { it.isNotBlank() }?.let {
@@ -451,8 +440,6 @@ fun ContractDetailHandoverBlock(
                         renderedSummary,
                         style = AppTypography.bodyDescription,
                         color = DfThemeColors.textSecondary(),
-                        maxLines = 5,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             } else {
@@ -494,7 +481,7 @@ fun ContractDetailVersionRow(ver: ContractVersionSummaryDto) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(ver.statusLabel, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
             if (ver.isCurrent) {
-                DfBadge(text = "فعلی", color = DfThemeColors.primaryContainer(), textColor = DfThemeColors.primary())
+                Text("فعلی", style = AppTypography.labelLarge, color = DfThemeColors.primary())
             }
         }
     }
@@ -561,8 +548,7 @@ fun ContractDetailAttachmentRow(
         onClick = onOpen,
         enabled = !busy,
         shape = AppShapes.CardSmall,
-        color = DfThemeColors.surfaceVariant().copy(alpha = 0.35f),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        color = Color.Transparent,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -572,38 +558,23 @@ fun ContractDetailAttachmentRow(
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(AppShapes.IconContainer)
-                    .background(DfThemeColors.primaryContainer().copy(alpha = 0.5f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    painter = painterResource(DfDecorIcons.FileText),
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
+            Icon(DfIcons.File, contentDescription = null, tint = DfThemeColors.textSecondary(),
+                modifier = Modifier.size(22.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     att.title.ifBlank { "پیوست" },
                     style = AppTypography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     "${att.mimeType} · ${formatAttachmentSize(att.fileSize)}",
                     style = AppTypography.labelSmall,
                     color = DfThemeColors.textMuted(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Box {
-                IconButton(onClick = { menu = true }) {
-                    Icon(DfIcons.MoreVertical, contentDescription = null, tint = DfThemeColors.textMuted())
+                IconButton(onClick = { menu = true }, enabled = !busy) {
+                    Icon(DfIcons.MoreVertical, contentDescription = "عملیات پیوست", tint = DfThemeColors.textMuted())
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("باز کردن") }, onClick = { menu = false; onOpen() })

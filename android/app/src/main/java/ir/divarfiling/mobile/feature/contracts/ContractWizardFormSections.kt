@@ -127,7 +127,7 @@ fun WizardPartiesStep(
         parties.forEachIndexed { index, party ->
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = AppShapes.Card,
+                shape = AppShapes.CardSmall,
                 color = DfThemeColors.surface(),
             ) {
                 Column(
@@ -632,17 +632,19 @@ fun WizardWitnessesStep(
         witnesses.forEachIndexed { index, w ->
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = AppShapes.Card,
+                shape = AppShapes.CardSmall,
                 color = DfThemeColors.surface(),
-                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-                shadowElevation = 1.dp,
             ) {
                 Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                     Text(w.witnessRole, fontWeight = FontWeight.SemiBold)
-                    WizardField("نام", w.firstName, { onChange(index, w.copy(firstName = it)) }, enabled = canEdit)
-                    WizardField("نام خانوادگی", w.lastName, { onChange(index, w.copy(lastName = it)) }, enabled = canEdit)
-                    WizardField("کد ملی", w.nationalId, { onChange(index, w.copy(nationalId = it)) }, enabled = canEdit)
-                    WizardField("موبایل", w.mobile, { onChange(index, w.copy(mobile = it)) }, enabled = canEdit)
+                    DfAdaptiveFieldRow {
+                        WizardField("نام", w.firstName, { onChange(index, w.copy(firstName = it)) }, enabled = canEdit, modifier = Modifier.weight(1f))
+                        WizardField("نام خانوادگی", w.lastName, { onChange(index, w.copy(lastName = it)) }, enabled = canEdit, modifier = Modifier.weight(1f))
+                    }
+                    DfAdaptiveFieldRow {
+                        WizardField("کد ملی", w.nationalId, { onChange(index, w.copy(nationalId = it)) }, enabled = canEdit, modifier = Modifier.weight(1f))
+                        WizardField("موبایل", w.mobile, { onChange(index, w.copy(mobile = it)) }, enabled = canEdit, modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -737,10 +739,8 @@ fun WizardReviewStep(
 private fun ReviewSection(title: String, summary: String, onEdit: () -> Unit) {
     Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = AppShapes.Card,
+                shape = AppShapes.CardSmall,
                 color = DfThemeColors.surface(),
-                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-                shadowElevation = 1.dp,
             ) {
         Row(
             Modifier

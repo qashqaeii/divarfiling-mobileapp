@@ -8,8 +8,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -53,7 +57,7 @@ fun AgencyContractsStatsRow(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AgencyContractListCard(
     item: AgencyContractListItemDto,
@@ -63,7 +67,7 @@ fun AgencyContractListCard(
     compact: Boolean = false,
 ) {
     val statusColors = agencyContractStatusColors(item.statusLabel)
-    val headline = item.internalNumber.ifBlank { item.title }.ifBlank { item.contractTypeLabel }
+    val headline = item.title.ifBlank { item.internalNumber }.ifBlank { item.contractTypeLabel }
     val typeIcon = agencyContractTypeIcon(item.contractType)
     val accent = statusColors.second
     val showCta = item.nextAction.label.isNotBlank() && item.nextAction.nativeTarget.isNotBlank()
@@ -73,7 +77,6 @@ fun AgencyContractListCard(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
     ) {
         Column(
@@ -95,35 +98,20 @@ fun AgencyContractListCard(
                 }
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            item.contractTypeLabel,
-                            style = AppTypography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = DfThemeColors.textSecondary(),
-                            modifier = Modifier.weight(1f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        DfBadge(
-                            text = item.statusLabel,
-                            color = statusColors.first,
-                            textColor = statusColors.second,
-                        )
+                    Text(headline, style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (item.contractTypeLabel.isNotBlank()) Text(item.contractTypeLabel,
+                            style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                        if (item.statusLabel.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(Modifier.size(6.dp).clip(CircleShape).background(accent))
+                            Text(item.statusLabel, style = AppTypography.labelLarge, color = accent)
+                        }
                     }
-                    Text(
-                        headline,
-                        style = AppTypography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    if (item.internalNumber.isNotBlank() && headline != item.internalNumber)
+                        Text(item.internalNumber, style = AppTypography.meta, color = DfThemeColors.textSecondary())
                     if (item.advisorName.isNotBlank()) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -134,8 +122,6 @@ fun AgencyContractListCard(
                                 item.advisorName,
                                 style = AppTypography.labelSmall,
                                 color = DfThemeColors.textSecondary(),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -145,8 +131,6 @@ fun AgencyContractListCard(
                                 "طرف: ${item.primaryParty}",
                                 style = AppTypography.bodyDescription,
                                 color = DfThemeColors.textSecondary(),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         val meta = buildList {
@@ -162,13 +146,13 @@ fun AgencyContractListCard(
                                 meta,
                                 style = AppTypography.labelSmall,
                                 color = DfThemeColors.textMuted(),
-                                maxLines = 2,
                             )
                         }
                     }
                 }
             }
             if (showCta && !compact) {
+                HorizontalDivider(color = DfThemeColors.outlineSubtle())
                 androidx.compose.material3.TextButton(onClick = onPrimaryAction, modifier = Modifier.padding(horizontal = AppSpacing.sm)) { Text(item.nextAction.label) }
             }
         }

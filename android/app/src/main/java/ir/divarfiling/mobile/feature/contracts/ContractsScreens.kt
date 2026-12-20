@@ -383,6 +383,7 @@ fun ContractDetailScreen(
     if (showCreateHandoverConfirm) {
         DfConfirmBottomSheet(
             compactContent = true,
+            sectionLabel = null,
             title = "ایجاد صورت‌جلسه تحویل",
             message = "یک پرونده صورت‌جلسه برای ثبت تاریخ تحویل، وضعیت ملک، کلیدها، کنتورها، تجهیزات و تصاویر ایجاد می‌شود. اطلاعات را می‌توانید مرحله‌به‌مرحله ذخیره کنید.",
             confirmText = "ایجاد صورت‌جلسه",
@@ -398,6 +399,7 @@ fun ContractDetailScreen(
     if (showNewVersionConfirm) {
         DfConfirmBottomSheet(
             compactContent = true,
+            sectionLabel = null,
             title = "ایجاد نسخه جدید قرارداد",
             message = "یک نسخه قابل ویرایش تازه از اطلاعات فعلی ساخته می‌شود. نسخه نهایی قبلی حفظ خواهد شد و برای اعمال تغییرات باید نسخه جدید را تکمیل کنید.",
             confirmText = "ایجاد نسخه جدید",
@@ -418,11 +420,10 @@ fun ContractDetailScreen(
             DfSheetScaffold(
                 compactContent = true,
                 title = "لغو قرارداد",
-                subtitle = "این اقدام وضعیت پرونده را تغییر می‌دهد.",
                 icon = DfIcons.CircleAlert,
                 iconTint = DfThemeColors.error(),
                 onClose = viewModel::dismissCancelDialog,
-                bodyHeightFraction = 0.48f,
+                bodyHeightFraction = 0.58f,
                 footer = {
                     DfSheetActions(
                         primaryText = "تأیید لغو قرارداد",
@@ -860,7 +861,7 @@ fun ContractCreateScreen(
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             item {
-                ContractWizardStepRow(activeStep = 1)
+                ContractTypeSelectionHeading()
             }
             item {
                 Column(
@@ -895,13 +896,10 @@ fun ContractCreateScreen(
 }
 
 @Composable
-private fun ContractWizardStepRow(activeStep: Int) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("مرحله ${DateUtils.toPersianDigits(activeStep.toString())} از ۳ · نوع قرارداد",
-            style = AppTypography.labelLarge, color = DfThemeColors.textSecondary())
-        LinearProgressIndicator(progress = { activeStep / 3f }, modifier = Modifier.fillMaxWidth().height(4.dp),
-            color = DfThemeColors.primary(), trackColor = DfThemeColors.surfaceVariant())
-    }
+private fun ContractTypeSelectionHeading() {
+    Text("نوع قرارداد را انتخاب کنید",
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.xs),
+        style = AppTypography.sectionTitle, color = DfThemeColors.textPrimary())
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -967,20 +965,20 @@ fun ContractPdfScreen(onBack: () -> Unit, viewModel: ContractPdfViewModel = hilt
         state.snackbarMessage?.let { snackbar.showSnackbar(it); viewModel.consumeSnackbar() }
     }
     Scaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             DfDetailPageHeader(
-                title = state.title,
-                subtitle = "نسخه قابل مطالعه قرارداد",
+                title = state.title.ifBlank { "سند قرارداد" },
+                framed = false,
                 modifier = Modifier.statusBarsPadding(),
                 onBack = onBack,
                 actions = {
-                    IconButton(onClick = {
+                    IconButton(enabled = state.filePath != null && !state.isLoading && state.error == null, onClick = {
                         viewModel.pdfFile()?.let { ContractFilesHelper.shareFile(context, it, "application/pdf") }
                     }) { Icon(Icons.Default.Share, contentDescription = "اشتراک") }
-                    TextButton(onClick = {
+                    TextButton(enabled = state.filePath != null && !state.isLoading && state.error == null, onClick = {
                         val file = viewModel.pdfFile() ?: return@TextButton
                         val name = "${state.title.ifBlank { "contract" }}.pdf"
                         if (ContractFilesHelper.savePdfToDownloads(context, file, name)) viewModel.onSaved()
@@ -990,7 +988,7 @@ fun ContractPdfScreen(onBack: () -> Unit, viewModel: ContractPdfViewModel = hilt
         },
     ) { padding ->
         Column(
-            modifier = Modifier.padding(padding).fillMaxSize()
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
@@ -1088,8 +1086,6 @@ private fun PdfPagesView(file: File, onPageCount: (Int) -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 shape = AppShapes.CardSmall,
                 color = DfThemeColors.surface(),
-                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-                shadowElevation = 2.dp,
             ) {
                 Box(
                     modifier = Modifier.fillMaxWidth().clip(AppShapes.CardSmall)
@@ -1118,10 +1114,9 @@ private fun PdfPagesView(file: File, onPageCount: (Int) -> Unit) {
                 }
             }
         }
-        Surface(
+        if (pageCount > 0) Surface(
             shape = AppShapes.CardSmall,
             color = DfThemeColors.surface(),
-            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.sm),
@@ -1134,10 +1129,10 @@ private fun PdfPagesView(file: File, onPageCount: (Int) -> Unit) {
                 ) { Text("قبلی") }
                 Text(
                     "صفحه ${DateUtils.toPersianDigits((pageIndex + 1).toString())} از " +
-                        DateUtils.toPersianDigits(pageCount.coerceAtLeast(1).toString()),
+                        DateUtils.toPersianDigits(pageCount.toString()),
                     style = AppTypography.labelLarge,
                     color = DfThemeColors.textPrimary(),
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Medium,
                 )
                 TextButton(
                     onClick = { pageIndex = (pageIndex + 1).coerceAtMost(pageCount - 1) },

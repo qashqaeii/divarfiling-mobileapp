@@ -1,6 +1,9 @@
 package ir.divarfiling.mobile.feature.contracts
 
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
 import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
 import androidx.compose.foundation.layout.consumeWindowInsets
 import android.net.Uri
@@ -73,7 +76,6 @@ fun ContractHandoverWizardScreen(
     val step = viewModel.currentStep
     val wizard = state.wizard
     val steps = wizard.handoverSteps()
-    val stepLabel = steps.firstOrNull { it.key == step }?.title ?: handoverStepTitle(step)
     val listState = rememberLazyListState()
     LaunchedEffect(step) {
         listState.scrollToItem(0)
@@ -100,7 +102,7 @@ fun ContractHandoverWizardScreen(
             compactContent = true,
             title = "ذخیره تغییرات صورت‌جلسه",
             message = "اطلاعات این مرحله هنوز ذخیره نشده است. ابتدا تغییرات را ذخیره کنید تا هنگام خروج یا رفتن به مرحله دیگر از دست نروند.",
-            sectionLabel = "صورت‌جلسه تحویل",
+            sectionLabel = null,
             confirmText = "ذخیره و ادامه",
             cancelText = "ادامه ویرایش",
             onConfirm = viewModel::confirmSaveBeforeNavigation,
@@ -113,7 +115,7 @@ fun ContractHandoverWizardScreen(
             compactContent = true,
             title = "ارسال صورت‌جلسه تحویل",
             message = "نسخه ثبت‌شده را برای تأیید طرفین ارسال می‌کنید. پیش از ارسال از صحت اطلاعات، کلیدها، تجهیزات و وضعیت ملک مطمئن شوید.",
-            sectionLabel = "صورت‌جلسه تحویل",
+            sectionLabel = null,
             confirmText = "تأیید و ارسال",
             cancelText = "بازبینی مجدد",
             onConfirm = {
@@ -129,7 +131,7 @@ fun ContractHandoverWizardScreen(
             compactContent = true,
             title = "بازنشانی بررسی ملک",
             message = "وضعیت تمام بخش‌های بررسی ملک به «بررسی نشده» برمی‌گردد و توضیحات ثبت‌شده این مرحله پاک می‌شوند. این تغییر تا هنگام ذخیره به سرور ارسال نمی‌شود.",
-            sectionLabel = "صورت‌جلسه تحویل",
+            sectionLabel = null,
             confirmText = "بازنشانی موارد",
             onConfirm = {
                 showResetConfirm = false
@@ -144,7 +146,7 @@ fun ContractHandoverWizardScreen(
             compactContent = true,
             title = "ثبت همه موارد به‌عنوان سالم",
             message = "وضعیت تمام قسمت‌های بررسی‌شده، ازجمله مواردی که قبلاً آسیب یا نیاز به تعمیر داشته‌اند، به «سالم» تغییر می‌کند. از بررسی حضوری مطمئن شوید.",
-            sectionLabel = "صورت‌جلسه تحویل",
+            sectionLabel = null,
             confirmText = "همه موارد سالم‌اند",
             onConfirm = {
                 showAllHealthyConfirm = false
@@ -158,7 +160,7 @@ fun ContractHandoverWizardScreen(
             compactContent = true,
             title = "حذف کلید سفارشی",
             message = "این کلید از فهرست تحویل حذف می‌شود. تغییرات پس از ذخیره مرحله اعمال خواهند شد.",
-            sectionLabel = "صورت‌جلسه تحویل",
+            sectionLabel = null,
             confirmText = "حذف کلید",
             onConfirm = {
                 viewModel.removeCustomKey(customKeyToRemove)
@@ -173,7 +175,7 @@ fun ContractHandoverWizardScreen(
             compactContent = true,
             title = "حذف تجهیز",
             message = "این مورد از فهرست تجهیزات صورت‌جلسه حذف خواهد شد. سایر تجهیزات تغییر نمی‌کنند.",
-            sectionLabel = "صورت‌جلسه تحویل",
+            sectionLabel = null,
             confirmText = "حذف مورد",
             onConfirm = {
                 viewModel.removeEquipment(equipmentToRemove)
@@ -186,13 +188,13 @@ fun ContractHandoverWizardScreen(
 
     Scaffold(
         modifier = Modifier.imePadding(),
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             DfDetailPageHeader(
                 title = "صورت‌جلسه تحویل ملک",
-                subtitle = stepLabel,
+                framed = false,
                 onBack = viewModel::requestExit,
                 modifier = Modifier.statusBarsPadding(),
             )
@@ -201,7 +203,7 @@ fun ContractHandoverWizardScreen(
             if (!state.isLoading && wizard != null) {
                 Surface(
                     color = DfThemeColors.surface(),
-                    shadowElevation = if (DfThemeColors.isDark()) 0.dp else 2.dp,
+                    shadowElevation = 0.dp,
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth()
@@ -253,7 +255,7 @@ fun ContractHandoverWizardScreen(
                         }
                         if (editable && step != "review" && state.isDirty) {
                             DfSecondaryButton(
-                                text = "ذخیره همین مرحله (بدون ادامه)",
+                                text = "ذخیره مرحله",
                                 onClick = { viewModel.saveStep(advance = false) },
                                 enabled = !state.isSaving,
                                 modifier = Modifier.fillMaxWidth(),
@@ -303,9 +305,9 @@ fun ContractHandoverWizardScreen(
                 modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
                 contentPadding = PaddingValues(
                     horizontal = AppSpacing.screenHorizontal,
-                    vertical = AppSpacing.md,
+                    vertical = AppSpacing.sm,
                 ),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
                 item(key = "handover-progress") {
                     HandoverWizardStepper(wizard, step, viewModel::goToStep)

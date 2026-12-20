@@ -41,7 +41,7 @@ import ir.divarfiling.mobile.core.design.components.DfHeaderSections
 import ir.divarfiling.mobile.core.design.components.DfPullRefresh
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
-import ir.divarfiling.mobile.core.design.components.DfSoftChip
+import ir.divarfiling.mobile.feature.contracts.ContractChoice
 import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.design.components.showDfMessage
 import ir.divarfiling.mobile.core.network.AgencyContractListItemDto
@@ -271,18 +271,17 @@ fun AgencyContractsScreen(
                                     onBack = onBack,
                                 )
                             }
+                            item {
+                                TeamMessageSearchField(state.query, viewModel::onQueryChange, "شماره، مشتری یا مشاور", Modifier.padding(horizontal = pad))
+                            }
                             if (!state.isLoading || state.items.isNotEmpty()) {
                                 item {
                                     AgencyContractsStatsRow(
                                         stats = state.stats,
                                         selectedTab = state.selectedTab,
                                         onTabSelected = viewModel::onTabSelected,
-                                        modifier = Modifier.padding(horizontal = pad),
                                     )
                                 }
-                            }
-                            item {
-                                TeamMessageSearchField(state.query, viewModel::onQueryChange, "شماره، مشتری یا مشاور", Modifier.padding(horizontal = pad))
                             }
                             if (state.canFilterAdvisor && state.advisors.isNotEmpty()) {
                                 item {
@@ -293,13 +292,13 @@ fun AgencyContractsScreen(
                                             .padding(horizontal = pad),
                                         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                                     ) {
-                                        DfSoftChip(
+                                        ContractChoice(
                                             text = "همه مشاوران",
                                             selected = state.advisorMemberId == null,
                                             onClick = { viewModel.setAdvisorFilter(null) },
                                         )
                                         state.advisors.forEach { advisor ->
-                                            DfSoftChip(
+                                            ContractChoice(
                                                 text = advisor.name.ifBlank { "مشاور" },
                                                 selected = state.advisorMemberId == advisor.id,
                                                 onClick = { viewModel.setAdvisorFilter(advisor.id) },
@@ -339,13 +338,6 @@ fun AgencyContractsScreen(
                                     )
                                 }
                             } else {
-                                item(key = "contracts-section") {
-                                    TeamSectionLabel(
-                                        title = "${DateUtils.toPersianDigits(state.items.size.toString())} قرارداد",
-                                        subtitle = "",
-                                        modifier = Modifier.padding(horizontal = pad),
-                                    )
-                                }
                                 items(state.items, key = { it.id }) { item ->
                                     AgencyContractListCard(
                                         item = item,

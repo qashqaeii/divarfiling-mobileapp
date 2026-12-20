@@ -3,6 +3,8 @@ package ir.divarfiling.mobile.feature.contracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
@@ -10,6 +12,7 @@ import androidx.compose.material3.Text
 import ir.divarfiling.mobile.core.design.components.DfMaterialTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppShapes
@@ -103,12 +106,12 @@ fun WizardReviewStepRich(
                 Surface(
                     shape = AppShapes.CardSmall,
                     color = DfThemeColors.warningContainer().copy(alpha = 0.33f),
-                    border = BorderStroke(1.dp, DfThemeColors.warning().copy(alpha = 0.2f)),
                 ) {
                     Column(Modifier.padding(AppSpacing.sm)) {
-                        Text(ContractDateDisplay.text(msg), style = AppTypography.labelSmall, color = DfThemeColors.warning())
-                        if (step.isNotBlank()) {
-                            TextButton(onClick = { onEditStep(step) }) { Text("اصلاح") }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(ContractDateDisplay.text(msg), style = AppTypography.labelLarge,
+                                color = DfThemeColors.textPrimary(), modifier = Modifier.weight(1f))
+                            if (step.isNotBlank()) TextButton(onClick = { onEditStep(step) }) { Text("اصلاح") }
                         }
                     }
                 }
@@ -123,9 +126,8 @@ fun WizardReviewStepRich(
             val body = sec.str("body")
             if (title.isNotBlank() || body.isNotBlank()) {
                 Surface(
-                    shape = AppShapes.Card,
+                    shape = AppShapes.CardSmall,
                     color = DfThemeColors.surface(),
-                    border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
                 ) {
                     Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         RowWithEdit(title.ifBlank { "بخش قرارداد" }, sec.str("edit_step"), onEditStep)
@@ -176,7 +178,7 @@ private fun RowWithEdit(title: String, editStep: String, onEditStep: (String) ->
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
-        Text(title, fontWeight = FontWeight.SemiBold, style = AppTypography.labelLarge)
+        Text(title, fontWeight = FontWeight.SemiBold, style = AppTypography.labelLarge, modifier = Modifier.weight(1f))
         if (editStep.isNotBlank()) {
             TextButton(onClick = { onEditStep(editStep) }) { Text("ویرایش") }
         }

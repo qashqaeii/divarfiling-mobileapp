@@ -166,11 +166,11 @@ private fun ClauseCardShell(
     }
     var showPreview by remember(previewText) { mutableStateOf(false) }
     Surface(
-        shape = AppShapes.Card,
+        shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = 2.dp),
     ) {
         Column(
             Modifier.padding(AppSpacing.sm),
@@ -458,7 +458,7 @@ private fun ClauseInfoCard(card: JsonObject) {
         color = if (critical) {
             DfThemeColors.warning().copy(alpha = 0.12f)
         } else {
-            DfThemeColors.surfaceVariant().copy(alpha = 0.35f)
+            DfThemeColors.surface()
         },
         modifier = Modifier
             .fillMaxWidth()
