@@ -35,11 +35,6 @@ fun PostCallQuickLeadExtras(
             expanded = expanded,
             onToggle = { if (enabled) onExpandedChange(!expanded) },
         ) {
-                Text(
-                    "نیاز ملکی — در صورت تمایل همین‌جا ثبت می‌شود.",
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textSecondary(),
-                )
                 DfMoneyField(
                     value = budgetMin,
                     onValueChange = onBudgetMinChange,
@@ -67,7 +62,7 @@ fun PostCallQuickLeadExtras(
                     enabled = enabled,
                     singleLine = false,
                     minLines = 2,
-                    maxLines = 4,
+                    maxLines = 3,
                 )
         }
     }
