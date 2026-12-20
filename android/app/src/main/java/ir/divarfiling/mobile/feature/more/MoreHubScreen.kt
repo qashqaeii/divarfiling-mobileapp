@@ -213,7 +213,7 @@ fun MoreHubScreen(
     )
 
     // These high-frequency paths stay visible without a long scroll.
-    val quickNames = listOf("سایت‌ساز املاک", "استخراج حرفه‌ای", "معاملات", "ابزارها", "دستیار AI")
+    val quickNames = listOf("استخراج حرفه‌ای", "معاملات", "ابزارها", "دستیار AI", "سایت‌ساز املاک", "قراردادها")
     val quickItems = quickNames.mapNotNull { name ->
         sections.asSequence().flatMap { it.items.asSequence() }.firstOrNull { it.title == name }
     }
@@ -280,9 +280,6 @@ fun MoreHubScreen(
                 item {
                     DfHubPageHeader(
                         title = "بیشتر",
-                        subtitle = "امکانات حرفه‌ای، خدمات و تنظیمات شما",
-                        sectionLabel = DfHeaderSections.MORE,
-                        titleIcon = DfIcons.LayoutGrid,
                         userName = state.userName,
                         notificationCount = state.notificationBadgeCount,
                         onNotificationsClick = onNavigateNotifications,
@@ -374,7 +371,7 @@ fun MoreHubScreen(
                         )
                     }
                 }
-                if (visibleSections.isEmpty()) {
+                if (normalizedQuery.isNotBlank() && visibleSections.isEmpty()) {
                     item(key = "more-no-results") {
                         Surface(
                             modifier = Modifier.fillMaxWidth()
@@ -464,7 +461,7 @@ private fun MoreHubQuickSection(
                 color = DfThemeColors.textPrimary(),
             )
         }
-        items.chunked(2).forEach { pair ->
+        items.chunked(3).forEach { pair ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
@@ -489,43 +486,30 @@ private fun MoreHubQuickTile(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.heightIn(min = 100.dp),
+        modifier = modifier.heightIn(min = 76.dp),
         onClick = onClick,
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.15f)),
-        shadowElevation = 1.dp,
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Surface(
-                shape = AppShapes.IconContainer,
-                color = DfThemeColors.primaryContainer().copy(alpha = 0.65f),
-            ) {
-                Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                    Icon(
-                        item.icon, contentDescription = null,
-                        tint = DfThemeColors.primary(), modifier = Modifier.size(21.dp),
-                    )
-                }
-            }
+            Icon(item.icon, contentDescription = null,
+                tint = DfThemeColors.primary(), modifier = Modifier.size(23.dp))
             Text(
                 item.title,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 style = AppTypography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = DfThemeColors.textPrimary(),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                item.subtitle,
-                style = AppTypography.labelSmall,
-                color = DfThemeColors.textSecondary(),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+
         }
     }
 }
@@ -545,11 +529,6 @@ private fun MoreHubSectionBlock(
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(width = 3.dp, height = 18.dp)
-                    .background(DfThemeColors.primary(), AppShapes.Chip),
-            )
             Text(
                 section.title,
                 style = AppTypography.cardTitle,
@@ -599,36 +578,22 @@ private fun MoreHubRow(
         item.featured -> DfThemeColors.primary()
         else -> DfThemeColors.textSecondary()
     }
-    val wash = when {
-        item.destructive -> DfThemeColors.errorContainer().copy(alpha = 0.6f)
-        item.featured -> DfThemeColors.primaryContainer().copy(alpha = 0.6f)
-        else -> DfThemeColors.surfaceVariant().copy(alpha = 0.55f)
-    }
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 64.dp).dfMotionReveal(DfRevealPattern.Progressive),
+        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp).dfMotionReveal(DfRevealPattern.Progressive),
         shape = if (inGroup) AppShapes.CardSmall else AppShapes.Card,
         color = if (inGroup) Color.Transparent else DfThemeColors.surface(),
         border = if (inGroup) null else BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = if (!inGroup && item.featured) 1.dp else 0.dp,
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(
-                horizontal = AppSpacing.sm, vertical = AppSpacing.sm,
+                horizontal = AppSpacing.sm, vertical = 6.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(shape = AppShapes.IconContainer, color = wash) {
-                Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                    Icon(
-                        item.icon,
-                        contentDescription = null,
-                        tint = tint,
-                        modifier = Modifier.size(21.dp),
-                    )
-                }
-            }
+            Icon(item.icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -652,7 +617,7 @@ private fun MoreHubRow(
                 }
             }
             if (item.badgeCount > 0) {
-                Surface(shape = AppShapes.Chip, color = DfColors.Rose) {
+                Surface(shape = AppShapes.Chip, color = DfThemeColors.error()) {
                     Text(
                         text = ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(
                             item.badgeCount.coerceAtMost(99).toString(),
