@@ -46,8 +46,8 @@ internal fun AgencyTeamToolsRail(onMatches: () -> Unit, onUrgent: () -> Unit, on
 private fun AgencyToolTile(icon: ImageVector,title: String,onClick: () -> Unit,modifier: Modifier,subtitle: String? = null) {
     Surface(onClick = onClick, modifier = modifier.heightIn(min = 64.dp), shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),border = BorderStroke(1.dp,DfThemeColors.outlineSubtle())) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(icon, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(21.dp))
             Text(title,style = AppTypography.labelSmall,fontWeight = FontWeight.SemiBold,textAlign = TextAlign.Center)
             subtitle?.let { Text(it,style = AppTypography.labelSmall,color = DfThemeColors.textSecondary(),textAlign = TextAlign.Center) }
