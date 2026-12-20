@@ -1841,7 +1841,7 @@ fun TeamDestinationCompact(
         enabled = enabled && onClick != null,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 76.dp),
+            .heightIn(min = 56.dp),
         shape = AppShapes.CardSmall,
         color = container,
         border = BorderStroke(1.dp, borderColor),
@@ -1849,8 +1849,8 @@ fun TeamDestinationCompact(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(horizontal = AppSpacing.sm, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -1866,7 +1866,7 @@ fun TeamDestinationCompact(
                 Text(
                     title,
                     style = AppTypography.labelLarge,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
@@ -1882,7 +1882,7 @@ fun TeamDestinationCompact(
                 },
                 style = AppTypography.labelSmall,
                 color = DfThemeColors.textSecondary(),
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 
             )
