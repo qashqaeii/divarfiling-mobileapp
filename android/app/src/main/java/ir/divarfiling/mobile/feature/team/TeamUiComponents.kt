@@ -804,7 +804,7 @@ fun TeamLeadListCard(
             if (selectableLead && enabled) Modifier.clickable(onClick = onToggle)
             else Modifier,
         ),
-        shape = AppShapes.Card,
+        shape = AppShapes.CardSmall,
         color = if (selected) DfThemeColors.primaryContainer().copy(alpha = 0.4f)
         else DfThemeColors.surface(),
         border = BorderStroke(
@@ -815,8 +815,8 @@ fun TeamLeadListCard(
         shadowElevation = 0.dp,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -832,12 +832,12 @@ fun TeamLeadListCard(
                 }
                 TeamAvatar(
                     name = displayName,
-                    size = 36.dp,
+                    size = 32.dp,
                     accent = accent,
                 )
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
                         displayName,
@@ -866,60 +866,22 @@ fun TeamLeadListCard(
                 Text(lead.needSummary, style = AppTypography.bodyDescription, color = DfThemeColors.textPrimary(),
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            androidx.compose.foundation.layout.FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-            ) {
-                lead.source.takeIf { it.isNotBlank() }?.let {
-                    DfBadge(
-                        text = it,
-                        color = DfThemeColors.surfaceVariant(),
-                        textColor = DfThemeColors.textSecondary(),
-                    )
-                }
-                if (lead.status.isNotBlank()) {
-                    DfBadge(
-                        text = lead.status,
-                        color = DfThemeColors.primaryContainer(),
-                        textColor = DfThemeColors.primary(),
-                    )
-                }
-                assigneeHint?.takeIf { it.isNotBlank() }?.let {
-                    DfBadge(
-                        text = it,
-                        color = DfThemeColors.infoContainer(),
-                        textColor = DfThemeColors.info(),
-                    )
-                }
-            }
-            if (!relativeDate.isNullOrBlank()) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        DfIcons.Clock,
-                        contentDescription = null,
-                        tint = DfThemeColors.textMuted(),
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Text(
-                        relativeDate,
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
-                    )
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                listOfNotNull(lead.source.takeIf { it.isNotBlank() }, lead.status.takeIf { it.isNotBlank() }, assigneeHint?.takeIf { it.isNotBlank() }, relativeDate).forEach { label ->
+                    Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                 }
             }
             if (!selectable && (onAssign != null || onOpenContact != null)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     onAssign?.let { action ->
-                        androidx.compose.material3.TextButton(onClick = action, enabled = enabled) { Text("تخصیص") }
+                        androidx.compose.material3.TextButton(onClick = action, enabled = enabled, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("تخصیص", style = AppTypography.labelSmall) }
                     }
+                    Spacer(Modifier.weight(1f))
                     onOpenContact?.let { action ->
-                        androidx.compose.material3.TextButton(onClick = action, enabled = enabled) { Text("جزئیات") }
+                        androidx.compose.material3.TextButton(onClick = action, enabled = enabled, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                            Text("جزئیات", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                            Icon(DfIcons.ChevronLeft, contentDescription = null, modifier = Modifier.size(16.dp), tint = DfThemeColors.textSecondary())
+                        }
                     }
                 }
             }
