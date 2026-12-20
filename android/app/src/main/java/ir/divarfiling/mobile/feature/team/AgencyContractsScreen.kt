@@ -235,7 +235,6 @@ fun AgencyContractsScreen(
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-            TeamAmbientBackground()
             when {
                 state.forbidden -> {
                     Column(Modifier.fillMaxSize()) {
@@ -262,7 +261,7 @@ fun AgencyContractsScreen(
                     ) {
                         LazyColumn(
                             contentPadding = teamListContentPadding(),
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                         ) {
                             item {
                                 TeamAgencyScreenHeader(
@@ -353,8 +352,8 @@ fun AgencyContractsScreen(
                             } else {
                                 item(key = "contracts-section") {
                                     TeamSectionLabel(
-                                        title = "قراردادهای این نما",
-                                        subtitle = "${DateUtils.toPersianDigits(state.items.size.toString())} قرارداد بارگذاری‌شده",
+                                        title = "${DateUtils.toPersianDigits(state.items.size.toString())} قرارداد",
+                                        subtitle = "",
                                         modifier = Modifier.padding(horizontal = pad),
                                     )
                                 }
