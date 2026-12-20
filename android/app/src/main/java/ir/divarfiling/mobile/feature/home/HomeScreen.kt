@@ -207,7 +207,7 @@ fun HomeScreen(
                     onFiling = onNavigateFiling,
                     onContacts = onNavigateContacts,
                     onNotificationDeepLink = onNotificationDeepLink,
-                    excludeToday = false,
+                    excludeToday = true,
                     hideEmpty = true,
                 )
             }
@@ -291,48 +291,28 @@ private fun HomeTodaySummary(
         color = DfThemeColors.surface(),
         border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                Icon(DfIcons.ListTodo, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(21.dp))
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(DfIcons.ListTodo, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
                 Text("برنامه کاری امروز", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold,
                     color = DfThemeColors.textPrimary(), modifier = Modifier.weight(1f))
-                Text("میزکار", style = AppTypography.labelSmall, color = DfThemeColors.primary())
-                Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
+                Text(if (isLoading) "—" else "${digits(percent)}٪", style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary())
+                Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(16.dp))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs), modifier = Modifier.fillMaxWidth()) {
-                HomeTodayMetric("برنامه امروز", if (isLoading) "—" else digits(total),
-                    "کل کارهای امروز", DfThemeColors.primary(), Modifier.weight(1f))
-                HomeTodayMetric("انجام‌شده", if (isLoading) "—" else digits(done),
-                    "تکمیل‌شده امروز", DfThemeColors.success(), Modifier.weight(1f))
-                HomeTodayMetric("پیگیری معوق", if (isLoading) "—" else digits(overdue),
-                    "گذشته از موعد", if (overdue > 0) DfThemeColors.warning() else DfThemeColors.textSecondary(), Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                HomeTodayMetric("کل برنامه", if (isLoading) "—" else digits(total), DfThemeColors.textPrimary(), Modifier.weight(1f))
+                HomeTodayMetric("انجام‌شده", if (isLoading) "—" else digits(done), DfThemeColors.textPrimary(), Modifier.weight(1f))
+                HomeTodayMetric("معوق", if (isLoading) "—" else digits(overdue),
+                    if (overdue > 0 && !isLoading) DfThemeColors.warning() else DfThemeColors.textSecondary(), Modifier.weight(1f))
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("تکمیل برنامه امروز", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                Text(
-                    if (isLoading) "—" else if (total == 0) "برنامه‌ای ثبت نشده" else "${digits(done)} از ${digits(total)} کار · ${digits(percent)}٪",
-                    style = AppTypography.labelSmall, fontWeight = FontWeight.SemiBold,
-                    color = DfThemeColors.textPrimary(),
-                )
-            }
-            androidx.compose.material3.LinearProgressIndicator(
-                progress = { if (isLoading) 0f else percent / 100f },
-                modifier = Modifier.fillMaxWidth().height(6.dp),
-                color = DfThemeColors.primary(),
-                trackColor = DfThemeColors.surfaceVariant(),
-            )
             if (!isLoading && total > 0) {
-                Text(
-                    "${digits(remaining)} کار از برنامه امروز هنوز انجام نشده است.",
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textMuted(),
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { percent / 100f },
+                    modifier = Modifier.fillMaxWidth().height(3.dp),
+                    color = DfThemeColors.textSecondary(),
+                    trackColor = DfThemeColors.surfaceVariant(),
                 )
             }
         }
@@ -340,26 +320,11 @@ private fun HomeTodaySummary(
 }
 
 @Composable
-private fun HomeTodayMetric(
-    label: String,
-    value: String,
-    caption: String,
-    tint: androidx.compose.ui.graphics.Color,
-    modifier: Modifier = Modifier,
-) {
-    Surface(modifier = modifier, shape = AppShapes.CardSmall, color = DfThemeColors.surfaceVariant()) {
-        Column(
-            modifier = Modifier.padding(vertical = AppSpacing.sm, horizontal = AppSpacing.xxs),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(value, style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold,
-                color = tint, maxLines = 1)
-            Text(label, style = AppTypography.labelSmall, fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.textPrimary(), maxLines = 1)
-            Text(caption, style = AppTypography.meta, color = DfThemeColors.textSecondary(),
-                maxLines = 1)
-        }
+private fun HomeTodayMetric(label: String, value: String, tint: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(value, style = AppTypography.sectionTitle, fontWeight = FontWeight.SemiBold, color = tint)
+        Text(label, style = AppTypography.meta, color = DfThemeColors.textSecondary())
     }
 }
 
