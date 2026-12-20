@@ -1715,8 +1715,8 @@ fun AgencySpaceDetailScreen(
             Column(modifier = Modifier.fillMaxSize()) {
                 TeamAgencyScreenHeader(
                     title = when {
-                        state.item?.property != null -> "پروندهٔ فایل اشتراکی"
-                        state.item?.customer != null -> "پروندهٔ مخاطب مشترک"
+                        state.item?.property != null -> "جزئیات فایل"
+                        state.item?.customer != null -> "جزئیات مخاطب"
                         else -> "جزئیات فضای آژانس"
                     },
                     subtitle = "",
@@ -1751,6 +1751,18 @@ fun AgencySpaceDetailScreen(
                                     item = current,
                                     modifier = Modifier.padding(horizontal = pad),
                                 )
+                            }
+                            item(key = "essential-facts") {
+                                AgencySpaceDetailSection(title = if (current.property != null) "مشخصات اصلی" else "نیاز مشتری", modifier = Modifier.padding(horizontal = pad)) {
+                                    current.property?.let { p ->
+                                        AgencySpaceSpecPair("متراژ", p.areaLabel, DfIcons.Ruler, "خواب", p.rooms, DfIcons.Bed)
+                                        AgencySpaceSpecPair("نوع ملک", p.propertyType, DfIcons.Building, "معامله", p.dealMode, DfIcons.Handshake)
+                                    }
+                                    current.customer?.let { c ->
+                                        AgencySpaceInfoTile("نیاز", c.needSummary, DfIcons.File)
+                                        AgencySpaceSpecPair("نوع مشتری", c.customerType, DfIcons.Users, "محدوده", c.region, DfIcons.MapPin)
+                                    }
+                                }
                             }
                             current.property?.let { property ->
                                 val gallery = property.images.ifEmpty {
@@ -1823,9 +1835,9 @@ fun AgencySpaceDetailScreen(
                                 }
                             }
                             item(key = "space-source-specs") {
-                                AgencySpaceDetailSection(
-                                    title = if (current.property != null) "مشخصات و امکانات ملک"
-                                    else "نیاز، ترجیحات و اطلاعات مخاطب",
+                                AgencySpaceCollapsedDetail(
+                                    title = if (current.property != null) "مشخصات و امکانات تکمیلی"
+                                    else "ترجیحات و اطلاعات تکمیلی",
                                     modifier = Modifier.padding(horizontal = pad),
                                 ) {
                                     current.property?.let { property ->
