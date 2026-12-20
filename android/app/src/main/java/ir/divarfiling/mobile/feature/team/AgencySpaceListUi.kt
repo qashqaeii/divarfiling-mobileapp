@@ -179,7 +179,7 @@ private fun AgencySpacePropertyCard(
             )
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 AgencySpaceCardTitleRow(
                     selectMode = selectMode,
@@ -326,26 +326,10 @@ private fun AgencySpaceHighlightedValue(
     label: String,
     value: String,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = AppShapes.CardSmall,
-        color = DfThemeColors.surfaceVariant().copy(alpha = 0.35f),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-            Text(
-                value,
-                style = AppTypography.cardTitle,
-                fontWeight = FontWeight.Bold,
-                color = DfThemeColors.textPrimary(),
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+        Text(value, modifier = Modifier.weight(1f), style = AppTypography.labelLarge, fontWeight = FontWeight.Bold,
+            color = DfThemeColors.textPrimary(), maxLines = 3, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -373,7 +357,7 @@ private fun AgencySpaceInventorySurface(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth()
-                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+                .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             content()
@@ -398,31 +382,21 @@ private fun AgencySpaceInventoryActions(
         }
         return
     }
-    Row(modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-        if (!compact) DfSecondaryButton(
-            text = if (item.canEdit) "جزئیات و دسترسی" else "مشاهده پرونده",
-            onClick = onOpen,
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-            compact = true,
-        )
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(if (item.alreadyCopied) "ذخیره شده" else "", modifier = Modifier.weight(1f), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         if (item.canCopy && !item.alreadyCopied) {
-            DfSecondaryButton(
-                text = if (item.property != null) "ذخیره در فایل‌های من" else "ذخیره در مخاطبین من",
-                onClick = onCopy,
-                enabled = !isSubmitting,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-            compact = true,
-            )
+            androidx.compose.material3.IconButton(onClick = onCopy, enabled = !isSubmitting) {
+                Icon(DfIcons.Upload, contentDescription = "ذخیره در پرونده‌های من", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
+            }
         } else if (item.alreadyCopied) {
             item.copyTargetId?.takeIf { it > 0L }?.let { targetId ->
-                DfSecondaryButton(
-                    text = "مشاهده ذخیره‌شده",
-                    onClick = { onViewCopied(item.sourceKind, targetId) },
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-            compact = true,
-                )
+                androidx.compose.material3.IconButton(onClick = { onViewCopied(item.sourceKind, targetId) }) {
+                    Icon(DfIcons.Check, contentDescription = "مشاهده پرونده ذخیره‌شده", tint = DfThemeColors.success(), modifier = Modifier.size(20.dp))
+                }
             }
+        }
+        androidx.compose.material3.IconButton(onClick = onOpen) {
+            Icon(DfIcons.ChevronLeft, contentDescription = "جزئیات پرونده", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -451,7 +425,7 @@ private fun AgencySpaceCardTitleRow(
         )
         Text(
             title,
-            style = AppTypography.cardTitle,
+            style = AppTypography.labelLarge,
             fontWeight = FontWeight.Bold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -537,12 +511,11 @@ fun AgencySpaceFilterSheet(
     DfModalBottomSheet(onDismissRequest = onDismiss) {
         DfSheetScaffold(
             title = "فیلتر پیشرفته",
-            subtitle = "جست‌وجوی دقیق در انتشارهای تیم",
-            sectionLabel = "آژانس",
+            
             icon = DfIcons.Filter,
             iconContainerColor = DfThemeColors.surfaceVariant(),
             iconTint = DfThemeColors.textSecondary(),
-            bodyHeightFraction = 0.86f,
+            bodyHeightFraction = 0.90f,
             onClose = onDismiss,
             footer = {
                 DfSheetActions(
