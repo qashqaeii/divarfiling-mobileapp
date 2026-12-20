@@ -74,9 +74,9 @@ fun ListingEditSheet(
     val subtitle = listing.title.orEmpty().ifBlank { "به‌روزرسانی اطلاعات آگهی" }
 
     DfSheetScaffold(
+        compactContent = true,
         title = "ویرایش آگهی",
         subtitle = subtitle,
-        sectionLabel = "فایلینگ",
         icon = DfIcons.Pencil,
         onClose = onDismiss,
         bodyHeightFraction = 0.88f,
@@ -499,12 +499,12 @@ private fun EditPremiumSection(
         modifier = Modifier.fillMaxWidth(),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        shadowElevation = FilingChrome.elevation,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             FilingSectionTitle(title = title)
@@ -584,7 +584,7 @@ private fun ChoiceChip(
         } else {
             DfThemeColors.surfaceVariant().copy(alpha = 0.42f)
         },
-        shadowElevation = if (selected) 1.dp else 0.dp,
+        shadowElevation = 0.dp,
     ) {
         Text(
             text = label,
