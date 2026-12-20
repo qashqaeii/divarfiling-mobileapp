@@ -283,7 +283,7 @@ fun TeamAnnouncementsScreen(
                 subtitle = detail.createdBy.ifBlank { "اعلامیه آژانس" },
                                 onClose = viewModel::dismissDetail,
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                     androidx.compose.foundation.layout.Row(
                         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     ) {
@@ -469,7 +469,7 @@ fun TeamAnnouncementsScreen(
             ) {
                 LazyColumn(
                     contentPadding = teamListContentPadding(),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
                     item {
                         TeamAgencyScreenHeader(
