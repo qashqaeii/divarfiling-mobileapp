@@ -221,7 +221,7 @@ fun ExtractScreen(
                         ExtractWorkspaceRow("موقعیت", locationLabel, DfIcons.MapPin, enabled = canExtract, onClick = { panel = "location" })
                         ExtractWorkspaceRow("نوع معامله و فیلترها", state.transactionType + " · " + state.subcategoryLabel +
                             " · تا " + DateUtils.toPersianDigits(state.maxItems.toString()) + " آگهی" +
-                            (if(advancedCount > 0) " · " + DateUtils.toPersianDigits(advancedCount.toString()) + " قید پیشرفته" else ""),
+                            (if(advancedCount > 0) " · " + DateUtils.toPersianDigits(advancedCount.toString()) + " فیلتر" else ""),
                             DfIcons.SlidersHorizontal, enabled = canExtract, onClick = { panel = "filters" })
                         ExtractWorkspaceRow("استخراج گروهی", if(state.isBatchMode) DateUtils.toPersianDigits(state.selectedBatchJobs.size.toString()) + " زیردسته انتخاب‌شده" else "یک زیردسته · قابل تغییر",
                             DfIcons.Layers, enabled = canExtract, onClick = { panel = "batch" })
@@ -230,7 +230,7 @@ fun ExtractScreen(
                 item(key = "schedule-tools") {
                     Column(Modifier.padding(horizontal = AppSpacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         ExtractWorkspaceRow("ثبت زمان‌بندی", "اجرای دوره‌ای با تنظیمات فعلی", DfIcons.Clock, enabled = canExtract, onClick = { panel = "schedule" })
-                        ExtractWorkspaceRow("زمان‌بندی‌های من", "مدیریت وظایف و تاریخچه اجرا", DfIcons.ListTodo, onClick = onOpenSchedules)
+                        ExtractWorkspaceRow("زمان‌بندی‌های من", "مدیریت و تاریخچه اجرا", DfIcons.ListTodo, onClick = onOpenSchedules)
                     }
                 }
             }
@@ -275,7 +275,7 @@ fun ExtractScreen(
                     },
                     modifier = Modifier.dfMotionReveal(DfRevealPattern.FinalCta, 2).padding(
                         horizontal = AppSpacing.screenHorizontal,
-                        vertical = AppSpacing.sm,
+                        vertical = AppSpacing.xs,
                     ),
                 )
             }
@@ -291,9 +291,9 @@ fun ExtractScreen(
                     "batch" -> "استخراج گروهی"
                     "schedule" -> "زمان‌بندی استخراج"
                     else -> "سهمیه و عملکرد"
-                }, subtitle = if(active in setOf("location","filters","batch")) "تغییرات در تنظیمات فعلی اعمال می‌شوند." else null,
-                    compactContent = true, bodyHeightFraction = .88f, onClose = { focus.clearFocus(); panel = null },
-                    footer = { DfPrimaryButton(text = "بازگشت به استخراج", onClick = { focus.clearFocus(); panel = null }, modifier = Modifier.fillMaxWidth()) }) {
+                }, subtitle = null,
+                    compactContent = true, bodyHeightFraction = if (active == "schedule" || active == "stats") .68f else .84f, onClose = { focus.clearFocus(); panel = null },
+                    footer = { DfPrimaryButton(text = if (active == "schedule" || active == "stats") "بستن" else "تأیید", onClick = { focus.clearFocus(); panel = null }, modifier = Modifier.fillMaxWidth()) }) {
                     when(active) {
                         "location" -> ExtractLocationCard(
                     query = state.placeQuery,
@@ -372,12 +372,12 @@ fun ExtractScreen(
 internal fun ExtractWorkspaceRow(title: String, subtitle: String, icon: ImageVector, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Surface(onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth(), shape = FilingChrome.shapeSmall,
         color = FilingChrome.surface(), border = FilingChrome.border(), shadowElevation = 0.dp) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(horizontal = 10.dp, vertical = 8.dp),
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 10.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = if(enabled) DfThemeColors.primary() else DfThemeColors.textMuted(), modifier = Modifier.size(22.dp))
+            Icon(icon, null, tint = if(enabled) DfThemeColors.textSecondary() else DfThemeColors.textMuted(), modifier = Modifier.size(22.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold)
-                Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textSecondary(), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textSecondary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
         }
