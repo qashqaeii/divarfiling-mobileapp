@@ -380,16 +380,26 @@ fun TeamInboxScreen(
                 }) {
                 state.createError?.let { DfErrorBanner(message = it, modifier = Modifier.fillMaxWidth()) }
                 androidx.compose.material3.OutlinedTextField(value = name, onValueChange = { name = it.take(200) },
-                    label = { Text("نام مشتری") }, singleLine = true, enabled = !state.isSubmitting, modifier = Modifier.fillMaxWidth())
+                    shape = AppShapes.CardSmall, label = { Text("نام مشتری") }, singleLine = true, enabled = !state.isSubmitting, modifier = Modifier.fillMaxWidth())
                 androidx.compose.material3.OutlinedTextField(value = phone, onValueChange = { phone = it.take(20) },
-                    label = { Text("شماره موبایل") }, singleLine = true, enabled = !state.isSubmitting,
+                    shape = AppShapes.CardSmall, label = { Text("شماره موبایل") }, singleLine = true, enabled = !state.isSubmitting,
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone),
                     modifier = Modifier.fillMaxWidth())
-                Text("منبع سرنخ", style = AppTypography.labelLarge)
-                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                    items(listOf("تماس ورودی", "دیوار", "معرف", "سایت", "اینستاگرام", "تلگرام", "موبایل", "ورود به املاک", "بازار املاک", "سایر")) { item ->
-                        ir.divarfiling.mobile.core.design.components.DfSoftChip(text = item, selected = source == item,
-                            onClick = { if (!state.isSubmitting) source = item })
+                var sourceExpanded by remember { mutableStateOf(false) }
+                Box(Modifier.fillMaxWidth()) {
+                    Surface(onClick = { sourceExpanded = true }, enabled = !state.isSubmitting, shape = AppShapes.CardSmall, color = DfThemeColors.surfaceVariant()) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("منبع سرنخ", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                                Text(source, style = AppTypography.labelLarge)
+                            }
+                            Icon(DfIcons.ChevronLeft, contentDescription = "انتخاب منبع")
+                        }
+                    }
+                    androidx.compose.material3.DropdownMenu(expanded = sourceExpanded, onDismissRequest = { sourceExpanded = false }) {
+                        listOf("تماس ورودی", "دیوار", "معرف", "سایت", "اینستاگرام", "تلگرام", "موبایل", "ورود به املاک", "بازار املاک", "سایر").forEach { item ->
+                            androidx.compose.material3.DropdownMenuItem(text = { Text(item) }, onClick = { source = item; sourceExpanded = false })
+                        }
                     }
                 }
                 ir.divarfiling.mobile.feature.ai.voice.VoiceTextField(value = notes, onValueChange = { if (!state.isSubmitting) notes = it.take(3000) },
@@ -598,9 +608,9 @@ fun TeamInboxScreen(
                     }
                     item(key = "inbox-count") {
                         Row(Modifier.fillMaxWidth().padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically) {
-                            Text(DateUtils.toPersianDigits(filteredLeads.size.toString()) + " سرنخ", style = AppTypography.labelLarge, modifier = Modifier.weight(1f))
+                            Text(DateUtils.toPersianDigits(filteredLeads.size.toString()) + " سرنخ", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), modifier = Modifier.weight(1f))
                             androidx.compose.material3.TextButton(onClick = viewModel::toggleSelectMode,
-                                enabled = !state.isSubmitting && !state.isLoadingAssignees) {
+                                enabled = filteredLeads.isNotEmpty() && !state.isSubmitting && !state.isLoadingAssignees) {
                                 Text(if (state.selectMode) "لغو انتخاب" else "انتخاب گروهی")
                             }
                         }
