@@ -1719,8 +1719,7 @@ fun AgencySpaceDetailScreen(
                         state.item?.customer != null -> "پروندهٔ مخاطب مشترک"
                         else -> "جزئیات فضای آژانس"
                     },
-                    subtitle = state.item?.visibilityLabel?.takeIf { it.isNotBlank() }
-                        ?: "اطلاعات انتشار و دسترسی‌های تیم",
+                    subtitle = "",
                     icon = if (state.item?.property != null) DfIcons.Building else DfIcons.Users,
                     accent = AgencyHeaderAccent.Detail,
                     dense = true,
@@ -1744,7 +1743,7 @@ fun AgencySpaceDetailScreen(
                         val current = state.item!!
                         LazyColumn(
                             contentPadding = teamListContentPadding(),
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                             modifier = Modifier.fillMaxSize(),
                         ) {
                             item(key = "premium-space-hero") {
@@ -1762,7 +1761,35 @@ fun AgencySpaceDetailScreen(
                                         DfImageGallery(
                                             images = gallery,
                                             modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
-                                            heroHeight = 224.dp,
+                                            heroHeight = 168.dp,
+                                        )
+                                    }
+                                }
+                            }
+                            current.property?.let { property ->
+                                if (property.phone.isNotBlank() || property.tenantPhone.isNotBlank()) {
+                                    item(key = "space-property-communication") {
+                                        AgencySpaceCommunicationActions(
+                                            primaryPhone = property.phone,
+                                            secondaryPhone = property.tenantPhone,
+                                            primaryLabel = "تماس مالک",
+                                            secondaryLabel = "تماس مستأجر",
+                                            modifier = Modifier.padding(horizontal = pad),
+                                        )
+                                    }
+                                }
+                            }
+                            current.customer?.let { customer ->
+                                if (customer.phone.isNotBlank() || customer.phoneAlt.isNotBlank() ||
+                                    customer.email.isNotBlank()
+                                ) {
+                                    item(key = "space-contact-communication") {
+                                        AgencySpaceCommunicationActions(
+                                            primaryPhone = customer.phone,
+                                            secondaryPhone = customer.phoneAlt,
+                                            email = customer.email,
+                                            primaryLabel = "تماس با مخاطب",
+                                            modifier = Modifier.padding(horizontal = pad),
                                         )
                                     }
                                 }
@@ -1811,45 +1838,21 @@ fun AgencySpaceDetailScreen(
                                     }
                                 }
                             }
-                            current.property?.let { property ->
-                                if (property.phone.isNotBlank() || property.tenantPhone.isNotBlank()) {
-                                    item(key = "space-property-communication") {
-                                        AgencySpaceCommunicationActions(
-                                            primaryPhone = property.phone,
-                                            secondaryPhone = property.tenantPhone,
-                                            primaryLabel = "تماس مالک",
-                                            secondaryLabel = "تماس مستأجر",
-                                            modifier = Modifier.padding(horizontal = pad),
-                                        )
-                                    }
-                                }
-                            }
-                            current.customer?.let { customer ->
-                                if (customer.phone.isNotBlank() || customer.phoneAlt.isNotBlank() ||
-                                    customer.email.isNotBlank()
-                                ) {
-                                    item(key = "space-contact-communication") {
-                                        AgencySpaceCommunicationActions(
-                                            primaryPhone = customer.phone,
-                                            secondaryPhone = customer.phoneAlt,
-                                            email = customer.email,
-                                            primaryLabel = "تماس با مخاطب",
-                                            modifier = Modifier.padding(horizontal = pad),
-                                        )
-                                    }
-                                }
-                            }
                             item(key = "space-access") {
+                                AgencySpaceCollapsedDetail("دسترسی و حریم اطلاعات", Modifier.padding(horizontal = pad)) {
                                 AgencySpaceAccessSummary(
                                     item = current,
-                                    modifier = Modifier.padding(horizontal = pad),
+                                    modifier = Modifier,
                                 )
+                                }
                             }
                             item(key = "space-provenance") {
+                                AgencySpaceCollapsedDetail("اطلاعات انتشار و مالکیت", Modifier.padding(horizontal = pad)) {
                                 AgencySpacePublicationRecord(
                                     item = current,
-                                    modifier = Modifier.padding(horizontal = pad),
+                                    modifier = Modifier,
                                 )
+                                }
                             }
                             if (current.alreadyCopied || current.ownsSourceInCrm) {
                                 item(key = "space-personal-crm") {
@@ -1864,6 +1867,7 @@ fun AgencySpaceDetailScreen(
                                 current.canModerate || current.canRestore
                             ) {
                                 item(key = "space-management") {
+                                AgencySpaceCollapsedDetail("مدیریت انتشار", Modifier.padding(horizontal = pad)) {
                                     AgencySpaceDetailManagement(
                                         item = current,
                                         isSubmitting = state.isSubmitting,
@@ -1871,8 +1875,9 @@ fun AgencySpaceDetailScreen(
                                         onUnpublish = { pendingManagementAction = "unpublish" },
                                         onHide = { pendingManagementAction = "hide" },
                                         onRestore = { pendingManagementAction = "restore" },
-                                        modifier = Modifier.padding(horizontal = pad),
+                                        modifier = Modifier,
                                     )
+                                }
                                 }
                             }
                         }
@@ -1962,6 +1967,20 @@ fun AgencySpaceDetailScreen(
                 onSave = viewModel::saveAccessEdit,
             )
         }
+    }
+}
+
+@Composable
+private fun AgencySpaceCollapsedDetail(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        androidx.compose.material3.Surface(onClick = { expanded = !expanded }, shape = AppShapes.CardSmall, color = DfThemeColors.surface()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, modifier = Modifier.weight(1f), style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+                Text(if (expanded) "⌃" else "⌄", color = DfThemeColors.textSecondary())
+            }
+        }
+        if (expanded) content()
     }
 }
 
