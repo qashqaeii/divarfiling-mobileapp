@@ -73,7 +73,7 @@ fun PostCallSheetContent(
     }
 
     val callVisual = PostCallCallKindVisuals.forKind(metadata.callEndKind)
-    val headerSubtitle = state.contact?.fullName?.takeIf { it.isNotBlank() } ?: "ثبت سریع اطلاعات تماس"
+    val headerSubtitle = state.contact?.fullName?.takeIf { it.isNotBlank() } ?: ""
     val isMissed = metadata.callEndKind == PostCallLogic.CallEndKind.Missed
     val isOutgoing = metadata.callEndKind == PostCallLogic.CallEndKind.Outgoing
     val isAnswered = metadata.callEndKind == PostCallLogic.CallEndKind.Answered
@@ -91,7 +91,7 @@ fun PostCallSheetContent(
             state.isResolving -> 0.48f
             state.mode == PostCallUiMode.Invalid || state.mode == PostCallUiMode.Error -> 0.54f
             state.mode == PostCallUiMode.Ambiguous -> 0.78f
-            else -> 0.88f
+            else -> 0.82f
         },
         footer = {
             PostCallStickyActions(
@@ -132,7 +132,7 @@ fun PostCallSheetContent(
             state.mode == PostCallUiMode.Ambiguous -> {
                 DfSheetSection("چند مخاطب با این شماره") {
                     Text(
-                        "یک پرونده را انتخاب کنید. تا انتخاب نکنید، هیچ اطلاعاتی ثبت نمی‌شود.",
+                        "مخاطب موردنظر را انتخاب کنید.",
                         style = AppTypography.bodyDescription,
                         color = DfThemeColors.textSecondary(),
                     )
@@ -205,7 +205,7 @@ fun PostCallSheetContent(
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Text(
-                                "موجود در CRM",
+                                "مخاطب شما",
                                 style = AppTypography.labelSmall,
                                 color = callVisual.accent,
                                 modifier = Modifier.padding(top = AppSpacing.xxs),
@@ -220,7 +220,7 @@ fun PostCallSheetContent(
                     }
                     var detailsExpanded by rememberSaveable(metadata.phone) { mutableStateOf(false) }
                     DfSheetExpandableSection(
-                        title = "جزئیات پرونده",
+                        title = "اطلاعات مخاطب",
                         expanded = detailsExpanded,
                         onToggle = { detailsExpanded = !detailsExpanded },
                     ) {
@@ -239,8 +239,8 @@ fun PostCallSheetContent(
                 if (showOutcomeSection) {
                     val outcomes = if (isOutgoing) POST_CALL_OUTCOMES_OUTGOING else POST_CALL_OUTCOMES
                     DfSheetSection(
-                        if (isOutgoing) "نتیجه تماس خروجی" else "نتیجه تماس",
-                        subtitle = "یکی از نتایج مکالمه را انتخاب کنید",
+                        "تماس چطور پیش رفت؟",
+                        
                     ) {
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
@@ -264,10 +264,16 @@ fun PostCallSheetContent(
                 }
                 if (isMissed || (!isMissed && (showOutcomeSection || state.expanded))) {
                     val reminderEnabled = !state.reminderSaved && !state.isSubmittingReminder
-                    DfSheetSection(if (isMissed) "یادآوری تماس مجدد" else "پیگیری بعدی (اختیاری)") {
+                    var reminderExpanded by rememberSaveable(metadata.phone, isMissed) { mutableStateOf(isMissed || state.followUpReminderEnabled) }
+                    DfSheetExpandableSection(
+                        title = if (isMissed) "یادآوری تماس مجدد" else "یادآوری تماس بعدی",
+                        subtitle = if (state.reminderSaved) "ذخیره شد" else "انتخاب زمان",
+                        expanded = reminderExpanded,
+                        onToggle = { reminderExpanded = !reminderExpanded },
+                    ) {
                         if (isMissed) {
                             Text(
-                                "مکالمه انجام نشده است. زمان پیگیری را انتخاب کنید یا یادداشت کوتاه بنویسید.",
+                                "چه زمانی دوباره تماس بگیرید؟",
                                 style = AppTypography.bodyDescription,
                                 color = DfThemeColors.textSecondary(),
                                 modifier = Modifier.padding(bottom = AppSpacing.xs),
@@ -303,8 +309,8 @@ fun PostCallSheetContent(
             }
             state.mode == PostCallUiMode.New -> {
                 DfSheetSection(
-                    title = if (isMissed) "ثبت مخاطب تماس بی‌پاسخ" else "ثبت مخاطب جدید",
-                    subtitle = "نوع مخاطب و نام را مشخص کنید",
+                    title = if (isMissed) "افزودن مخاطب" else "افزودن مخاطب",
+                    
                 ) {
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
@@ -401,14 +407,14 @@ private fun PostCallNoteSections(
     if (noteHeader.isNotBlank()) {
         var headerExpanded by rememberSaveable(noteHeader) { mutableStateOf(false) }
         DfSheetExpandableSection(
-            title = "اطلاعات خودکار تماس",
+            title = "جزئیات تماس",
             expanded = headerExpanded,
             onToggle = { headerExpanded = !headerExpanded },
         ) {
             Text(noteHeader, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
         }
     }
-    DfSheetSection("توضیحات", subtitle = "اختیاری · می‌توانید با صدا هم یادداشت کنید") {
+    DfSheetSection("یادداشت", subtitle = "اختیاری · نوشتن یا گفتن") {
         VoiceTextField(
             value = note,
             onValueChange = onNoteChange,
