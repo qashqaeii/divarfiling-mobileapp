@@ -68,8 +68,8 @@ fun PostCallCompactCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(12.dp, RoundedCornerShape(24.dp), clip = false),
-        shape = RoundedCornerShape(24.dp),
+            .shadow(4.dp, RoundedCornerShape(18.dp), clip = false),
+        shape = RoundedCornerShape(18.dp),
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         tonalElevation = 0.dp,
@@ -79,7 +79,7 @@ fun PostCallCompactCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 Text(
@@ -93,14 +93,14 @@ fun PostCallCompactCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Surface(
-                        modifier = Modifier.size(46.dp).clip(CircleShape),
-                        color = visual.accent.copy(alpha = 0.14f),
+                        modifier = Modifier.size(26.dp),
+                        color = androidx.compose.ui.graphics.Color.Transparent,
                     ) {
                         Icon(
                             visual.icon,
                             contentDescription = null,
                             tint = visual.accent,
-                            modifier = Modifier.padding(10.dp),
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                     Column(
@@ -148,11 +148,11 @@ fun PostCallCompactCard(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = statusBadgeColor(mode, visual),
+                        color = androidx.compose.ui.graphics.Color.Transparent,
                     ) {
                         Text(
                             statusLabel,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = 0.dp, vertical = 2.dp),
                             style = AppTypography.labelSmall,
                             color = statusBadgeTextColor(mode),
                         )
@@ -177,7 +177,7 @@ fun PostCallCompactCard(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = visual.accent)
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 1.5.dp, color = DfThemeColors.textSecondary())
                             Text("در حال بررسی مخاطب…", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                         }
                     } else {
