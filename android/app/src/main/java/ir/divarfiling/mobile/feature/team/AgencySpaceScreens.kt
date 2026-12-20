@@ -599,7 +599,7 @@ class AgencySpaceListViewModel @Inject constructor(
             when (val result = repository.copyAgencySpaceItem(itemId)) {
                 is ApiResult.Success -> {
                     _uiState.update {
-                        it.copy(isSubmitting = false, successMessage = "با موفقیت در CRM شما ثبت شد")
+                        it.copy(isSubmitting = false, successMessage = "با موفقیت در پرونده‌های شخصی شما ذخیره شد")
                     }
                     onCopied(result.data.kind, result.data.targetId)
                     refresh()
@@ -930,7 +930,7 @@ fun AgencySpaceHubScreen(
                                         )
                                         TeamDestinationCompact(
                                             title = "ذخیره‌های من",
-                                            subtitle = "کپی‌های CRM",
+                                            subtitle = "ذخیره‌ها",
                                             icon = DfIcons.Sparkles,
                                             onClick = { onOpenBrowse(AgencySpaceTab.SAVED_BY_ME) },
                                             modifier = Modifier.weight(1f),
@@ -1244,6 +1244,8 @@ fun AgencySpaceListScreen(
     var compactView by rememberSaveable { mutableStateOf(true) }
     var showKpis by rememberSaveable { mutableStateOf(false) }
     var showTools by rememberSaveable { mutableStateOf(false) }
+    var showCabinets by rememberSaveable { mutableStateOf(false) }
+    var showModeration by rememberSaveable { mutableStateOf(false) }
     var showCollaborations by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showCollaborations) { if (showCollaborations) viewModel.loadCollaborations() }
     var showUrgentNeeds by rememberSaveable { mutableStateOf(false) }
@@ -1366,15 +1368,37 @@ fun AgencySpaceListScreen(
                         modifier = Modifier.padding(horizontal = pad),
                     )
                 }
-                item(key = "agency-tools-toggle") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("ابزارهای همکاری تیم", style = AppTypography.labelLarge,
-                            color = DfThemeColors.textPrimary(), modifier = Modifier.weight(1f))
-                        DfSoftChip(text = if (showTools) "بستن ابزارها" else "نمایش ابزارها",
-                            selected = showTools, onClick = { showTools = !showTools })
+                if (state.showAnalytics && state.kpis != null) {
+                    item(key = "space-summary") {
+                        val kpis = state.kpis!!
+                        Surface(modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
+                            color = DfThemeColors.surface(), shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
+                            Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("نمای کلی فضای اشتراکی", style = AppTypography.labelLarge, modifier = Modifier.weight(1f))
+                                    DfSoftChip(text = if (showKpis) "بستن" else "آمار بیشتر", selected = showKpis, onClick = { showKpis = !showKpis })
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                                    listOf("املاک" to kpis.activeProperties, "مخاطبین" to kpis.activeContacts, "ناشران" to kpis.activePublishers).forEach { (label, count) ->
+                                        Column(Modifier.weight(1f)) {
+                                            Text(DateUtils.toPersianDigits(count.toString()), style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
+                                            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                                        }
+                                    }
+                                }
+                                if (showKpis) Text("ذخیره‌ها: " + DateUtils.toPersianDigits(kpis.totalCopies.toString()), style = AppTypography.labelSmall)
+                            }
+                        }
+                    }
+                }
+                item(key = "space-controls") {
+                    LazyRow(modifier = Modifier.padding(horizontal = pad), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                        item { DfSoftChip(text = "ابزارهای تیم", selected = showTools, onClick = { showTools = !showTools }) }
+                        if (state.tab == AgencySpaceTab.PROPERTIES || state.tab == AgencySpaceTab.ALL) {
+                            item { DfSoftChip(text = "زونکن‌ها", selected = showCabinets || state.cabinetId != null, onClick = { showCabinets = !showCabinets }) }
+                        }
+                        if (state.canModerateSpace) item { DfSoftChip(text = "مدیریت انتشار", selected = showModeration || state.selectMode, onClick = { showModeration = !showModeration }) }
                     }
                 }
                 if (showTools) {
@@ -1389,43 +1413,7 @@ fun AgencySpaceListScreen(
                     )
                 }
                 }
-                if (state.tab == AgencySpaceTab.PROPERTIES || state.tab == AgencySpaceTab.ALL) {
-                    item(key = "space-deal-quick-categories") {
-                        Column(Modifier.fillMaxWidth().padding(horizontal = pad),
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                            Text("نوع معامله", style = AppTypography.labelSmall,
-                                color = DfThemeColors.textSecondary())
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                                items(listOf("") + ir.divarfiling.mobile.feature.crm.PropertyConstants.DEAL_MODES,
-                                    key = { it }) { mode ->
-                                    DfSoftChip(
-                                        text = mode.ifBlank { "همه معاملات" },
-                                        selected = state.tab == AgencySpaceTab.PROPERTIES && state.filters.dealMode == mode,
-                                        onClick = { viewModel.setQuickDealMode(mode) },
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                if (state.tab == AgencySpaceTab.PROPERTIES || state.tab == AgencySpaceTab.ALL) {
-                    item(key = "space-property-quick-categories") {
-                        Column(Modifier.fillMaxWidth().padding(horizontal = pad),
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                            Text("نوع ملک", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                                items(listOf("") + ir.divarfiling.mobile.feature.crm.PropertyConstants.PROPERTY_TYPES,
-                                    key = { it }) { type ->
-                                    DfSoftChip(
-                                        text = type.ifBlank { "همه املاک" },
-                                        selected = state.tab == AgencySpaceTab.PROPERTIES && state.filters.propertyType == type,
-                                        onClick = { viewModel.setQuickPropertyType(type) },
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+                if (showCabinets) {
                 if (state.tab == AgencySpaceTab.PROPERTIES || state.tab == AgencySpaceTab.ALL) {
                     item(key = "agency-cabinets") {
                         AgencyCabinetRail(
@@ -1446,6 +1434,8 @@ fun AgencySpaceListScreen(
                         )
                     }
                 }
+                }
+                if (showModeration || state.selectMode) {
                 if (state.canModerateSpace) {
                     item(key = "space-moderation-controls") {
                         Row(
@@ -1481,67 +1471,11 @@ fun AgencySpaceListScreen(
                         }
                     }
                 }
-                if (state.showAnalytics && state.kpis != null) {
-                    item(key = "space-kpi-toggle") {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
-                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                "نمای کلی فضای اشتراکی",
-                                style = AppTypography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = DfThemeColors.textSecondary(),
-                                modifier = Modifier.weight(1f),
-                            )
-                            DfSoftChip(
-                                text = if (showKpis) "بستن آمار" else "مشاهده آمار",
-                                selected = showKpis,
-                                onClick = { showKpis = !showKpis },
-                            )
-                        }
-                    }
-                    if (showKpis) {
-                        item(key = "space-kpis") {
-                            AgencySpaceKpiRow(
-                                kpis = state.kpis!!,
-                                modifier = Modifier.padding(horizontal = pad),
-                            )
-                        }
-                    }
                 }
-                item(key = "space-view-style") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            "نمایش نتایج",
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textSecondary(),
-                            modifier = Modifier.weight(1f),
-                        )
-                        DfSoftChip(
-                            text = "کارت کامل",
-                            selected = !compactView,
-                            onClick = { compactView = false },
-                        )
-                        DfSoftChip(
-                            text = "فشرده",
-                            selected = compactView,
-                            onClick = { compactView = true },
-                        )
-                    }
-                }
-                if (!state.isLoading) {
-                    item(key = "space-results") {
-                        TeamSectionLabel(
-                            title = "نتایج جستجو",
-                            subtitle = "${DateUtils.toPersianDigits(state.total.toString())} نتیجه",
-                            modifier = Modifier.padding(horizontal = pad),
-                        )
+                item(key = "space-results") {
+                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically) {
+                        Text(DateUtils.toPersianDigits(state.total.toString()) + " نتیجه", style = AppTypography.labelLarge, modifier = Modifier.weight(1f))
+                        DfSoftChip(text = if (compactView) "نمای فشرده" else "نمای کامل", selected = false, onClick = { compactView = !compactView })
                     }
                 }
                 state.error?.let { err ->
@@ -1743,7 +1677,7 @@ private fun AgencySpaceKpiRow(
             TeamMetric("فایل‌ها", DateUtils.toPersianDigits(kpis.activeProperties.toString()), DfThemeColors.info(), DfIcons.Building),
             TeamMetric("مخاطبین", DateUtils.toPersianDigits(kpis.activeContacts.toString()), DfThemeColors.success(), DfIcons.Users),
             TeamMetric("ناشران", DateUtils.toPersianDigits(kpis.activePublishers.toString()), DfThemeColors.primary(), DfIcons.User),
-            TeamMetric("کپی CRM", DateUtils.toPersianDigits(kpis.totalCopies.toString()), DfThemeColors.warning(), DfIcons.Sparkles),
+            TeamMetric("ذخیره‌ها", DateUtils.toPersianDigits(kpis.totalCopies.toString()), DfThemeColors.warning(), DfIcons.Sparkles),
         ),
         modifier = modifier,
     )
@@ -1753,7 +1687,7 @@ private fun agencySpaceEmptyCopy(tab: String): Pair<String, String> = when (tab)
     AgencySpaceTab.PROPERTIES -> "فایلی نیست" to "هنوز ملکی در فضای آژانس منتشر نشده."
     AgencySpaceTab.CONTACTS -> "مخاطبی نیست" to "هنوز مخاطبی در فضای آژانس منتشر نشده."
     AgencySpaceTab.PUBLISHED_BY_ME -> "هنوز منتشر نکرده‌اید" to "انتشارهای شما اینجا نمایش داده می‌شود."
-    AgencySpaceTab.SAVED_BY_ME -> "هنوز ذخیره نکرده‌اید" to "مواردی که به CRM شخصی اضافه کنید اینجا هست."
+    AgencySpaceTab.SAVED_BY_ME -> "هنوز ذخیره نکرده‌اید" to "مواردی که به پرونده‌های شخصی اضافه کنید اینجا هست."
     else -> "فضای آژانس خالی است" to "هنوز چیزی در فضای آژانس منتشر نشده."
 }
 
@@ -2287,7 +2221,7 @@ fun AgencySpaceAnalyticsPanel(
                     contactTint, DfIcons.Users, onClick = { onOpenBrowse(AgencySpaceTab.CONTACTS) }),
                 TeamMetric("ناشر فعال", DateUtils.toPersianDigits(kpis.activePublishers.coerceAtLeast(0).toString()),
                     DfThemeColors.primary(), DfIcons.User),
-                TeamMetric("کپی در CRM", DateUtils.toPersianDigits(kpis.totalCopies.coerceAtLeast(0).toString()),
+                TeamMetric("ذخیره در پرونده‌های من", DateUtils.toPersianDigits(kpis.totalCopies.coerceAtLeast(0).toString()),
                     DfThemeColors.warning(), DfIcons.Sparkles),
             ),
         )
@@ -2462,7 +2396,7 @@ private fun AgencySpaceWeeklyAnalytics(
                         fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary(),
                     )
                     Text(
-                        "تعداد واقعی انتشارها و استفاده از CRM تیم",
+                        "تعداد واقعی انتشارها و استفاده از پرونده‌های تیم",
                         style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(),
                     )
                 }
