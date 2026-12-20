@@ -92,9 +92,9 @@ private fun metricName(s:String)=when(s){"price_per_sqm"->"قیمت هر متر 
 @Composable
 private fun AtlasCard(title:String, subtitle:String, content:@Composable ColumnScope.()->Unit){
     Surface(Modifier.fillMaxWidth(),shape=FilingChrome.shape,color=FilingChrome.surface(),border=FilingChrome.border()){
-        Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
-            Text(title,style=AppTypography.sectionTitle,fontWeight=FontWeight.Bold,color=DfThemeColors.textPrimary())
-            Text(subtitle,style=AppTypography.meta,color=DfThemeColors.textSecondary())
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)){
+            Text(title, style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold,color=DfThemeColors.textPrimary())
+            if (subtitle.isNotBlank()) Text(subtitle, style = AppTypography.meta,color=DfThemeColors.textSecondary())
             content()
         }
     }
@@ -109,7 +109,7 @@ private fun StatLine(label:String,value:String){
 @Composable
 private fun RatioBar(value:Double?){
     if(value!=null&&value.isFinite()) LinearProgressIndicator(progress={(value/100).coerceIn(0.0,1.0).toFloat()},
-        modifier=Modifier.fillMaxWidth().height(7.dp),color=DfThemeColors.primary())
+        modifier=Modifier.fillMaxWidth().height(4.dp),color=DfThemeColors.textSecondary())
 }
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -122,7 +122,7 @@ internal fun GeoIntelligencePanel(geo:GeoIntelligenceV2?,filters:Map<String,Stri
     val current=cells.firstOrNull{it.id==id}
     val values=remember(cells,layer){cells.mapNotNull{atlasValue(it,layer)}}
     val low=values.minOrNull();val high=values.maxOrNull()
-    val accent=DfThemeColors.primary();val muted=DfThemeColors.textSecondary()
+    val accent=DfThemeColors.textSecondary();val muted=DfThemeColors.textSecondary()
     AtlasCard("اطلس هوش جغرافیایی","شبکه تحلیلی بر اساس مختصات گزارش‌شده؛ نه مرز رسمی محله یا نشانی دقیق."){
         StatLine("شاخص مالی",metricName(geo.metric))
         StatLine("میانه جامعه",amount(geo.baselineMedian)+" تومان")
@@ -214,7 +214,7 @@ internal fun MarketTimelinePanel(timeline:MarketTimelineV2?){
         else{
             val vals=rows.mapNotNull{it.median?.takeIf(Double::isFinite)}
             val lo=vals.minOrNull();val hi=vals.maxOrNull()
-            val accent=DfThemeColors.primary();val secondary=DfThemeColors.textSecondary()
+            val accent=DfThemeColors.textSecondary();val secondary=DfThemeColors.textSecondary()
             if(lo==null||hi==null) Text("برای میانه هفتگی نمونه کافی وجود ندارد.",style=AppTypography.bodyDescription)
             else if(vals.size==1) {
                 Surface(color=DfThemeColors.surfaceVariant(),shape=FilingChrome.shapeSmall){
@@ -259,7 +259,7 @@ internal fun MarketTimelinePanel(timeline:MarketTimelineV2?){
 internal fun DatasetHealthPanel(health:DatasetHealthV2?){
     if(health==null){AtlasCard("سلامت داده","گزارش کیفیت داده در دسترس نیست."){};return}
     AtlasCard("داشبورد سلامت داده","کل نمونه‌های یکتا قبل از پاک‌سازی مالی؛ وضعیت ثبت‌شده، نه بررسی زنده."){
-        Text(health.completenessScore?.let{digits("$it از 100")}?:"داده کافی نیست",style=AppTypography.sectionTitle,color=DfThemeColors.primary(),fontWeight=FontWeight.Bold)
+        Text(health.completenessScore?.let{digits("$it از 100")}?:"داده کافی نیست",style=AppTypography.sectionTitle,color=DfThemeColors.textSecondary(),fontWeight=FontWeight.Bold)
         RatioBar(health.completenessScore?.toDouble())
         StatLine("آخرین مبنای گزارش",date(health.asOf))
         StatLine("جامعه آماری",digits(health.population.toString()))
