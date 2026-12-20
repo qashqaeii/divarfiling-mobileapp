@@ -91,7 +91,7 @@ fun StorefrontScreen(
                 }
                 if (!inbox) item(key = "hero") {
                     DfFeatureCard {
-                        Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Box(Modifier.fillMaxWidth()) {
                                 DfListingImage(thumbnailUrl = profile.coverUrl, modifier = Modifier.fillMaxWidth().height(108.dp), shape = AppShapes.CardSmall, contentDescription = "کاور ویترین")
                                 Surface(modifier = Modifier.align(Alignment.TopEnd).padding(8.dp), shape = AppShapes.CardSmall, color = DfThemeColors.surface()) {
@@ -235,7 +235,7 @@ private fun StorefrontPreviewSheet(profile: StorefrontProfile, onDismiss: () -> 
     val agency = profile.kind == "agency"
     val phone = if (agency) profile.officePhone.takeIf { profile.showOfficePhone } else profile.workPhone.takeIf { profile.showWorkPhone }
     DfModalBottomSheet(onDismissRequest = onDismiss) {
-        DfSheetScaffold(title = "پیش‌نمایش ویترین", subtitle = "نمای اطلاعات ذخیره‌شده عمومی", onClose = onDismiss, bodyHeightFraction = 0.85f, compactContent = true,
+        DfSheetScaffold(title = "پیش‌نمایش ویترین", onClose = onDismiss, bodyHeightFraction = 0.85f, compactContent = true,
             footer = { DfFeatureAction(text = "بستن", onClick = onDismiss, modifier = Modifier.fillMaxWidth()) }) {
             if (!profile.isPublic) DfStatusBanner(message = "ویترین هنوز خصوصی است. این پیش‌نمایش فقط برای شماست.", tone = DfStatusTone.Info)
             DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
