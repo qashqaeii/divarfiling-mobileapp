@@ -58,7 +58,7 @@ fun ListingSpecsCard(
     val visibleSections = if (expanded) sections else sections.take(2)
 
     FilingSectionCard(modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             FilingSectionTitle(
                 title = "اطلاعات آگهی",
                 icon = DfIcons.ClipboardList,
@@ -108,13 +108,13 @@ fun ListingSpecsCard(
                         Text(
                             text = if (expanded) "بستن" else "مشاهده بیشتر",
                             style = AppTypography.labelSmall,
-                            color = DfThemeColors.primary(),
+                            color = DfThemeColors.textPrimary(),
                             fontWeight = FontWeight.SemiBold,
                         )
                         Icon(
                             imageVector = if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
                             contentDescription = null,
-                            tint = DfThemeColors.primary(),
+                            tint = DfThemeColors.textPrimary(),
                             modifier = Modifier.size(14.dp),
                         )
                     }
@@ -133,7 +133,7 @@ private fun SpecSection(section: ListingSpecSection) {
         border = FilingChrome.border(),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
         ) {
             Row(
@@ -143,14 +143,14 @@ private fun SpecSection(section: ListingSpecSection) {
                 Icon(
                     imageVector = section.icon,
                     contentDescription = null,
-                    tint = DfThemeColors.primary(),
+                    tint = DfThemeColors.textPrimary(),
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
                     text = section.title,
                     style = AppTypography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.primary(),
+                    color = DfThemeColors.textPrimary(),
                 )
             }
             section.items.forEach { item ->
