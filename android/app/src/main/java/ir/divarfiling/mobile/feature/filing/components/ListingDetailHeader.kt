@@ -186,8 +186,8 @@ fun ListingDetailHeader(
                     listing.unitStatus?.takeIf { it.isNotBlank() }?.let { status ->
                         StatusChip(
                             label = status,
-                            color = DfThemeColors.primary(),
-                            background = DfThemeColors.primary().copy(alpha = 0.12f),
+                            color = DfThemeColors.textPrimary(),
+                            background = DfThemeColors.textSecondary().copy(alpha = 0.08f),
                         )
                     }
                     Surface(
@@ -263,7 +263,7 @@ private fun ListingMarketValueRow(presentation: ListingValuePresentation) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -392,12 +392,12 @@ private fun PriceHeroCard(
     featured: Boolean = false,
 ) {
     Surface(modifier = modifier, shape = FilingChrome.shapeSmall,
-        color = if(featured) DfThemeColors.primaryContainer() else FilingChrome.surface(),
+        color = if(featured) FilingChrome.surface() else FilingChrome.surface(),
         border = FilingChrome.border(), shadowElevation = 0.dp) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
             Text(value, style = if(featured) AppTypography.sectionTitle else AppTypography.labelLarge,
-                fontWeight = FontWeight.Bold, color = DfThemeColors.primary())
+                fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
             if(!hint.isNullOrBlank()) Text(hint, style = AppTypography.meta, color = DfThemeColors.textSecondary())
         }
     }
@@ -499,7 +499,7 @@ private fun ListingCoreAmenityRow(listing: ListingDetailDto) {
         FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
