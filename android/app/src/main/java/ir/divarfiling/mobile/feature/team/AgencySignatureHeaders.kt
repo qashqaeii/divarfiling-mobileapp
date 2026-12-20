@@ -62,7 +62,7 @@ fun AgencySectionHeader(
     accent: AgencyHeaderAccent = AgencyHeaderAccent.Management,
     action: @Composable (() -> Unit)? = null,
 ) {
-    val tint = accent.tint()
+    val tint = DfThemeColors.textSecondary()
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -102,7 +102,7 @@ fun AgencySectionHeader(
 private fun AgencyHeaderIconContainer(
     icon: ImageVector,
     tint: Color,
-    size: Dp = 28.dp,
+    size: Dp = 22.dp,
 ) {
     Box(
         modifier = Modifier
@@ -129,32 +129,31 @@ fun AgencyDashboardHeader(
             .fillMaxWidth()
             .statusBarsPadding()
             .padding(horizontal = teamHorizontalPadding())
-            .padding(top = AppSpacing.xs, bottom = AppSpacing.sm),
+            .padding(vertical = 4.dp),
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = AppShapes.CardSmall,
-            color = DfThemeColors.surface(),
-            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+            color = Color.Transparent,
             shadowElevation = 0.dp,
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     
-                    .padding(AppSpacing.sm),
+                    .padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 DfHubBackButton(onClick = onBack, compact = true)
-                TeamAgencyLogo(agencyName = title, logoUrl = logoUrl, size = 40.dp, accent = accent)
+                TeamAgencyLogo(agencyName = title, logoUrl = logoUrl, size = 34.dp, accent = accent)
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
                         title,
-                        style = AppTypography.pageTitle,
+                        style = AppTypography.sectionTitle,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -200,77 +199,29 @@ fun AgencyManagementHeader(
     dense: Boolean = false,
     actions: @Composable () -> Unit = {},
 ) {
-    val tint = accent.tint()
-    val compactWidth = LocalConfiguration.current.screenWidthDp < 380
+    val compactWidth = LocalConfiguration.current.screenWidthDp < 360
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(horizontal = teamHorizontalPadding())
-            .padding(top = AppSpacing.xs, bottom = if (dense) AppSpacing.xs else AppSpacing.sm),
+        modifier = modifier.fillMaxWidth().statusBarsPadding()
+            .padding(horizontal = teamHorizontalPadding()).padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Surface(
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            shape = AppShapes.CardSmall,
-            color = DfThemeColors.surface(),
-            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-            shadowElevation = 0.dp,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    
-                    .padding(
-                        horizontal = if (compactWidth) AppSpacing.xs else AppSpacing.sm,
-                        vertical = AppSpacing.sm,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                ) {
-                    DfHubBackButton(onClick = onBack, compact = true)
-                    AgencyHeaderIconContainer(
-                        icon = icon,
-                        tint = DfThemeColors.textSecondary(),
-                        size = if (compactWidth || dense) 38.dp else 44.dp,
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
-                    ) {
-                        Text(
-                            title,
-                            style = if (compactWidth || dense) AppTypography.sectionTitle else AppTypography.pageTitle,
-                            fontWeight = FontWeight.Bold,
-                            color = DfThemeColors.textPrimary(),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (!subtitle.isNullOrBlank()) {
-                            Text(
-                                subtitle,
-                                style = if (dense) AppTypography.labelLarge else AppTypography.bodyDescription,
-                                color = DfThemeColors.textSecondary(),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                    if (!compactWidth) actions()
-                }
-                if (compactWidth) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.CenterEnd,
-                    ) {
-                        actions()
-                    }
-                }
+            androidx.compose.material3.IconButton(onClick = onBack) {
+                Icon(DfIcons.ArrowRight, contentDescription = "بازگشت", tint = DfThemeColors.textPrimary())
             }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = AppTypography.sectionTitle, fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textPrimary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (!dense && !subtitle.isNullOrBlank()) Text(subtitle, style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (!compactWidth) actions()
         }
+        if (compactWidth) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { actions() }
     }
 }
 
@@ -311,12 +262,11 @@ fun AgencyDetailProfileHeader(
             .fillMaxWidth()
             .statusBarsPadding()
             .padding(horizontal = teamHorizontalPadding())
-            .padding(top = AppSpacing.xs, bottom = AppSpacing.sm),
+            .padding(vertical = 4.dp),
     ) {
         Surface(
             shape = AppShapes.CardSmall,
-            color = DfThemeColors.surface(),
-            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+            color = Color.Transparent,
             shadowElevation = 0.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -324,16 +274,16 @@ fun AgencyDetailProfileHeader(
                 modifier = Modifier
                     .fillMaxWidth()
                     
-                    .padding(AppSpacing.sm),
+                    .padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 DfHubBackButton(onClick = onBack, compact = true)
-                TeamAvatar(name = avatarName, size = 40.dp, accent = accent)
+                TeamAvatar(name = avatarName, size = 34.dp, accent = accent)
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         title,
-                        style = AppTypography.pageTitle,
+                        style = AppTypography.sectionTitle,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
