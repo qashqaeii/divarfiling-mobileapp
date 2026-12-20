@@ -127,20 +127,20 @@ fun PostCallEnableWizard(
                 .navigationBarsPadding()
                 .padding(horizontal = AppSpacing.lg)
                 .padding(bottom = AppSpacing.xl),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Surface(
-                color = DfThemeColors.primaryContainer(),
+                color = DfThemeColors.surfaceVariant(),
                 shape = AppShapes.CardSmall,
-                border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.18f)),
+                border = BorderStroke(1.dp, DfThemeColors.textSecondary().copy(alpha = 0.18f)),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                    modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 ) {
                     Icon(DfIcons.Phone, contentDescription = null,
-                        tint = DfThemeColors.primary())
+                        tint = DfThemeColors.textSecondary())
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             "راه‌اندازی دستیار پس از تماس",
@@ -159,7 +159,7 @@ fun PostCallEnableWizard(
             LinearProgressIndicator(
                 progress = { (stepIndex + 1).toFloat() / steps.size.toFloat() },
                 modifier = Modifier.fillMaxWidth(),
-                color = DfThemeColors.primary(),
+                color = DfThemeColors.textSecondary(),
                 trackColor = DfThemeColors.surfaceVariant(),
             )
             Surface(
@@ -168,8 +168,8 @@ fun PostCallEnableWizard(
                 border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                    modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 ) {
                     WizardStepContent(step = step, snapshot = snapshot)
                 }
@@ -365,7 +365,7 @@ private fun WizardTextBlock(title: String, body: String, status: String) {
         if (status.isNotBlank()) {
             Surface(
                 shape = AppShapes.Chip,
-                color = DfThemeColors.primaryContainer(),
+                color = DfThemeColors.surfaceVariant(),
             ) {
                 Text(
                     status,
