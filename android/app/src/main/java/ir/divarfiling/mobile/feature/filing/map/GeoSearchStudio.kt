@@ -26,12 +26,12 @@ private fun radiusText(n:Int)=if(n>=1000)fa((n/1000.0).toString().removeSuffix("
 @Composable internal fun GeoSearchToolbar(selection:GeoDraft?,onOpen:()->Unit,onClear:()->Unit,modifier:Modifier=Modifier){
     Surface(modifier.fillMaxWidth(),shape=FilingChrome.shape,color=FilingChrome.surface(),border=FilingChrome.border(emphasized=selection!=null)){
         Row(Modifier.padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
-            Surface(onClick=onOpen,modifier=Modifier.weight(1f),shape=FilingChrome.shapeSmall,color=DfThemeColors.primary().copy(alpha=.08f)){
+            Surface(onClick=onOpen,modifier=Modifier.weight(1f),shape=FilingChrome.shapeSmall,color=DfThemeColors.surfaceVariant().copy(alpha=.35f)){
                 Row(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    Icon(DfIcons.MapPin,null,tint=DfThemeColors.primary(),modifier=Modifier.size(20.dp))
+                    Icon(DfIcons.MapPin,null,tint=DfThemeColors.textSecondary(),modifier=Modifier.size(20.dp))
                     Column(Modifier.weight(1f)){
                         Text(if(selection==null)"جست‌وجو روی نقشه" else "محدوده "+selection.kind.label,
-                            style=AppTypography.labelLarge,fontWeight=FontWeight.Bold,color=DfThemeColors.primary())
+                            style=AppTypography.labelLarge,fontWeight=FontWeight.Bold,color=DfThemeColors.textSecondary())
                         Text(if(selection==null)"رسم محدوده یا انتخاب شعاع" else if(selection.kind==GeoKind.Circle)radiusText(selection.radius) else "فقط آگهی‌های داخل محدوده",
                             style=AppTypography.meta,color=DfThemeColors.textSecondary())
                     }
@@ -43,9 +43,9 @@ private fun radiusText(n:Int)=if(n>=1000)fa((n/1000.0).toString().removeSuffix("
 }
 @Composable internal fun GeoSearchPicker(selection:GeoDraft?,onDismiss:()->Unit,onStart:(GeoKind)->Unit,onEdit:()->Unit,onClear:()->Unit){
     DfModalBottomSheet(onDismissRequest=onDismiss){
-        DfSheetScaffold(title="جست‌وجوی مکانی",subtitle="محدوده دلخواه روی نقشه را انتخاب کنید.",icon=DfIcons.MapPin,onClose=onDismiss,bodyHeightFraction=.78f){
+        DfSheetScaffold(title="جست‌وجوی مکانی",subtitle="محدوده دلخواه روی نقشه را انتخاب کنید.",icon=DfIcons.MapPin,onClose=onDismiss,bodyHeightFraction=.65f,compactContent=true){
             if(selection!=null){
-                Text("محدوده فعال: "+selection.kind.label,style=AppTypography.labelLarge,color=DfThemeColors.primary())
+                Text("محدوده فعال: "+selection.kind.label,style=AppTypography.labelLarge,color=DfThemeColors.textSecondary())
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                     OutlinedButton(onClick=onEdit,modifier=Modifier.weight(1f).heightIn(min=48.dp)){Text("ویرایش")}
                     OutlinedButton(onClick=onClear,modifier=Modifier.weight(1f).heightIn(min=48.dp)){Text("حذف")}
@@ -53,8 +53,8 @@ private fun radiusText(n:Int)=if(n>=1000)fa((n/1000.0).toString().removeSuffix("
             }
             GeoKind.entries.forEach{kind->
                 Surface(onClick={onStart(kind)},shape=FilingChrome.shapeSmall,color=DfThemeColors.surfaceVariant().copy(alpha=.35f),border=FilingChrome.border()){
-                    Row(Modifier.fillMaxWidth().heightIn(min=76.dp).padding(12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-                        GeoModeIcon(kind,Modifier.size(44.dp))
+                    Row(Modifier.fillMaxWidth().heightIn(min=64.dp).padding(8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+                        GeoModeIcon(kind,Modifier.size(36.dp))
                         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
                             Text(kind.label,style=AppTypography.labelLarge,fontWeight=FontWeight.Bold)
                             Text(kind.instruction,style=AppTypography.meta,color=DfThemeColors.textSecondary())
@@ -67,7 +67,7 @@ private fun radiusText(n:Int)=if(n>=1000)fa((n/1000.0).toString().removeSuffix("
     }
 }
 @Composable private fun GeoModeIcon(kind:GeoKind,modifier:Modifier){
-    val accent=DfThemeColors.primary()
+    val accent=DfThemeColors.textSecondary()
     Canvas(modifier){
         val w=size.width;val h=size.height;val stroke=2.dp.toPx()
         when(kind){
@@ -84,7 +84,7 @@ private fun radiusText(n:Int)=if(n>=1000)fa((n/1000.0).toString().removeSuffix("
     Canvas(modifier.size(32.dp)){
         val c=center;val r=12.dp.toPx()
         drawCircle(Color.White,r,style=Stroke(3.dp.toPx()))
-        drawCircle(Color(0xFF7C3AED),r,style=Stroke(1.5.dp.toPx()))
+        drawCircle(Color(0xFF334155),r,style=Stroke(1.5.dp.toPx()))
         drawLine(Color(0xFF7C3AED),Offset(c.x-r,c.y),Offset(c.x+r,c.y),2.dp.toPx())
         drawLine(Color(0xFF7C3AED),Offset(c.x,c.y-r),Offset(c.x,c.y+r),2.dp.toPx())
     }
@@ -96,7 +96,7 @@ private fun radiusText(n:Int)=if(n>=1000)fa((n/1000.0).toString().removeSuffix("
             Column(Modifier.weight(1f,fill=false).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(4.dp)){
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
                 Text(draft.kind.label,style=AppTypography.labelLarge,fontWeight=FontWeight.Bold)
-                Text(when(draft.kind){GeoKind.Circle->if(draft.points.isEmpty())"بدون مرکز" else "مرکز انتخاب شد";GeoKind.Rectangle->fa("${draft.points.size} از 2 نقطه");GeoKind.Polygon->fa("${draft.points.size} از 24 نقطه")},style=AppTypography.meta,color=DfThemeColors.primary())
+                Text(when(draft.kind){GeoKind.Circle->if(draft.points.isEmpty())"بدون مرکز" else "مرکز انتخاب شد";GeoKind.Rectangle->fa("${draft.points.size} از 2 نقطه");GeoKind.Polygon->fa("${draft.points.size} از 24 نقطه")},style=AppTypography.meta,color=DfThemeColors.textSecondary())
             }
             Text(notice?:draft.kind.instruction,style=AppTypography.meta,color=if(notice!=null)DfThemeColors.error()else DfThemeColors.textSecondary())
             if(draft.kind==GeoKind.Circle){
