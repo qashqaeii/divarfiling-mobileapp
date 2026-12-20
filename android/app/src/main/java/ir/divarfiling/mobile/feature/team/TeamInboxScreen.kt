@@ -370,9 +370,9 @@ fun TeamInboxScreen(
                 sectionLabel = "آژانس",
                 icon = DfIcons.UserPlus,
                 iconContainerColor = DfThemeColors.surfaceVariant(),
-                iconTint = DfThemeColors.primary(),
+                iconTint = DfThemeColors.textSecondary(),
                 onClose = viewModel::dismissAssign,
-                bodyHeightFraction = 0.74f,
+                bodyHeightFraction = 0.62f,
                 footer = {
                     DfSheetActions(
                         primaryText = "ادامه",
@@ -438,12 +438,12 @@ fun TeamInboxScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
                     color = DfThemeColors.surface(),
-                    shadowElevation = 8.dp,
+                    shadowElevation = 0.dp,
                     border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -475,7 +475,6 @@ fun TeamInboxScreen(
         },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            TeamAmbientBackground()
             DfPullRefresh(
                 isRefreshing = state.isRefreshing,
                 onRefresh = { viewModel.refresh() },
@@ -532,22 +531,14 @@ fun TeamInboxScreen(
                             }
                         }
                     }
-                    item {
-                        DfSecondaryButton(
-                            text = if (state.selectMode) "لغو انتخاب گروهی" else "انتخاب گروهی",
-                            onClick = viewModel::toggleSelectMode,
-                            enabled = !state.isSubmitting && !state.isLoadingAssignees,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = pad),
-                        )
-                    }
                     item(key = "inbox-count") {
-                        TeamSectionLabel(
-                            title = "سرنخ‌های ورودی",
-                            subtitle = "${DateUtils.toPersianDigits(filteredLeads.size.toString())} مورد در این نما",
-                            modifier = Modifier.padding(horizontal = pad),
-                        )
+                        Row(Modifier.fillMaxWidth().padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically) {
+                            Text(DateUtils.toPersianDigits(filteredLeads.size.toString()) + " سرنخ", style = AppTypography.labelLarge, modifier = Modifier.weight(1f))
+                            androidx.compose.material3.TextButton(onClick = viewModel::toggleSelectMode,
+                                enabled = !state.isSubmitting && !state.isLoadingAssignees) {
+                                Text(if (state.selectMode) "لغو انتخاب" else "انتخاب گروهی")
+                            }
+                        }
                     }
                     state.error?.let { err ->
                         if (!state.isLoading) {
@@ -614,35 +605,14 @@ private fun TeamInboxOverview(
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = DfThemeColors.surface(),
-        shape = AppShapes.Hero,
+        shape = AppShapes.CardSmall,
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    DfIcons.Sparkles,
-                    contentDescription = null,
-                    tint = DfThemeColors.primary(),
-                    modifier = Modifier.padding(2.dp),
-                )
-                Text(
-                    "وضعیت صندوق سرنخ",
-                    style = AppTypography.cardTitle,
-                    fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.textPrimary(),
-                )
-            }
-            Text(
-                "آمار بر اساس سرنخ‌های همین فیلتر",
-                style = AppTypography.labelSmall,
-                color = DfThemeColors.textMuted(),
-            )
+            Text("خلاصه همین نما", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -664,12 +634,11 @@ private fun TeamInboxMetric(
 ) {
     Surface(
         modifier = modifier,
-        color = tint.copy(alpha = if (DfThemeColors.isDark()) 0.14f else 0.07f),
+        color = DfThemeColors.surface(),
         shape = AppShapes.CardSmall,
-        border = BorderStroke(1.dp, tint.copy(alpha = 0.12f)),
     ) {
         Column(
-            modifier = Modifier.padding(vertical = AppSpacing.sm, horizontal = AppSpacing.xs),
+            modifier = Modifier.padding(vertical = AppSpacing.xs, horizontal = AppSpacing.xs),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
