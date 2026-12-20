@@ -31,6 +31,7 @@ object DfIcons {
     val Sparkles: ImageVector = LucideIcons.Sparkles
     val Smartphone: ImageVector = LucideIcons.Smartphone
     val ChevronLeft: ImageVector = LucideIcons.ChevronLeft
+    val ChevronRight: ImageVector = LucideIcons.ChevronRight
     val ChevronDown: ImageVector = LucideIcons.ChevronDown
     val Menu: ImageVector = LucideIcons.Menu
     val Play: ImageVector = LucideIcons.Play
