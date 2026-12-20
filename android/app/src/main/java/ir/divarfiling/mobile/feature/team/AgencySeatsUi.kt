@@ -89,37 +89,24 @@ fun AgencySeatsDashboard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(primary.copy(alpha = if (DfThemeColors.isDark()) 0.13f else 0.075f), Color.Transparent),
-                    ),
-                )
                 .padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(
-                    shape = AppShapes.IconContainer,
-                    color = DfThemeColors.primaryContainer(),
-                    border = BorderStroke(1.dp, primary.copy(alpha = 0.12f)),
-                ) {
-                    Box(modifier = Modifier.size(46.dp), contentAlignment = Alignment.Center) {
-                        Icon(DfIcons.Lock, contentDescription = null, tint = primary, modifier = Modifier.size(22.dp))
-                    }
-                }
+                Icon(DfIcons.Lock, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(22.dp))
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         "ظرفیت صندلی‌های آژانس",
-                        style = AppTypography.cardTitle,
+                        style = AppTypography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = DfThemeColors.textPrimary(),
                     )
                     Text(
-                        "وضعیت تخصیص لایسنس‌های مشاوران",
+                        "اشتراک آژانس",
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textSecondary(),
                     )
@@ -152,7 +139,7 @@ fun AgencySeatsDashboard(
             }
             LinearProgressIndicator(
                 progress = { fraction },
-                modifier = Modifier.fillMaxWidth().height(7.dp).clip(AppShapes.CardSmall),
+                modifier = Modifier.fillMaxWidth().height(4.dp).clip(AppShapes.CardSmall),
                 color = primary,
                 trackColor = DfThemeColors.surfaceVariant(),
             )
@@ -191,27 +178,12 @@ private fun AgencySeatMetricTile(
     tint: Color,
     modifier: Modifier,
 ) {
-    Surface(
-        modifier = modifier,
-        shape = AppShapes.CardSmall,
-        color = tint.copy(alpha = if (DfThemeColors.isDark()) 0.12f else 0.065f),
-        border = BorderStroke(1.dp, tint.copy(alpha = 0.10f)),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = AppSpacing.xs, vertical = 11.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp), tint = tint)
-            Text(
-                DateUtils.toPersianDigits(value.toString()),
-                style = AppTypography.sectionTitle,
-                fontWeight = FontWeight.Bold,
-                color = DfThemeColors.textPrimary(),
-                maxLines = 1,
-            )
-            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), maxLines = 1)
-        }
+    Column(modifier = modifier.padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(DateUtils.toPersianDigits(value.toString()), style = AppTypography.sectionTitle,
+            fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+        Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
     }
 }
 
@@ -241,7 +213,7 @@ fun AgencySeatOccupiedRow(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -256,11 +228,11 @@ fun AgencySeatOccupiedRow(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TeamAvatar(name = displayName, size = 46.dp, accent = roleAccent(member.role))
+                TeamAvatar(name = displayName, size = 36.dp, accent = DfThemeColors.textSecondary())
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         displayName,
-                        style = AppTypography.cardTitle,
+                        style = AppTypography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = DfThemeColors.textPrimary(),
                         maxLines = 1,
@@ -308,27 +280,14 @@ fun AgencySeatOccupiedRow(
                     }
                 }
             }
-            Surface(
-                onClick = onRelease,
-                enabled = enabled && member.licenseId != null && member.licenseId > 0L,
-                modifier = Modifier.fillMaxWidth(),
-                shape = AppShapes.CardSmall,
-                color = DfThemeColors.surfaceVariant().copy(alpha = 0.35f),
-                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(horizontal = AppSpacing.sm),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                androidx.compose.material3.TextButton(
+                    onClick = onRelease,
+                    enabled = enabled && member.licenseId != null && member.licenseId > 0L,
                 ) {
-                    Icon(DfIcons.LogOut, contentDescription = null, tint = DfThemeColors.error(), modifier = Modifier.size(17.dp))
-                    Spacer(Modifier.width(7.dp))
-                    Text(
-                        "آزادسازی صندلی",
-                        style = AppTypography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = DfThemeColors.error(),
-                    )
+                    Icon(DfIcons.LogOut, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("آزادسازی", style = AppTypography.labelLarge)
                 }
             }
         }
@@ -364,7 +323,7 @@ fun AgencySeatFreeRow(
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     license.plan.ifBlank { "لایسنس آژانس" },
-                    style = AppTypography.cardTitle,
+                    style = AppTypography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = DfThemeColors.textPrimary(),
                     maxLines = 1,
@@ -411,7 +370,7 @@ fun AgencySeatLicensePickCard(
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -449,14 +408,14 @@ fun AgencySeatMemberPickCard(
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 70.dp).padding(AppSpacing.sm),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(AppSpacing.sm),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TeamAvatar(
                 name = PresentationLabels.memberDisplayName(member.name, member.phone),
-                size = 44.dp,
-                accent = roleAccent(member.role),
+                size = 36.dp,
+                accent = DfThemeColors.textSecondary(),
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
@@ -498,13 +457,13 @@ fun AgencyMemberWithoutSeatRow(
         ) {
             TeamAvatar(
                 name = PresentationLabels.memberDisplayName(member.name, member.phone),
-                size = 44.dp,
-                accent = roleAccent(member.role),
+                size = 36.dp,
+                accent = DfThemeColors.textSecondary(),
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     PresentationLabels.memberDisplayName(member.name, member.phone),
-                    style = AppTypography.cardTitle,
+                    style = AppTypography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = DfThemeColors.textPrimary(),
                     maxLines = 1,
@@ -538,7 +497,7 @@ private fun AgencySeatSequenceChip(
     Column(
         modifier = Modifier
             .clip(AppShapes.CardSmall)
-            .background(tint.copy(alpha = 0.09f))
+            .background(DfThemeColors.surfaceVariant())
             .padding(horizontal = AppSpacing.sm, vertical = if (compact) 7.dp else 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
