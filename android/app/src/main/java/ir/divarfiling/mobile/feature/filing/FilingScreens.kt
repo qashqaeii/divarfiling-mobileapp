@@ -199,7 +199,7 @@ fun DatasetsScreen(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = listBottomPad),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item {
                     FilingHubHeader(
@@ -228,6 +228,9 @@ fun DatasetsScreen(
                             Icon(DfIcons.BarChart, "آمار فایلینگ", tint = DfThemeColors.primary(), modifier = Modifier.size(22.dp))
                         }
                     }
+                }
+                item(key = "dataset-count") {
+                    Text("${DateUtils.toPersianDigits(filteredDatasets.size.toString())} فایل در فهرست", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal))
                 }
                 state.error?.let { error ->
                     item { DfErrorBanner(error, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) }
