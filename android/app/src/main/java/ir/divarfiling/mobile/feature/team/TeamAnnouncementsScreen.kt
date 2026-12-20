@@ -476,7 +476,7 @@ fun TeamAnnouncementsScreen(
             ) {
                 LazyColumn(
                     contentPadding = teamListContentPadding(),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 ) {
                     item {
                         TeamAgencyScreenHeader(
@@ -515,7 +515,7 @@ fun TeamAnnouncementsScreen(
                                 border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.22f)),
                             ) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                                    modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                                 ) {
@@ -547,7 +547,7 @@ fun TeamAnnouncementsScreen(
                                 border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
                             ) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                                    modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
