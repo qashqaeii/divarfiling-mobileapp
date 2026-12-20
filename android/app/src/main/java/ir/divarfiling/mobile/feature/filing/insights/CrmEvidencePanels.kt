@@ -28,9 +28,9 @@ private fun n(value: Number)=fa(NumberFormat.getNumberInstance(Locale.US).apply{
 @Composable
 private fun ActionCard(title:String, subtitle:String, content:@Composable ColumnScope.()->Unit){
     Surface(Modifier.fillMaxWidth(),shape=FilingChrome.shape,color=FilingChrome.surface(),border=FilingChrome.border()){
-        Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
-            Text(title,style=AppTypography.sectionTitle,fontWeight=FontWeight.Bold,color=DfThemeColors.textPrimary())
-            Text(subtitle,style=AppTypography.meta,color=DfThemeColors.textSecondary())
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)){
+            Text(title, style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold,color=DfThemeColors.textPrimary())
+            if (subtitle.isNotBlank()) Text(subtitle, style = AppTypography.meta,color=DfThemeColors.textSecondary())
             content()
         }
     }
@@ -82,11 +82,11 @@ internal fun CrmIntelligencePanel(state:CrmIntelligenceState,radar:OpportunityRa
         OutlinedButton(onClick={picker=true},enabled=!state.reminderLoading,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("انتخاب یا تغییر املاک")}
         Button(onClick=onLoad,enabled=state.selectedIds.isNotEmpty()&&!state.loading&&!state.reminderLoading,
             modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(state.loading)"در حال تطبیق…" else "یافتن مشتریان مناسب")}
-        if(state.loading)LinearProgressIndicator(Modifier.fillMaxWidth())
+        if(state.loading)LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = DfThemeColors.textSecondary())
         state.error?.let{Text(it,color=DfThemeColors.error(),style=AppTypography.bodyDescription)}
         state.reminderError?.let{Text(it,color=DfThemeColors.error(),style=AppTypography.bodyDescription)}
         state.reminder?.let{result->
-            Text(if(result.created)"پیگیری ثبت شد." else "پیگیری باز قبلی وجود دارد؛ دوباره ثبت نشد.",color=DfThemeColors.primary(),style=AppTypography.labelLarge)
+            Text(if(result.created)"پیگیری ثبت شد." else "پیگیری باز قبلی وجود دارد؛ دوباره ثبت نشد.",color=DfThemeColors.textSecondary(),style=AppTypography.labelLarge)
             Text("زمان ثبت‌شده: "+(DateUtils.formatJalaliDateTime(result.dueAt)?:fa(result.dueAt)),style=AppTypography.meta)
         }
         if(state.reminderLoading)Text("در حال ثبت پیگیری…",style=AppTypography.meta)
@@ -106,7 +106,7 @@ internal fun CrmIntelligencePanel(state:CrmIntelligenceState,radar:OpportunityRa
                         Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
                                 Column(Modifier.weight(1f)){Text(contact.name,style=AppTypography.labelLarge,fontWeight=FontWeight.Bold);Text(contact.customerType,style=AppTypography.meta)}
-                                Text(n(contact.score),color=DfThemeColors.primary(),style=AppTypography.sectionTitle,fontWeight=FontWeight.Bold)
+                                Text(n(contact.score),color=DfThemeColors.textSecondary(),style=AppTypography.sectionTitle,fontWeight=FontWeight.Bold)
                             }
                             LinearProgressIndicator(progress={(contact.score/100f).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth())
                             contact.reasons.forEach{Text("• "+it,style=AppTypography.bodyDescription)}
@@ -188,7 +188,7 @@ internal fun EvidenceAssistantPanel(state:EvidenceState,mode:String?,ready:Boole
         OutlinedButton(onClick={request("customer")},enabled=available,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("گزارش مناسب مشتری")}
         OutlinedButton(onClick={request("manager")},enabled=available,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("گزارش داخلی مدیر")}
         if(!ready)Text("ابتدا تحلیل را به‌روزرسانی کنید.",style=AppTypography.meta)
-        if(active?.loading==true)LinearProgressIndicator(Modifier.fillMaxWidth())
+        if(active?.loading==true)LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = DfThemeColors.textSecondary())
         active?.error?.let{Text(it,style=AppTypography.bodyDescription,color=DfThemeColors.error())}
     }
     active?.response?.let{result->
@@ -200,7 +200,7 @@ internal fun EvidenceAssistantPanel(state:EvidenceState,mode:String?,ready:Boole
                 Surface(shape=FilingChrome.shapeSmall,color=DfThemeColors.surfaceVariant().copy(alpha=.35f)){
                     Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
                         Text(fact.label,style=AppTypography.labelLarge)
-                        Text(n(fact.value)+" "+fact.unit,style=AppTypography.sectionTitle,color=DfThemeColors.primary(),fontWeight=FontWeight.Bold)
+                        Text(n(fact.value)+" "+fact.unit,style=AppTypography.sectionTitle,color=DfThemeColors.textSecondary(),fontWeight=FontWeight.Bold)
                         fact.location?.let{Text(it,style=AppTypography.meta)}
                         fact.sampleCount?.let{Text("${n(it)} نمونه",style=AppTypography.meta)}
                         Text(fact.note,style=AppTypography.meta)
