@@ -45,8 +45,8 @@ fun PostCallPendingInboxSection(modifier: Modifier = Modifier) {
 
     DfCard(modifier = modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            modifier = Modifier.padding(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Text(
                 "تماس‌های نیازمند ثبت",
@@ -85,7 +85,7 @@ private fun PendingCallRow(item: PendingPostCall, onComplete: () -> Unit) {
         shape = RoundedCornerShape(14.dp),
         color = DfThemeColors.surfaceVariant().copy(alpha = 0.35f),
     ) {
-        Column(modifier = Modifier.padding(AppSpacing.md)) {
+        Column(modifier = Modifier.padding(AppSpacing.sm)) {
             Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.Medium)
             Text(
                 "$kindLabel · $timeLabel",
@@ -96,7 +96,7 @@ private fun PendingCallRow(item: PendingPostCall, onComplete: () -> Unit) {
             Text(
                 "تکمیل ثبت",
                 style = AppTypography.labelSmall,
-                color = DfColors.Purple,
+                color = DfThemeColors.textPrimary(),
                 modifier = Modifier.padding(top = AppSpacing.xs),
             )
         }
