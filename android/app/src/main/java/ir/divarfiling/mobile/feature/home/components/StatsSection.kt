@@ -41,7 +41,7 @@ fun StatsSection(
 ) {
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         if (isLoading) {
             DfShimmerBox(modifier = Modifier.fillMaxWidth().height(136.dp))
@@ -60,12 +60,12 @@ fun StatsSection(
                 modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 136.dp),
                 shape = HomeChrome.shape,
                 color = HomeChrome.surface(),
-                border = HomeChrome.border(),
+                border = null,
                 shadowElevation = 0.dp,
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -145,7 +145,7 @@ private fun CompactKpi(
         modifier = modifier.defaultMinSize(minHeight = 96.dp),
         shape = HomeChrome.shapeSmall,
         color = HomeChrome.surface(),
-        border = HomeChrome.border(),
+        border = null,
         shadowElevation = 0.dp,
     ) {
         Column(

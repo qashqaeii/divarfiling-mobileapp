@@ -95,21 +95,21 @@ fun HomePerformanceChartSection(
             .fillMaxWidth()
             .padding(horizontal = AppSpacing.screenHorizontal)
             .dfReveal(reveal),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         DfSectionTitle(title = "عملکرد امروز")
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = HomeChrome.shape,
             color = HomeChrome.surface(),
-            border = HomeChrome.border(),
+            border = null,
             shadowElevation = 0.dp,
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),

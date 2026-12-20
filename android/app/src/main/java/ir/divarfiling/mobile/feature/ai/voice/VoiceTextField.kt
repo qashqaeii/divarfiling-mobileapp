@@ -241,7 +241,7 @@ fun VoiceTextField(
             shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
         ) {
             Row(
-                modifier = Modifier.padding(12.dp),
+                modifier = Modifier.padding(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

@@ -77,9 +77,9 @@ internal fun AdvancedAnalyticsPanel(data: DatasetInsightsData, state: DatasetIns
     }
     val rows = (data.outlierDetails["items"] as? JsonArray).orEmpty()
     val total = data.outlierDetails.marketCount("total")
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         DfFeatureCard {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 DfFeatureSection("فرصت‌ها و کیفیت داده")
                 data.opportunities.forEach { element ->
                     val obj = element as? JsonObject ?: return@forEach
@@ -115,7 +115,7 @@ internal fun AdvancedAnalyticsPanel(data: DatasetInsightsData, state: DatasetIns
             }
         }
         DfFeatureCard {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 DfFeatureSection("مقایسه پوشه‌های استخراج")
                 DfFeatureAction(if (compareOpen) "بستن انتخاب پوشه" else "انتخاب پوشه دوم", {
                     compareOpen = !compareOpen
@@ -155,7 +155,7 @@ internal fun AdvancedAnalyticsPanel(data: DatasetInsightsData, state: DatasetIns
             }
         }
         DfFeatureCard {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 DfFeatureSection("گزارش تحلیلی")
                 DfFeatureAction("تحلیل با هوش مصنوعی", { aiConsent = true }, Modifier.fillMaxWidth(),
                     loading = state.aiLoading, enabled = !state.aiLoading && data.availableMetrics().isNotEmpty())

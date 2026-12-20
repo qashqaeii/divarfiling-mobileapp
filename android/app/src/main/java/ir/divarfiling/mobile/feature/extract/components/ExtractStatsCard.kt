@@ -69,7 +69,7 @@ fun ExtractStatsCard(
     }
 
     ExtractSectionCard(modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
             ExtractSectionTitle(title = "سهمیه امروز", icon = DfIcons.BarChart)
 
             Row(
@@ -215,7 +215,7 @@ private fun StatTile(
         modifier = modifier,
         shape = AppShapes.CardSmall,
         color = DfThemeColors.surfaceVariant().copy(alpha = 0.42f),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        border = null,
     ) {
         Column(
             modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),

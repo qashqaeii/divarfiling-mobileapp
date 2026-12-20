@@ -40,9 +40,9 @@ internal fun MarketAnalyticsDashboard(data: DatasetInsightsData) {
     val confidence = (data.confidence as? kotlinx.serialization.json.JsonObject)?.marketText("level")
     val excluded = data.dataQuality.marketCount("removed_count")
     if (metric == null && depth == null && amenities.isEmpty() && excluded == null) return
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         DfFeatureCard {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 DfFeatureSection("تحلیل بازار", icon = DfIcons.BarChart)
                 Text("آمار قیمت پیشنهادی آگهی‌های همین پوشه؛ نه قیمت قطعی معاملات.",
                     style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
@@ -86,7 +86,7 @@ internal fun MarketAnalyticsDashboard(data: DatasetInsightsData) {
             }
         }
         if (depth != null) DfFeatureCard {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 DfFeatureSection("توزیع قیمت آگهی‌ها", detail = fa(depth.total.toString()) + " نمونه")
                 val reference = when (data.metricColumn) {
                     "price_per_sqm" -> "قیمت هر متر"
@@ -115,7 +115,7 @@ internal fun MarketAnalyticsDashboard(data: DatasetInsightsData) {
             }
         }
         if (metric != null) DfFeatureCard {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 DfFeatureSection("مقایسه گروه‌ها", detail = metric.title)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     DfFeatureFilter(!byArea, { byArea = false; expanded = false }, "محله")
@@ -142,7 +142,7 @@ internal fun MarketAnalyticsDashboard(data: DatasetInsightsData) {
             }
         }
         if (amenities.isNotEmpty()) DfFeatureCard {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 DfFeatureSection("پوشش امکانات")
                 amenities.forEach { amenity ->
                     AnalyticsFact(amenity.label, amenity.coverage.toString().removeSuffix(".0") + "٪")
