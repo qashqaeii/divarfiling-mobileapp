@@ -377,18 +377,50 @@ private fun PropertyMapPreviewCard(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    Box(modifier = modifier.fillMaxWidth()) {
-        MapListingPreviewCard(
-            marker = marker,
-            onOpen = onOpen,
-            onNavigate = {
-                val lat = marker.lat ?: return@MapListingPreviewCard
-                val lng = marker.lng ?: return@MapListingPreviewCard
-                context.startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse("geo:$lat,$lng?q=$lat,$lng")),
-                )
-            },
-            onDismiss = onDismiss,
-        )
+    val prices = listOfNotNull(marker.priceLabel, marker.depositLabel?.let { "رهن: $it" }, marker.rentLabel?.let { "اجاره: $it" })
+        .filter { it.isNotBlank() && it != "—" }.distinct()
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = DfThemeColors.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(marker.title.orEmpty().ifBlank { "فایل ملکی" }, style = AppTypography.cardTitle,
+                        color = DfThemeColors.textPrimary(), maxLines = 2)
+                    val place = listOfNotNull(marker.city, marker.neighborhood, marker.street).filter { it.isNotBlank() }.distinct().joinToString(" · ")
+                    if (place.isNotBlank()) Text(place, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), maxLines = 1)
+                }
+                IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
+                    Icon(DfIcons.X, contentDescription = "بستن", tint = DfThemeColors.textSecondary())
+                }
+            }
+            prices.ifEmpty { listOf("قیمت ثبت نشده") }.forEach { price ->
+                Text(price, style = AppTypography.labelLarge, color = DfThemeColors.primary())
+            }
+            val specs = listOfNotNull(marker.areaLabel, marker.rooms).filter { it.isNotBlank() }.joinToString(" · ")
+            if (specs.isNotBlank()) Text(specs, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(onClick = onOpen, modifier = Modifier.weight(1f), shape = RoundedCornerShape(10.dp), color = DfThemeColors.primary()) {
+                    Text("جزئیات ملک", modifier = Modifier.padding(vertical = 14.dp), style = AppTypography.labelLarge,
+                        color = androidx.compose.ui.graphics.Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+                Surface(onClick = {
+                    val lat = marker.lat
+                    val lng = marker.lng
+                    if (lat != null && lng != null) {
+                        try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:$lat,$lng?q=$lat,$lng"))) }
+                        catch (_: android.content.ActivityNotFoundException) {
+                            android.widget.Toast.makeText(context, "برنامه مسیریابی نصب نیست", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }, shape = RoundedCornerShape(10.dp), color = DfThemeColors.surfaceVariant()) {
+                    Text("مسیریابی", modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+                }
+            }
+        }
     }
 }
