@@ -98,7 +98,7 @@ fun AgencyAdvisorProfileHero(
                 .fillMaxWidth()
                 
                 .padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
@@ -269,7 +269,7 @@ fun AgencyAdvisorWorkspaceSnapshot(
     ) {
         Column(
             modifier = Modifier.padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Text(
                 "پرونده در یک نگاه",
@@ -443,7 +443,7 @@ fun AgencyAdvisor360WorkspaceBody(
     onOpenListing: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
         if (tab != Advisor360Tab.OVERVIEW && tab != Advisor360Tab.ACTIVITIES) {
             DfTextField(
                 value = workspaceQuery,
@@ -583,7 +583,7 @@ private fun Advisor360OverviewPanel(
 ) {
     val periodLabel = DateUtils.toPersianDigits(overview.periodDays.toString())
     val accent = DfThemeColors.primary()
-    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
         DfAdaptiveFieldRow {
             Advisor360KpiTile("مخاطب", overview.contacts, DfIcons.Users, DfThemeColors.info(), Modifier.weight(1f))
             Advisor360KpiTile("املاک مشاور", overview.properties, DfIcons.Building, Color(0xFF0F766E), Modifier.weight(1f))
@@ -615,8 +615,8 @@ private fun Advisor360OverviewPanel(
             Column(
                 Modifier
                     
-                    .padding(AppSpacing.cardPadding),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -905,7 +905,7 @@ private fun Advisor360ContactCard(
     DfCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -967,7 +967,7 @@ private fun Advisor360PropertyCard(
     DfCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1029,7 +1029,7 @@ private fun Advisor360DealCard(
     DfCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1191,7 +1191,7 @@ fun AgencyAdvisorActivityMix(
     ) {
         Column(
             modifier = Modifier.padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1259,7 +1259,7 @@ fun AgencyAdvisorRecentActivityPanel(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
