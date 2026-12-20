@@ -71,9 +71,9 @@ fun ListingDeleteConfirmSheet(
         onDismissRequest = { if (!isDeleting) onDismiss() },
     ) {
         DfSheetScaffold(
+            compactContent = true,
             title = "حذف آگهی",
             subtitle = "این عمل از فایلینگ شما برگشت‌پذیر نیست",
-            sectionLabel = "فایلینگ",
             icon = DfIcons.Trash,
             iconContainerColor = DfThemeColors.errorContainer(),
             iconTint = DfThemeColors.error(),
@@ -102,12 +102,12 @@ fun ListingDeleteConfirmSheet(
                 modifier = Modifier.fillMaxWidth(),
                 shape = FilingChrome.shape,
                 color = FilingChrome.surface(),
-                shadowElevation = FilingChrome.elevation,
+                shadowElevation = 0.dp,
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 ) {
                     FilingSectionTitle(
@@ -163,7 +163,7 @@ fun ListingDeleteDangerZone(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -232,7 +232,7 @@ private fun DeleteTargetCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -364,7 +364,7 @@ private fun DeleteAcknowledgeRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
