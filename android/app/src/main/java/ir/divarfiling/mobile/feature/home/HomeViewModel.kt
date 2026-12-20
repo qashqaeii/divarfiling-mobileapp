@@ -14,6 +14,7 @@ import ir.divarfiling.mobile.data.repository.ApiResult
 import ir.divarfiling.mobile.data.repository.CrmRepository
 import ir.divarfiling.mobile.data.repository.DashboardRepository
 import ir.divarfiling.mobile.data.repository.SyncRepository
+import ir.divarfiling.mobile.data.repository.SettingsRepository
 import ir.divarfiling.mobile.feature.postcall.PostCallController
 import ir.divarfiling.mobile.feature.postcall.PostCallFeatureFlags
 import ir.divarfiling.mobile.feature.postcall.PostCallPreferences
@@ -39,11 +40,13 @@ class HomeViewModel @Inject constructor(
     private val syncRepository: SyncRepository,
     private val postCallController: PostCallController,
     private val postCallPreferences: PostCallPreferences,
+    private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
     private var dashboardJob: Job? = null
+    private var profileJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -63,6 +66,7 @@ class HomeViewModel @Inject constructor(
                 }
             }
         }
+        refreshProfile()
         loadDashboard(refreshing = false)
         syncInBackground()
         observePostCallPromo()
@@ -124,7 +128,15 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    private fun refreshProfile() {
+        if (profileJob?.isActive == true) return
+        profileJob = viewModelScope.launch {
+            settingsRepository.getProfile()
+        }
+    }
+
     fun refresh() {
+        refreshProfile()
         viewModelScope.launch {
             updateSyncCounts(isSyncing = true)
             crmRepository.flushSyncQueue()
