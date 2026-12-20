@@ -32,7 +32,7 @@ import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.FormatUtils
 import ir.divarfiling.mobile.core.design.components.DfDropdown
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
-import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfCompactSheetSection
 import ir.divarfiling.mobile.core.design.components.DfMoneyField
 import ir.divarfiling.mobile.core.network.DealDto
 
@@ -281,12 +281,11 @@ fun DealFinanceSheet(
     }
 
     DfSheetScaffold(
+        compactContent = true,
         title = "تنظیمات مالی معامله",
-        sectionLabel = "معاملات",
         subtitle = "کمیسیون طرفین، سهم مشاور و املاک، هزینه و وصول",
         icon = DfIcons.Coins,
-        iconContainerColor = DfThemeColors.successContainer(),
-        iconTint = DfThemeColors.success(),
+        iconTint = DfThemeColors.textSecondary(),
         onClose = onDismiss,
         bodyHeightFraction = 0.88f,
         footer = {
@@ -299,33 +298,21 @@ fun DealFinanceSheet(
             )
         },
     ) {
-        DfSheetSection(title = "پیش‌نمایش محاسبه") {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = AppShapes.CardSmall,
-                color = DfThemeColors.surfaceVariant().copy(alpha = 0.5f),
-                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-            ) {
-                Column(
-                    modifier = Modifier.padding(AppSpacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (basis > 0L) {
-                        Text(
-                            "مبنای محاسبه: ${FormatUtils.formatPriceToman(basis)}",
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
-                        )
-                    }
-                    FinancePreviewRow("کمیسیون کل", preview.total, emphasized = true)
-                    FinancePreviewRow("سهم مشاور", preview.advisor)
-                    FinancePreviewRow("سهم املاک", preview.agency)
-                    HorizontalDivider(color = DfThemeColors.outlineSubtle())
-                    FinancePreviewRow("خالص مشاور (پس از هزینه)", preview.net, valueColor = DfThemeColors.success())
-                }
+        DfCompactSheetSection(title = "پیش‌نمایش محاسبه") {
+            if (basis > 0L) {
+                Text(
+                    "مبنای محاسبه: ${FormatUtils.formatPriceToman(basis)}",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textMuted(),
+                )
             }
+            FinancePreviewRow("کمیسیون کل", preview.total, emphasized = true)
+            FinancePreviewRow("سهم مشاور", preview.advisor)
+            FinancePreviewRow("سهم املاک", preview.agency)
+            HorizontalDivider(color = DfThemeColors.outlineSubtle())
+            FinancePreviewRow("خالص مشاور (پس از هزینه)", preview.net, valueColor = DfThemeColors.success())
         }
-        DfSheetSection(title = "نحوه محاسبه") {
+        DfCompactSheetSection(title = "نحوه محاسبه") {
             DfDropdown(
                 label = "نوع معامله",
                 value = dealKindLabel(dealKind),
@@ -341,7 +328,7 @@ fun DealFinanceSheet(
                 onSelect = { onCommissionModeChange(commissionModeValue(it)) },
             )
         }
-        DfSheetSection(title = "کمیسیون طرفین") {
+        DfCompactSheetSection(title = "کمیسیون طرفین") {
             OutlinedTextField(
                 value = buyerRate,
                 onValueChange = onBuyerRateChange,
@@ -375,7 +362,7 @@ fun DealFinanceSheet(
                 )
             }
         }
-        DfSheetSection(title = "تقسیم دفتر") {
+        DfCompactSheetSection(title = "تقسیم دفتر") {
             OutlinedTextField(
                 value = advisorPercent,
                 onValueChange = onAdvisorPercentChange,
@@ -393,7 +380,7 @@ fun DealFinanceSheet(
                 enabled = !isSubmitting,
             )
         }
-        DfSheetSection(title = "وصول") {
+        DfCompactSheetSection(title = "وصول") {
             DfMoneyField(
                 value = costs,
                 onValueChange = onCostsChange,

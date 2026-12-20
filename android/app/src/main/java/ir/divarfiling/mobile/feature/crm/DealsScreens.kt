@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import ir.divarfiling.mobile.core.design.components.DfSnackbarHost as SnackbarHost
@@ -81,7 +82,7 @@ import ir.divarfiling.mobile.feature.crm.components.DealsStatsRow
 import ir.divarfiling.mobile.core.design.components.DfConfirmBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
-import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfCompactSheetSection
 import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.feature.crm.components.DealsSheetActions
 import ir.divarfiling.mobile.feature.crm.components.DealsPipelineBar
@@ -179,9 +180,10 @@ fun DealsScreen(
         ) {
             DfSheetScaffold(
                 title = "ذخیره فیلتر معاملات",
+                compactContent = true,
                 subtitle = "این ترکیب جست‌وجو و مرحله را برای استفاده بعدی نگه دارید.",
-                sectionLabel = "معاملات",
                 icon = DfIcons.Bookmark,
+                iconTint = DfThemeColors.textSecondary(),
                 onClose = viewModel::dismissSaveFilterDialog,
                 bodyHeightFraction = 0.42f,
                 footer = {
@@ -193,7 +195,7 @@ fun DealsScreen(
                     )
                 },
             ) {
-                DfSheetSection(title = "نام فیلتر") {
+                DfCompactSheetSection(title = "نام فیلتر") {
                     DfTextField(
                         value = state.saveFilterName,
                         onValueChange = viewModel::onSaveFilterNameChange,
@@ -219,6 +221,7 @@ fun DealsScreen(
                 onNotificationsClick = onNavigateNotifications,
                 onMenuClick = onNavigateSettings,
                 onBack = onBack,
+                onCreate = { focus.clearFocus(); viewModel.toggleCreate(true) },
             )
             DfPullRefresh(
                 isRefreshing = state.isRefreshing,
@@ -229,7 +232,7 @@ fun DealsScreen(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = AppSpacing.lg),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                    verticalArrangement = Arrangement.Top,
                 ) {
                     item(key = "deals-controls") {
                         ir.divarfiling.mobile.feature.crm.components.DealsListToolbar(
@@ -238,8 +241,6 @@ fun DealsScreen(
                             onSearch = { focus.clearFocus(); viewModel.search() },
                             hasFilters = hasDisplayFilters,
                             onFilters = { focus.clearFocus(); workspacePanel = "filters" },
-                            onCreate = { focus.clearFocus(); viewModel.toggleCreate(true) },
-                            onFinance = onNavigateFinance,
                             onTools = { focus.clearFocus(); workspacePanel = "tools" },
                         )
                     }
@@ -252,11 +253,11 @@ fun DealsScreen(
                                 onClearStage = viewModel::clearStageFilter,
                             )
                     }
-                    if (hasDisplayFilters) item(key = "active-filters") {
+                    if (ownerFilter != DealsFilters.ALL_OWNERS || sortLabel != DealsFilters.NEWEST) item(key = "active-filters") {
                         Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Text(listOfNotNull(state.selectedStage, ownerFilter.takeIf { it != DealsFilters.ALL_OWNERS },
-                                sortLabel.takeIf { it != DealsFilters.NEWEST }, state.query.takeIf { it.isNotBlank() })
+                            Text(listOfNotNull(ownerFilter.takeIf { it != DealsFilters.ALL_OWNERS },
+                                sortLabel.takeIf { it != DealsFilters.NEWEST })
                                 .joinToString(" · "), Modifier.weight(1f), style = AppTypography.labelSmall,
                                 color = DfThemeColors.textSecondary())
                             TextButton(onClick = {
@@ -316,10 +317,13 @@ fun DealsScreen(
                                     )
                                 }
                             }
-                            items(displayedDeals, key = { it.id }) { deal ->
+                            itemsIndexed(displayedDeals, key = { _, deal -> deal.id }) { index, deal ->
                                 DealListCard(
                                     deal = deal,
                                     stageDef = DealUiUtils.defFor(deal.stage, state.stageDefs),
+                                    showStage = state.selectedStage != null && deal.stage != state.selectedStage,
+                                    firstInGroup = index == 0,
+                                    lastInGroup = index == displayedDeals.lastIndex,
                                     onClick = { onDealClick(deal.id) },
                                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                                 )
@@ -335,10 +339,13 @@ fun DealsScreen(
                                         )
                                     }
                                 }
-                                items(deals, key = { it.id }) { deal ->
+                                itemsIndexed(deals, key = { _, deal -> deal.id }) { index, deal ->
                                     DealListCard(
                                         deal = deal,
                                         stageDef = DealUiUtils.defFor(deal.stage, state.stageDefs),
+                                        showStage = false,
+                                        firstInGroup = index == 0,
+                                        lastInGroup = index == deals.lastIndex,
                                         onClick = { onDealClick(deal.id) },
                                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                                     )
@@ -873,6 +880,7 @@ fun DealDetailScreen(
     if (state.showDeleteDialog) {
         DfConfirmBottomSheet(
             title = "حذف معامله",
+            compactContent = true,
             message = "این معامله از پرونده شما حذف می‌شود. ادامه می‌دهید؟",
             confirmText = "حذف معامله",
             destructive = true,
@@ -910,6 +918,8 @@ fun DealDetailScreen(
 
     if (state.showMoreSheet) {
         DfModalBottomSheet(onDismissRequest = { viewModel.toggleMoreSheet(false) }) {
+            DfSheetScaffold(title = "عملیات معامله", compactContent = true,
+                onClose = { viewModel.toggleMoreSheet(false) }, bodyHeightFraction = 0.40f) {
             DealDetailQuickActions(
                 onEdit = {
                     viewModel.toggleMoreSheet(false)
@@ -923,8 +933,8 @@ fun DealDetailScreen(
                     viewModel.toggleMoreSheet(false)
                     viewModel.toggleDeleteDialog(true)
                 },
-                modifier = Modifier.padding(AppSpacing.screenHorizontal),
             )
+            }
         }
     }
 }

@@ -97,6 +97,7 @@ fun ContractHandoverWizardScreen(
 
     if (state.showUnsavedPrompt) {
         DfConfirmBottomSheet(
+            compactContent = true,
             title = "ذخیره تغییرات صورت‌جلسه",
             message = "اطلاعات این مرحله هنوز ذخیره نشده است. ابتدا تغییرات را ذخیره کنید تا هنگام خروج یا رفتن به مرحله دیگر از دست نروند.",
             sectionLabel = "صورت‌جلسه تحویل",
@@ -109,6 +110,7 @@ fun ContractHandoverWizardScreen(
     }
     if (showPublishConfirm) {
         DfConfirmBottomSheet(
+            compactContent = true,
             title = "ارسال صورت‌جلسه تحویل",
             message = "نسخه ثبت‌شده را برای تأیید طرفین ارسال می‌کنید. پیش از ارسال از صحت اطلاعات، کلیدها، تجهیزات و وضعیت ملک مطمئن شوید.",
             sectionLabel = "صورت‌جلسه تحویل",
@@ -124,6 +126,7 @@ fun ContractHandoverWizardScreen(
     }
     if (showResetConfirm) {
         DfConfirmBottomSheet(
+            compactContent = true,
             title = "بازنشانی بررسی ملک",
             message = "وضعیت تمام بخش‌های بررسی ملک به «بررسی نشده» برمی‌گردد و توضیحات ثبت‌شده این مرحله پاک می‌شوند. این تغییر تا هنگام ذخیره به سرور ارسال نمی‌شود.",
             sectionLabel = "صورت‌جلسه تحویل",
@@ -138,6 +141,7 @@ fun ContractHandoverWizardScreen(
     }
     if (showAllHealthyConfirm) {
         DfConfirmBottomSheet(
+            compactContent = true,
             title = "ثبت همه موارد به‌عنوان سالم",
             message = "وضعیت تمام قسمت‌های بررسی‌شده، ازجمله مواردی که قبلاً آسیب یا نیاز به تعمیر داشته‌اند، به «سالم» تغییر می‌کند. از بررسی حضوری مطمئن شوید.",
             sectionLabel = "صورت‌جلسه تحویل",
@@ -151,6 +155,7 @@ fun ContractHandoverWizardScreen(
     }
     if (customKeyToRemove >= 0) {
         DfConfirmBottomSheet(
+            compactContent = true,
             title = "حذف کلید سفارشی",
             message = "این کلید از فهرست تحویل حذف می‌شود. تغییرات پس از ذخیره مرحله اعمال خواهند شد.",
             sectionLabel = "صورت‌جلسه تحویل",
@@ -165,6 +170,7 @@ fun ContractHandoverWizardScreen(
     }
     if (equipmentToRemove >= 0) {
         DfConfirmBottomSheet(
+            compactContent = true,
             title = "حذف تجهیز",
             message = "این مورد از فهرست تجهیزات صورت‌جلسه حذف خواهد شد. سایر تجهیزات تغییر نمی‌کنند.",
             sectionLabel = "صورت‌جلسه تحویل",
@@ -187,7 +193,6 @@ fun ContractHandoverWizardScreen(
             DfDetailPageHeader(
                 title = "صورت‌جلسه تحویل ملک",
                 subtitle = stepLabel,
-                sectionLabel = "قراردادها",
                 onBack = viewModel::requestExit,
                 modifier = Modifier.statusBarsPadding(),
             )

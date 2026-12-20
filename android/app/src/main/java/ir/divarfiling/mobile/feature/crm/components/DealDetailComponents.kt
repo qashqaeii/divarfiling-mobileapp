@@ -411,23 +411,20 @@ fun DealDetailQuickActions(
         DealQuickAction(
             label = "ویرایش",
             icon = DfIcons.Pencil,
-            background = DfThemeColors.primaryContainer(),
-            iconTint = DfThemeColors.primary(),
+            iconTint = DfThemeColors.textSecondary(),
             onClick = onEdit,
             modifier = Modifier.weight(1f),
         )
         DealQuickAction(
             label = "مالی",
             icon = DfIcons.Coins,
-            background = DfThemeColors.successContainer(),
-            iconTint = DfThemeColors.success(),
+            iconTint = DfThemeColors.textSecondary(),
             onClick = onFinance,
             modifier = Modifier.weight(1f),
         )
         DealQuickAction(
             label = "حذف",
             icon = DfIcons.Trash,
-            background = DfThemeColors.errorContainer(),
             iconTint = DfThemeColors.error(),
             onClick = onDelete,
             modifier = Modifier.weight(1f),
@@ -613,7 +610,6 @@ private fun DealDetailMetaRow(
 private fun DealQuickAction(
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    background: Color,
     iconTint: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -621,26 +617,21 @@ private fun DealQuickAction(
     Surface(
         onClick = onClick,
         modifier = modifier.defaultMinSize(minHeight = DfComponentSpec.MinTouchTargetDp.dp),
-        shape = AppShapes.Card,
-        color = background.copy(alpha = 0.72f),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        color = Color.Transparent,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 10.dp, horizontal = AppSpacing.sm),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = AppSpacing.xs),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = iconTint,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(22.dp),
             )
             Text(
                 text = label,
-                modifier = Modifier.padding(start = 8.dp),
                 style = AppTypography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = iconTint,

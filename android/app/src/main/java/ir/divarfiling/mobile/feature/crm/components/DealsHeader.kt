@@ -6,6 +6,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +33,7 @@ import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
 
 /** Single compact toolbar; screen owns safe insets and keeps all navigation actions. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun DealsHeader(
     userName: String,
@@ -38,9 +42,12 @@ fun DealsHeader(
     onMenuClick: () -> Unit,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    onCreate: (() -> Unit)? = null,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp)
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val showCreateLabel = maxWidth >= 360.dp && LocalDensity.current.fontScale <= 1.3f
+        Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
             .padding(horizontal = AppSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -53,6 +60,17 @@ fun DealsHeader(
             .padding(start = if (onBack == null) AppSpacing.sm else 0.dp),
             style = AppTypography.pageTitle, fontWeight = FontWeight.Bold,
             color = DfThemeColors.textPrimary())
+        onCreate?.let { create ->
+            Surface(onClick = create, color = DfThemeColors.primary(), shape = AppShapes.Button) {
+                Row(Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).padding(horizontal = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally)) {
+                    Icon(DfIcons.Plus, contentDescription = "معامله جدید", modifier = Modifier.size(18.dp),
+                        tint = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary)
+                    if (showCreateLabel) Text("جدید", style = AppTypography.labelLarge,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary)
+                }
+            }
+        }
         IconButton(onClick = onNotificationsClick, modifier = Modifier.size(48.dp)) {
             Box {
                 Icon(DfIcons.Bell, contentDescription = if (notificationCount > 0)
@@ -64,6 +82,7 @@ fun DealsHeader(
         }
         IconButton(onClick = onMenuClick, modifier = Modifier.size(48.dp)) {
             Icon(DfIcons.MoreVertical, "تنظیمات", tint = DfThemeColors.textSecondary())
+        }
         }
     }
 }
@@ -77,40 +96,28 @@ internal fun DealsListToolbar(
     onSearch: () -> Unit,
     hasFilters: Boolean,
     onFilters: () -> Unit,
-    onCreate: () -> Unit,
-    onFinance: () -> Unit,
     onTools: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            DealsSolidButton(text = "+ معامله جدید", onClick = onCreate, modifier = Modifier.weight(1f))
-            IconButton(onClick = onFinance, modifier = Modifier.size(48.dp)) {
-                Icon(DfIcons.Coins, "مالی معاملات", tint = DfThemeColors.textSecondary())
-            }
-            IconButton(onClick = onTools, modifier = Modifier.size(48.dp)) {
-                Icon(DfIcons.MoreVertical, "ابزارهای معاملات", tint = DfThemeColors.textSecondary())
+    Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        ir.divarfiling.mobile.core.design.components.DfPanelSearchField(
+            query = query, onQueryChange = onQueryChange, placeholder = "جست‌وجوی معامله",
+            onSearch = onSearch, modifier = Modifier.weight(1f))
+        IconButton(onClick = onFilters, modifier = Modifier.size(48.dp)) {
+            Box {
+                Icon(DfIcons.SlidersHorizontal, if (hasFilters) "فیلتر فعال" else "فیلتر معاملات",
+                    tint = if (hasFilters) DfThemeColors.primary() else DfThemeColors.textSecondary())
+                if (hasFilters) Box(Modifier.align(Alignment.TopEnd).size(6.dp)
+                    .clip(CircleShape).background(DfThemeColors.primary()))
             }
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ir.divarfiling.mobile.core.design.components.DfPanelSearchField(
-                query = query, onQueryChange = onQueryChange, placeholder = "جست‌وجوی معامله",
-                onSearch = onSearch, modifier = Modifier.weight(1f))
-            Surface(onClick = onFilters, shape = AppShapes.CardSmall, color = DfThemeColors.surface(),
-                border = androidx.compose.foundation.BorderStroke(1.dp,
-                    if (hasFilters) DfThemeColors.primary() else DfThemeColors.outlineSubtle())) {
-                Row(Modifier.heightIn(min = 52.dp).padding(horizontal = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(DfIcons.SlidersHorizontal, "فیلتر معاملات",
-                        tint = if (hasFilters) DfThemeColors.primary() else DfThemeColors.textSecondary())
-                    Text(if (hasFilters) "فیلتر فعال" else "فیلتر", style = AppTypography.labelSmall)
-                }
-            }
+        IconButton(onClick = onTools, modifier = Modifier.size(48.dp)) {
+            Icon(DfIcons.LayoutGrid, "ابزارها و مالی معاملات", tint = DfThemeColors.textSecondary())
         }
     }
 }
 
+@Preview(showBackground = true, widthDp = 320, fontScale = 1.5f)
 @Preview(showBackground = true, widthDp = 360)
 @Preview(showBackground = true, widthDp = 412)
 @Composable
@@ -122,6 +129,7 @@ private fun DealsHeaderPreview() {
             onNotificationsClick = {},
             onMenuClick = {},
             onBack = {},
+            onCreate = {},
         )
     }
 }
@@ -133,9 +141,9 @@ private fun DealsHeaderPreview() {
 private fun DealsListPreview() {
     DivarFilingTheme {
         Surface(color = DfThemeColors.background()) {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                DealsHeader("مشاور", 2, {}, {}, onBack = {})
-                DealsListToolbar("", {}, {}, false, {}, {}, {}, {})
+            Column(Modifier.fillMaxWidth()) {
+                DealsHeader("مشاور", 2, {}, {}, onBack = {}, onCreate = {})
+                DealsListToolbar("", {}, {}, false, {}, {})
                 DealsPipelineBar(
                     columns = listOf(
                         ir.divarfiling.mobile.core.network.DealPipelineColumnDto("مذاکره", 2),
@@ -154,8 +162,9 @@ private fun DealsListPreview() {
                     ir.divarfiling.mobile.core.network.DealDto(id = 2, title = "خرید آپارتمان",
                         customerName = "سارا احمدی", propertyTitle = "جردن", stage = "مذاکره",
                         amount = 18_000_000_000L, probability = 40, isStale = true, daysInStage = 3),
-                ).forEach { deal ->
-                    DealListCard(deal, {}, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal))
+                ).forEachIndexed { index, deal ->
+                    DealListCard(deal, {}, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                        showStage = false, firstInGroup = index == 0, lastInGroup = index == 1)
                 }
             }
         }

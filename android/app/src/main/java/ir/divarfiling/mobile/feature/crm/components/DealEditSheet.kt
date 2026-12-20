@@ -23,7 +23,7 @@ import ir.divarfiling.mobile.core.design.components.DfFilterDropdown
 import ir.divarfiling.mobile.core.design.components.DfSheetExpandableSection
 import ir.divarfiling.mobile.core.design.components.DfSheetOptionRow
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
-import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfCompactSheetSection
 import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.network.DealStageDefDto
 import ir.divarfiling.mobile.core.network.PropertyDto
@@ -72,12 +72,10 @@ fun DealEditSheet(
     val selectedPropertyLabel = properties.firstOrNull { it.id == selectedPropertyId }?.title ?: NO_PROPERTY
 
     DfSheetScaffold(
+        compactContent = true,
         title = "ویرایش معامله",
-        subtitle = "اطلاعات و مرحله معامله را با اطمینان ویرایش کنید.",
-        sectionLabel = "معاملات",
         icon = DfIcons.Handshake,
-        iconContainerColor = DfThemeColors.primaryContainer(),
-        iconTint = DfThemeColors.primary(),
+        iconTint = DfThemeColors.textSecondary(),
         onClose = onDismiss,
         bodyHeightFraction = 0.88f,
         footer = {
@@ -90,7 +88,7 @@ fun DealEditSheet(
             )
         },
     ) {
-        DfSheetSection(title = "جزئیات") {
+        DfCompactSheetSection(title = "جزئیات") {
             DfTextField(
                 value = title,
                 onValueChange = onTitleChange,
@@ -111,7 +109,7 @@ fun DealEditSheet(
             )
         }
 
-        DfSheetSection(title = "ملک مرتبط") {
+        DfCompactSheetSection(title = "ملک مرتبط") {
             if (properties.isEmpty()) {
                 Text(
                     text = "ملکی برای اتصال در املاک من وجود ندارد",
@@ -129,7 +127,7 @@ fun DealEditSheet(
             }
         }
 
-        DfSheetSection(title = "مرحله فروش") {
+        DfCompactSheetSection(title = "مرحله فروش") {
             DfFilterDropdown(
                 label = selectedStage,
                 options = stages,
@@ -146,7 +144,7 @@ fun DealEditSheet(
         }
 
         if (!contractMetadataLocked) {
-            DfSheetSection(title = "اطلاعات قرارداد") {
+            DfCompactSheetSection(title = "اطلاعات قرارداد") {
                 DfTextField(
                     value = contractNumber,
                     onValueChange = onContractNumberChange,
@@ -168,7 +166,7 @@ fun DealEditSheet(
             }
         }
 
-        DfSheetSection(title = "یادداشت") {
+        DfCompactSheetSection(title = "یادداشت") {
             DfTextField(
                 value = notes,
                 onValueChange = onNotesChange,
@@ -180,6 +178,7 @@ fun DealEditSheet(
         }
 
         DfSheetExpandableSection(
+            compact = true,
             title = "اطلاعات بیشتر",
             subtitle = "تاریخ بستن، شناسه آگهی و احتمال",
             expanded = moreExpanded,
@@ -227,6 +226,7 @@ private fun DealSearchablePropertyField(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         DfSheetOptionRow(
+            compact = true,
             label = selectedLabel,
             selected = selectedLabel != NO_PROPERTY,
             onClick = { if (enabled) browsing = !browsing },
@@ -242,6 +242,7 @@ private fun DealSearchablePropertyField(
                 placeholder = "جستجوی ملک",
             )
             DfSheetOptionRow(
+                compact = true,
                 label = NO_PROPERTY,
                 selected = selectedLabel == NO_PROPERTY,
                 onClick = {
@@ -251,6 +252,7 @@ private fun DealSearchablePropertyField(
             )
             items.forEach { (id, label) ->
                 DfSheetOptionRow(
+                    compact = true,
                     label = label,
                     selected = label == selectedLabel,
                     onClick = {

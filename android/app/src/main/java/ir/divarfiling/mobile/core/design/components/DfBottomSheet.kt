@@ -399,6 +399,7 @@ fun DfSheetExpandableSection(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    compact: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -412,13 +413,14 @@ fun DfSheetExpandableSection(
                 stateDescription = if (expanded) "باز" else "بسته"
             },
             shape = AppShapes.Chip,
-            color = DfThemeColors.surface(),
-            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+            color = if (compact) Color.Transparent else DfThemeColors.surface(),
+            border = if (compact) null else BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+                    .defaultMinSize(minHeight = 48.dp)
+                    .padding(horizontal = if (compact) AppSpacing.xs else AppSpacing.md, vertical = if (compact) AppSpacing.xs else AppSpacing.sm),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -519,6 +521,44 @@ fun DfSheetSection(
     }
 }
 
+/** Flat form group for compact operational sheets. No nested cards or decorative bars. */
+@Composable
+fun DfCompactSheetSection(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        HorizontalDivider(color = DfThemeColors.outlineSubtle())
+        Text(title, style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
+        subtitle?.takeIf { it.isNotBlank() }?.let {
+            Text(it, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+        }
+        content()
+    }
+}
+
+/** Selected choices use a check and a restrained outline, not a colored tile. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DfCompactSheetChoice(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(onClick = onClick, modifier = modifier.semantics { this.selected = selected },
+        shape = AppShapes.Chip, color = Color.Transparent,
+        border = BorderStroke(1.dp, if (selected) DfThemeColors.primary() else DfThemeColors.outlineSubtle())) {
+        Row(Modifier.defaultMinSize(minHeight = 48.dp).padding(horizontal = AppSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (selected) Icon(DfIcons.Check, null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
+            Text(text, style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+        }
+    }
+}
+
 @Composable
 fun DfSheetFooter(
     modifier: Modifier = Modifier,
@@ -571,6 +611,7 @@ fun DfConfirmBottomSheet(
     icon: ImageVector? = if (destructive) DfIcons.X else DfIcons.CircleCheck,
     /** Allows critical confirmations to require an explicit cancel action. */
     dismissOnScrimOrSwipe: Boolean = true,
+    compactContent: Boolean = false,
 ) {
     val safeDismiss: () -> Unit = { if (!isSubmitting) onDismiss() }
     DfModalBottomSheet(
@@ -580,7 +621,8 @@ fun DfConfirmBottomSheet(
     ) {
         DfSheetScaffold(
             title = title,
-            subtitle = if (destructive) "این عملیات را با دقت تأیید کنید" else "تأیید برای ادامه",
+            compactContent = compactContent,
+            subtitle = if (compactContent) null else if (destructive) "این عملیات را با دقت تأیید کنید" else "تأیید برای ادامه",
             sectionLabel = sectionLabel,
             icon = icon,
             iconContainerColor = if (destructive) {
@@ -588,7 +630,7 @@ fun DfConfirmBottomSheet(
             } else {
                 DfThemeColors.primaryContainer()
             },
-            iconTint = if (destructive) DfThemeColors.error() else DfThemeColors.primary(),
+            iconTint = if (destructive) DfThemeColors.error() else if (compactContent) DfThemeColors.textSecondary() else DfThemeColors.primary(),
             onClose = if (isSubmitting) null else safeDismiss,
             // Allow longer Persian messages and large-font layouts to scroll above the actions.
             scrollable = true,
@@ -605,10 +647,15 @@ fun DfConfirmBottomSheet(
                 )
             },
         ) {
-            DfSheetNotice(
-                text = message,
-                tone = if (destructive) DfStatusTone.Error else DfStatusTone.Info,
-            )
+            if (compactContent) {
+                Text(message, style = AppTypography.body, color = DfThemeColors.textPrimary(),
+                    modifier = Modifier.padding(vertical = AppSpacing.xs))
+            } else {
+                DfSheetNotice(
+                    text = message,
+                    tone = if (destructive) DfStatusTone.Error else DfStatusTone.Info,
+                )
+            }
         }
     }
 }
@@ -623,6 +670,7 @@ fun DfSheetOptionRow(
     icon: ImageVector? = null,
     trailing: String? = null,
     destructive: Boolean = false,
+    compact: Boolean = false,
 ) {
     val accent = when {
         destructive -> DfThemeColors.error()
@@ -639,6 +687,7 @@ fun DfSheetOptionRow(
         modifier = modifier.fillMaxWidth().semantics { this.selected = selected },
         shape = AppShapes.CardSmall,
         color = when {
+            compact -> Color.Transparent
             destructive -> DfThemeColors.errorContainer().copy(alpha = 0.7f)
             selected -> DfThemeColors.primaryContainer().copy(alpha = 0.65f)
             else -> DfThemeColors.surfaceVariant().copy(alpha = 0.5f)
@@ -647,8 +696,8 @@ fun DfSheetOptionRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 52.dp)
-                .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
+                .defaultMinSize(minHeight = if (compact) 48.dp else 52.dp)
+                .padding(horizontal = if (compact) AppSpacing.xs else AppSpacing.sm, vertical = if (compact) AppSpacing.xs else AppSpacing.sm),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {

@@ -31,9 +31,9 @@ import ir.divarfiling.mobile.core.design.components.DfSearchField
 import ir.divarfiling.mobile.core.design.components.DfFilterDropdown
 import ir.divarfiling.mobile.core.design.components.DfSheetExpandableSection
 import ir.divarfiling.mobile.core.design.components.DfSheetOptionRow
-import ir.divarfiling.mobile.core.design.components.DfSoftChip
+import ir.divarfiling.mobile.core.design.components.DfCompactSheetChoice
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
-import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfCompactSheetSection
 import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.network.ContactDto
 import ir.divarfiling.mobile.core.network.DealStageDefDto
@@ -97,10 +97,10 @@ fun DealCreateSheet(
     }
 
     DfSheetScaffold(
-        title = "معامله جدید",
         compactContent = true,
+        title = "معامله جدید",
         icon = DfIcons.Handshake,
-        iconTint = DfThemeColors.primary(),
+        iconTint = DfThemeColors.textSecondary(),
         onClose = onDismiss,
         bodyHeightFraction = 0.88f,
         footer = {
@@ -113,7 +113,7 @@ fun DealCreateSheet(
             )
         },
     ) {
-        DfSheetSection(title = "طرف معامله") {
+        DfCompactSheetSection(title = "طرف معامله") {
             Text(
                 "مخاطب *",
                 style = AppTypography.labelLarge,
@@ -161,7 +161,7 @@ fun DealCreateSheet(
             )
         }
 
-        DfSheetSection(title = "جزئیات معامله") {
+        DfCompactSheetSection(title = "جزئیات معامله") {
             DfTextField(
                 value = title,
                 onValueChange = onTitleChange,
@@ -206,6 +206,7 @@ fun DealCreateSheet(
         }
 
         DfSheetExpandableSection(
+            compact = true,
             title = "اقدام بعدی",
             subtitle = if (nextActionType.isBlank()) "اختیاری — تماس، بازدید یا پیگیری" else CrmConstants.dealNextActionLabel(nextActionType),
             expanded = nextActionExpanded,
@@ -232,6 +233,7 @@ fun DealCreateSheet(
         }
 
         DfSheetExpandableSection(
+            compact = true,
             title = "اطلاعات بیشتر",
             subtitle = "تاریخ تخمینی بستن و یادداشت",
             expanded = moreExpanded,
@@ -270,7 +272,7 @@ fun DealNextActionTypePicker(
         verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         if (includeEmpty) {
-            DfSoftChip(
+            DfCompactSheetChoice(
                 text = "بدون اقدام",
                 selected = selectedKey.isBlank(),
                 onClick = { if (enabled) onSelect("") },
@@ -278,7 +280,7 @@ fun DealNextActionTypePicker(
             )
         }
         CrmConstants.DEAL_NEXT_ACTION_TYPES.forEach { (key, label) ->
-            DfSoftChip(
+            DfCompactSheetChoice(
                 text = label,
                 selected = selectedKey == key,
                 onClick = { if (enabled) onSelect(key) },
@@ -302,7 +304,7 @@ fun DealFollowUpTypePicker(
         verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
         CrmConstants.DEAL_FOLLOWUP_TYPES.forEach { (key, label) ->
-            DfSoftChip(
+            DfCompactSheetChoice(
                 text = label,
                 selected = selectedKey == key || (selectedKey.isBlank() && key == "call"),
                 onClick = { if (enabled) onSelect(key) },
@@ -338,6 +340,7 @@ private fun DealSearchablePicker(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         DfSheetOptionRow(
+            compact = true,
             label = selectedLabel.ifBlank { label },
             selected = selectedLabel.isNotBlank() && selectedLabel != noneLabel,
             onClick = { if (enabled) browsing = !browsing },
@@ -354,6 +357,7 @@ private fun DealSearchablePicker(
             )
             if (allowNone) {
                 DfSheetOptionRow(
+                    compact = true,
                     label = noneLabel,
                     selected = selectedLabel == noneLabel || selectedLabel.isBlank(),
                     onClick = {
@@ -369,6 +373,7 @@ private fun DealSearchablePicker(
             ) {
                 filtered.forEach { (id, labelText) ->
                     DfSheetOptionRow(
+                        compact = true,
                         label = labelText,
                         selected = selectedLabel.isNotBlank() && labelText.startsWith(selectedLabel),
                         onClick = {

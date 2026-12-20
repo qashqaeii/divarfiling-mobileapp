@@ -20,8 +20,8 @@ import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfAdaptiveFieldRow
-import ir.divarfiling.mobile.core.design.components.DfSheetSection
-import ir.divarfiling.mobile.core.design.components.DfSoftChip
+import ir.divarfiling.mobile.core.design.components.DfCompactSheetSection
+import ir.divarfiling.mobile.core.design.components.DfCompactSheetChoice
 import ir.divarfiling.mobile.core.design.components.DfTextField
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -43,10 +43,10 @@ fun ContractFiltersBottomSheet(
     val rangeValid = fromIso == null || toIso == null || fromIso <= toIso
     DfModalBottomSheet(onDismissRequest = onDismiss) {
         DfSheetScaffold(
+            compactContent = true,
             title = "فیلتر قراردادها",
-            subtitle = "نتیجه‌ها را بر اساس نوع، وضعیت و تاریخ محدود کنید.",
             icon = DfIcons.SlidersHorizontal,
-            sectionLabel = "قراردادها",
+            iconTint = DfThemeColors.textSecondary(),
             onClose = onDismiss,
             bodyHeightFraction = 0.82f,
             footer = {
@@ -65,7 +65,7 @@ fun ContractFiltersBottomSheet(
                 }
             },
         ) {
-            DfSheetSection(title = "نوع قرارداد") {
+            DfCompactSheetSection(title = "نوع قرارداد") {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -76,7 +76,7 @@ fun ContractFiltersBottomSheet(
                         "lease" to "رهن و اجاره",
                         "jv" to "مشارکت",
                     ).forEach { (key, label) ->
-                        DfSoftChip(
+                        DfCompactSheetChoice(
                             text = label,
                             selected = draft.contractType == key,
                             onClick = { onDraftChange(draft.copy(contractType = key)) },
@@ -84,7 +84,7 @@ fun ContractFiltersBottomSheet(
                     }
                 }
             }
-            DfSheetSection(title = "ارتباط با معامله") {
+            DfCompactSheetSection(title = "ارتباط با معامله") {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -94,7 +94,7 @@ fun ContractFiltersBottomSheet(
                         "true" to "متصل به معامله",
                         "false" to "مستقل",
                     ).forEach { (key, label) ->
-                        DfSoftChip(
+                        DfCompactSheetChoice(
                             text = label,
                             selected = draft.dealLinked == key,
                             onClick = { onDraftChange(draft.copy(dealLinked = key)) },
@@ -102,7 +102,7 @@ fun ContractFiltersBottomSheet(
                     }
                 }
             }
-            DfSheetSection(title = "بازه تاریخ") {
+            DfCompactSheetSection(title = "بازه تاریخ") {
                 Text(
                     "تاریخ‌ها را شمسی وارد کنید. نمونه: ۱۴۰۵/۰۸/۲۰",
                     style = AppTypography.labelSmall,
@@ -133,13 +133,13 @@ fun ContractFiltersBottomSheet(
                     )
                 }
             }
-            DfSheetSection(title = "مرتب‌سازی") {
+            DfCompactSheetSection(title = "مرتب‌سازی") {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
                     ContractSortOption.entries.forEach { option ->
-                        DfSoftChip(
+                        DfCompactSheetChoice(
                             text = option.label,
                             selected = draft.sort == option.apiValue,
                             onClick = { onDraftChange(draft.copy(sort = option.apiValue)) },

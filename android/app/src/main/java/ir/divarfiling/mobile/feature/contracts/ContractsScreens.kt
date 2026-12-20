@@ -527,9 +527,9 @@ fun ContractDetailScreen(
     var showCreateHandoverConfirm by rememberSaveable { mutableStateOf(false) }
     if (showCreateHandoverConfirm) {
         DfConfirmBottomSheet(
+            compactContent = true,
             title = "ایجاد صورت‌جلسه تحویل",
             message = "یک پرونده صورت‌جلسه برای ثبت تاریخ تحویل، وضعیت ملک، کلیدها، کنتورها، تجهیزات و تصاویر ایجاد می‌شود. اطلاعات را می‌توانید مرحله‌به‌مرحله ذخیره کنید.",
-            sectionLabel = "قراردادها",
             confirmText = "ایجاد صورت‌جلسه",
             onConfirm = {
                 showCreateHandoverConfirm = false
@@ -542,9 +542,9 @@ fun ContractDetailScreen(
     var showNewVersionConfirm by rememberSaveable { mutableStateOf(false) }
     if (showNewVersionConfirm) {
         DfConfirmBottomSheet(
+            compactContent = true,
             title = "ایجاد نسخه جدید قرارداد",
             message = "یک نسخه قابل ویرایش تازه از اطلاعات فعلی ساخته می‌شود. نسخه نهایی قبلی حفظ خواهد شد و برای اعمال تغییرات باید نسخه جدید را تکمیل کنید.",
-            sectionLabel = "قراردادها",
             confirmText = "ایجاد نسخه جدید",
             onConfirm = {
                 showNewVersionConfirm = false
@@ -561,11 +561,10 @@ fun ContractDetailScreen(
             dismissOnScrimOrSwipe = false,
         ) {
             DfSheetScaffold(
+                compactContent = true,
                 title = "لغو قرارداد",
                 subtitle = "این اقدام وضعیت پرونده را تغییر می‌دهد.",
-                sectionLabel = "قراردادها",
                 icon = DfIcons.CircleAlert,
-                iconContainerColor = DfThemeColors.errorContainer(),
                 iconTint = DfThemeColors.error(),
                 onClose = viewModel::dismissCancelDialog,
                 bodyHeightFraction = 0.48f,
@@ -584,9 +583,9 @@ fun ContractDetailScreen(
                     )
                 },
             ) {
-                DfSheetNotice(
-                    text = "این پرونده از روند فعال قرارداد خارج می‌شود. پیش از تأیید، علت و وضعیت امضاهای طرفین را بررسی کنید.",
-                    tone = DfStatusTone.Error,
+                Text(
+                    "این پرونده از روند فعال قرارداد خارج می‌شود. پیش از تأیید، علت و وضعیت امضاهای طرفین را بررسی کنید.",
+                    style = AppTypography.bodyDescription, color = DfThemeColors.textPrimary(),
                 )
                 DfTextField(
                     value = cancelReason,

@@ -58,7 +58,7 @@ import ir.divarfiling.mobile.core.design.components.DfPullRefresh
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.feature.crm.components.DealsSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
-import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfCompactSheetSection
 import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.network.DealFinanceDashboardData
 import ir.divarfiling.mobile.core.network.DealFinanceDealRowDto
@@ -449,13 +449,12 @@ private fun FinanceDefaultsSheet(
     onDismiss: () -> Unit,
 ) {
     DfSheetScaffold(
+        compactContent = true,
         title = "پیش‌فرض کمیسیون",
-        sectionLabel = "معاملات",
         bodyHeightFraction = 0.86f,
         subtitle = "برای معاملات جدید اعمال می‌شود",
         icon = DfIcons.Settings,
-        iconContainerColor = DfColors.GreenLight,
-        iconTint = DfColors.Green,
+        iconTint = DfThemeColors.textSecondary(),
         onClose = onDismiss,
         footer = {
             DealsSheetActions(
@@ -467,7 +466,7 @@ private fun FinanceDefaultsSheet(
             )
         },
     ) {
-        DfSheetSection(title = "فروش") {
+        DfCompactSheetSection(title = "فروش") {
             OutlinedTextField(
                 value = defaults.saleBuyerRate.toString(),
                 onValueChange = onSaleBuyerChange,
@@ -485,7 +484,7 @@ private fun FinanceDefaultsSheet(
                 enabled = !isSubmitting,
             )
         }
-        DfSheetSection(title = "اجاره") {
+        DfCompactSheetSection(title = "اجاره") {
             OutlinedTextField(
                 value = defaults.rentBuyerRate.toString(),
                 onValueChange = onRentBuyerChange,
@@ -503,7 +502,7 @@ private fun FinanceDefaultsSheet(
                 enabled = !isSubmitting,
             )
         }
-        DfSheetSection(title = "تقسیم دفتر") {
+        DfCompactSheetSection(title = "تقسیم دفتر") {
             OutlinedTextField(
                 value = defaults.advisorSharePercent.toString(),
                 onValueChange = onAdvisorChange,

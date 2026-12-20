@@ -18,7 +18,7 @@ import ir.divarfiling.mobile.core.design.DateUtils
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
-import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfCompactSheetSection
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.network.DealCommissionSplitSaveRow
@@ -48,9 +48,10 @@ fun DealCommissionSplitSheet(
     val valid = entriesValid && kotlin.math.abs(total - 100.0) <= 0.01
 
     DfSheetScaffold(
+        compactContent = true,
         title = "تقسیم کمیسیون",
-        sectionLabel = "معاملات",
         icon = ir.divarfiling.mobile.core.design.DfIcons.Coins,
+        iconTint = DfThemeColors.textSecondary(),
         bodyHeightFraction = 0.86f,
         subtitle = "مجموع درصدها باید ۱۰۰ باشد",
         onClose = onDismiss,
@@ -71,7 +72,7 @@ fun DealCommissionSplitSheet(
             )
         },
     ) {
-        DfSheetSection(title = "جمع تقسیم") {
+        DfCompactSheetSection(title = "جمع تقسیم") {
             Text(
                 "کمیسیون کل: ${FormatUtils.formatPriceToman(data.totalCommission)}",
                 style = AppTypography.bodyDescription,
@@ -85,7 +86,7 @@ fun DealCommissionSplitSheet(
                     else ir.divarfiling.mobile.core.design.DfThemeColors.warning(),
             )
         }
-        DfSheetSection(title = "سهم اعضا") {
+        DfCompactSheetSection(title = "سهم اعضا") {
             members.forEach { member ->
                 DfTextField(
                     value = percents[member.memberId].orEmpty(),

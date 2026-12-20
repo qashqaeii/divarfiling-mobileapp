@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -26,6 +27,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -38,7 +41,7 @@ import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfSecondaryButton
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
-import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfCompactSheetSection
 import ir.divarfiling.mobile.core.network.DealStageDefDto
 import ir.divarfiling.mobile.core.network.DealStagePresetDto
 
@@ -83,12 +86,11 @@ fun DealStagesEditorSheet(
     }
 
     DfSheetScaffold(
-        title = "طراحی قیف فروش",
-        subtitle = "مرحله‌ها، احتمال موفقیت و مهلت پیگیری را تنظیم کنید.",
-        sectionLabel = "معاملات",
+        compactContent = true,
+        title = "مراحل فروش",
+        subtitle = "مرحله، احتمال موفقیت و مهلت پیگیری",
         icon = DfIcons.SlidersHorizontal,
-        iconContainerColor = DfThemeColors.primaryContainer(),
-        iconTint = DfThemeColors.primary(),
+        iconTint = DfThemeColors.textSecondary(),
         onClose = onDismiss,
         bodyHeightFraction = 0.88f,
         footer = {
@@ -102,7 +104,7 @@ fun DealStagesEditorSheet(
         },
     ) {
         if (presets.isNotEmpty()) {
-            DfSheetSection(title = "قالب‌های آماده") {
+            DfCompactSheetSection(title = "قالب‌های آماده") {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -114,14 +116,15 @@ fun DealStagesEditorSheet(
                             onClick = { onPreset(preset.id) },
                             enabled = !isSaving,
                             shape = AppShapes.Chip,
-                            color = DfThemeColors.primaryContainer().copy(alpha = 0.55f),
+                            color = Color.Transparent,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
                         ) {
-                            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Column(modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp)) {
                                 Text(
                                     text = preset.name,
                                     style = AppTypography.labelSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = DfThemeColors.primary(),
+                                    color = DfThemeColors.textPrimary(),
                                 )
                                 Text(
                                     text = "${preset.stageNames.ifEmpty { preset.definitions.map { it.name } }.size} مرحله",
@@ -135,11 +138,11 @@ fun DealStagesEditorSheet(
             }
         }
 
-        DfSheetSection(title = "پیش‌نمایش قیف") {
+        DfCompactSheetSection(title = "پیش‌نمایش قیف") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(10.dp)
+                    .height(4.dp)
                     .clip(RoundedCornerShape(999.dp)),
             ) {
                 definitions.forEach { def ->
@@ -153,7 +156,7 @@ fun DealStagesEditorSheet(
             }
         }
 
-        DfSheetSection(title = "مراحل · ${definitions.size}") {
+        DfCompactSheetSection(title = "مراحل · ${definitions.size}") {
             definitions.forEachIndexed { index, def ->
                 DealStageEditorCard(
                     def = def,
@@ -183,8 +186,8 @@ fun DealStagesEditorSheet(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
-            DealsSolidButton(
-                text = "افزودن مرحله",
+            DfSecondaryButton(
+                text = "+ افزودن مرحله",
                 onClick = onAdd,
                 enabled = !isSaving,
                 modifier = Modifier.weight(1f),
@@ -222,15 +225,12 @@ private fun DealStageEditorCard(
     onRemove: () -> Unit,
 ) {
     val accent = DealUiUtils.hexColor(def.color)
-    val bg = DealUiUtils.hexColor(def.bg, DfThemeColors.surfaceVariant())
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
-        color = if (expanded) bg.copy(alpha = 0.45f) else DfThemeColors.surface(),
-        border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = 0.25f)),
+        color = Color.Transparent,
     ) {
         Column(
-            modifier = Modifier.padding(AppSpacing.sm),
+            modifier = Modifier.padding(vertical = AppSpacing.xs),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
@@ -238,20 +238,12 @@ private fun DealStageEditorCard(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(AppShapes.IconContainer)
-                        .background(bg),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = DealUiUtils.stageIconVector(def.icon),
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
+                Icon(
+                    imageVector = DealUiUtils.stageIconVector(def.icon),
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(22.dp),
+                )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = def.name,
@@ -266,8 +258,6 @@ private fun DealStageEditorCard(
                             if (def.rotDays > 0) " · کهنگی ${def.rotDays} روز" else "",
                         style = AppTypography.labelSmall,
                         color = DfThemeColors.textMuted(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 IconButton(onClick = onExpand, enabled = enabled) {
@@ -366,25 +356,24 @@ private fun DealStageEditorCard(
                         Surface(
                             onClick = { onIconChange(icon) },
                             enabled = enabled,
-                            modifier = Modifier.size(48.dp),
-                            shape = AppShapes.CardSmall,
-                            color = if (selected) bg else DfThemeColors.surfaceVariant(),
-                            border = androidx.compose.foundation.BorderStroke(
-                                1.dp, if (selected) accent else DfThemeColors.outlineSubtle(),
-                            ),
+                            modifier = Modifier.size(48.dp).semantics { this.selected = selected },
+                            color = Color.Transparent,
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = DealUiUtils.stageIconVector(icon),
-                                    contentDescription = "انتخاب آیکون مرحله",
+                                    contentDescription = if (selected) "آیکون انتخاب‌شده: $icon" else "انتخاب آیکون: $icon",
                                     tint = if (selected) accent else DfThemeColors.textSecondary(),
                                     modifier = Modifier.size(22.dp),
                                 )
+                                if (selected) Icon(DfIcons.Check, null, tint = DfThemeColors.primary(),
+                                    modifier = Modifier.align(Alignment.BottomEnd).size(12.dp))
                             }
                         }
                     }
                 }
             }
+            androidx.compose.material3.HorizontalDivider(color = DfThemeColors.outlineSubtle())
         }
     }
 }

@@ -38,7 +38,7 @@ import ir.divarfiling.mobile.core.design.components.DfActionButton
 import ir.divarfiling.mobile.core.design.components.DfSectionHeader
 import ir.divarfiling.mobile.core.design.components.DfSheetExpandableSection
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
-import ir.divarfiling.mobile.core.design.components.DfSheetSection
+import ir.divarfiling.mobile.core.design.components.DfCompactSheetSection
 import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.network.DealDto
 import ir.divarfiling.mobile.core.network.DealNextActionDto
@@ -369,12 +369,11 @@ fun DealFollowUpSheet(
         mutableStateOf(nextActionType.isNotBlank() || nextActionAt.isNotBlank())
     }
     DfSheetScaffold(
+        compactContent = true,
         title = "ثبت پیگیری",
-        sectionLabel = "معاملات",
         subtitle = "نتیجه کار انجام‌شده و اقدام بعدی را ثبت کنید",
         icon = DfIcons.MessageCircle,
-        iconContainerColor = DfThemeColors.infoContainer(),
-        iconTint = DfThemeColors.info(),
+        iconTint = DfThemeColors.textSecondary(),
         onClose = onDismiss,
         bodyHeightFraction = 0.86f,
         footer = {
@@ -387,14 +386,14 @@ fun DealFollowUpSheet(
             )
         },
     ) {
-        DfSheetSection(title = "نوع پیگیری") {
+        DfCompactSheetSection(title = "نوع پیگیری") {
             DealFollowUpTypePicker(
                 selectedKey = followUpType,
                 enabled = !isSubmitting,
                 onSelect = onTypeChange,
             )
         }
-        DfSheetSection(title = "نتیجه") {
+        DfCompactSheetSection(title = "نتیجه") {
             DfTextField(
                 value = note,
                 onValueChange = onNoteChange,
@@ -406,6 +405,7 @@ fun DealFollowUpSheet(
             )
         }
         DfSheetExpandableSection(
+            compact = true,
             title = "اقدام بعدی (اختیاری)",
             subtitle = if (nextActionType.isBlank()) "برای ادامه پرونده زمان بگذارید" else ir.divarfiling.mobile.feature.crm.CrmConstants.dealNextActionLabel(nextActionType),
             expanded = nextExpanded,
@@ -449,12 +449,11 @@ fun DealNextActionSheet(
     onDismiss: () -> Unit,
 ) {
     DfSheetScaffold(
+        compactContent = true,
         title = "اقدام بعدی",
-        sectionLabel = "معاملات",
         subtitle = "چه کاری باید انجام شود؟",
         icon = DfIcons.Phone,
-        iconContainerColor = DfThemeColors.primaryContainer(),
-        iconTint = DfThemeColors.primary(),
+        iconTint = DfThemeColors.textSecondary(),
         onClose = onDismiss,
         bodyHeightFraction = 0.88f,
         footer = {
@@ -467,14 +466,14 @@ fun DealNextActionSheet(
             )
         },
     ) {
-        DfSheetSection(title = "نوع اقدام") {
+        DfCompactSheetSection(title = "نوع اقدام") {
             DealNextActionTypePicker(
                 selectedKey = actionType,
                 enabled = !isSubmitting,
                 onSelect = onTypeChange,
             )
         }
-        DfSheetSection(title = "زمان") {
+        DfCompactSheetSection(title = "زمان") {
             DfJalaliDateTimeField(
                 value = actionAt,
                 onValueChange = onAtChange,
@@ -482,7 +481,7 @@ fun DealNextActionSheet(
                 enabled = !isSubmitting,
             )
         }
-        DfSheetSection(title = "یادداشت") {
+        DfCompactSheetSection(title = "یادداشت") {
             DfTextField(
                 value = note,
                 onValueChange = onNoteChange,
@@ -502,11 +501,10 @@ fun DealLostReasonSheet(
     isSubmitting: Boolean = false,
 ) {
     DfSheetScaffold(
+        compactContent = true,
         title = "دلیل از دست رفتن",
-        sectionLabel = "معاملات",
         subtitle = "چرا این معامله بسته نشد؟",
         icon = DfIcons.CircleAlert,
-        iconContainerColor = DfThemeColors.errorContainer(),
         iconTint = DfThemeColors.error(),
         onClose = onDismiss,
         bodyHeightFraction = 0.72f,
@@ -520,9 +518,10 @@ fun DealLostReasonSheet(
             )
         },
     ) {
-        DfSheetSection(title = "علت") {
+        DfCompactSheetSection(title = "علت") {
             ir.divarfiling.mobile.feature.crm.CrmConstants.DEAL_LOST_REASONS.forEach { reason ->
                 ir.divarfiling.mobile.core.design.components.DfSheetOptionRow(
+                    compact = true,
                     label = reason,
                     selected = selectedReason == reason,
                     onClick = { onReasonChange(reason) },

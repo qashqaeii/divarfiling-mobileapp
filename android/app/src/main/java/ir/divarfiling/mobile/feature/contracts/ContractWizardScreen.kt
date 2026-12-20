@@ -84,13 +84,13 @@ fun ContractWizardScreen(
 
     if (state.showPrepareSendConfirm) {
         DfConfirmBottomSheet(
+            compactContent = true,
             title = if (state.finalizeWithoutSms) "ثبت قرارداد بدون پیامک" else "ارسال قرارداد برای طرفین",
             message = if (state.finalizeWithoutSms) {
                 "قرارداد توسط شما ثبت و قفل می‌شود. هیچ پیامکی ارسال نمی‌شود و تأیید یا امضای دیجیتال طرفین ثبت نخواهد شد. از درستی اطلاعات مطمئن شوید."
             } else {
                 "پیش از ارسال، مشخصات طرفین، شرایط مالی و بندها را بررسی کنید. پس از ارسال، دعوت‌نامه تأیید برای طرفین ثبت خواهد شد."
             },
-            sectionLabel = "قراردادها",
             confirmText = if (state.finalizeWithoutSms) "ثبت بدون پیامک" else "تأیید و ارسال",
             onConfirm = viewModel::confirmPrepareSend,
             onDismiss = viewModel::dismissPrepareSendConfirm,
@@ -100,9 +100,9 @@ fun ContractWizardScreen(
 
     if (state.showVersionConflictDialog) {
         DfConfirmBottomSheet(
+            compactContent = true,
             title = "نسخه جدیدتری وجود دارد",
             message = "تغییرات جدید روی سرور ثبت شده است. برای جلوگیری از جایگزینی اطلاعات، آخرین نسخه را بارگذاری کنید. ویرایش‌های محلی تا زمان تصمیم شما ذخیره نخواهند شد.",
-            sectionLabel = "قراردادها",
             confirmText = "دریافت نسخه جدید",
             cancelText = "ادامه بررسی محلی",
             onConfirm = viewModel::reloadWizardAfterConflict,
@@ -113,9 +113,9 @@ fun ContractWizardScreen(
 
     if (state.showSaveBeforeLeaveDialog) {
         DfConfirmBottomSheet(
+            compactContent = true,
             title = "ذخیره پیش از تغییر مرحله",
             message = "این مرحله تغییر کرده است. برای حفظ اطلاعات، تغییرات را ذخیره کنید و سپس به مرحله انتخابی بروید.",
-            sectionLabel = "قراردادها",
             confirmText = "ذخیره و ادامه",
             onConfirm = viewModel::confirmSaveAndLeaveStep,
             onDismiss = viewModel::cancelLeaveStep,
@@ -343,9 +343,10 @@ fun ContractWizardScreen(
     if (state.pickerTarget != null) {
         DfModalBottomSheet(onDismissRequest = viewModel::closePicker) {
             DfSheetScaffold(
+                compactContent = true,
                 title = if (state.pickerTarget == WizardPickerTarget.Party) "انتخاب مخاطب CRM" else "انتخاب فایل CRM",
                 onClose = viewModel::closePicker,
-                scrollable = false,
+                scrollable = true,
             ) {
                 DfTextField(
                     value = state.pickerQuery,
@@ -361,16 +362,14 @@ fun ContractWizardScreen(
                 } else if (state.pickerItems.isEmpty()) {
                     DfEmptyState(title = "نتیجه‌ای نیست", subtitle = "عبارت دیگری را امتحان کنید")
                 } else {
-                    state.pickerItems.forEach { item ->
+                    state.pickerItems.forEachIndexed { index, item ->
                         Surface(
                             onClick = { viewModel.applyPickerItem(item) },
                             shape = AppShapes.CardSmall,
-                            color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp),
+                            color = androidx.compose.ui.graphics.Color.Transparent,
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Column(Modifier.padding(AppSpacing.sm)) {
+                            Column(Modifier.padding(vertical = AppSpacing.sm)) {
                                 Text(item.displayTitle(), fontWeight = FontWeight.SemiBold)
                                 if (item.displaySubtitle().isNotBlank()) {
                                     Text(
@@ -381,6 +380,7 @@ fun ContractWizardScreen(
                                 }
                             }
                         }
+                        if (index < state.pickerItems.lastIndex) androidx.compose.material3.HorizontalDivider(color = DfThemeColors.outlineSubtle())
                     }
                 }
             }

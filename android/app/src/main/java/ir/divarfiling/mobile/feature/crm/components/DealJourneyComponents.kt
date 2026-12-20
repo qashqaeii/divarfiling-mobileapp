@@ -251,38 +251,29 @@ fun DuplicateDealBottomSheetContent(
     onForceCreate: () -> Unit,
     isSubmitting: Boolean,
 ) {
-    Column(
-        Modifier.padding(AppSpacing.cardPadding),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ir.divarfiling.mobile.core.design.components.DfSheetScaffold(
+        title = "معامله مشابه",
+        subtitle = "برای این مشتری و ملک یک معامله مشابه پیدا شد.",
+        compactContent = true,
+        bodyHeightFraction = 0.48f,
+        footer = {
+            DealsSheetActions(
+                primaryText = "مشاهده معامله موجود",
+                onPrimary = onViewExisting,
+                primaryEnabled = !isSubmitting,
+                secondaryText = "ایجاد معامله جدید",
+                onSecondary = { if (!isSubmitting) onForceCreate() },
+                isSubmitting = isSubmitting,
+            )
+        },
     ) {
-        Text(
-            text = "برای این مشتری و ملک یک معامله مشابه پیدا کردیم",
-            style = AppTypography.sectionTitle,
-            fontWeight = FontWeight.Bold,
-        )
-        DfCard {
-            Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(propertyTitle, fontWeight = FontWeight.SemiBold)
-                Text(customerName, style = AppTypography.bodyDescription)
-                Text(stage, style = AppTypography.bodyDescription, color = DfThemeColors.textMuted())
-                if (lastActivity.isNotBlank()) {
-                    Text("آخرین فعالیت: $lastActivity", style = AppTypography.bodyDescription)
-                }
-            }
-        }
-        DealsSolidButton(
-            text = "مشاهده معامله موجود",
-            onClick = onViewExisting,
-            enabled = !isSubmitting,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        DfSecondaryButton(
-            text = "با این حال معامله جدید بساز",
-            onClick = onForceCreate,
-            enabled = !isSubmitting,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Text(propertyTitle, style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
+        Text(customerName, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+        Text(stage, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+        if (lastActivity.isNotBlank()) Text("آخرین فعالیت: $lastActivity", style = AppTypography.labelSmall,
+            color = DfThemeColors.textSecondary())
     }
+
 }
 
 @Composable

@@ -55,6 +55,7 @@ fun DealStageOptionList(
             val def = DealUiUtils.defFor(stage, stageDefs)
             val probability = def?.probability ?: DealsFilters.stageProbability(stage)
             DfSheetOptionRow(
+                compact = true,
                 label = stage,
                 selected = stage == selectedStage,
                 onClick = { if (enabled) onStageSelect(stage) },
