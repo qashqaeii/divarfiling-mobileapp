@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,6 +24,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import ir.divarfiling.mobile.core.design.components.DfMaterialTextButton as TextButton
 import androidx.compose.runtime.Composable
@@ -155,7 +157,6 @@ fun TeamHubScreen(
                 .fillMaxSize()
                 .padding(padding).consumeWindowInsets(padding),
         ) {
-            TeamAmbientBackground()
             DfPullRefresh(
                 isRefreshing = state.isRefreshing,
                 onRefresh = { viewModel.refresh() },
@@ -178,7 +179,7 @@ fun TeamHubScreen(
                     home?.hasAgency != true -> {
                         LazyColumn(
                             contentPadding = teamListContentPadding(),
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                         ) {
                             item {
                                 TeamAgencyScreenHeader(
@@ -210,7 +211,7 @@ fun TeamHubScreen(
                         val seats = home.seats
                         LazyColumn(
                             contentPadding = teamListContentPadding(),
-                            verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                         ) {
                             item {
                                 AgencyHubHeader(
@@ -222,9 +223,47 @@ fun TeamHubScreen(
                                 )
                             }
                             item {
+                                val primary = DfThemeColors.textSecondary()
+                                val success = DfThemeColors.textSecondary()
+                                val warning = DfThemeColors.textSecondary()
+                                val info = DfThemeColors.textSecondary()
+                                TeamMetricsRow(
+                                    metrics = listOf(
+                                        TeamMetric(
+                                            "اعضا",
+                                            DateUtils.toPersianDigits(kpis.activeMembers.toString()),
+                                            primary,
+                                            DfIcons.Users,
+                                            onClick = onOpenMembers,
+                                        ),
+                                        TeamMetric(
+                                            "سرنخ",
+                                            DateUtils.toPersianDigits(kpis.unassignedLeads.toString()),
+                                            success,
+                                            DfIcons.UserPlus,
+                                            onClick = if (perms.canOperateInbox) onOpenInbox else null,
+                                        ),
+                                        TeamMetric(
+                                            "پیگیری",
+                                            DateUtils.toPersianDigits(kpis.teamFollowupsToday.toString()),
+                                            warning,
+                                            DfIcons.Clock,
+                                        ),
+                                        TeamMetric(
+                                            "معامله",
+                                            DateUtils.toPersianDigits(kpis.activeDeals.toString()),
+                                            info,
+                                            DfIcons.Handshake,
+                                            onClick = if (perms.canManage) onOpenPerformance else null,
+                                        ),
+                                    ),
+                                    modifier = Modifier.padding(horizontal = pad),
+                                )
+                            }
+                            item {
                                 TeamSectionLabel(
-                                    title = "میزکار آژانس",
-                                    subtitle = "دسترسی سریع",
+                                    title = "بخش‌های آژانس",
+                                    subtitle = "",
                                     modifier = Modifier.padding(horizontal = pad),
                                 )
                             }
@@ -330,7 +369,7 @@ fun TeamHubScreen(
                                         add(
                                             AgencyHubDestination(
                                                 title = "فعالیت آژانس",
-                                                subtitle = "Timeline رویدادها",
+                                                subtitle = "رویدادهای تیم",
                                                 icon = DfIcons.Clock,
                                                 onClick = onOpenActivity,
                                             ),
@@ -383,44 +422,6 @@ fun TeamHubScreen(
                                     }
                                 }
                             }
-                            item {
-                                val primary = DfThemeColors.primary()
-                                val success = DfThemeColors.success()
-                                val warning = DfThemeColors.warning()
-                                val info = DfThemeColors.info()
-                                TeamMetricsRow(
-                                    metrics = listOf(
-                                        TeamMetric(
-                                            "اعضا",
-                                            DateUtils.toPersianDigits(kpis.activeMembers.toString()),
-                                            primary,
-                                            DfIcons.Users,
-                                            onClick = onOpenMembers,
-                                        ),
-                                        TeamMetric(
-                                            "سرنخ",
-                                            DateUtils.toPersianDigits(kpis.unassignedLeads.toString()),
-                                            success,
-                                            DfIcons.UserPlus,
-                                            onClick = if (perms.canOperateInbox) onOpenInbox else null,
-                                        ),
-                                        TeamMetric(
-                                            "پیگیری",
-                                            DateUtils.toPersianDigits(kpis.teamFollowupsToday.toString()),
-                                            warning,
-                                            DfIcons.Clock,
-                                        ),
-                                        TeamMetric(
-                                            "معامله",
-                                            DateUtils.toPersianDigits(kpis.activeDeals.toString()),
-                                            info,
-                                            DfIcons.Handshake,
-                                            onClick = if (perms.canManage) onOpenPerformance else null,
-                                        ),
-                                    ),
-                                    modifier = Modifier.padding(horizontal = pad),
-                                )
-                            }
                             if (home.attention.isNotEmpty()) {
                                 item {
                                     AgencyHubAttentionPanel(
@@ -471,16 +472,16 @@ fun TeamHubScreen(
                             }
                             if (home.teamActivity.isNotEmpty() && perms.canManage) {
                                 item {
-                                    val activityItems = home.teamActivity.take(5)
+                                    val activityItems = home.teamActivity.take(3)
                                     AgencyHubExpandableSection(
                                         title = "فعالیت اخیر",
                                         subtitle = "رویدادهای تیم در چند روز گذشته",
                                         badge = DateUtils.toPersianDigits(activityItems.size.toString()),
-                                        initiallyExpanded = activityItems.size <= 3,
+                                        initiallyExpanded = true,
                                         modifier = Modifier.padding(horizontal = pad),
                                         headerAction = {
                                             TextButton(onClick = onOpenActivity) {
-                                                Text("همه", color = DfThemeColors.primary())
+                                                Text("همه", color = DfThemeColors.textSecondary())
                                             }
                                         },
                                     ) {
@@ -571,7 +572,7 @@ private fun TeamNotificationRow(
         color = if (note.isRead) {
             DfThemeColors.surfaceVariant().copy(alpha = 0.35f)
         } else {
-            DfThemeColors.infoContainer().copy(alpha = 0.55f)
+            DfThemeColors.surfaceVariant().copy(alpha = 0.65f)
         },
         shape = RoundedCornerShape(14.dp),
     ) {
@@ -582,7 +583,7 @@ private fun TeamNotificationRow(
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TeamAvatar(name = note.title, size = 36.dp, accent = DfThemeColors.info())
+            Icon(DfIcons.Bell, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     note.title,
