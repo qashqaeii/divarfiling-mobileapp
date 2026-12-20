@@ -37,7 +37,7 @@ fun PostCallStickyActions(
                 DfSecondaryButton(
                     text = "بستن",
                     onClick = onDismiss,
-                    compact = false,
+                    compact = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -47,7 +47,7 @@ fun PostCallStickyActions(
                 DfSecondaryButton(
                     text = "بستن",
                     onClick = onDismiss,
-                    compact = false,
+                    compact = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -69,14 +69,14 @@ fun PostCallStickyActions(
                         enabled = !isSaving &&
                             (needsFollowUp || (!state.leadSaved && state.leadName.isNotBlank())),
                         loading = isSaving,
-                        compact = false,
+                        compact = true,
                         modifier = Modifier.weight(1f),
                     )
                     DfSecondaryButton(
                         text = "بعداً",
                         onClick = onDismiss,
                         enabled = !isSaving,
-                        compact = false,
+                        compact = true,
                         modifier = Modifier.weight(0.60f),
                     )
                 }
@@ -137,14 +137,14 @@ private fun PostCallExistingFooter(
                 },
                 enabled = canSubmit,
                 loading = isSaving,
-                compact = false,
+                compact = true,
                 modifier = Modifier.weight(1f),
             )
             DfSecondaryButton(
                 text = "بعداً",
                 onClick = onDismiss,
                 enabled = !isSaving,
-                compact = false,
+                compact = true,
                 modifier = Modifier.weight(0.60f),
             )
         }
@@ -153,13 +153,13 @@ private fun PostCallExistingFooter(
             DfSecondaryButton(
                 text = "مشاهده پرونده",
                 onClick = { contact.id.let(onOpenContact) },
-                compact = false,
+                compact = true,
                 modifier = Modifier.weight(1f),
             )
             DfSecondaryButton(
                 text = "بستن",
                 onClick = onDismiss,
-                compact = false,
+                compact = true,
                 modifier = Modifier.weight(0.60f),
             )
         }
@@ -167,7 +167,7 @@ private fun PostCallExistingFooter(
         DfSecondaryButton(
             text = "بستن",
             onClick = onDismiss,
-            compact = false,
+            compact = true,
             modifier = Modifier.fillMaxWidth(),
         )
     }
