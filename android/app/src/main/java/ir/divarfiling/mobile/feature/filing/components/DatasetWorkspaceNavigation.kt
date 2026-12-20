@@ -59,18 +59,18 @@ fun DatasetWorkspaceNavigation(
                         DatasetWorkspaceTab.Insights -> Triple("تحلیل بازار", DfIcons.BarChart, onInsights)
                         DatasetWorkspaceTab.Map -> Triple("نقشه هوشمند", DfIcons.Map, onMap)
                     }
-                    val accent = DfThemeColors.primary()
+                    val accent = DfThemeColors.textSecondary()
                     Surface(
                         onClick = { if (!active) action() },
                         modifier = Modifier.weight(1f).semantics { this.selected = active; role = Role.Tab },
                         shape = FilingChrome.shapeSmall,
-                        color = if (active) accent.copy(alpha = .14f) else DfThemeColors.surfaceVariant().copy(alpha = .25f),
-                        border = BorderStroke(1.dp, if (active) accent else DfThemeColors.cardOutline(false)),
+                        color = if (active) DfThemeColors.surfaceVariant() else DfThemeColors.surfaceVariant().copy(alpha = .25f),
+                        border = BorderStroke(1.dp, if (active) DfThemeColors.textSecondary().copy(alpha = .45f) else DfThemeColors.cardOutline(false)),
                     ) {
-                        if(compact) Row(Modifier.fillMaxWidth().heightIn(min=36.dp).padding(horizontal=3.dp,vertical=4.dp),
+                        if(compact) Row(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=3.dp,vertical=4.dp),
                             horizontalArrangement=Arrangement.spacedBy(3.dp,Alignment.CenterHorizontally),verticalAlignment=Alignment.CenterVertically){
                             Icon(icon,null,tint=accent,modifier=Modifier.size(16.dp))
-                            Text(if(tab==DatasetWorkspaceTab.Map) "نقشه" else label,style=AppTypography.labelLarge,fontWeight=if(active) FontWeight.Bold else FontWeight.Medium,color=if(active) accent else DfThemeColors.textPrimary(),textAlign=TextAlign.Center)
+                            Text(if(tab==DatasetWorkspaceTab.Map) "نقشه" else label,style=AppTypography.labelLarge,fontWeight=if(active) FontWeight.Bold else FontWeight.Medium,color=DfThemeColors.textPrimary(),textAlign=TextAlign.Center)
                         } else Column(
                             Modifier.fillMaxWidth().heightIn(min = if (compact) 48.dp else 70.dp)
                                 .padding(horizontal = 3.dp, vertical = if (compact) 4.dp else 8.dp),
@@ -81,7 +81,7 @@ fun DatasetWorkspaceNavigation(
                                 modifier = Modifier.size(if (compact) 16.dp else 22.dp))
                             Text(label, style = AppTypography.labelSmall,
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                color = if (active) accent else DfThemeColors.textPrimary(),
+                                color = DfThemeColors.textPrimary(),
                                 textAlign = TextAlign.Center)
                         }
                     }
