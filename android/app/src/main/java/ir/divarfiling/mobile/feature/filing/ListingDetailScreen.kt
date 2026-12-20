@@ -599,7 +599,7 @@ private fun ListingDetailContent(
         modifier = Modifier.fillMaxSize(),
         state = detailListState,
         contentPadding = PaddingValues(bottom = AppSpacing.xl),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
             item {
                 ListingDetailGallerySection(
@@ -625,6 +625,22 @@ private fun ListingDetailContent(
                 }
             }
 
+            if(section == "overview") {
+                if(galleryImages.isNotEmpty()) item {
+                    ir.divarfiling.mobile.feature.filing.components.ListingMosaicGallery(images = galleryImages, height = 184.dp)
+                }
+
+            item {
+                ListingDetailHeader(
+                    listing = listing,
+                    showTitle = true,
+                    onCopyAdCode = onCopyAdCode,
+                    onAdvertiserAnalysisClick = onAdvertiserAnalysisClick,
+                )
+            }
+
+
+            }
             item {
                 ListingDetailCommandPanel(
                     onEdit = onEdit,
@@ -644,29 +660,20 @@ private fun ListingDetailContent(
                 )
             }
 
+
             item(key = "detail-sections") {
                 DfDetailSectionSelector(listOf("overview" to "نمای کلی", "specs" to "مشخصات و موقعیت",
                     "people" to "مالک و یادداشت‌ها", "analysis" to "تحلیل و دستیار"), section, { section = it },
                     Modifier.padding(horizontal = AppSpacing.screenHorizontal))
             }
-            if(section == "overview") {
-            item {
-                ListingDetailHeader(
-                    listing = listing,
-                    showTitle = listing.title.orEmpty().length > 45,
-                    onCopyAdCode = onCopyAdCode,
-                    onAdvertiserAnalysisClick = onAdvertiserAnalysisClick,
-                )
-            }
 
+            if(section == "overview") {
             item {
                 ListingSourceHealthBadge(listing.sourceHealth, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal), detailed = true)
             }
 
 
-                if(galleryImages.isNotEmpty()) item {
-                    ir.divarfiling.mobile.feature.filing.components.ListingMosaicGallery(images = galleryImages, height = 168.dp)
-                }
+
             }
             if(section == "specs") {
             item {
@@ -799,7 +806,7 @@ private fun ListingDetailCommandPanel(
         onDelete?.let { add(DfMoreAction("حذف آگهی", it, DfIcons.Trash, destructive = true)) }
     }
     Surface(modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
-        shape = FilingChrome.shapeSmall, color = FilingChrome.surface(), border = FilingChrome.border(), shadowElevation = 0.dp) {
+        shape = FilingChrome.shapeSmall, color = androidx.compose.ui.graphics.Color.Transparent, shadowElevation = 0.dp) {
         Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             ListingDetailAction("تلفن مالک", DfIcons.Phone, onOwnerPhone, Modifier.weight(1f))
             ListingDetailAction(if(isAddedToPersonal) "املاک من" else "ذخیره", DfIcons.Building,
@@ -814,10 +821,10 @@ private fun ListingDetailCommandPanel(
 @Composable
 private fun ListingDetailAction(label: String, icon: ImageVector, action: (() -> Unit)?, modifier: Modifier) {
     Surface(onClick = { action?.invoke() }, enabled = action != null, modifier = modifier,
-        shape = FilingChrome.shapeSmall, color = FilingChrome.surface()) {
-        Column(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 2.dp, vertical = 6.dp),
+        shape = FilingChrome.shapeSmall, color = androidx.compose.ui.graphics.Color.Transparent) {
+        Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 2.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
-            Icon(icon, contentDescription = null, tint = if(action != null) DfThemeColors.primary() else DfThemeColors.textMuted(), modifier = Modifier.size(22.dp))
+            Icon(icon, contentDescription = null, tint = if(action != null) DfThemeColors.textPrimary() else DfThemeColors.textMuted(), modifier = Modifier.size(22.dp))
             Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), textAlign = TextAlign.Center)
         }
     }
