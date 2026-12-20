@@ -85,8 +85,8 @@ fun MarketplaceLeadScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, onCont
                     DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Surface(shape = AppShapes.CardSmall, color = DfThemeColors.primaryContainer()) {
-                                    Icon(DfIcons.User, null, Modifier.padding(10.dp).size(20.dp), tint = DfThemeColors.onPrimaryContainer())
+                                Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surfaceVariant()) {
+                                    Icon(DfIcons.User, null, Modifier.padding(10.dp).size(20.dp), tint = DfThemeColors.textSecondary())
                                 }
                                 Column(Modifier.weight(1f)) {
                                     Text(lead.name.ifBlank { "متقاضی" }, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
@@ -117,9 +117,10 @@ fun MarketplaceLeadScreen(onBack: () -> Unit, onProperty: (Long) -> Unit, onCont
 @Composable
 private fun LeadEmpty(title: String, description: String) {
     DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(AppSpacing.lg), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(DfIcons.Inbox, null, Modifier.size(22.dp), tint = DfThemeColors.textSecondary())
             Text(title, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-            Text(description, style = AppTypography.bodyDescription)
+            Text(description, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
         }
     }
 }
