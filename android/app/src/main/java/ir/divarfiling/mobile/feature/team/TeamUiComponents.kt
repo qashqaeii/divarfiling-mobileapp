@@ -1490,7 +1490,7 @@ fun TeamAdvisorCompactCard(
             else -> "عضو آژانس"
         }
     }
-    val accent = roleAccent(advisor.role)
+    val accent = DfThemeColors.textSecondary()
     val active = advisor.isActive
     val (seatBg, seatFg) = when (advisor.seatAssignmentState()) {
         AgencySeatAssignmentState.Active,
@@ -1501,21 +1501,21 @@ fun TeamAdvisorCompactCard(
     DfCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TeamAvatar(name = displayName, accent = accent, size = 46.dp)
+                TeamAvatar(name = displayName, accent = accent, size = 36.dp)
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Text(
                         displayName,
-                        style = AppTypography.cardTitle,
+                        style = AppTypography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1566,23 +1566,12 @@ fun TeamAdvisorCompactCard(
                 }
             }
             if (showMetrics) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                ) {
-                    TeamAdvisorStatTile(
-                        label = "سرنخ فعال",
-                        value = advisor.activeLeads,
-                        tint = DfThemeColors.info(),
-                        modifier = Modifier.weight(1f),
-                    )
-                    TeamAdvisorStatTile(
-                        label = "معامله فعال",
-                        value = advisor.activeDeals,
-                        tint = DfThemeColors.primary(),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                Text(
+                    DateUtils.toPersianDigits(advisor.activeLeads.toString()) + " سرنخ فعال · " +
+                        DateUtils.toPersianDigits(advisor.activeDeals.toString()) + " معامله فعال",
+                    style = AppTypography.labelSmall,
+                    color = DfThemeColors.textSecondary(),
+                )
             }
         }
     }
@@ -1668,7 +1657,7 @@ fun TeamInvitationCompactCard(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1677,8 +1666,8 @@ fun TeamInvitationCompactCard(
             ) {
                 Surface(
                     shape = AppShapes.IconContainer,
-                    color = DfThemeColors.primaryContainer(),
-                    modifier = Modifier.size(46.dp),
+                    color = DfThemeColors.surfaceVariant(),
+                    modifier = Modifier.size(32.dp),
                     border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.12f)),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -1695,13 +1684,8 @@ fun TeamInvitationCompactCard(
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Text(
-                        "دعوت به همکاری",
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
-                    )
-                    Text(
                         invitation.phone.ifBlank { "شماره ثبت نشده" },
-                        style = AppTypography.cardTitle.copy(textDirection = TextDirection.Ltr),
+                        style = AppTypography.labelLarge.copy(textDirection = TextDirection.Ltr),
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1730,7 +1714,7 @@ fun TeamInvitationCompactCard(
                     ),
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -1764,7 +1748,6 @@ fun TeamInvitationCompactCard(
                 }
             }
             if (pending) {
-                Divider(color = DfThemeColors.outlineSubtle(), thickness = 1.dp)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
