@@ -37,6 +37,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -324,7 +327,7 @@ fun NotificationPrefRow(
                         icon,
                         contentDescription = null,
                         tint = DfThemeColors.textSecondary(),
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(21.dp),
                     )
                 }
             }
@@ -352,7 +355,13 @@ fun NotificationPrefRow(
                 checked = checked,
                 onCheckedChange = null,
                 enabled = enabled,
-                modifier = Modifier.scale(0.88f),
+                colors = androidx.compose.material3.SwitchDefaults.colors(
+                    checkedTrackColor = DfThemeColors.textPrimary(),
+                    checkedThumbColor = DfThemeColors.surface(),
+                    uncheckedTrackColor = DfThemeColors.surfaceVariant(),
+                    uncheckedBorderColor = DfThemeColors.outlineSubtle(),
+                    uncheckedThumbColor = DfThemeColors.textSecondary(),
+                ),
             )
         }
     }
@@ -374,25 +383,21 @@ fun DigestHourPicker(
         Surface(
             onClick = { showPicker = true },
             shape = AppShapes.CardSmall,
-            color = DfThemeColors.surfaceVariant(),
-            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+            color = Color.Transparent,
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Icon(DfIcons.Clock, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(21.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text("ساعت خلاصه روزانه", style = AppTypography.bodyDescription,
                         fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary())
-                    Text("برای تغییر ساعت اعلان ضربه بزنید",
-                        style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+
                 }
-                DfBadge(
-                    text = DateUtils.toPersianDigits(String.format("%02d:00", hour)),
-                    color = DfThemeColors.surfaceVariant(),
-                    textColor = DfThemeColors.textPrimary(),
-                )
+                Text(DateUtils.toPersianDigits(String.format("%02d:00", hour)), style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+                Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(16.dp))
             }
         }
         Text(
@@ -424,7 +429,7 @@ fun DigestHourPicker(
                                 },
                                 shape = AppShapes.Chip,
                                 color = if (selected) DfThemeColors.surfaceVariant()
-                                    else DfThemeColors.surfaceVariant(),
+                                    else DfThemeColors.surface(),
                                 border = BorderStroke(
                                     1.dp,
                                     if (selected) DfThemeColors.textSecondary()
@@ -635,8 +640,8 @@ fun LogoutButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 internal fun SettingsTabBar(selected: String, onSelect: (String) -> Unit, showPostCall: Boolean) {
     val tabs = listOf(Triple("account", "حساب و اشتراک", DfIcons.User),
         Triple("notifications", "اعلان‌ها", DfIcons.Bell),
-        Triple("postcall", "دستیار تماس", DfIcons.Phone),
-        Triple("device", "دستگاه", DfIcons.Settings)).filter { showPostCall || it.first != "postcall" }
+        Triple("postcall", "دستیار تماس", DfIcons.PhoneIncoming),
+        Triple("device", "دستگاه و راهنما", DfIcons.Smartphone)).filter { showPostCall || it.first != "postcall" }
     Surface(color = ir.divarfiling.mobile.core.design.components.DfScreenContainerColor) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal, vertical = 4.dp)) {
             val columns = if (maxWidth.value / androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f) < 300f) 2 else tabs.size
@@ -645,14 +650,15 @@ internal fun SettingsTabBar(selected: String, onSelect: (String) -> Unit, showPo
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         group.forEach { (key, label, icon) ->
                             val active = key == selected
-                            Surface(onClick = { onSelect(key) }, modifier = Modifier.weight(1f),
-                                shape = AppShapes.CardSmall, color = if (active) DfThemeColors.surfaceVariant() else Color.Transparent) {
+                            Surface(onClick = { onSelect(key) }, modifier = Modifier.weight(1f).semantics { this.selected = active; role = Role.Tab },
+                                shape = AppShapes.CardSmall, color = Color.Transparent) {
                                 Column(Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).padding(vertical = 5.dp, horizontal = 2.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Icon(icon, null, tint = if (active) DfThemeColors.textPrimary() else DfThemeColors.textSecondary(), modifier = Modifier.size(19.dp))
                                     Text(label, style = AppTypography.labelSmall, textAlign = TextAlign.Center,
                                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                                         color = if (active) DfThemeColors.textPrimary() else DfThemeColors.textSecondary())
+                                    Box(Modifier.fillMaxWidth(0.55f).height(2.dp).background(if (active) DfThemeColors.textPrimary() else Color.Transparent, CircleShape))
                                 }
                             }
                         }
