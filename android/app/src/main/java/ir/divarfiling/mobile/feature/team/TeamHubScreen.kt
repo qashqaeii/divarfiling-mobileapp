@@ -222,6 +222,26 @@ fun TeamHubScreen(
                                     onBack = onBack,
                                 )
                             }
+                            if (home.capabilities.canAccessAgencySpace || home.capabilities.agencySpaceEnabled || perms.canManageAgency) {
+                                item {
+                                    val available = home.capabilities.canAccessAgencySpace
+                                    val propertyCount = home.spaceKpis?.activeProperties
+                                    TeamDestinationCompact(
+                                        title = "فضای آژانس",
+                                        subtitle = when {
+                                            available -> "فایل‌ها و مخاطبین مشترک آژانس"
+                                            home.capabilities.agencySpaceEnabled -> "نیازمند عضویت فعال و اشتراک آژانس"
+                                            else -> "از میزکار وب فعال کنید"
+                                        },
+                                        icon = DfIcons.Layers,
+                                        metric = if (available) propertyCount?.let { "${DateUtils.toPersianDigits(it.toString())} فایل فعال" } else null,
+                                        highlighted = available,
+                                        enabled = available,
+                                        onClick = if (available) onOpenAgencySpace else null,
+                                        modifier = Modifier.padding(horizontal = pad),
+                                    )
+                                }
+                            }
                             item {
                                 val primary = DfThemeColors.textSecondary()
                                 val success = DfThemeColors.textSecondary()
@@ -340,39 +360,7 @@ fun TeamHubScreen(
                                 )
                             }
                             item {
-                                val caps = home.capabilities
-                                val spaceKpi = home.spaceKpis?.activeProperties?.let {
-                                    "${DateUtils.toPersianDigits(it.toString())} فایل فعال"
-                                }
                                 val destinations = buildList {
-                                    when {
-                                        caps.canAccessAgencySpace -> add(
-                                            AgencyHubDestination(
-                                                title = "فضای آژانس",
-                                                subtitle = if (spaceKpi != null) "" else "فایل‌ها و مخاطبین",
-                                                icon = DfIcons.Layers,
-                                                metric = spaceKpi,
-                                                highlighted = true,
-                                                onClick = onOpenAgencySpace,
-                                            ),
-                                        )
-                                        caps.agencySpaceEnabled -> add(
-                                            AgencyHubDestination(
-                                                title = "فضای آژانس",
-                                                subtitle = "برای دسترسی، عضویت فعال و اشتراک آژانس لازم است",
-                                                icon = DfIcons.Layers,
-                                                onClick = null,
-                                            ),
-                                        )
-                                        perms.canManageAgency -> add(
-                                            AgencyHubDestination(
-                                                title = "فضای آژانس",
-                                                subtitle = "قابلیت در آژانس فعال نیست — از میزکار وب فعال کنید",
-                                                icon = DfIcons.Layers,
-                                                onClick = null,
-                                            ),
-                                        )
-                                    }
                                     add(
                                         AgencyHubDestination(
                                             title = "مشاوران",
