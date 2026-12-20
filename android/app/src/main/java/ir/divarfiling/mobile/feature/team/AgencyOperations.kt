@@ -978,11 +978,10 @@ fun AgencyAdvisorDetailScreen(
         snackbarHost = { TeamAgencySnackbarHost(snackbar) },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-            TeamAmbientBackground()
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = teamListContentPadding(),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
             item {
                 TeamAgencyScreenHeader(
