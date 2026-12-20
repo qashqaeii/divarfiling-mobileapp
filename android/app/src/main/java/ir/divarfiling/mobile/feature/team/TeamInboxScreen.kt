@@ -369,7 +369,7 @@ fun TeamInboxScreen(
                 },
                 sectionLabel = "آژانس",
                 icon = DfIcons.UserPlus,
-                iconContainerColor = DfThemeColors.primaryContainer(),
+                iconContainerColor = DfThemeColors.surfaceVariant(),
                 iconTint = DfThemeColors.primary(),
                 onClose = viewModel::dismissAssign,
                 bodyHeightFraction = 0.74f,
@@ -442,7 +442,7 @@ fun TeamInboxScreen(
                     border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+                        modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                     ) {
                         Row(
@@ -483,7 +483,7 @@ fun TeamInboxScreen(
             ) {
                 LazyColumn(
                     contentPadding = teamListContentPadding(),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 ) {
                     item {
                         TeamAgencyScreenHeader(
@@ -618,7 +618,7 @@ private fun TeamInboxOverview(
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
