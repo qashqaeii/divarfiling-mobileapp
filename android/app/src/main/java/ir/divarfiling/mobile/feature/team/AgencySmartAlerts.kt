@@ -74,7 +74,7 @@ internal fun AgencySmartAlertsEntry(onClick: () -> Unit, modifier: Modifier = Mo
                 Text("هشدارهای هوشمند", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                 Text("فرصت‌های مرتبط و اقدامات موردنیاز", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
             }
-            Text("مشاهده", style = AppTypography.labelSmall, color = DfThemeColors.primary())
+            Text("مشاهده", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         }
     }
 }
@@ -95,7 +95,7 @@ internal fun AgencySmartAlertsSheet(onClose: () -> Unit, onOpen: (AgencySmartAle
                     Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically) {
                         Column {
-                            Text(DateUtils.toPersianDigits(p.unreadCount.toString()), style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.primary())
+                            Text(DateUtils.toPersianDigits(p.unreadCount.toString()), style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
                             Text("هشدار خوانده‌نشده", style = AppTypography.labelSmall)
                         }
                         DfSecondaryButton(text = "خواندن همه", enabled = !state.busy && p.unreadCount > 0, onClick = { viewModel.read() })
