@@ -765,6 +765,7 @@ fun AgencySpaceHubScreen(
         else -> "قابلیت فضای آژانس در آژانس شما فعال نیست"
     }
     val kpis = home?.spaceKpis
+    var showAnalytics by rememberSaveable { mutableStateOf(false) }
 
     LifecycleResumeEffect(Unit) {
         viewModel.refresh()
@@ -784,17 +785,14 @@ fun AgencySpaceHubScreen(
             ) {
                 LazyColumn(
                     contentPadding = teamListContentPadding(),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
                     item {
-                        AgencyDashboardHeader(
-                            title = agencyName,
-                            roleLabel = roleLabel.ifBlank { subtitle },
-                            logoUrl = home?.agency?.logoUrl?.takeIf { it.isNotBlank() },
-                            statusChips = buildList {
-                                if (canAccess) add("دسترسی فعال")
-                                if (caps?.canPublishAgencySpace == true) add("انتشار")
-                            },
+                        TeamAgencyScreenHeader(
+                            title = "فضای آژانس",
+                            subtitle = agencyName,
+                            icon = DfIcons.Layers,
+                            accent = AgencyHeaderAccent.Management,
                             onBack = onBack,
                         )
                     }
@@ -818,6 +816,91 @@ fun AgencySpaceHubScreen(
                             )
                         }
                         else -> {
+                            item {
+                                TeamSectionLabel(
+                                    title = "مرور سریع",
+                                    subtitle = "",
+                                    modifier = Modifier.padding(horizontal = pad),
+                                )
+                            }
+                            item {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = pad),
+                                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                                ) {
+                                    TeamDestinationCompact(
+                                        title = "همه انتشارها",
+                                        subtitle = kpis?.let { "${DateUtils.toPersianDigits((it.activeProperties + it.activeContacts).toString())} انتشار فعال" } ?: "فایل و مخاطب",
+                                        icon = DfIcons.Layers,
+                                        onClick = { onOpenBrowse(AgencySpaceTab.ALL) },
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                                    ) {
+                                        TeamDestinationCompact(
+                                            title = "فایل‌ها",
+                                            subtitle = kpis?.let {
+                                                "${DateUtils.toPersianDigits(it.activeProperties.toString())} فعال"
+                                            } ?: "فایل‌های اشتراکی",
+                                            icon = DfIcons.Building,
+                                            onClick = { onOpenBrowse(AgencySpaceTab.PROPERTIES) },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        TeamDestinationCompact(
+                                            title = "مخاطبین",
+                                            subtitle = kpis?.let {
+                                                "${DateUtils.toPersianDigits(it.activeContacts.toString())} فعال"
+                                            } ?: "مخاطبین اشتراکی",
+                                            icon = DfIcons.Users,
+                                            onClick = { onOpenBrowse(AgencySpaceTab.CONTACTS) },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                                    ) {
+                                        TeamDestinationCompact(
+                                            title = "منتشرشده من",
+                                            subtitle = "",
+                                            icon = DfIcons.Upload,
+                                            onClick = { onOpenBrowse(AgencySpaceTab.PUBLISHED_BY_ME) },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        TeamDestinationCompact(
+                                            title = "ذخیره‌های من",
+                                            subtitle = "",
+                                            icon = DfIcons.Sparkles,
+                                            onClick = { onOpenBrowse(AgencySpaceTab.SAVED_BY_ME) },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                }
+                            }
+
+                            item(key = "space-analytics-toggle") {
+                                androidx.compose.material3.Surface(
+                                    onClick = { showAnalytics = !showAnalytics },
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
+                                    shape = AppShapes.CardSmall,
+                                    color = DfThemeColors.surface(),
+                                ) {
+                                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Icon(DfIcons.BarChart, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text("آمار و فعالیت فضای آژانس", style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+                                            Text(if (showAnalytics) "بستن گزارش" else "مشاهده آمار و گزارش‌ها", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                                        }
+                                        Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.textSecondary())
+                                    }
+                                }
+                            }
+                            if (showAnalytics) {
                             if (kpis != null) {
                                 item(key = "space-management-metrics") {
                                     if (caps?.canViewSpaceAnalytics == true) {
@@ -867,76 +950,6 @@ fun AgencySpaceHubScreen(
                                     }
                                 }
                             }
-                            item {
-                                AgencySpaceAccessStrip(
-                                    canPublish = caps?.canPublishAgencySpace == true,
-                                    canModerate = caps?.canModerateAgencySpace == true,
-                                    modifier = Modifier.padding(horizontal = pad),
-                                )
-                            }
-                            item {
-                                TeamSectionLabel(
-                                    title = "مرور سریع",
-                                    subtitle = "فیلترهای پرکاربرد",
-                                    modifier = Modifier.padding(horizontal = pad),
-                                )
-                            }
-                            item {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = pad),
-                                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                                ) {
-                                    TeamDestinationCompact(
-                                        title = "همه انتشارها",
-                                        subtitle = "فایل و مخاطب در یک فهرست",
-                                        icon = DfIcons.Layers,
-                                        onClick = { onOpenBrowse(AgencySpaceTab.ALL) },
-                                    )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                                    ) {
-                                        TeamDestinationCompact(
-                                            title = "فایل‌ها",
-                                            subtitle = kpis?.let {
-                                                "${DateUtils.toPersianDigits(it.activeProperties.toString())} فعال"
-                                            } ?: "فایل‌های اشتراکی",
-                                            icon = DfIcons.Building,
-                                            onClick = { onOpenBrowse(AgencySpaceTab.PROPERTIES) },
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        TeamDestinationCompact(
-                                            title = "مخاطبین",
-                                            subtitle = kpis?.let {
-                                                "${DateUtils.toPersianDigits(it.activeContacts.toString())} فعال"
-                                            } ?: "مخاطبین اشتراکی",
-                                            icon = DfIcons.Users,
-                                            onClick = { onOpenBrowse(AgencySpaceTab.CONTACTS) },
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                                    ) {
-                                        TeamDestinationCompact(
-                                            title = "منتشرشده من",
-                                            subtitle = "انتشارهای شما",
-                                            icon = DfIcons.Upload,
-                                            onClick = { onOpenBrowse(AgencySpaceTab.PUBLISHED_BY_ME) },
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        TeamDestinationCompact(
-                                            title = "ذخیره‌های من",
-                                            subtitle = "ذخیره‌ها",
-                                            icon = DfIcons.Sparkles,
-                                            onClick = { onOpenBrowse(AgencySpaceTab.SAVED_BY_ME) },
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                }
                             }
 
                         }
