@@ -1326,12 +1326,29 @@ fun AgencySpaceListScreen(
             Column(modifier = Modifier.fillMaxSize()) {
                 // Keep back navigation and the status-bar inset stable during long scrolls.
                 TeamAgencyScreenHeader(
-                    title = "فضای آژانس",
-                    subtitle = "فایل‌ها و مخاطبین مشترک تیم",
-                    icon = DfIcons.Layers,
-                    accent = AgencyHeaderAccent.Management,
+                    title = AgencySpaceTab.labels.firstOrNull { it.first == state.tab }?.second ?: "فضای آژانس",
                     dense = true,
                     onBack = onBack,
+                    actions = {
+                        androidx.compose.material3.IconButton(onClick = viewModel::openFilters) {
+                            Icon(DfIcons.Filter, contentDescription = "فیلترها: " + state.filters.activeCount(), tint = if (state.filters.activeCount() > 0) DfThemeColors.primary() else DfThemeColors.textSecondary())
+                        }
+                        Box {
+                            var menuOpen by remember { mutableStateOf(false) }
+                            androidx.compose.material3.IconButton(onClick = { menuOpen = true }) {
+                                Icon(DfIcons.Layers, contentDescription = "ابزارها و نمایش", tint = DfThemeColors.textSecondary())
+                            }
+                            androidx.compose.material3.DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                androidx.compose.material3.DropdownMenuItem(text = { Text("ابزارهای تیم") }, onClick = { showTools = !showTools; menuOpen = false })
+                                if (state.tab == AgencySpaceTab.PROPERTIES || state.tab == AgencySpaceTab.ALL)
+                                    androidx.compose.material3.DropdownMenuItem(text = { Text("زونکن‌ها") }, onClick = { showCabinets = !showCabinets; menuOpen = false })
+                                if (state.canModerateSpace)
+                                    androidx.compose.material3.DropdownMenuItem(text = { Text("مدیریت انتشار") }, onClick = { showModeration = !showModeration; menuOpen = false })
+                                if (state.showAnalytics)
+                                    androidx.compose.material3.DropdownMenuItem(text = { Text("آمار فضای مشترک") }, onClick = { showKpis = !showKpis; menuOpen = false })
+                            }
+                        }
+                    },
                 )
                 DfPullRefresh(
                     isRefreshing = state.isRefreshing,
@@ -1340,7 +1357,7 @@ fun AgencySpaceListScreen(
                 ) {
                     LazyColumn(
                         contentPadding = teamListContentPadding(),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     ) {
                 item(key = "space-tabs") {
                     AgencySpaceTabRow(
@@ -1350,49 +1367,13 @@ fun AgencySpaceListScreen(
                     )
                 }
                 item(key = "space-search-toolbar") {
-                    AgencySpaceSearchToolbar(
-                        query = state.query,
-                        ordering = state.filters.ordering,
-                        filterCount = state.filters.activeCount(),
-                        tab = state.tab,
-                        onQueryChange = viewModel::setQuery,
-                        onOrderingChange = viewModel::setQuickOrdering,
-                        onOpenFilters = viewModel::openFilters,
-                        onReset = viewModel::clearSearchAndFilters,
-                        modifier = Modifier.padding(horizontal = pad),
-                    )
+                    TeamMessageSearchField(state.query, viewModel::setQuery, "جست‌وجوی انتشارها", Modifier.padding(horizontal = pad))
                 }
-                if (state.showAnalytics && state.kpis != null) {
+                if (showKpis && state.showAnalytics && state.kpis != null) {
                     item(key = "space-summary") {
                         val kpis = state.kpis!!
-                        Surface(modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
-                            color = DfThemeColors.surface(), shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
-                            Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("نمای کلی فضای اشتراکی", style = AppTypography.labelLarge, modifier = Modifier.weight(1f))
-                                    DfSoftChip(text = if (showKpis) "بستن" else "آمار بیشتر", selected = showKpis, onClick = { showKpis = !showKpis })
-                                }
-                                Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                                    listOf("املاک" to kpis.activeProperties, "مخاطبین" to kpis.activeContacts, "ناشران" to kpis.activePublishers).forEach { (label, count) ->
-                                        Column(Modifier.weight(1f)) {
-                                            Text(DateUtils.toPersianDigits(count.toString()), style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
-                                            Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                                        }
-                                    }
-                                }
-                                if (showKpis) Text("ذخیره‌ها: " + DateUtils.toPersianDigits(kpis.totalCopies.toString()), style = AppTypography.labelSmall)
-                            }
-                        }
-                    }
-                }
-                item(key = "space-controls") {
-                    LazyRow(modifier = Modifier.padding(horizontal = pad), horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                        item { DfSoftChip(text = "ابزارهای تیم", selected = showTools, onClick = { showTools = !showTools }) }
-                        if (state.tab == AgencySpaceTab.PROPERTIES || state.tab == AgencySpaceTab.ALL) {
-                            item { DfSoftChip(text = "زونکن‌ها", selected = showCabinets || state.cabinetId != null, onClick = { showCabinets = !showCabinets }) }
-                        }
-                        if (state.canModerateSpace) item { DfSoftChip(text = "مدیریت انتشار", selected = showModeration || state.selectMode, onClick = { showModeration = !showModeration }) }
+                        Text("املاک: ${kpis.activeProperties} · مخاطبین: ${kpis.activeContacts} · ناشران: ${kpis.activePublishers}",
+                            style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), modifier = Modifier.padding(horizontal = pad))
                     }
                 }
                 if (showTools) {
@@ -1407,7 +1388,7 @@ fun AgencySpaceListScreen(
                     )
                 }
                 }
-                if (showCabinets) {
+                if (showCabinets || state.cabinetId != null) {
                 if (state.tab == AgencySpaceTab.PROPERTIES || state.tab == AgencySpaceTab.ALL) {
                     item(key = "agency-cabinets") {
                         AgencyCabinetRail(
@@ -1429,7 +1410,7 @@ fun AgencySpaceListScreen(
                     }
                 }
                 }
-                if (showModeration || state.selectMode) {
+                if (showModeration || state.selectMode || state.publicationStatus != "active") {
                 if (state.canModerateSpace) {
                     item(key = "space-moderation-controls") {
                         Row(
@@ -1468,8 +1449,8 @@ fun AgencySpaceListScreen(
                 }
                 item(key = "space-results") {
                     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically) {
-                        Text(DateUtils.toPersianDigits(state.total.toString()) + " نتیجه", style = AppTypography.labelLarge, modifier = Modifier.weight(1f))
-                        DfSoftChip(text = if (compactView) "نمای فشرده" else "نمای کامل", selected = false, onClick = { compactView = !compactView })
+                        Text(DateUtils.toPersianDigits(state.total.toString()) + " نتیجه", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), modifier = Modifier.weight(1f))
+                        androidx.compose.material3.IconButton(onClick = { compactView = !compactView }) { Icon(DfIcons.Layers, contentDescription = if (compactView) "نمای کامل" else "نمای فشرده", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp)) }
                     }
                 }
                 state.error?.let { err ->
