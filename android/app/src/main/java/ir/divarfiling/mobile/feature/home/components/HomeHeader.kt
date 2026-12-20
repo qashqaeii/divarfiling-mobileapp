@@ -119,7 +119,7 @@ fun HomeHeader(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     HomeHeaderActions(agencyName, toggleTheme, onAgencyClick,
-                        onContactsClick, onTodayClick, notificationCount, onNotificationsClick)
+                        onTodayClick, notificationCount, onNotificationsClick)
                 }
             }
         } else {
@@ -167,7 +167,7 @@ fun HomeHeader(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 HomeHeaderActions(agencyName, toggleTheme, onAgencyClick,
-                    onContactsClick, onTodayClick, notificationCount, onNotificationsClick)
+                    onTodayClick, notificationCount, onNotificationsClick)
             }
         }
         }
@@ -179,7 +179,6 @@ private fun HomeHeaderActions(
     agencyName: String?,
     toggleTheme: () -> Unit,
     onAgencyClick: () -> Unit,
-    onContactsClick: () -> Unit,
     onTodayClick: () -> Unit,
     notificationCount: Int,
     onNotificationsClick: () -> Unit,
@@ -192,9 +191,8 @@ private fun HomeHeaderActions(
     if (!agencyName.isNullOrBlank()) {
         HomeHeaderShortcut(DfIcons.Building, "مدیریت آژانس", onAgencyClick)
     } else {
-        HomeHeaderShortcut(DfIcons.Users, "مخاطبین", onContactsClick)
+        HomeHeaderShortcut(DfIcons.Calendar, "برنامه امروز", onTodayClick)
     }
-    HomeHeaderShortcut(DfIcons.Calendar, "برنامه امروز", onTodayClick)
     HomeHeaderBellButton(notificationCount = notificationCount, onClick = onNotificationsClick)
 }
 
@@ -204,7 +202,7 @@ private fun HomeHeaderShortcut(
     label: String,
     onClick: () -> Unit,
 ) {
-    IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) {
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
         Icon(imageVector = icon, contentDescription = label,
             tint = DfThemeColors.textSecondary(), modifier = Modifier.size(21.dp))
     }
@@ -218,7 +216,7 @@ private fun HomeHeaderBellButton(
     Box {
         IconButton(
             onClick = onClick,
-            modifier = Modifier.size(40.dp),
+            modifier = Modifier.size(48.dp),
         ) {
             Icon(imageVector = DfIcons.Bell, contentDescription = "اعلان‌ها",
                 tint = DfThemeColors.textSecondary(), modifier = Modifier.size(22.dp))
