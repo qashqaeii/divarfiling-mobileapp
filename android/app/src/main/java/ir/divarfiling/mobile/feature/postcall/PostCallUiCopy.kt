@@ -12,7 +12,7 @@ object PostCallUiCopy {
     }
 
     fun crmStatusLabel(mode: PostCallUiMode): String = when (mode) {
-        PostCallUiMode.Existing -> "در CRM"
+        PostCallUiMode.Existing -> "مخاطب شما"
         PostCallUiMode.New -> "مخاطب جدید"
         PostCallUiMode.Ambiguous -> "چند مخاطب"
         PostCallUiMode.Invalid -> "شماره نامعتبر"
@@ -39,16 +39,16 @@ object PostCallUiCopy {
         mode: PostCallUiMode,
         callEndKind: PostCallLogic.CallEndKind,
     ): String = when (mode) {
-        PostCallUiMode.Ambiguous -> "انتخاب پرونده مرتبط"
+        PostCallUiMode.Ambiguous -> "انتخاب مخاطب"
         PostCallUiMode.New -> if (callEndKind == PostCallLogic.CallEndKind.Missed) {
             "تماس بی‌پاسخ"
         } else {
-            "ثبت مخاطب جدید"
+            "افزودن مخاطب"
         }
         PostCallUiMode.Existing -> when (callEndKind) {
             PostCallLogic.CallEndKind.Missed -> "تماس بی‌پاسخ"
             PostCallLogic.CallEndKind.Outgoing -> "نتیجه تماس خروجی"
-            else -> "ثبت نتیجه مکالمه"
+            else -> "تماس چطور پیش رفت؟"
         }
         PostCallUiMode.Invalid -> "شماره نامعتبر"
         PostCallUiMode.Error -> "خطا در ارتباط"
