@@ -565,7 +565,7 @@ fun ListingsScreen(
                     top = AppSpacing.xxs,
                     bottom = AppSpacing.xxl,
                 ),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.cardGap),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 item {
                     val datasetTitle = state.datasetName?.trim()?.takeIf { it.isNotBlank() }
@@ -610,7 +610,7 @@ fun ListingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(if (state.isLoading && state.listings.isEmpty()) "در حال دریافت…" else "${DateUtils.toPersianDigits((state.filteredTotal ?: state.listings.size).toString())} آگهی",
                             Modifier.weight(1f), style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
-                        Surface(shape = AppShapes.Field, color = DfThemeColors.surfaceVariant().copy(alpha = .18f)) {
+                        Surface(shape = AppShapes.Field, color = androidx.compose.ui.graphics.Color.Transparent) {
                             Row(Modifier.padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                                 ReferenceListingAction("نمودار", DfIcons.BarChart, dataset != null) { showDatasetSummary = true }
                                 ReferenceListingActionDivider()
@@ -637,22 +637,21 @@ fun ListingsScreen(
                     item(key = "listing-loading-message") {
                         Surface(modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
                             shape = FilingChrome.shape, color = FilingChrome.surface(), border = FilingChrome.border()) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 3.dp, color = DfThemeColors.primary())
+                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 1.5.dp, color = DfThemeColors.textSecondary())
                                     Column(Modifier.weight(1f)) {
                                         Text("در حال دریافت آگهی‌ها", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
                                         Text("در فایل‌های بزرگ ممکن است دریافت اطلاعات کمی طول بکشد.", style = AppTypography.meta, color = DfThemeColors.textSecondary())
                                     }
                                 }
-                                androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = DfThemeColors.primary())
                             }
                         }
                     }
                     item {
                         DfCardListSkeleton(
                             count = 4,
-                            itemHeight = 300.dp,
+                            itemHeight = 180.dp,
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                         )
                     }
@@ -727,7 +726,7 @@ fun ListingsScreen(
                                 shape = FilingChrome.shapeSmall,
                                 color = FilingChrome.surface(),
                                 border = FilingChrome.border(emphasized = !state.isLoadingMore),
-                                shadowElevation = FilingChrome.elevation,
+                                shadowElevation = 0.dp,
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -768,7 +767,7 @@ fun ListingsScreen(
 
     if(showDatasetSummary) {
         DfModalBottomSheet(onDismissRequest = { showDatasetSummary = false }) {
-            DfSheetScaffold(title = "خلاصه دیتاست", onClose = { showDatasetSummary = false }, compactContent = true, bodyHeightFraction = .68f) {
+            DfSheetScaffold(title = "خلاصه دیتاست", onClose = { showDatasetSummary = false }, compactContent = true, bodyHeightFraction = .55f) {
                 DatasetSummaryCard(dataset = dataset, filteredCount = state.filteredTotal)
             }
         }
