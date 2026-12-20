@@ -61,6 +61,7 @@ fun DfExportSheet(
         iconContainerColor = DfThemeColors.primaryContainer(),
         iconTint = DfThemeColors.primary(),
         onClose = if (!isExporting) onDismiss else null,
+        compactContent = true,
         bodyHeightFraction = 0.72f,
         footer = {
             DfSheetActions(
@@ -131,7 +132,7 @@ fun DfExportSheet(
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             formats.forEach { format ->
                 ExportFormatCard(
                     format = format,
@@ -152,22 +153,20 @@ private fun ExportTargetSummaryCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(14.dp),
         color = DfThemeColors.primaryContainer().copy(alpha = if (DfThemeColors.isDark()) 0.32f else 0.55f),
         border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.18f)),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(DfThemeColors.primary().copy(alpha = 0.14f)),
+                    .size(28.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -245,7 +244,7 @@ private fun ExportFormatCard(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(14.dp),
         color = when {
             selected -> accent.copy(alpha = 0.10f)
             else -> DfThemeColors.surface().copy(alpha = if (DfThemeColors.isDark()) 0.92f else 0.96f)
@@ -261,15 +260,13 @@ private fun ExportFormatCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(accent.copy(alpha = 0.14f)),
+                    .size(28.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
