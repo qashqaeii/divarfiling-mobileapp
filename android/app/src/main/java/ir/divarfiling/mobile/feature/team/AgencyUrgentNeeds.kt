@@ -17,12 +17,12 @@ internal fun AgencyUrgentEntry(onClick: () -> Unit, modifier: Modifier = Modifie
     Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(), border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(DfIcons.Clock, null, tint = DfThemeColors.primary(), modifier = Modifier.size(24.dp))
+            Icon(DfIcons.Clock, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
             Column(Modifier.weight(1f)) {
                 Text("نیازهای فوری", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                 Text("درخواست‌های مشتریان و پیشنهاد فایل", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
             }
-            Text("مشاهده", style = AppTypography.labelSmall, color = DfThemeColors.primary())
+            Text("مشاهده", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         }
     }
 }
@@ -147,7 +147,7 @@ internal fun AgencyUrgentSheet(
                             Surface(shape = AppShapes.CardSmall, color = DfThemeColors.primaryContainer()) {
                                 Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text("بودجه مشتری", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-                                    Text(n.budget.ifBlank { "تعیین نشده" }, style = AppTypography.cardTitle, color = DfThemeColors.primary(), fontWeight = FontWeight.Bold)
+                                    Text(n.budget.ifBlank { "تعیین نشده" }, style = AppTypography.cardTitle, color = DfThemeColors.textPrimary(), fontWeight = FontWeight.Bold)
                                 }
                             }
                             listOf("منطقه" to n.region, "متراژ" to n.area, "خواب" to n.rooms).filter { it.second.isNotBlank() }.forEach { (label, value) -> AgencyToolFact(label, value) }
