@@ -31,12 +31,12 @@ internal fun ListingSourceHealthBadge(health: ListingSourceHealthDto?, modifier:
         "temporary_error" -> "بررسی ناموفق" to DfThemeColors.textSecondary()
         else -> "بررسی‌نشده" to DfThemeColors.textSecondary()
     }
-    Surface(modifier = if (detailed) modifier.fillMaxWidth() else modifier, shape = RoundedCornerShape(if (detailed) 16.dp else 10.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, color.copy(alpha = .35f))) {
-        Column(Modifier.padding(horizontal = if (detailed) 14.dp else 9.dp, vertical = if (detailed) 12.dp else 5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Surface(modifier = if (detailed) modifier.fillMaxWidth() else modifier, shape = RoundedCornerShape(if (detailed) 16.dp else 10.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
+        Column(Modifier.padding(horizontal = if (detailed) 10.dp else 9.dp, vertical = if (detailed) 8.dp else 5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (detailed) Text("وضعیت آگهی در دیوار", style = AppTypography.meta, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.size(7.dp).background(color, CircleShape))
-                Text(label, style = if (detailed) AppTypography.cardTitle else AppTypography.labelSmall, color = color)
+                Text(label, style = if (detailed) AppTypography.labelLarge else AppTypography.labelSmall, color = color)
             }
             if (detailed) {
                 val checkedAt = health?.lastCheckedAt
