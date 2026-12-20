@@ -48,10 +48,8 @@ import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DivarFilingTheme
-import ir.divarfiling.mobile.core.design.components.DfDecorIcons
 import ir.divarfiling.mobile.core.design.components.DfEmptyState
 import ir.divarfiling.mobile.core.design.components.DfEmptyVariant
-import ir.divarfiling.mobile.core.design.components.DfHeaderSections
 import ir.divarfiling.mobile.core.design.components.DfHubPageHeader
 import ir.divarfiling.mobile.core.design.components.DfNotificationItem
 import ir.divarfiling.mobile.core.design.components.DfNotificationListSkeleton
@@ -102,7 +100,6 @@ fun NotificationsScreen(
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 NotificationsPageHeader(
-                    userName = state.userName,
                     unreadCount = state.unreadCount,
                     onBack = onBack,
                 )
@@ -161,7 +158,7 @@ fun NotificationsScreen(
                                 top = AppSpacing.xs,
                                 bottom = AppSpacing.xxl,
                             ),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             if (state.error != null) {
                                 item {
@@ -186,8 +183,8 @@ fun NotificationsScreen(
                                         Triple("unread", "خوانده‌نشده", state.items.count { !it.isRead }), Triple("older", "خوانده‌شده", state.items.count { it.isRead })).forEach { (id,label,count) ->
                                         val active = notificationFilter == id
                                         Surface(onClick = { notificationFilter = id }, modifier = Modifier.heightIn(min = 48.dp).semantics { selected = active },
-                                            shape = AppShapes.CardSmall, color = if(active) DfThemeColors.primaryContainer() else DfThemeColors.surface(),
-                                            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
+                                            shape = AppShapes.CardSmall, color = if(active) DfThemeColors.surfaceVariant() else Color.Transparent,
+                                            border = if (active) BorderStroke(1.dp, DfThemeColors.outlineSubtle()) else null) {
                                             Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                                 Text(label, style = AppTypography.labelSmall)
                                                 Text(DateUtils.toPersianDigits(count.toString()), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
@@ -211,7 +208,7 @@ fun NotificationsScreen(
                                 onDeepLink = onDeepLink,
                             )
                             if(notificationFilter == "all" || notificationFilter == "older") notificationGroup(
-                                title = "قدیمی‌تر",
+                                title = "خوانده‌شده",
                                 kind = DfNotificationSectionKind.Older,
                                 groupItems = olderItems,
                                 viewModel = viewModel,
@@ -241,18 +238,15 @@ fun NotificationsScreen(
 
 @Composable
 private fun NotificationsPageHeader(
-    userName: String,
     unreadCount: Int,
     onBack: () -> Unit,
 ) {
     DfHubPageHeader(
         title = "اعلان‌ها",
-        subtitle = "یادآورها، فایل‌ها و پیگیری‌های شما",
-        sectionLabel = DfHeaderSections.NOTIFICATIONS,
-        titleIconRes = DfDecorIcons.Bell,
+        subtitle = "",
+        framed = false,
         showTitleIcon = false,
         showSectionLabel = false,
-        userName = userName.takeIf { it.isNotBlank() },
         onBack = onBack,
         toolbarContent = {
             DfNotificationUnreadBadge(count = unreadCount)
@@ -353,7 +347,7 @@ private fun notificationVisualFor(
         )
         HomeNotificationType.ExtractSuccess -> DfNotificationVisual(
             icon = icon,
-            accent = indigo,
+            accent = DfThemeColors.textSecondary(),
             container = indigoContainer,
         )
         HomeNotificationType.License -> DfNotificationVisual(
@@ -368,12 +362,12 @@ private fun notificationVisualFor(
         )
         HomeNotificationType.Support -> DfNotificationVisual(
             icon = icon,
-            accent = teal,
+            accent = DfThemeColors.textSecondary(),
             container = tealContainer,
         )
         HomeNotificationType.Announcement -> DfNotificationVisual(
             icon = icon,
-            accent = DfThemeColors.primary(),
+            accent = DfThemeColors.textSecondary(),
             container = DfThemeColors.primaryContainer(),
         )
         HomeNotificationType.General -> DfNotificationVisual(
@@ -392,10 +386,10 @@ private fun notificationVisualFor(
 private fun NotificationsContentPreview() {
     DivarFilingTheme {
         Column {
-            NotificationsPageHeader(userName = "حسین", unreadCount = 15, onBack = {})
+            NotificationsPageHeader(unreadCount = 15, onBack = {})
             Column(
                 modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 DfNotificationToolbar(unreadCount = 8, isMarkingAllRead = false, onMarkAllRead = {})
                 DfNotificationSection("نیاز به اقدام", 2, DfNotificationSectionKind.Action)
