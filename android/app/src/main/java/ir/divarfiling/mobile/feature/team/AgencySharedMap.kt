@@ -85,7 +85,7 @@ internal fun AgencySharedMapEntry(onClick: () -> Unit, modifier: Modifier = Modi
                 Text("نقشه مشترک آژانس", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                 Text("موقعیت تقریبی فایل‌های تیم", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
             }
-            Text("مشاهده", style = AppTypography.labelSmall, color = DfThemeColors.primary())
+            Text("مشاهده", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         }
     }
 }
@@ -192,7 +192,7 @@ internal fun AgencySharedMapSheet(onClose: () -> Unit, onOpen: (Long) -> Unit,
                         Column(Modifier.align(Alignment.TopEnd).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("+" to "in", "−" to "out").forEach { (label, action) ->
                                 Surface(onClick = { zoomAction = zoomAction.first+1 to action }, shape = AppShapes.CardSmall,
-                                    color = DfThemeColors.surface(), shadowElevation = 4.dp) {
+                                    color = DfThemeColors.surface(), shadowElevation = 0.dp) {
                                     Box(Modifier.size(48.dp).semantics { contentDescription = if (action == "in") "بزرگ‌نمایی نقشه" else "کوچک‌نمایی نقشه" }, contentAlignment = Alignment.Center) { Text(label, style = AppTypography.cardTitle) }
                                 }
                             }
@@ -243,7 +243,7 @@ private fun AgencyMapPointCard(point: AgencyMapPoint, onOpen: () -> Unit) {
                 shape = RoundedCornerShape(12.dp), contentDescription = "تصویر ملک")
             Text(point.title, style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold)
             Text(listOf(point.city,point.neighborhood,point.dealMode).filter { it.isNotBlank() }.joinToString(" · "), style = AppTypography.labelSmall)
-            Text(point.priceLabel, style = AppTypography.labelLarge, color = DfThemeColors.primary())
+            Text(point.priceLabel, style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
             point.area?.let { Text(DateUtils.toPersianDigits(it.toString()) + " متر مربع", style = AppTypography.labelSmall) }
             Text(listOf(point.propertyType, point.rooms.takeIf { it.isNotBlank() }?.let { "$it خواب" }.orEmpty(), point.buildYear?.let { "ساخت $it" }.orEmpty(), point.floor?.let { "طبقه $it" }.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "), style = AppTypography.labelSmall)
             Text((if(point.mine) "فایل من" else "فایل همکار") + " · " + when(point.availability) { "available" -> "موجود"; "unavailable" -> "ناموجود"; "transacted" -> "معامله‌شده"; else -> "نیازمند بررسی" }, style = AppTypography.labelSmall)
