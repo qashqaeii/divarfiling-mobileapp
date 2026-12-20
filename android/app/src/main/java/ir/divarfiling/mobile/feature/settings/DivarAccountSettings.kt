@@ -93,9 +93,9 @@ fun DivarAccountSettingsCard(modifier: Modifier = Modifier, viewModel: DivarAcco
     val status = account?.status ?: DivarSessionStatusDto()
     val current = DivarContactPolicy.state(status.buttonState)
     DfFeatureCard(modifier) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             DfFeatureSection("حساب دیوار", icon = DfIcons.Lock)
-            if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = DfThemeColors.textSecondary())
             if (account != null) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(DateUtils.toPersianDigits(status.divarPhoneMasked.orEmpty()).ifBlank { "حساب دریافت شماره مالک" },
