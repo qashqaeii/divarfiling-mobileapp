@@ -146,7 +146,7 @@ fun ContactLocationCatalogPicker(
         border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
     ) {
         Column(
-            modifier = Modifier.padding(AppSpacing.md),
+            modifier = Modifier.padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
@@ -339,7 +339,7 @@ fun ContactLocationCatalogPicker(
                             else -> {
                                 Column(
                                     modifier = Modifier
-                                        .heightIn(max = 220.dp)
+                                        .heightIn(max = 260.dp)
                                         .verticalScroll(catalogScroll),
                                 ) {
                                     filteredCatalog.take(80).forEachIndexed { index, item ->
