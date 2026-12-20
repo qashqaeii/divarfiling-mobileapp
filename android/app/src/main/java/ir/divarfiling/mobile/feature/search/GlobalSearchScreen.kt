@@ -63,12 +63,12 @@ fun GlobalSearchScreen(
                 .fillMaxSize()
                 .padding(padding),
             contentPadding = PaddingValues(bottom = AppSpacing.xxxl),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             item {
                 DfDetailPageHeader(
                     title = "جستجو",
-                    subtitle = "مخاطب، املاک من، معامله، آگهی و فایلینگ",
+                    subtitle = "املاک، مخاطبین، معاملات و آگهی‌ها",
                     sectionLabel = DfHeaderSections.CRM,
                     titleIconRes = DfDecorIcons.Search,
                     onBack = onBack,
@@ -125,7 +125,7 @@ fun GlobalSearchScreen(
                         else -> {
                             Column(
                                 modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                             ) {
                                 state.groups.forEach { group ->
                                     Text(

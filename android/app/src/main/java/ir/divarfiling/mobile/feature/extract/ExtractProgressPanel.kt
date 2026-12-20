@@ -59,7 +59,7 @@ fun ExtractProgressPanel(
         containerColor = DfThemeColors.primaryContainer(),
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -111,7 +111,7 @@ fun ExtractProgressPanel(
                 )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs - 2.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs)) {
                 steps.forEachIndexed { index, step ->
                     val done = index < activeStep
                     val active = index == activeStep

@@ -176,7 +176,7 @@ fun ExtractScreen(
                 item {
                     Column(
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     ) {
                         ExtractLoadingExperience(
                             phase = extractPhaseFromProgress(
@@ -399,8 +399,8 @@ fun ExtractScreen(
 @Composable
 internal fun ExtractWorkspaceRow(title: String, subtitle: String, icon: ImageVector, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Surface(onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth(), shape = FilingChrome.shapeSmall,
-        color = FilingChrome.surface(), border = FilingChrome.border(), shadowElevation = 0.dp) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 10.dp, vertical = 6.dp),
+        color = FilingChrome.surface(), border = null, shadowElevation = 0.dp) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = if(enabled) DfThemeColors.textSecondary() else DfThemeColors.textMuted(), modifier = Modifier.size(22.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -419,7 +419,7 @@ private fun AdvancedFilters(
     viewModel: ExtractViewModel,
 ) {
     val fieldsEnabled = canExtract && !state.isRunning
-    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
         if (state.isRent) {
             FilterRangeRow(
                 leftLabel = "ودیعه از",

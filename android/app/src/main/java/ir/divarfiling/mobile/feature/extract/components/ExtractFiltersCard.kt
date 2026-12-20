@@ -56,14 +56,14 @@ fun ExtractFiltersCard(
         .firstOrNull { it.first == state.advertiserFilter }?.second ?: "همه آگهی‌ها"
 
     ExtractSectionCard(modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
             ExtractSectionTitle(
                 title = "فیلترهای استخراج",
                 icon = DfIcons.SlidersHorizontal,
             )
 
             FilterBlock(title = "دسته و ترتیب") {
-                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                     DfDropdown(
                         label = "نوع معامله",
                         value = state.transactionType,
@@ -115,7 +115,7 @@ fun ExtractFiltersCard(
                 }
             }
 
-            FilterBlock(title = "جستجو", subtitle = "خالی = همه آگهی‌های دسته") {
+            FilterBlock(title = "جستجو", subtitle = "اختیاری؛ خالی یعنی همه آگهی‌ها") {
                 OutlinedTextField(
                     value = state.searchQuery,
                     onValueChange = onSearchQueryChange,

@@ -71,7 +71,7 @@ fun ExtractLocationCard(
     val hasSelection = provinceName.isNotBlank() || cityName.isNotBlank()
 
     ExtractSectionCard(modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
             ExtractSectionTitle(title = "انتخاب موقعیت", icon = DfIcons.MapPin)
 
             Text(
@@ -83,7 +83,7 @@ fun ExtractLocationCard(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp),
+                    .heightIn(min = 48.dp),
                 shape = AppShapes.Field,
                 color = DfThemeColors.surface(),
                 border = androidx.compose.foundation.BorderStroke(0.7.dp, DfThemeColors.outlineSubtle()),
@@ -367,7 +367,7 @@ private fun LocationSelectedRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(DfThemeColors.surface().copy(alpha = 0.92f))
-            .padding(horizontal = AppSpacing.sm, vertical = 10.dp),
+            .padding(horizontal = AppSpacing.sm, vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
