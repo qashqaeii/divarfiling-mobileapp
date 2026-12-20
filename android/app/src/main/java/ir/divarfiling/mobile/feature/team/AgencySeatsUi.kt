@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
@@ -217,14 +216,6 @@ fun AgencySeatOccupiedRow(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AgencySeatSequenceChip(member.sequence?.let { DateUtils.toPersianDigits(it.toString()) } ?: "—", accent)
-                DfBadge(text = member.seatStatusBadgeLabel(), color = statusBg, textColor = statusFg)
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -245,15 +236,11 @@ fun AgencySeatOccupiedRow(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (member.phone.isNotBlank() && member.name.isNotBlank()) {
-                        Text(
-                            member.phone,
-                            style = AppTypography.labelSmall.copy(textDirection = TextDirection.Ltr),
-                            color = DfThemeColors.textMuted(),
-                            maxLines = 1,
-                        )
-                    }
+                    Text("صندلی " + (member.sequence?.let { DateUtils.toPersianDigits(it.toString()) } ?: "—"),
+                        style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+
                 }
+                DfBadge(text = member.seatStatusBadgeLabel(), color = statusBg, textColor = statusFg)
             }
             if (member.plan.isNotBlank() || !expiry.isNullOrBlank()) {
                 Row(
