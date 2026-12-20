@@ -57,10 +57,9 @@ fun StorefrontEditorSheet(profile: StorefrontProfile, busy: Boolean, error: Stri
         DfSheetScaffold(
             title = if (agency) "ویرایش ویترین آژانس" else "ویرایش ویترین مشاور",
             subtitle = "اطلاعات عمومی و نحوه نمایش ویترین",
-            sectionLabel = "ویترین اختصاصی",
             icon = DfIcons.Building,
             onClose = if (busy) null else onDismiss,
-            bodyHeightFraction = 0.9f,
+            bodyHeightFraction = 0.82f,
             compactContent = true,
             contentScrollKey = section,
             footer = {
@@ -180,12 +179,12 @@ fun StorefrontEditorSheet(profile: StorefrontProfile, busy: Boolean, error: Stri
 @Composable
 private fun StorefrontField(label: String, value: String, onChange: (String) -> Unit, busy: Boolean, multiline: Boolean = false) {
     DfTextField(value = value, onValueChange = onChange, label = label, modifier = Modifier.fillMaxWidth(),
-        enabled = !busy, singleLine = !multiline, minLines = if (multiline) 3 else 1, maxLines = if (multiline) 7 else 1)
+        enabled = !busy, singleLine = !multiline, minLines = if (multiline) 2 else 1, maxLines = if (multiline) 6 else 1)
 }
 
 @Composable
 private fun StorefrontSwitch(title: String, subtitle: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
         Column(Modifier.weight(1f)) {
             Text(title, fontWeight = FontWeight.Medium)
             Text(subtitle, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
