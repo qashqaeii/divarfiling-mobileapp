@@ -187,9 +187,8 @@ fun PostCallSetupScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
-        continueAutoPermissionPass()
-    }
+    // Permissions are requested only after the user selects a row.
+    LaunchedEffect(Unit) { autoPermissionPassDone = true }
 
     fun openSettings(intent: Intent) {
         runCatching { context.startActivity(intent) }
@@ -247,6 +246,7 @@ fun PostCallSetupScreen(
             DfHubPageHeader(
                 title = "دستیار پس از تماس",
                 subtitle = "",
+                framed = false,
                 onBack = onBack,
                 modifier = Modifier.statusBarsPadding(),
             )
@@ -258,21 +258,18 @@ fun PostCallSetupScreen(
                 .padding(padding).consumeWindowInsets(padding),
             contentPadding = PaddingValues(
                 horizontal = AppSpacing.screenHorizontal,
-                vertical = AppSpacing.md,
+                vertical = AppSpacing.sm,
             ),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             item {
-                PostCallPendingInboxSection()
-            }
-            item {
                 Text(
-                    "دستیار تماس را آماده کنیم",
+                    if (ready) "آماده فعال‌سازی" else "راه‌اندازی دستیار",
                     style = AppTypography.cardTitle,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    "برای اینکه بعد از پایان تماس، اطلاعات مشتری و گزینه‌های ثبت یادداشت و پیگیری را ببینی، فایلینگ دیوار به چند دسترسی نیاز دارد.",
+                    "دسترسی‌ها را تکمیل کنید تا پس از تماس، ثبت مخاطب و پیگیری آسان‌تر شود.",
                     style = AppTypography.bodyDescription,
                     color = DfThemeColors.textSecondary(),
                     modifier = Modifier.padding(top = AppSpacing.xs),
@@ -295,8 +292,8 @@ fun PostCallSetupScreen(
                     progress = { progress.coerceIn(0f, 1f) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = AppSpacing.sm),
-                    color = DfColors.Purple,
+                        .padding(top = AppSpacing.xs),
+                    color = DfThemeColors.textSecondary(),
                 )
                 Text(
                     PostCallSetupReadiness.progressText(snapshot),
@@ -305,11 +302,15 @@ fun PostCallSetupScreen(
                     modifier = Modifier.padding(top = AppSpacing.xs),
                 )
             }
-            items(rows, key = { it.id }) { row ->
+            items(rows.filter { it.countsTowardProgress }, key = { it.id }) { row ->
                 SetupPermissionRowView(
                     row = row,
                     onInfoClick = { text -> infoDialogText = text },
                 )
+            }
+            item { Text("تنظیمات تکمیلی دستگاه", style = AppTypography.labelLarge, color = DfThemeColors.textSecondary(), modifier = Modifier.padding(top = 8.dp)) }
+            items(rows.filterNot { it.countsTowardProgress }, key = { it.id }) { row ->
+                SetupPermissionRowView(row = row, onInfoClick = { infoDialogText = it })
             }
             enableError?.let { message ->
                 item {
@@ -354,6 +355,7 @@ fun PostCallSetupScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+            item { PostCallPendingInboxSection() }
         }
     }
 
@@ -364,7 +366,7 @@ fun PostCallSetupScreen(
             text = { Text(body, style = AppTypography.bodyDescription) },
             confirmButton = {
                 TextButton(onClick = { infoDialogText = null }) {
-                    Text("متوجه شدم", color = DfColors.Purple)
+                    Text("متوجه شدم", color = DfThemeColors.textPrimary())
                 }
             },
         )
@@ -396,7 +398,7 @@ private fun SetupPermissionRowView(
         onClick = row.onClick,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(AppSpacing.md)) {
+        Column(modifier = Modifier.padding(vertical = 4.dp, horizontal = 2.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -421,7 +423,16 @@ private fun SetupPermissionRowView(
                     }
                     else -> {
                         Icon(
-                            DfIcons.Settings,
+                            when (row.id) {
+                                "phone" -> DfIcons.PhoneIncoming
+                                "call_log" -> DfIcons.List
+                                "overlay", "miui_popup" -> DfIcons.Layers
+                                "notifications" -> DfIcons.Bell
+                                "autostart" -> DfIcons.Play
+                                "battery" -> DfIcons.Zap
+                                "lock_screen" -> DfIcons.Lock
+                                else -> DfIcons.Settings
+                            },
                             contentDescription = null,
                             tint = DfThemeColors.textMuted(),
                             modifier = Modifier.size(22.dp),
@@ -472,7 +483,7 @@ private fun SetupPermissionRowView(
                     onClick = confirm,
                     modifier = Modifier.align(Alignment.End),
                 ) {
-                    Text("انجام دادم", color = DfThemeColors.primary())
+                    Text("انجام دادم", color = DfThemeColors.textPrimary())
                 }
             }
         }
