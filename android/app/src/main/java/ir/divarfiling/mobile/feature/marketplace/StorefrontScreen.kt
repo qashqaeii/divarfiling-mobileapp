@@ -61,14 +61,14 @@ fun StorefrontScreen(
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            DfFeatureHeader("ویترین اختصاصی", "پروفایل عمومی و ارتباط با مشتریان", onBack,
+            DfFeatureHeader(if (state.kind == "agency") "ویترین عمومی آژانس" else "ویترین اختصاصی", "انتشار و درخواست‌ها", onBack,
                 onRefresh = { viewModel.refreshProfile(); viewModel.loadInbox() }, refreshing = state.loading || state.busy)
         },
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            contentPadding = PaddingValues(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             item(key = "scope") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
@@ -91,9 +91,9 @@ fun StorefrontScreen(
                 }
                 if (!inbox) item(key = "hero") {
                     DfFeatureCard {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Box(Modifier.fillMaxWidth()) {
-                                DfListingImage(thumbnailUrl = profile.coverUrl, modifier = Modifier.fillMaxWidth().height(132.dp), shape = AppShapes.CardSmall, contentDescription = "کاور ویترین")
+                                DfListingImage(thumbnailUrl = profile.coverUrl, modifier = Modifier.fillMaxWidth().height(108.dp), shape = AppShapes.CardSmall, contentDescription = "کاور ویترین")
                                 Surface(modifier = Modifier.align(Alignment.TopEnd).padding(8.dp), shape = AppShapes.CardSmall, color = DfThemeColors.surface()) {
                                     IconButton(onClick = { mediaMenu = true }, enabled = !state.busy) { Icon(DfIcons.MoreVertical, "مدیریت تصاویر", tint = DfThemeColors.textPrimary()) }
                                     DropdownMenu(expanded = mediaMenu, onDismissRequest = { mediaMenu = false }) {
@@ -105,7 +105,7 @@ fun StorefrontScreen(
                                 }
                             }
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                DfListingImage(thumbnailUrl = profile.identityUrl, modifier = Modifier.size(56.dp), shape = AppShapes.CardSmall, contentDescription = "تصویر هویت ویترین")
+                                DfListingImage(thumbnailUrl = profile.identityUrl, modifier = Modifier.size(44.dp), shape = AppShapes.CardSmall, contentDescription = "تصویر هویت ویترین")
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(profile.displayName, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, maxLines = 2)
                                     DfFeatureStatus(if (profile.isPublic) "عمومی و فعال" else "خصوصی", positive = profile.isPublic)
@@ -118,7 +118,7 @@ fun StorefrontScreen(
                                 Text("تکمیل پروفایل", Modifier.weight(1f), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                                 Text(DateUtils.toPersianDigits(profile.completion.toString()) + "٪", style = AppTypography.labelLarge, color = DfThemeColors.primary())
                             }
-                            LinearProgressIndicator(progress = { profile.completion.coerceIn(0, 100) / 100f }, modifier = Modifier.fillMaxWidth().height(5.dp))
+                            LinearProgressIndicator(progress = { profile.completion.coerceIn(0, 100) / 100f }, modifier = Modifier.fillMaxWidth().height(4.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 DfFeatureAction("ویرایش", { editing = true }, Modifier.weight(1f), enabled = !state.busy, icon = DfIcons.Pencil)
                                 DfFeatureAction("پیش‌نمایش", { preview = true }, Modifier.weight(1f), enabled = !state.busy, secondary = true, icon = DfIcons.ExternalLink)
@@ -144,7 +144,7 @@ fun StorefrontScreen(
                 if (!inbox) {
                     item(key = "metrics") {
                         DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                            Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                                 DfFeatureSection("عملکرد ویترین", icon = DfIcons.BarChart)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                                     MarketplaceMetric("بازدید کل", profile.views, Modifier.weight(1f))
@@ -173,7 +173,7 @@ fun StorefrontScreen(
                     state.inboxError?.let { message -> item(key = "inbox_error") { DfStatusBanner(message = message, actionLabel = "تلاش مجدد", onAction = { viewModel.loadInbox() }) } }
                     if (!state.inboxLoading && state.inboxError == null && state.rows.isEmpty()) item(key = "inbox_empty") {
                         DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(AppSpacing.lg), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                            Column(Modifier.padding(AppSpacing.lg), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                                 Text("درخواستی پیدا نشد", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                                 Text("درخواست‌های ثبت‌شده از این ویترین در همین بخش قرار می‌گیرند.", style = AppTypography.bodyDescription)
                             }
@@ -201,11 +201,9 @@ fun StorefrontScreen(
 private fun StorefrontLeadCard(lead: StorefrontLead, busy: Boolean, onChange: () -> Unit, onProperty: (Long) -> Unit, onContact: (Long) -> Unit) {
     val context = LocalContext.current
     DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Surface(shape = AppShapes.CardSmall, color = DfThemeColors.primaryContainer()) {
-                    Icon(DfIcons.User, null, Modifier.padding(8.dp).size(20.dp), tint = DfThemeColors.onPrimaryContainer())
-                }
+                Icon(DfIcons.User, null, Modifier.size(22.dp), tint = DfThemeColors.textSecondary())
                 Column(Modifier.weight(1f)) {
                     Text(lead.name, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                     Text(listOf(lead.type.replace('_', ' '), lead.date).filter { it.isNotBlank() }.joinToString(" · "), style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
@@ -224,7 +222,7 @@ private fun StorefrontLeadCard(lead: StorefrontLead, busy: Boolean, onChange: ()
             }
             if (lead.propertyId != null || lead.customerId != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 lead.propertyId?.let { id -> TextButton(onClick = { onProperty(id) }, modifier = Modifier.weight(1f)) { Text("پرونده ملک") } }
-                lead.customerId?.let { id -> TextButton(onClick = { onContact(id) }, modifier = Modifier.weight(1f)) { Text("مخاطب CRM") } }
+                lead.customerId?.let { id -> TextButton(onClick = { onContact(id) }, modifier = Modifier.weight(1f)) { Text("پرونده مخاطب") } }
             }
         }
     }
@@ -241,7 +239,7 @@ private fun StorefrontPreviewSheet(profile: StorefrontProfile, onDismiss: () -> 
             footer = { DfFeatureAction(text = "بستن", onClick = onDismiss, modifier = Modifier.fillMaxWidth()) }) {
             if (!profile.isPublic) DfStatusBanner(message = "ویترین هنوز خصوصی است. این پیش‌نمایش فقط برای شماست.", tone = DfStatusTone.Info)
             DfFeatureCard(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                Column(Modifier.padding(AppSpacing.md), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                     DfListingImage(thumbnailUrl = profile.coverUrl, modifier = Modifier.fillMaxWidth().height(170.dp), shape = AppShapes.CardSmall)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
                         DfListingImage(thumbnailUrl = profile.identityUrl, modifier = Modifier.size(60.dp), shape = AppShapes.CardSmall)
@@ -271,10 +269,10 @@ private fun StorefrontPreviewSheet(profile: StorefrontProfile, onDismiss: () -> 
 
 @Composable
 private fun StorefrontLinkAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(onClick = onClick, modifier = modifier, shape = AppShapes.CardSmall, color = DfThemeColors.surfaceVariant()) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally,
+    Surface(onClick = onClick, modifier = modifier, shape = AppShapes.CardSmall, color = DfThemeColors.surface()) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Icon(icon, null, Modifier.size(18.dp), tint = DfThemeColors.primary())
+            Icon(icon, null, Modifier.size(18.dp), tint = DfThemeColors.textSecondary())
             Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textPrimary())
         }
     }
