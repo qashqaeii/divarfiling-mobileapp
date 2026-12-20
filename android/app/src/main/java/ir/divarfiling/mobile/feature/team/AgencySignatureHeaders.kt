@@ -136,7 +136,7 @@ fun AgencyDashboardHeader(
             shape = AppShapes.Hero,
             color = DfThemeColors.surface(),
             border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-            shadowElevation = AppElevations.subtle,
+            shadowElevation = 0.dp,
         ) {
             Row(
                 modifier = Modifier
@@ -146,7 +146,7 @@ fun AgencyDashboardHeader(
                             listOf(accent.copy(alpha = 0.1f), Color.Transparent),
                         ),
                     )
-                    .padding(AppSpacing.md),
+                    .padding(AppSpacing.sm),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -218,7 +218,7 @@ fun AgencyManagementHeader(
             shape = AppShapes.Hero,
             color = DfThemeColors.surface(),
             border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-            shadowElevation = AppElevations.subtle,
+            shadowElevation = 0.dp,
         ) {
             Column(
                 modifier = Modifier
@@ -325,7 +325,7 @@ fun AgencyDetailProfileHeader(
             shape = AppShapes.Hero,
             color = DfThemeColors.surface(),
             border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-            shadowElevation = AppElevations.subtle,
+            shadowElevation = 0.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
@@ -336,7 +336,7 @@ fun AgencyDetailProfileHeader(
                             listOf(accent.copy(alpha = 0.1f), Color.Transparent),
                         ),
                     )
-                    .padding(AppSpacing.md),
+                    .padding(AppSpacing.sm),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
