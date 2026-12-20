@@ -416,24 +416,27 @@ fun ContactDetailScreen(
                         }
                         }
                         if(section == "history") {
-                        val documents = detail.documents
-                        if (documents.isNotEmpty()) {
-                            item { ContactDetailSectionHeader("مدارک", documents.size) }
-                            items(documents, key = { "document-${it.id}" }) { doc ->
-                                ContactDocumentCard(
-                                    document = doc,
-                                    onOpen = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) },
-                                    onDelete = { viewModel.deleteDocument(doc.id) },
+                            item(key = "contact-activity-history") {
+                                ContactActivityTimeline(
+                                    activities = detail.activities,
+                                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                                    onAddActivity = { viewModel.openActivitySheet() },
                                 )
                             }
-                        }
-
-                        item {
-                            ContactActivityTimeline(
-                                activities = detail.activities,
-                                modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                            )
-                        }
+                            val documents = detail.documents
+                            if (documents.isNotEmpty()) {
+                                item(key = "contact-history-documents") { ContactDetailSectionHeader("مدارک", documents.size) }
+                                items(documents, key = { "document-${it.id}" }) { doc ->
+                                    ContactDocumentCard(
+                                        document = doc,
+                                        onOpen = { url ->
+                                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                                                .onFailure { Toast.makeText(context, "امکان باز کردن مدرک نیست", Toast.LENGTH_SHORT).show() }
+                                        },
+                                        onDelete = { viewModel.deleteDocument(doc.id) },
+                                    )
+                                }
+                            }
                         }
                     }
                     if (selectionMode) {

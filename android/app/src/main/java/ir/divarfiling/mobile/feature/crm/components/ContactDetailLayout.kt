@@ -922,6 +922,7 @@ fun ContactDealCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ContactDocumentCard(
     document: CustomerDocumentDto,
@@ -929,52 +930,48 @@ fun ContactDocumentCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ContactDetailChromeCard(modifier = modifier) {
+    var confirmDelete by remember(document.id) { mutableStateOf(false) }
+    Surface(
+        modifier = modifier.contactDetailGutter(),
+        shape = FilingChrome.shapeSmall,
+        color = FilingChrome.surface(),
+        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 12.dp, end = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
-                shape = FilingChrome.shapeSmall,
-                color = DfThemeColors.surfaceVariant().copy(alpha = 0.55f),
-                modifier = Modifier.size(40.dp),
-                shadowElevation = 0.dp,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        DfIcons.Paperclip,
-                        contentDescription = null,
-                        tint = DfThemeColors.textSecondary(),
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    document.title,
-                    style = AppTypography.cardTitle,
-                    color = DfThemeColors.textPrimary(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            Icon(DfIcons.Paperclip, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
+            Column(modifier = Modifier.weight(1f).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(document.title, style = AppTypography.cardTitle, color = DfThemeColors.textPrimary(),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
                 document.uploadedAt?.let {
-                    Text(
-                        DateUtils.formatForDisplay(it),
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textMuted(),
-                    )
+                    Text(DateUtils.formatForDisplay(it), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                 }
             }
             document.fileUrl?.takeIf { it.isNotBlank() }?.let { url ->
-                TextButton(onClick = { onOpen(url) }) {
-                    Text("باز", color = DfThemeColors.textSecondary(), style = AppTypography.labelSmall)
+                androidx.compose.material3.IconButton(onClick = { onOpen(url) }, modifier = Modifier.size(48.dp)) {
+                    Icon(DfIcons.ExternalLink, "باز کردن مدرک ${document.title}", tint = DfThemeColors.textSecondary(),
+                        modifier = Modifier.size(20.dp))
                 }
             }
-            TextButton(onClick = onDelete) {
-                Text("حذف", color = DfThemeColors.error(), style = AppTypography.labelSmall)
+            androidx.compose.material3.IconButton(onClick = { confirmDelete = true }, modifier = Modifier.size(48.dp)) {
+                Icon(DfIcons.Trash, "حذف مدرک ${document.title}", tint = DfThemeColors.error(), modifier = Modifier.size(20.dp))
             }
         }
+    }
+    if (confirmDelete) {
+        ir.divarfiling.mobile.core.design.components.DfConfirmBottomSheet(
+            title = "حذف مدرک",
+            message = "مدرک «${document.title}» از پرونده مخاطب حذف شود؟",
+            confirmText = "حذف",
+            cancelText = "انصراف",
+            destructive = true,
+            sectionLabel = "CRM",
+            onConfirm = { confirmDelete = false; onDelete() },
+            onDismiss = { confirmDelete = false },
+        )
     }
 }
 
