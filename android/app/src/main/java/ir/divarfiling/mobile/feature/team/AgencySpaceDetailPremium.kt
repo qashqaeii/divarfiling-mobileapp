@@ -69,16 +69,16 @@ fun AgencySpacePremiumHero(
     val tint = DfThemeColors.textSecondary()
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Hero,
+        shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, tint.copy(alpha = 0.2f)),
+        
         shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth()
                 
                 .padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -88,13 +88,13 @@ fun AgencySpacePremiumHero(
                 if (property != null) {
                     DfListingImage(
                         thumbnailUrl = property.thumbnailUrl,
-                        modifier = Modifier.size(82.dp),
+                        modifier = Modifier.size(60.dp),
                         shape = RoundedCornerShape(AppSpacing.sm),
                         contentDescription = title,
                     )
                 } else {
                     AgencySpaceContactAvatar(
-                        name = title, avatarUrl = customer?.avatarUrl, size = 64.dp,
+                        name = title, avatarUrl = customer?.avatarUrl, size = 42.dp,
                     )
                 }
                 Column(
@@ -150,7 +150,7 @@ fun AgencySpacePremiumHero(
                 }
                 if (item.alreadyCopied) {
                     DfBadge(
-                        text = "در مخاطبین من",
+                        text = if (isProperty) "در املاک من" else "در مخاطبین من",
                         color = DfThemeColors.successContainer(),
                         textColor = DfThemeColors.success(),
                     )
@@ -263,7 +263,7 @@ fun AgencySpaceAccessSummary(
         if (item.note.isNotBlank()) {
             Surface(
                 shape = AppShapes.CardSmall,
-                color = DfThemeColors.primaryContainer().copy(alpha = 0.32f),
+                color = DfThemeColors.surface(),
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
@@ -271,7 +271,7 @@ fun AgencySpaceAccessSummary(
                 ) {
                     Text(
                         "یادداشت ناشر برای تیم", style = AppTypography.labelSmall,
-                        fontWeight = FontWeight.Bold, color = DfThemeColors.primary(),
+                        fontWeight = FontWeight.Bold, color = DfThemeColors.textSecondary(),
                     )
                     Text(item.note, style = AppTypography.bodyDescription,
                         color = DfThemeColors.textPrimary())
@@ -451,7 +451,7 @@ fun AgencySpaceMapAction(
     ) return
     val context = LocalContext.current
     DfSecondaryButton(
-        text = "نمایش موقعیت ملک روی نقشه",
+        text = "موقعیت روی نقشه",
         onClick = {
             try {
                 val uri = Uri.parse("geo:$lat,$lon?q=$lat,$lon")
@@ -521,6 +521,7 @@ fun AgencySpaceCommunicationActions(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
+                compact = true,
             )
         }
         if (phone2.isNotBlank()) {
@@ -535,6 +536,7 @@ fun AgencySpaceCommunicationActions(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
+                compact = true,
             )
         }
         if (mail.isNotBlank()) {
@@ -549,6 +551,7 @@ fun AgencySpaceCommunicationActions(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
+                compact = true,
             )
         }
         Text(
