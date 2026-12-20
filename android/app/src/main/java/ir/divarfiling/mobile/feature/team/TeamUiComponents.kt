@@ -193,7 +193,7 @@ fun TeamIdentityHero(
                 ),
             )
             .border(BorderStroke(1.dp, DfThemeColors.outlineSubtle()), AppShapes.Hero)
-            .padding(AppSpacing.md),
+            .padding(AppSpacing.sm),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -358,7 +358,7 @@ fun TeamDestinationCard(
         shape = AppShapes.Hero,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
+        shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
         Row(
@@ -519,7 +519,7 @@ fun TeamThreadListCard(
         modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Progressive),
         shape = AppShapes.Card,
         color = if (unread) {
-            DfThemeColors.primaryContainer().copy(alpha = 0.25f)
+            DfThemeColors.surfaceVariant().copy(alpha = 0.45f)
         } else {
             DfThemeColors.surface()
         },
@@ -528,7 +528,7 @@ fun TeamThreadListCard(
             if (unread) DfThemeColors.primary().copy(alpha = 0.22f)
             else DfThemeColors.outlineSubtle(),
         ),
-        shadowElevation = if (unread) 2.dp else 1.dp,
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
@@ -767,12 +767,12 @@ fun TeamAnnouncementListCard(
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Progressive),
-        color = if (unread) DfThemeColors.primaryContainer().copy(alpha = 0.2f) else DfThemeColors.surface(),
+        color = if (unread) DfThemeColors.surfaceVariant().copy(alpha = 0.45f) else DfThemeColors.surface(),
         border = BorderStroke(
             1.dp,
             if (unread) DfThemeColors.primary().copy(alpha = 0.18f) else DfThemeColors.outlineSubtle(),
         ),
-        shadowElevation = if (unread) 2.dp else 1.dp,
+        shadowElevation = 0.dp,
         shape = AppShapes.Card,
     ) {
         Row(
@@ -886,10 +886,10 @@ fun TeamLeadListCard(
             if (selected) DfThemeColors.primary().copy(alpha = 0.36f)
             else DfThemeColors.outlineSubtle(),
         ),
-        shadowElevation = if (selected) 2.dp else 1.dp,
+        shadowElevation = 0.dp,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
@@ -1169,7 +1169,7 @@ fun TeamComposerBar(
             .imePadding()
             .navigationBarsPadding(),
         color = DfThemeColors.surface(),
-        shadowElevation = 6.dp,
+        shadowElevation = 0.dp,
         tonalElevation = 2.dp,
     ) {
         Row(
@@ -1266,7 +1266,7 @@ fun TeamMessagesComposeSheetContent(
     val selected = members.firstOrNull { it.id == selectedMemberId }
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
     ) {
         DfTextField(
             value = query,
@@ -1449,7 +1449,7 @@ fun TeamQuickActionGrid(
                         shape = AppShapes.CardSmall,
                         color = DfThemeColors.surface(),
                         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-                        shadowElevation = AppElevations.subtle,
+                        shadowElevation = 0.dp,
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
@@ -1500,7 +1500,7 @@ fun TeamAdvisorCompactCard(
     }
     DfCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
@@ -1664,10 +1664,10 @@ fun TeamInvitationCompactCard(
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = 1.dp,
+        shadowElevation = 0.dp,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
+            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
@@ -2101,12 +2101,12 @@ fun TeamSettingsNavRow(
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = 1.dp,
+        shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 72.dp)
+                .heightIn(min = 60.dp)
                 .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
@@ -2174,7 +2174,7 @@ fun TeamAdvisorProfileHeader(
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Row(
-            modifier = Modifier.padding(AppSpacing.md),
+            modifier = Modifier.padding(AppSpacing.sm),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
