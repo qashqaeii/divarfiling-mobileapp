@@ -68,7 +68,7 @@ fun ExtractLoadingExperience(
 
     DfCard(modifier = modifier.fillMaxWidth()) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -94,7 +94,7 @@ fun ExtractLoadingExperience(
                             },
                             style = AppTypography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
-                            color = DfThemeColors.primary(),
+                            color = DfThemeColors.textPrimary(),
                         )
                     }
                     Text(
@@ -103,24 +103,24 @@ fun ExtractLoadingExperience(
                         color = DfThemeColors.textSecondary(),
                     )
                 }
-                ExtractRobotAnimation(modifier = Modifier.size(72.dp))
+                CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp, color = DfThemeColors.textSecondary())
             }
 
             val progressModifier = Modifier
                 .fillMaxWidth()
-                .height(6.dp)
+                .height(4.dp)
                 .clip(AppShapes.Chip)
             if (hasMeasuredProgress) {
                 LinearProgressIndicator(
                     progress = { barProgress },
                     modifier = progressModifier,
-                    color = DfThemeColors.primary(),
+                    color = DfThemeColors.textPrimary(),
                     trackColor = DfThemeColors.surfaceVariant(),
                 )
             } else {
                 LinearProgressIndicator(
                     modifier = progressModifier,
-                    color = DfThemeColors.primary(),
+                    color = DfThemeColors.textPrimary(),
                     trackColor = DfThemeColors.surfaceVariant(),
                 )
             }
@@ -192,7 +192,7 @@ private fun ExtractPhaseRow(step: ExtractPhase, current: ExtractPhase) {
                 PhaseRowState.Active -> CircularProgressIndicator(
                     modifier = Modifier.size(16.dp),
                     strokeWidth = 2.dp,
-                    color = DfThemeColors.primary(),
+                    color = DfThemeColors.textPrimary(),
                 )
                 PhaseRowState.Pending -> Icon(
                     step.icon,
