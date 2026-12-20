@@ -1631,17 +1631,19 @@ fun AgencySeatsScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 LazyColumn(
-                    contentPadding = teamListContentPadding(),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 4.dp, bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
                     item(key = "header") {
-                        TeamAgencyScreenHeader(
-                            title = "صندلی‌ها و لایسنس‌ها",
-                            subtitle = "",
-                            icon = DfIcons.Lock,
-                            accent = AgencyHeaderAccent.Management,
-                            onBack = onBack,
-                        )
+                        Row(Modifier.fillMaxWidth().padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.IconButton(onClick = onBack) {
+                                Icon(DfIcons.ArrowRight, contentDescription = "بازگشت")
+                            }
+                            Text("صندلی‌ها و لایسنس‌ها", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            androidx.compose.material3.IconButton(onClick = { viewModel.refresh() }, enabled = !state.isRefreshing && !state.isSubmitting) {
+                                Icon(DfIcons.RefreshCw, contentDescription = "به‌روزرسانی", tint = DfThemeColors.textSecondary())
+                            }
+                        }
                     }
                     when {
                         state.isLoading -> item(key = "loading") {
@@ -1688,9 +1690,18 @@ fun AgencySeatsScreen(
                             item(key = "seat-controls") {
                                 Row(Modifier.fillMaxWidth().padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                                    OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true,
-                                        placeholder = { Text("نام مشاور یا شماره صندلی") }, modifier = Modifier.weight(1f))
-                                    DfSoftChip(text = if (filter == "all") "فیلتر" else "فیلتر فعال", selected = filter != "all", onClick = { filtersOpen = true })
+                                    androidx.compose.material3.Surface(modifier = Modifier.weight(1f), shape = AppShapes.CardSmall, color = DfThemeColors.surface()) {
+                                        Row(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Icon(DfIcons.Search, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
+                                            androidx.compose.foundation.text.BasicTextField(value = query, onValueChange = { query = it }, singleLine = true, modifier = Modifier.weight(1f),
+                                                textStyle = AppTypography.labelLarge.copy(color = DfThemeColors.textPrimary()),
+                                                cursorBrush = androidx.compose.ui.graphics.SolidColor(DfThemeColors.primary()),
+                                                decorationBox = { inner -> Box { if (query.isEmpty()) Text("نام مشاور یا شماره صندلی", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary()); inner() } })
+                                        }
+                                    }
+                                    androidx.compose.material3.IconButton(onClick = { filtersOpen = true }) {
+                                        Icon(DfIcons.SlidersHorizontal, contentDescription = if (filter == "all") "فیلتر" else "فیلتر فعال", tint = if (filter == "all") DfThemeColors.textSecondary() else DfThemeColors.primary())
+                                    }
                                 }
                             }
                             if ((term.isNotEmpty() || filter != "all") && shownAssigned.isEmpty() && shownAvailable.isEmpty() && shownEligible.isEmpty()) {
@@ -1712,8 +1723,8 @@ fun AgencySeatsScreen(
                             if (shownAvailable.isNotEmpty()) {
                                 item(key = "available-title") {
                                     TeamSectionLabel(
-                                        title = "صندلی‌های آزاد",
-                                        subtitle = "${DateUtils.toPersianDigits(shownAvailable.size.toString())} صندلی آمادهٔ تخصیص",
+                                        title = "صندلی‌های آزاد (${DateUtils.toPersianDigits(shownAvailable.size.toString())})",
+                                        subtitle = "",
                                         modifier = Modifier.padding(horizontal = pad),
                                     )
                                 }
@@ -1730,8 +1741,8 @@ fun AgencySeatsScreen(
                             if (shownAssigned.isNotEmpty()) {
                                 item(key = "occupied-title") {
                                     TeamSectionLabel(
-                                        title = "صندلی‌های تخصیص‌یافته",
-                                        subtitle = "${DateUtils.toPersianDigits(shownAssigned.size.toString())} تخصیص ثبت‌شده",
+                                        title = "صندلی‌های تخصیص‌یافته (${DateUtils.toPersianDigits(shownAssigned.size.toString())})",
+                                        subtitle = "",
                                         modifier = Modifier.padding(horizontal = pad),
                                     )
                                 }
