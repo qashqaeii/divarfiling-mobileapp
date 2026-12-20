@@ -219,6 +219,8 @@ fun DatasetsScreen(
                         notificationCount = state.notificationBadgeCount,
                         onNotificationsClick = onNavigateNotifications,
                         onMenuClick = onNavigateSettings,
+                        onExtractClick = { focus.clearFocus(); onNavigateExtract() },
+                        onStatsClick = { focus.clearFocus(); datasetStatsOpen = true },
                     )
                 }
                 item(key = "dataset-search") {
@@ -227,18 +229,6 @@ fun DatasetsScreen(
                         DfPanelSearchField(query = searchDraft, onQueryChange = { searchDraft = it }, placeholder = "نام فایل، شهر یا محله…",
                             onSearch = { focus.clearFocus() }, modifier = Modifier.weight(1f))
                         FilingCompactFilter(datasetFilterCount) { focus.clearFocus(); datasetFiltersOpen = true }
-                    }
-                }
-                item(key = "dataset-actions") {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        DfPrimaryButton(text = "استخراج جدید", onClick = onNavigateExtract, modifier = Modifier.weight(1f))
-                        IconButton(onClick = { focus.clearFocus(); onGlobalSearch(searchDraft.trim()) }, modifier = Modifier.size(48.dp)) {
-                            Icon(DfIcons.Search, "جستجو در همه آگهی‌ها", tint = DfThemeColors.primary(), modifier = Modifier.size(22.dp))
-                        }
-                        IconButton(onClick = { focus.clearFocus(); datasetStatsOpen = true }, modifier = Modifier.size(48.dp)) {
-                            Icon(DfIcons.BarChart, "آمار فایلینگ", tint = DfThemeColors.primary(), modifier = Modifier.size(22.dp))
-                        }
                     }
                 }
                 item(key = "dataset-count") {
