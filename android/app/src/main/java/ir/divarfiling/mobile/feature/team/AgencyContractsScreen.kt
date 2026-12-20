@@ -284,16 +284,7 @@ fun AgencyContractsScreen(
                                 }
                             }
                             item {
-                                DfTextField(
-                                    value = state.query,
-                                    onValueChange = viewModel::onQueryChange,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = pad),
-                                    label = "جستجو",
-                                    placeholder = "شماره، عنوان، مشتری یا مشاور…",
-                                    singleLine = true,
-                                )
+                                TeamMessageSearchField(state.query, viewModel::onQueryChange, "شماره، مشتری یا مشاور", Modifier.padding(horizontal = pad))
                             }
                             if (state.canFilterAdvisor && state.advisors.isNotEmpty()) {
                                 item {
