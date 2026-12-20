@@ -371,8 +371,8 @@ fun TeamInboxScreen(
         var notes by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
         var source by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("تماس ورودی") }
         DfModalBottomSheet(onDismissRequest = viewModel::dismissCreate, dismissOnScrimOrSwipe = !state.isSubmitting) {
-            DfSheetScaffold(title = "ثبت سرنخ جدید", subtitle = "ثبت در صندوق مشترک آژانس، بدون مسئول",
-                onClose = viewModel::dismissCreate, bodyHeightFraction = 0.76f,
+            DfSheetScaffold(title = "ثبت سرنخ جدید",
+                onClose = viewModel::dismissCreate, bodyHeightFraction = 0.84f,
                 footer = {
                     DfSheetActions(primaryText = "ثبت سرنخ", onPrimary = { viewModel.createLead(name, phone, source, notes) },
                         primaryEnabled = name.isNotBlank() && phone.isNotBlank() && !state.isSubmitting,
@@ -392,9 +392,9 @@ fun TeamInboxScreen(
                             onClick = { if (!state.isSubmitting) source = item })
                     }
                 }
-                androidx.compose.material3.OutlinedTextField(value = notes, onValueChange = { notes = it.take(3000) },
-                    label = { Text("نیاز مشتری و توضیحات") }, minLines = 2, maxLines = 5,
-                    enabled = !state.isSubmitting, modifier = Modifier.fillMaxWidth())
+                ir.divarfiling.mobile.feature.ai.voice.VoiceTextField(value = notes, onValueChange = { if (!state.isSubmitting) notes = it.take(3000) },
+                    label = "نیاز مشتری و توضیحات", placeholder = "بنویسید یا صحبت کنید…", singleLine = false, minLines = 2, maxLines = 5,
+                    modifier = Modifier.fillMaxWidth())
             }
         }
     }
@@ -551,17 +551,17 @@ fun TeamInboxScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 LazyColumn(
-                    contentPadding = teamListContentPadding(),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 4.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
                     item {
-                        TeamAgencyScreenHeader(
-                            title = "صندوق سرنخ",
-                            subtitle = "بررسی و واگذاری سرنخ‌های ورودی تیم",
-                            icon = DfIcons.UserPlus,
-                            accent = AgencyHeaderAccent.Management,
-                            onBack = onBack,
-                        )
+                        Row(Modifier.fillMaxWidth().padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.IconButton(onClick = onBack) { Icon(DfIcons.ArrowRight, contentDescription = "بازگشت") }
+                            Text("صندوق سرنخ", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            androidx.compose.material3.IconButton(onClick = viewModel::openCreate, enabled = !state.isSubmitting && !state.isLoadingAssignees) {
+                                Icon(DfIcons.UserPlus, contentDescription = "ثبت سرنخ جدید", tint = DfThemeColors.textSecondary())
+                            }
+                        }
                     }
                     if (!state.isLoading) {
                         item(key = "inbox-dashboard") {
@@ -574,16 +574,7 @@ fun TeamInboxScreen(
                         }
                     }
                     item {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                            DfSearchField(value = state.query, onValueChange = viewModel::setQuery,
-                                placeholder = "نام، شماره یا نیاز مشتری", modifier = Modifier.weight(1f))
-                            androidx.compose.material3.TextButton(onClick = viewModel::openCreate,
-                                enabled = !state.isSubmitting && !state.isLoadingAssignees) {
-                                Icon(DfIcons.UserPlus, contentDescription = null)
-                                Text("ثبت سرنخ")
-                            }
-                        }
+                        TeamMessageSearchField(state.query, viewModel::setQuery, "نام، موبایل یا نیاز مشتری", Modifier.padding(horizontal = pad))
                     }
                     item {
                         Row(
@@ -683,15 +674,14 @@ private fun TeamInboxOverview(
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text("خلاصه همین نما", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
-                TeamInboxMetric("مجموع", total, DfThemeColors.primary(), Modifier.weight(1f))
+                TeamInboxMetric("مجموع", total, DfThemeColors.textPrimary(), Modifier.weight(1f))
                 TeamInboxMetric("بدون مسئول", waiting, DfThemeColors.warning(), Modifier.weight(1f))
                 TeamInboxMetric("واگذارشده", assigned, DfThemeColors.success(), Modifier.weight(1f))
             }
@@ -712,9 +702,9 @@ private fun TeamInboxMetric(
         shape = AppShapes.CardSmall,
     ) {
         Column(
-            modifier = Modifier.padding(vertical = AppSpacing.xs, horizontal = AppSpacing.xs),
+            modifier = Modifier.padding(vertical = 2.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
                 DateUtils.toPersianDigits(value.toString()),
