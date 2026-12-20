@@ -82,12 +82,8 @@ fun TeamMessagesScreen(
         ) {
             DfSheetScaffold(
                 modifier = Modifier.navigationBarsPadding().imePadding(),
-                bodyHeightFraction = 0.72f,
+                bodyHeightFraction = 0.88f,
                 title = "پیام مستقیم جدید",
-                subtitle = "همکار را انتخاب کنید و پیام مستقیم بفرستید",
-                icon = DfIcons.MessageCircle,
-                iconContainerColor = DfThemeColors.surfaceVariant(),
-                iconTint = DfThemeColors.textSecondary(),
                 onClose = { viewModel.toggleCompose(false) },
                 footer = {
                     DfSheetActions(
@@ -132,47 +128,27 @@ fun TeamMessagesScreen(
                 .padding(padding),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                TeamAgencyScreenHeader(
-                    title = "صندوق پیام",
-                    icon = DfIcons.MessageCircle,
-                    accent = AgencyHeaderAccent.Conversation,
-                    subtitle = if (unreadThreads > 0) {
-                        "${DateUtils.toPersianDigits(unreadThreads.toString())} پیام خوانده‌نشده"
-                    } else {
-                        "گفت‌وگوهای داخلی آژانس"
-                    },
-                    onBack = onBack,
-                )
-                Row(Modifier.fillMaxWidth().padding(horizontal = pad, vertical = AppSpacing.xs),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                    androidx.compose.material3.OutlinedTextField(
-                        value = query, onValueChange = { query = it }, singleLine = true,
-                        placeholder = { Text("جست‌وجوی گفتگوها") }, modifier = Modifier.weight(1f),
-                    )
-                    androidx.compose.material3.IconButton(
-                        onClick = { viewModel.toggleCompose(true) },
-                        enabled = !state.isLoadingMembers && !state.isSubmitting,
-                    ) {
-                        Icon(DfIcons.UserPlus, contentDescription = "گفت‌وگوی جدید", tint = DfThemeColors.primary())
+                Row(Modifier.fillMaxWidth().padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.IconButton(onClick = onBack) {
+                        Icon(DfIcons.ArrowRight, contentDescription = "بازگشت")
+                    }
+                    Text("صندوق پیام", style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    if (unreadThreads > 0) Text(DateUtils.toPersianDigits(unreadThreads.toString()), style = AppTypography.labelSmall, color = DfThemeColors.primary())
+                    androidx.compose.material3.IconButton(onClick = { viewModel.toggleCompose(true) }, enabled = !state.isLoadingMembers && !state.isSubmitting) {
+                        Icon(DfIcons.UserPlus, contentDescription = "پیام جدید", tint = DfThemeColors.textSecondary())
                     }
                 }
+                TeamMessageSearchField(query, { query = it }, "جست‌وجوی گفت‌وگوها", Modifier.padding(horizontal = pad, vertical = 4.dp))
+                TeamMessageFolderBar(selected = state.folder, onSelect = viewModel::setFolder, modifier = Modifier.padding(horizontal = pad, vertical = 4.dp))
                 DfPullRefresh(
                     isRefreshing = state.isRefreshing,
                     onRefresh = { viewModel.refresh() },
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     LazyColumn(
-                        contentPadding = teamListContentPadding(),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 4.dp, bottom = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     ) {
-                        item {
-                            TeamMessageFolderBar(
-                                selected = state.folder,
-                                onSelect = viewModel::setFolder,
-                                modifier = Modifier.padding(horizontal = pad, vertical = AppSpacing.xs),
-                            )
-                        }
                         state.error?.let { err ->
                             if (!state.isLoading && state.threads.isEmpty()) {
                                 item {
