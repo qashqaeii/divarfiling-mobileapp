@@ -124,10 +124,9 @@ fun ListingOwnerPhoneSheet(
         } else {
             "نام و شماره را برای پیگیری سریع نگه دارید"
         },
-        sectionLabel = "فایلینگ",
         icon = DfIcons.User,
-        iconContainerColor = DfThemeColors.primaryContainer(),
-        iconTint = DfThemeColors.primary(),
+        iconContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+        iconTint = DfThemeColors.textSecondary(),
         onClose = { if (!busy) onDismiss() },
         compactContent = true,
         contentScrollKey = divarConnectStep,
@@ -316,7 +315,7 @@ private fun OwnerIdentityPreview(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -456,12 +455,12 @@ private fun OwnerContactFormCard(
         modifier = Modifier.fillMaxWidth(),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        shadowElevation = FilingChrome.elevation,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
         ) {
             FilingSectionTitle(
@@ -628,12 +627,12 @@ private fun OwnerQuickActionsCard(
         modifier = Modifier.fillMaxWidth(),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        shadowElevation = FilingChrome.elevation,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             FilingSectionTitle(
@@ -670,12 +669,12 @@ private fun DivarConnectPanel(
         modifier = Modifier.fillMaxWidth(),
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        shadowElevation = FilingChrome.elevationRaised,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             FilingSectionTitle(
@@ -824,12 +823,12 @@ private fun DivarCaptchaPanel(
         modifier = Modifier.fillMaxWidth(),
         shape = FilingChrome.shape,
         color = DfThemeColors.warningContainer().copy(alpha = if (DfThemeColors.isDark()) 0.35f else 0.55f),
-        shadowElevation = FilingChrome.elevation,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             FilingSectionTitle(
