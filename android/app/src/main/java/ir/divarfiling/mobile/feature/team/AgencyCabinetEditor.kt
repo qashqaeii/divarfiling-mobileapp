@@ -89,7 +89,7 @@ internal fun AgencyCabinetEditor(
         HorizontalDivider(color = DfThemeColors.outlineSubtle())
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(DfIcons.Pin, null, tint = DfThemeColors.primary(), modifier = Modifier.size(19.dp))
+            Icon(DfIcons.Pin, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(19.dp))
             Text("سنجاق در ابتدای فهرست", modifier = Modifier.weight(1f), style = AppTypography.labelLarge)
             Switch(checked = pinned, onCheckedChange = onPinned, enabled = !saving)
         }
