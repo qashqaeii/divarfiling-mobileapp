@@ -21,6 +21,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,18 +79,15 @@ fun FilingListingCard(
     val primaryPrice = ListingPriceUtils.primaryPriceLine(listing)
     val secondaryPrices = ListingPriceUtils.secondaryPriceLines(listing)
     val valuePresentation = ListingValueUtils.presentationFor(listing)
-    val amenityLabels = remember(listing) { premiumAmenityLabels(listing) }
     val interaction = remember { MutableInteractionSource() }
     val pressScale = rememberDfPressScale(interaction)
     val reveal = rememberDfReveal(index = entranceIndex.coerceIn(0, 5))
-
     val specs = listOfNotNull(
-        listing.area?.takeIf { it > 0 }?.let { DfIcons.Ruler to FormatUtils.formatArea(it) },
-        listing.rooms?.takeIf { it > 0 }?.let { DfIcons.Bed to FormatUtils.formatRooms(it) },
-        listing.floor?.trim()?.takeIf { it.isNotBlank() }?.let { DfIcons.Layers to "طبقه ${DateUtils.toPersianDigits(it)}" },
-        listing.yearBuilt?.trim()?.takeIf { it.isNotBlank() }?.let { DfIcons.Calendar to "سال ${DateUtils.toPersianDigits(it)}" },
+        location.takeIf { it.isNotBlank() },
+        listing.area?.takeIf { it > 0 }?.let { FormatUtils.formatArea(it) },
+        listing.rooms?.takeIf { it > 0 }?.let { FormatUtils.formatRooms(it) },
     )
-    val marketAccent = valuePresentation?.let { valueTierAccent(it.tier) } ?: txAccent
+    var menuOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().dfReveal(reveal).graphicsLayer {
@@ -102,82 +101,53 @@ fun FilingListingCard(
         tonalElevation = 0.dp,
         interactionSource = interaction,
     ) {
-        Column(
-            Modifier.fillMaxWidth().padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.Top) {
-                val imageWidth = if (LocalDensity.current.fontScale >= 1.3f) 64.dp else 76.dp
-                Column(Modifier.width(imageWidth), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    DfListingImage(thumbnailUrl = listing.thumbnailUrl,
-                        onRemoteImageFailure = { healthReporter.report(listing.token) },
-                        modifier = Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(10.dp)),
-                        contentScale = ContentScale.Crop)
-                    ListingSourceHealthBadge(listing.sourceHealth)
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(txLabel, style = AppTypography.meta, color = txAccent)
-                    Text(listing.title?.takeIf { it.isNotBlank() } ?: "بدون عنوان",
-                        style = AppTypography.cardTitle.copy(fontSize = 15.sp),
-                        fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary(),
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (location.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(DfIcons.MapPin, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(14.dp))
-                        Text(location, style = AppTypography.meta, color = DfThemeColors.textSecondary(),
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    primaryPrice?.let { price ->
-                        Text("${price.label}: ${price.value}", style = AppTypography.cardTitle,
-                            fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
-                    }
-                }
+        Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.Top) {
+            Column(Modifier.width(64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                DfListingImage(thumbnailUrl = listing.thumbnailUrl,
+                    onRemoteImageFailure = { healthReporter.report(listing.token) },
+                    modifier = Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(8.dp)),
+                    contentScale = ContentScale.Crop)
+                ListingSourceHealthBadge(listing.sourceHealth)
             }
-            if (specs.isNotEmpty()) {
-                Text(specs.joinToString(" · ") { it.second }, style = AppTypography.meta,
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(listing.title?.takeIf { it.isNotBlank() } ?: "بدون عنوان",
+                    style = AppTypography.cardTitle, fontWeight = FontWeight.SemiBold,
+                    color = DfThemeColors.textPrimary(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (specs.isNotEmpty()) Text(specs.joinToString(" · "), style = AppTypography.meta,
+                    color = DfThemeColors.textSecondary(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                primaryPrice?.let { price ->
+                    Text("${price.label}: ${price.value}", style = AppTypography.cardTitle,
+                        fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+                }
+                if (ListingPriceUtils.isRental(listing)) secondaryPrices.forEach { price ->
+                    Text("${price.label}: ${price.value}", style = AppTypography.labelLarge,
+                        color = DfThemeColors.textPrimary())
+                }
+                Text(listOf(txLabel, advertiserBadge.label).joinToString(" · "), style = AppTypography.meta,
+                    color = DfThemeColors.textSecondary())
+                valuePresentation?.let {
+                    Text(it.shortLabel, style = AppTypography.labelSmall, color = valueTierAccent(it.tier))
+                }
+                val important = buildList {
+                    if (ListingRetentionUtils.isWarning(listing.retention)) add(ListingRetentionUtils.badgeText(listing.retention?.daysRemaining))
+                    if (listing.isAddedToPersonal) add("املاک من")
+                    datasetLabel?.takeIf { it.isNotBlank() }?.let(::add)
+                }
+                if (important.isNotEmpty()) Text(important.joinToString(" · "), style = AppTypography.meta,
                     color = DfThemeColors.textSecondary())
             }
-            if (secondaryPrices.isNotEmpty() || valuePresentation != null) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    secondaryPrices.firstOrNull()?.let { price ->
-                        ListingMetricStrip(DfIcons.Coins, "${price.label}: ${price.value}",
-                            DfThemeColors.textSecondary(), Modifier.weight(1f), false)
+            if (onOpenDivar != null || onShare != null) Box {
+                ListingIconAction(DfIcons.MoreVertical, "عملیات آگهی") { menuOpen = true }
+                androidx.compose.material3.DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    onOpenDivar?.let { action ->
+                        androidx.compose.material3.DropdownMenuItem(text = { Text("مشاهده در دیوار") },
+                            onClick = { menuOpen = false; action() })
                     }
-                    valuePresentation?.let { value ->
-                        ListingMetricStrip(
-                            when (value.tier) {
-                                ListingMarketTier.Under -> DfIcons.TrendingDown
-                                ListingMarketTier.Over -> DfIcons.TrendingUp
-                                else -> DfIcons.Scale
-                            }, value.detailLabel, marketAccent, Modifier.weight(1f), true)
+                    onShare?.let { action ->
+                        androidx.compose.material3.DropdownMenuItem(text = { Text("اشتراک‌گذاری") },
+                            onClick = { menuOpen = false; action() })
                     }
-                }
-                secondaryPrices.drop(1).forEach { price ->
-                    Text("${price.label}: ${price.value}", style = AppTypography.meta, color = DfThemeColors.textSecondary())
-                }
-            }
-            if (amenityLabels.isNotEmpty()) {
-                Text(amenityLabels.joinToString(" · "), style = AppTypography.meta,
-                    color = DfThemeColors.textSecondary())
-            }
-            val extra = buildList {
-                if (ListingRetentionUtils.isWarning(listing.retention)) add(ListingRetentionUtils.badgeText(listing.retention?.daysRemaining))
-                if (listing.isAddedToPersonal) add("املاک من")
-                datasetLabel?.takeIf { it.isNotBlank() }?.let(::add)
-                listing.unitStatus?.takeIf { it.isNotBlank() }?.let(::add)
-            }.distinct()
-            if (extra.isNotEmpty()) Text(extra.joinToString(" · "), style = AppTypography.meta, color = DfThemeColors.textSecondary())
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(DfIcons.User, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(16.dp))
-                    Text(advertiserBadge.label, style = AppTypography.labelLarge, color = DfThemeColors.textPrimary(), fontWeight = FontWeight.Medium)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-                    if (onOpenDivar != null) ListingIconAction(DfIcons.ExternalLink, "مشاهده در دیوار", onOpenDivar)
-                    if (onShare != null) ListingIconAction(DfIcons.Share2, "اشتراک", onShare)
                 }
             }
         }
