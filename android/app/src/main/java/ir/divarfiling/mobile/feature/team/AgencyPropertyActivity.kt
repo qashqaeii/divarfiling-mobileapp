@@ -23,12 +23,12 @@ internal fun AgencyPropertyActivityEntry(onClick: () -> Unit, modifier: Modifier
     Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = AppShapes.CardSmall,
         color = DfThemeColors.surface(), border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(DfIcons.Clock, null, tint = DfThemeColors.primary(), modifier = Modifier.size(24.dp))
+            Icon(DfIcons.Clock, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
             Column(Modifier.weight(1f)) {
                 Text("تاریخچه فعالیت ملک", style = AppTypography.cardTitle, fontWeight = FontWeight.Bold)
                 Text("تماس‌ها، بازدیدها و رویدادهای مشترک", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
             }
-            Text("مشاهده", style = AppTypography.labelSmall, color = DfThemeColors.primary())
+            Text("مشاهده", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         }
     }
 }
