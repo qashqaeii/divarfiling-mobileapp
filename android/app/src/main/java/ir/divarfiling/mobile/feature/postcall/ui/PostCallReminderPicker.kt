@@ -45,11 +45,11 @@ fun PostCallReminderPicker(
     }
     var customMillis by remember(selectedMillis) { mutableLongStateOf(selectedMillis) }
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
         Text(
             "پیگیری: ${DateUtils.formatJalaliDateFromMillis(selectedMillis)} · ${DateUtils.formatTimeFromMillis(selectedMillis)}",
             style = AppTypography.labelSmall,
-            color = DfThemeColors.primary(),
+            color = DfThemeColors.textSecondary(),
         )
         // Quick choices are already available inside DfDateTimeSelector's presets.
         // Keep a single selection surface instead of two competing controls.
@@ -68,7 +68,7 @@ fun PostCallReminderPicker(
             Text(
                 "یادآور ثبت‌شده: ${DateUtils.formatJalaliDateFromMillis(ms)}، ${DateUtils.formatTimeFromMillis(ms)}",
                 style = AppTypography.labelSmall,
-                color = DfColors.Purple,
+                color = DfThemeColors.success(),
                 modifier = Modifier.padding(top = AppSpacing.xxs),
             )
         }
