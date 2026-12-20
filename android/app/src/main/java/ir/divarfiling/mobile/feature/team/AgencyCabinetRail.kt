@@ -33,7 +33,7 @@ internal fun AgencyCabinetRail(
     var menuOpen by remember { mutableStateOf(false) }
     PropertyFilingNavSurface(modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(DfIcons.Folder, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(18.dp))
+            Icon(DfIcons.Folder, contentDescription = null, tint = androidx.compose.ui.graphics.Color(0xFFC49B43), modifier = Modifier.size(18.dp))
             Text("زونکن آژانس", modifier = Modifier.weight(1f), style = AppTypography.labelSmall,
                 color = DfThemeColors.textSecondary(), fontWeight = FontWeight.Bold)
             if (state.canManageCabinets && !state.bulkSubmitting) {
