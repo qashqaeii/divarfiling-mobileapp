@@ -1243,6 +1243,7 @@ fun AgencySpaceListScreen(
     val pad = teamHorizontalPadding()
     var compactView by rememberSaveable { mutableStateOf(true) }
     var showKpis by rememberSaveable { mutableStateOf(false) }
+    var showTools by rememberSaveable { mutableStateOf(false) }
     var showCollaborations by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showCollaborations) { if (showCollaborations) viewModel.loadCollaborations() }
     var showUrgentNeeds by rememberSaveable { mutableStateOf(false) }
@@ -1352,6 +1353,31 @@ fun AgencySpaceListScreen(
                         modifier = Modifier.padding(horizontal = pad),
                     )
                 }
+                item(key = "space-search-toolbar") {
+                    AgencySpaceSearchToolbar(
+                        query = state.query,
+                        ordering = state.filters.ordering,
+                        filterCount = state.filters.activeCount(),
+                        tab = state.tab,
+                        onQueryChange = viewModel::setQuery,
+                        onOrderingChange = viewModel::setQuickOrdering,
+                        onOpenFilters = viewModel::openFilters,
+                        onReset = viewModel::clearSearchAndFilters,
+                        modifier = Modifier.padding(horizontal = pad),
+                    )
+                }
+                item(key = "agency-tools-toggle") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = pad),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("ابزارهای همکاری تیم", style = AppTypography.labelLarge,
+                            color = DfThemeColors.textPrimary(), modifier = Modifier.weight(1f))
+                        DfSoftChip(text = if (showTools) "بستن ابزارها" else "نمایش ابزارها",
+                            selected = showTools, onClick = { showTools = !showTools })
+                    }
+                }
+                if (showTools) {
                 item(key = "agency-team-tools") {
                     AgencyTeamToolsRail(
                         onMatches = { showTeamMatches = true },
@@ -1361,6 +1387,7 @@ fun AgencySpaceListScreen(
                         onAlerts = { showSmartAlerts = true },
                         modifier = Modifier.padding(horizontal = pad),
                     )
+                }
                 }
                 if (state.tab == AgencySpaceTab.PROPERTIES || state.tab == AgencySpaceTab.ALL) {
                     item(key = "space-deal-quick-categories") {
@@ -1418,19 +1445,6 @@ fun AgencySpaceListScreen(
                             modifier = Modifier.padding(horizontal = pad),
                         )
                     }
-                }
-                item(key = "space-search-toolbar") {
-                    AgencySpaceSearchToolbar(
-                        query = state.query,
-                        ordering = state.filters.ordering,
-                        filterCount = state.filters.activeCount(),
-                        tab = state.tab,
-                        onQueryChange = viewModel::setQuery,
-                        onOrderingChange = viewModel::setQuickOrdering,
-                        onOpenFilters = viewModel::openFilters,
-                        onReset = viewModel::clearSearchAndFilters,
-                        modifier = Modifier.padding(horizontal = pad),
-                    )
                 }
                 if (state.canModerateSpace) {
                     item(key = "space-moderation-controls") {
