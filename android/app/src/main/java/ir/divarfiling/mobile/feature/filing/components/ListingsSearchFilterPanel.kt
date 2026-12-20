@@ -163,45 +163,19 @@ private fun ListingsFilterCta(
     activeFilterCount: Int,
     onClick: () -> Unit,
 ) {
-    val interaction = remember { MutableInteractionSource() }
-    val press = rememberDfPressScale(interaction)
-    val active = activeFilterCount > 0
     Surface(
         onClick = onClick,
         shape = AppShapes.Field,
-        color = if (active) DfThemeColors.primary() else FilingChrome.surface(),
-        border = if (active) null else FilingChrome.border(emphasized = true),
-        shadowElevation = if (active) FilingChrome.elevation else 0.dp,
-        interactionSource = interaction,
-        modifier = Modifier
-            .defaultMinSize(minWidth = 52.dp, minHeight = 50.dp)
-            .graphicsLayer {
-                scaleX = press
-                scaleY = press
-            },
+        color = if (activeFilterCount > 0) DfThemeColors.surfaceVariant() else DfThemeColors.surface(),
+        border = FilingChrome.border(),
+        modifier = Modifier.size(48.dp),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = DfIcons.SlidersHorizontal,
-                contentDescription = "فیلتر حرفه‌ای",
-                tint = if (active) Color.White else DfThemeColors.primary(),
-                modifier = Modifier.size(18.dp),
-            )
-            Text(
-                text = if (active) {
-                    DateUtils.toPersianDigits(activeFilterCount.toString())
-                } else {
-                    "فیلتر"
-                },
-                style = AppTypography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = if (active) Color.White else DfThemeColors.primary(),
-                maxLines = 1,
-            )
+        androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+            Icon(DfIcons.SlidersHorizontal, "فیلتر، ${activeFilterCount} فعال",
+                tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
+            if (activeFilterCount > 0) Text(DateUtils.toPersianDigits(activeFilterCount.toString()),
+                modifier = Modifier.align(Alignment.TopEnd).padding(2.dp),
+                style = AppTypography.labelSmall, color = DfThemeColors.textPrimary())
         }
     }
 }
@@ -219,8 +193,8 @@ private fun ListingsSearchField(
     val focusManager = LocalFocusManager.current
     val borderColor by animateColorAsState(
         targetValue = when {
-            focused -> DfThemeColors.primary().copy(alpha = 0.42f)
-            query.isNotBlank() -> DfThemeColors.primary().copy(alpha = 0.26f)
+            focused -> DfThemeColors.textSecondary().copy(alpha = 0.55f)
+            query.isNotBlank() -> DfThemeColors.outlineSubtle()
             else -> DfThemeColors.outlineSubtle().copy(
                 alpha = if (DfThemeColors.isDark()) 0.55f else 0.7f,
             )
@@ -230,19 +204,19 @@ private fun ListingsSearchField(
     )
     val fieldBg by animateColorAsState(
         targetValue = if (focused) {
-            DfThemeColors.surfaceVariant().copy(alpha = 0.58f)
+            DfThemeColors.surface()
         } else {
-            DfThemeColors.surfaceVariant().copy(alpha = 0.4f)
+            DfThemeColors.surface()
         },
         animationSpec = tween(200, easing = FastOutSlowInEasing),
         label = "listingsSearchBg",
     )
     Row(
         modifier = modifier
-            .defaultMinSize(minHeight = 50.dp)
+            .defaultMinSize(minHeight = 48.dp)
             .border(1.dp, borderColor, AppShapes.Field)
             .background(fieldBg, AppShapes.Field)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -250,7 +224,7 @@ private fun ListingsSearchField(
             imageVector = DfIcons.Search,
             contentDescription = null,
             tint = if (focused || query.isNotBlank()) {
-                DfThemeColors.primary()
+                DfThemeColors.textSecondary()
             } else {
                 DfThemeColors.textMuted()
             },
