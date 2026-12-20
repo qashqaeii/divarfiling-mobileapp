@@ -230,27 +230,27 @@ fun TeamHubScreen(
                                 TeamMetricsRow(
                                     metrics = listOf(
                                         TeamMetric(
-                                            "اعضا",
+                                            "اعضای فعال",
                                             DateUtils.toPersianDigits(kpis.activeMembers.toString()),
                                             primary,
                                             DfIcons.Users,
                                             onClick = onOpenMembers,
                                         ),
                                         TeamMetric(
-                                            "سرنخ",
+                                            "سرنخ بدون مشاور",
                                             DateUtils.toPersianDigits(kpis.unassignedLeads.toString()),
                                             success,
                                             DfIcons.UserPlus,
                                             onClick = if (perms.canOperateInbox) onOpenInbox else null,
                                         ),
                                         TeamMetric(
-                                            "پیگیری",
+                                            "پیگیری امروز",
                                             DateUtils.toPersianDigits(kpis.teamFollowupsToday.toString()),
                                             warning,
                                             DfIcons.Clock,
                                         ),
                                         TeamMetric(
-                                            "معامله",
+                                            "معاملات فعال",
                                             DateUtils.toPersianDigits(kpis.activeDeals.toString()),
                                             info,
                                             DfIcons.Handshake,
@@ -321,10 +321,10 @@ fun TeamHubScreen(
                                         state.members.forEachIndexed { index, member ->
                                             if (index > 0) androidx.compose.material3.HorizontalDivider(color = DfThemeColors.outlineSubtle())
                                             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                                                TeamAvatar(name = member.name, size = 32.dp, accent = DfThemeColors.textSecondary())
+                                                TeamAvatar(name = member.name.ifBlank { member.phone.ifBlank { "عضو آژانس" } }, size = 32.dp, accent = DfThemeColors.textSecondary())
                                                 Column(Modifier.weight(1f)) {
-                                                    Text(member.name, style = AppTypography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                    Text(member.roleLabel, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                                                    Text(member.name.ifBlank { member.phone.ifBlank { "عضو آژانس" } }, style = AppTypography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                    Text(member.roleLabel.ifBlank { "عضو آژانس" }, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                                                 }
                                                 Text(if (member.isActive) "فعال" else "غیرفعال", style = AppTypography.labelSmall, color = if (member.isActive) DfThemeColors.success() else DfThemeColors.textSecondary())
                                             }
@@ -349,7 +349,7 @@ fun TeamHubScreen(
                                         caps.canAccessAgencySpace -> add(
                                             AgencyHubDestination(
                                                 title = "فضای آژانس",
-                                                subtitle = "فایل‌ها و مخاطبین منتشرشده",
+                                                subtitle = if (spaceKpi != null) "" else "فایل‌ها و مخاطبین",
                                                 icon = DfIcons.Layers,
                                                 metric = spaceKpi,
                                                 highlighted = true,
@@ -385,7 +385,7 @@ fun TeamHubScreen(
                                         add(
                                             AgencyHubDestination(
                                                 title = "صندلی‌ها",
-                                                subtitle = "تخصیص و آزادسازی لایسنس",
+                                                subtitle = "مدیریت اشتراک",
                                                 icon = DfIcons.Building,
                                                 onClick = onOpenSeats,
                                             ),
@@ -453,7 +453,7 @@ fun TeamHubScreen(
                                         .fillMaxWidth()
                                         .padding(horizontal = pad),
                                 ) {
-                                    val twoCol = maxWidth >= 300.dp && androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.3f
+                                    val twoCol = maxWidth >= 340.dp && androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.3f
                                     if (twoCol) {
                                         Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                                             destinations.chunked(2).forEach { row ->
