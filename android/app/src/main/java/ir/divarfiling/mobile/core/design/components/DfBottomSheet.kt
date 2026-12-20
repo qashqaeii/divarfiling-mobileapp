@@ -412,7 +412,8 @@ fun DfSheetExpandableSection(
                 stateDescription = if (expanded) "باز" else "بسته"
             },
             shape = AppShapes.Chip,
-            color = DfThemeColors.primaryContainer().copy(alpha = if (expanded) 0.55f else 0.35f),
+            color = DfThemeColors.surface(),
+            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
         ) {
             Row(
                 modifier = Modifier
@@ -429,7 +430,7 @@ fun DfSheetExpandableSection(
                         text = title,
                         style = AppTypography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = DfThemeColors.primary(),
+                        color = DfThemeColors.textPrimary(),
                     )
                     subtitle?.takeIf { it.isNotBlank() }?.let {
                         Text(
@@ -442,7 +443,7 @@ fun DfSheetExpandableSection(
                 Icon(
                     imageVector = if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
                     contentDescription = null,
-                    tint = DfThemeColors.primary(),
+                    tint = DfThemeColors.textSecondary(),
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -492,7 +493,7 @@ fun DfSheetSection(
                         .width(3.dp)
                         .height(if (subtitle.isNullOrBlank()) 14.dp else 28.dp)
                         .clip(AppShapes.Chip)
-                        .background(DfThemeColors.primary()),
+                        .background(DfThemeColors.textSecondary()),
                 )
                 Column(
                     modifier = Modifier.weight(1f),
