@@ -93,7 +93,7 @@ fun ExtractScheduleCard(
                 )
             }
             Text(
-                text = "اختیاری · اجرای دوره‌ای و مدیریت زمان‌بندی‌ها",
+                text = "هر چند وقت یک‌بار استخراج انجام شود؟",
                 style = AppTypography.labelSmall,
                 color = DfThemeColors.textSecondary(),
             )
@@ -127,11 +127,13 @@ fun ExtractScheduleCard(
             ) {
                 DfSecondaryButton(
                     text = "زمان‌بندی‌های من",
+                    compact = true,
                     onClick = onOpenSchedules,
                     modifier = Modifier.weight(1f),
                 )
                 DfPrimaryButton(
                     text = "ثبت زمان‌بندی",
+                    compact = true,
                     onClick = onCreateSchedule,
                     enabled = canCreateSchedule,
                     modifier = Modifier.weight(1f),
@@ -155,8 +157,9 @@ private fun ScheduleIntervalChip(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        shape = AppShapes.ButtonPill,
-        color = if (selected) DfThemeColors.primary() else DfThemeColors.surfaceVariant(),
+        shape = AppShapes.CardSmall,
+        color = if (selected) DfThemeColors.surfaceVariant() else DfThemeColors.surface(),
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) DfThemeColors.textSecondary() else DfThemeColors.outlineSubtle()),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = 10.dp),
@@ -166,14 +169,14 @@ private fun ScheduleIntervalChip(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (selected) Color.White else DfThemeColors.textMuted(),
+                tint = if (selected) DfThemeColors.textPrimary() else DfThemeColors.textMuted(),
                 modifier = Modifier.size(14.dp),
             )
             Text(
                 text = label,
                 style = AppTypography.labelSmall,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) Color.White else DfThemeColors.textSecondary(),
+                color = if (selected) DfThemeColors.textPrimary() else DfThemeColors.textSecondary(),
                 maxLines = 1,
             )
         }
