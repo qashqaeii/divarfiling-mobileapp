@@ -49,7 +49,7 @@ fun ExtractBatchCard(
     val estimate = jobCount * state.maxItems
 
     ExtractSectionCard(modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             Row(
                 modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -95,7 +95,7 @@ fun ExtractBatchCard(
                 text = summary,
                 style = AppTypography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = DfThemeColors.primary(),
+                color = DfThemeColors.textPrimary(),
             )
 
             if (state.remainingToday != null && state.isBatchMode && jobCount > (state.remainingToday ?: 0)) {
