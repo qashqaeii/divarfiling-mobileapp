@@ -105,6 +105,8 @@ fun ExtractScreen(
     val subcategories = tx?.subcategories.orEmpty()
     val districtName = state.districts.firstOrNull { it.id == state.districtId }?.name
     var panel by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmCancel by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.isRunning) { if (!state.isRunning) confirmCancel = false }
     val focus = LocalFocusManager.current
     val advancedCount = listOf(state.priceMin, state.priceMax, state.depositMin, state.depositMax, state.rentMin, state.rentMax, state.areaMin, state.areaMax, state.yearMin, state.yearMax, state.rooms).count { it.isNotBlank() }
     val locationLabel = listOfNotNull(state.cityName.takeIf { it.isNotBlank() }, districtName).joinToString(" · ").ifBlank { "انتخاب شهر و محله" }
@@ -195,7 +197,7 @@ fun ExtractScreen(
                                 Text(if (state.isBatchMode) "استخراج گروهی · " + DateUtils.toPersianDigits(state.selectedBatchJobs.size.toString()) + " دسته" else state.transactionType + " · " + state.subcategoryLabel, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
                             }
                         }
-                        if (keyboardVisible) DfUnifiedButton("لغو استخراج", viewModel::cancel,
+                        if (keyboardVisible) DfUnifiedButton("لغو استخراج", { confirmCancel = true },
                             Modifier.fillMaxWidth(), kind = DfButtonKind.Destructive)
                     }
                 }
@@ -268,7 +270,7 @@ fun ExtractScreen(
                     },
                     onClick = {
                         when {
-                            state.isRunning -> viewModel.cancel()
+                            state.isRunning -> { confirmCancel = true }
                             else -> viewModel.startExtraction()
                         }
                     },
@@ -290,6 +292,23 @@ fun ExtractScreen(
             }
         }
         }
+    }
+    if (confirmCancel && state.isRunning) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmCancel = false },
+            title = { Text("استخراج متوقف شود؟") },
+            text = { Text("با توقف عملیات، دریافت آگهی‌ها ادامه پیدا نمی‌کند.") },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { confirmCancel = false; viewModel.cancel() }) {
+                    Text("توقف استخراج", color = androidx.compose.material3.MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { confirmCancel = false }) {
+                    Text("ادامه استخراج", color = DfThemeColors.textPrimary())
+                }
+            },
+        )
     }
     panel?.let { active ->
         if(!state.isRunning || active == "stats") {
