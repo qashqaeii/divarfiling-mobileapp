@@ -19,6 +19,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import ir.divarfiling.mobile.core.design.components.DfPanelSearchField
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
@@ -147,29 +156,45 @@ fun ContractsHomeScreen(
         )
     }
     Scaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+        ContractsPageHeader(state.stats, onBack, onCreateContract, canCreate = !state.locked)
         if (state.locked) {
-            Column(Modifier.padding(padding).padding(AppSpacing.lg), verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+            Column(Modifier.padding(AppSpacing.lg), verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
                 Text("برای استفاده از قراردادهای دیجیتال، لایسنس فعال لازم است.")
                 DfPrimaryButton(text = "فعال‌سازی / خرید اشتراک", onClick = onNavigatePlans, modifier = Modifier.fillMaxWidth())
             }
             return@Scaffold
         }
-        DfPullRefresh(isRefreshing = state.isRefreshing, onRefresh = { viewModel.load(refresh = true) }, modifier = Modifier.padding(padding)) {
+        DfPullRefresh(isRefreshing = state.isRefreshing, onRefresh = { viewModel.load(refresh = true) }, modifier = Modifier.weight(1f)) {
             LazyColumn(
-                modifier = Modifier.fillMaxSize().statusBarsPadding(),
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = AppSpacing.lg),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
             ) {
-                item {
-                    ContractsPageHeader(
-                        stats = state.stats,
-                        onBack = onBack,
-                        onCreateContract = onCreateContract,
-                    )
+                item(key = "search-and-filters") {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        DfPanelSearchField(query = state.query, onQueryChange = viewModel::onQueryChange,
+                            placeholder = "شماره، ملک یا طرف قرارداد", onSearch = viewModel::search,
+                            modifier = Modifier.weight(1f))
+                        val filterCount = state.appliedFilters.activeCount()
+                        IconButton(onClick = viewModel::openFilterSheet, modifier = Modifier.size(48.dp)) {
+                            Box {
+                                Icon(DfIcons.SlidersHorizontal,
+                                    if (filterCount > 0) "$filterCount فیلتر فعال" else "فیلترهای پیشرفته",
+                                    tint = if (filterCount > 0) DfThemeColors.primary() else DfThemeColors.textSecondary())
+                                if (filterCount > 0) Box(Modifier.align(Alignment.TopEnd).size(6.dp)
+                                    .clip(CircleShape).background(DfThemeColors.primary()))
+                            }
+                        }
+                    }
+                }
+                item(key = "contract-status-filter") {
+                    ContractsKpiDashboard(state.stats, state.selectedTab, viewModel::onTabSelected)
                 }
                 state.resumeContract?.let { resume ->
                     item {
@@ -178,78 +203,6 @@ fun ContractsHomeScreen(
                             onContinue = { onContinueWizard(resume.id) },
                             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                         )
-                    }
-                }
-                item(key = "search-and-filters") {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth()
-                            .padding(horizontal = AppSpacing.screenHorizontal),
-                        shape = AppShapes.Card,
-                        color = DfThemeColors.surface(),
-                        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-                        shadowElevation = 0.dp,
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(AppSpacing.sm),
-                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            DfTextField(
-                                value = state.query,
-                                onValueChange = viewModel::onQueryChange,
-                                modifier = Modifier.weight(1f),
-                                label = "جست‌وجوی قرارداد",
-                                placeholder = "شماره، ملک یا طرف قرارداد",
-                                singleLine = true,
-                            )
-                            Surface(
-                                modifier = Modifier.size(54.dp),
-                                onClick = viewModel::openFilterSheet,
-                                shape = AppShapes.CardSmall,
-                                color = if (state.appliedFilters.activeCount() > 0)
-                                    DfThemeColors.primaryContainer()
-                                else DfThemeColors.surfaceVariant(),
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        DfIcons.SlidersHorizontal,
-                                        contentDescription = "فیلترهای پیشرفته",
-                                        tint = DfThemeColors.primary(),
-                                        modifier = Modifier.size(23.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                item(key = "contract-status-filter") {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth()
-                            .padding(horizontal = AppSpacing.screenHorizontal),
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                    ) {
-                        ContractSummaryTab.entries.forEach { tab ->
-                            val count = when (tab) {
-                                ContractSummaryTab.ALL -> state.stats.all
-                                ContractSummaryTab.DRAFT -> state.stats.draft
-                                ContractSummaryTab.NEEDS_ACTION -> state.stats.needsAction
-                                ContractSummaryTab.AWAITING -> state.stats.awaitingAcceptance
-                                ContractSummaryTab.FINALIZED -> state.stats.finalized
-                            }
-                            val label = when (tab) {
-                                ContractSummaryTab.ALL -> "همه"
-                                ContractSummaryTab.DRAFT -> "پیش‌نویس"
-                                ContractSummaryTab.NEEDS_ACTION -> "نیازمند اقدام"
-                                ContractSummaryTab.AWAITING -> "در انتظار امضا"
-                                ContractSummaryTab.FINALIZED -> "نهایی"
-                            }
-                            DfSoftChip(
-                                text = "$label ${DateUtils.toPersianDigits(count.toString())}",
-                                selected = state.selectedTab == tab,
-                                onClick = { viewModel.onTabSelected(tab) },
-                            )
-                        }
                     }
                 }
                 if (state.appliedFilters.activeCount() > 0) {
@@ -289,10 +242,10 @@ fun ContractsHomeScreen(
                         item = item,
                         onClick = { onContractClick(item.id) },
                         onPrimaryAction = {
-                            when (item.nextAction.nativeTarget) {
-                                "wizard" -> onContinueWizard(item.id)
-                                else -> onContractClick(item.id)
-                            }
+                            if (item.nextAction.nativeTarget == "wizard" ||
+                                (item.nextAction.nativeTarget.isBlank() && item.nextAction.action == "OPEN_WIZARD")) {
+                                onContinueWizard(item.id)
+                            } else onContractClick(item.id)
                         },
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                     )
@@ -310,157 +263,59 @@ fun ContractsHomeScreen(
                 }
             }
         }
+        }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun ContractListCard(
-    item: ContractListItemDto,
-    onClick: () -> Unit,
-    onPrimaryAction: () -> Unit = onClick,
-    modifier: Modifier = Modifier,
-) {
-    val (badgeBackground, badgeText) = contractStatusColors(item.statusLabel)
-    val displayTitle = contractListTitle(item.contractTypeLabel, item.title, item.propertyTitle)
-    Surface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.SoftScale),
-        shape = AppShapes.Card,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.cardOutline()),
-        shadowElevation = 0.dp,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(
-                    shape = AppShapes.IconContainer,
-                    color = badgeBackground,
-                ) {
-                    Box(Modifier.size(43.dp), contentAlignment = Alignment.Center) {
-                        Icon(
-                            if (item.contractTypeLabel.contains("اجاره")) DfIcons.Home else DfIcons.File,
-                            contentDescription = null,
-                            tint = badgeText, modifier = Modifier.size(22.dp),
-                        )
-                    }
+private fun ContractListCard(item: ContractListItemDto, onClick: () -> Unit,
+    onPrimaryAction: () -> Unit = onClick, modifier: Modifier = Modifier) {
+    val title = contractListTitle(item.contractTypeLabel, item.title, item.propertyTitle)
+    val statusTint = when {
+        item.statusLabel.contains("پیش") -> DfThemeColors.warning()
+        item.statusLabel.contains("انتظار") -> DfThemeColors.info()
+        item.statusLabel.contains("نهای") -> DfThemeColors.success()
+        else -> DfThemeColors.textSecondary()
+    }
+    Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = AppShapes.CardSmall,
+        color = DfThemeColors.surface()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(if (item.contractTypeLabel.contains("اجاره")) DfIcons.Home else DfIcons.File,
+                    contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(22.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(title, style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
+                    val subtitle = listOf(item.contractTypeLabel.takeIf { it != title }, item.primaryParty,
+                        item.propertyTitle.takeIf { it != title }).filterNotNull().filter { it.isNotBlank() }.distinct().joinToString(" · ")
+                    if (subtitle.isNotBlank()) Text(subtitle, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
                 }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        displayTitle,
-                        style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.Bold,
-                        color = DfThemeColors.textPrimary(),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (displayTitle != item.contractTypeLabel && item.contractTypeLabel.isNotBlank()) {
-                        Text(
-                            item.contractTypeLabel,
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textSecondary(),
-                            maxLines = 1,
-                        )
-                    }
-                }
+                Icon(DfIcons.ChevronLeft, null, tint = DfThemeColors.textMuted(), modifier = Modifier.size(18.dp))
             }
-            if (item.primaryParty.isNotBlank()) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(DfIcons.Users, contentDescription = null,
-                        tint = DfThemeColors.textMuted(), modifier = Modifier.size(17.dp))
-                    Text(
-                        "طرف قرارداد: ${item.primaryParty}",
-                        style = AppTypography.bodyDescription,
-                        color = DfThemeColors.textSecondary(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (item.statusLabel.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(statusTint))
+                    Text(item.statusLabel, style = AppTypography.labelLarge, color = statusTint)
                 }
+                if (item.currentVersionNumber > 0) Text("نسخه ${DateUtils.toPersianDigits(item.currentVersionNumber.toString())}",
+                    style = AppTypography.meta, color = DfThemeColors.textSecondary())
+                if (item.signatureStatus.isNotBlank()) Text(item.signatureStatus, style = AppTypography.meta, color = DfThemeColors.textSecondary())
             }
-            if (item.propertyTitle.isNotBlank() && item.propertyTitle != displayTitle) {
-                Text(
-                    item.propertyTitle,
-                    style = AppTypography.labelSmall,
-                    color = DfThemeColors.textSecondary(),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
-            ) {
-                DfBadge(text = item.statusLabel, color = badgeBackground, textColor = badgeText)
-                if (item.currentVersionNumber > 0) {
-                    DfBadge(
-                        text = "نسخه ${DateUtils.toPersianDigits(item.currentVersionNumber.toString())}",
-                        color = DfThemeColors.primaryContainer(),
-                        textColor = DfThemeColors.onPrimaryContainer(),
-                    )
-                }
-                if (item.signatureStatus.isNotBlank()) {
-                    Text(
-                        item.signatureStatus,
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textSecondary(),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            HorizontalDivider(color = DfThemeColors.outlineSubtle())
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                if (item.internalNumber.isNotBlank()) {
-                    Text(
-                        "شماره پرونده: ${item.internalNumber}",
-                        style = AppTypography.labelSmall,
-                        color = DfThemeColors.textSecondary(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                item.updatedAt?.let { raw ->
-                    ContractDateDisplay.dateTime(raw)?.let { formatted ->
-                        Text(
-                            "به‌روزرسانی: $formatted",
-                            style = AppTypography.labelSmall,
-                            color = DfThemeColors.textMuted(),
-                        )
-                    }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (item.internalNumber.isNotBlank()) Text("پرونده: ${item.internalNumber}",
+                    style = AppTypography.meta, color = DfThemeColors.textSecondary())
+                item.updatedAt?.let(ContractDateDisplay::dateTime)?.let { date ->
+                    Text(date, style = AppTypography.meta, color = DfThemeColors.textSecondary())
                 }
             }
             if (item.nextAction.label.isNotBlank()) {
-                ContractPremiumButton(
-                    text = item.nextAction.label,
-                    onClick = onPrimaryAction,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                DfTextButton(text = item.nextAction.label, onClick = onPrimaryAction, compact = true)
             }
         }
-    }
-}
-
-private fun contractStatusColors(statusLabel: String): Pair<androidx.compose.ui.graphics.Color, androidx.compose.ui.graphics.Color> {
-    val label = statusLabel.trim()
-    return when {
-        label.contains("پیش") -> DfColors.AmberLight to DfColors.Amber
-        label.contains("نهای") || label.contains("امض") -> DfColors.GreenLight to DfColors.Green
-        label.contains("انتظار") -> DfColors.BlueLight to DfColors.Blue
-        else -> DfColors.PurpleLight to DfColors.PurpleDark
     }
 }
 
@@ -605,11 +460,11 @@ fun ContractDetailScreen(
     }
 
     Scaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        DfPullRefresh(isRefreshing = state.isRefreshing, onRefresh = { viewModel.refresh(initial = false) }, modifier = Modifier.padding(padding)) {
+        DfPullRefresh(isRefreshing = state.isRefreshing, onRefresh = { viewModel.refresh(initial = false) }, modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
             when {
                 state.isLoading -> LinearProgressIndicator(
                     Modifier.fillMaxWidth(),
@@ -618,7 +473,7 @@ fun ContractDetailScreen(
                 )
                 state.error != null && detail == null -> {
                     Column(
-                        modifier = Modifier.fillMaxWidth().statusBarsPadding()
+                        modifier = Modifier.fillMaxWidth()
                             .padding(horizontal = AppSpacing.screenHorizontal),
                         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                     ) {
@@ -638,7 +493,7 @@ fun ContractDetailScreen(
                     var expandedClauses by rememberSaveable { mutableStateOf(false) }
                     var expandedSign by rememberSaveable { mutableStateOf(false) }
                     var expandedAttach by rememberSaveable { mutableStateOf(false) }
-                    var expandedHandover by rememberSaveable { mutableStateOf(true) }
+                    var expandedHandover by rememberSaveable { mutableStateOf(false) }
                     var expandedTimeline by rememberSaveable { mutableStateOf(false) }
                     var expandedVersions by rememberSaveable { mutableStateOf(false) }
                     var expandedManage by rememberSaveable { mutableStateOf(false) }
@@ -649,7 +504,7 @@ fun ContractDetailScreen(
                         // The detail header owns the top status-bar inset.
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = AppSpacing.lg),
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                     ) {
                         item { ContractDetailPageHeader(detail = detail, onBack = onBack) }
                         item {
@@ -968,12 +823,12 @@ fun ContractCreateScreen(
         }
     }
     Scaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         containerColor = DfScreenContainerColor,
         topBar = {
             DfDetailPageHeader(
                 title = "قرارداد جدید",
-                subtitle = "نوع قرارداد را برای شروع انتخاب کنید",
+                framed = false,
                 onBack = onBack,
                 modifier = Modifier.statusBarsPadding(),
             )
@@ -981,14 +836,14 @@ fun ContractCreateScreen(
         bottomBar = {
             Surface(
                 color = DfThemeColors.surface(),
-                shadowElevation = 4.dp,
+                shadowElevation = 0.dp,
             ) {
                 ContractPremiumButton(
                     text = if (state.isSubmitting) "در حال ایجاد قرارداد…" else "ادامه و تکمیل قرارداد",
                     onClick = viewModel::submit,
                     enabled = state.contractType.isNotBlank() && !state.isSubmitting,
                     loading = state.isSubmitting,
-                    modifier = Modifier.fillMaxWidth().padding(
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(
                         horizontal = AppSpacing.screenHorizontal,
                         vertical = AppSpacing.sm,
                     ),
@@ -1000,21 +855,12 @@ fun ContractCreateScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding).consumeWindowInsets(padding),
             contentPadding = PaddingValues(bottom = AppSpacing.lg),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             item {
                 ContractWizardStepRow(activeStep = 1)
-            }
-            item {
-                DfStatusBanner(
-                    message = "ابتدا نوع قرارداد را انتخاب کنید؛ اطلاعات طرفین، ملک و شرایط مالی را در مرحله‌های بعد ثبت می‌کنید.",
-                    tone = DfStatusTone.Info,
-                    title = "ثبت مرحله‌به‌مرحله",
-                    icon = DfIcons.File,
-                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                )
             }
             item {
                 Column(
@@ -1025,17 +871,17 @@ fun ContractCreateScreen(
                         val key: String,
                         val title: String,
                         val description: String,
-                        @androidx.annotation.DrawableRes val iconRes: Int,
+                        val icon: androidx.compose.ui.graphics.vector.ImageVector,
                     )
                     listOf(
-                        ContractTypeOption("sale", "فروش / مبایعه‌نامه", "قرارداد خرید و فروش ملک", DfDecorIcons.Handshake),
-                        ContractTypeOption("lease", "رهن و اجاره", "قرارداد رهن کامل یا اجاره", DfDecorIcons.House),
-                        ContractTypeOption("jv", "مشارکت در ساخت", "قرارداد مشارکت سازنده و مالک", DfDecorIcons.Layers),
+                        ContractTypeOption("sale", "فروش / مبایعه‌نامه", "قرارداد خرید و فروش ملک", DfIcons.Handshake),
+                        ContractTypeOption("lease", "رهن و اجاره", "قرارداد رهن کامل یا اجاره", DfIcons.Home),
+                        ContractTypeOption("jv", "مشارکت در ساخت", "قرارداد مشارکت سازنده و مالک", DfIcons.Layers),
                     ).forEach { option ->
                         ContractTypePickCard(
                             title = option.title,
                             description = option.description,
-                            iconRes = option.iconRes,
+                            icon = option.icon,
                             selected = state.contractType == option.key,
                             onClick = { viewModel.onTypeSelected(option.key) },
                         )
@@ -1050,45 +896,11 @@ fun ContractCreateScreen(
 
 @Composable
 private fun ContractWizardStepRow(activeStep: Int) {
-    val steps = listOf("نوع قرارداد", "تکمیل جزئیات", "امضا و بایگانی")
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.sm),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-    ) {
-        steps.forEachIndexed { index, label ->
-            val step = index + 1
-            val reached = step <= activeStep
-            val current = step == activeStep
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = if (reached) DfThemeColors.primary() else DfThemeColors.surfaceVariant(),
-                    modifier = Modifier.size(if (current) 28.dp else 24.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                        Text(
-                            text = step.toString(),
-                            style = AppTypography.labelSmall,
-                            color = if (reached) Color.White else DfThemeColors.textMuted(),
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
-                Text(
-                    text = label,
-                    style = AppTypography.labelSmall,
-                    color = if (current) DfThemeColors.primary() else DfThemeColors.textMuted(),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
+    Column(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("مرحله ${DateUtils.toPersianDigits(activeStep.toString())} از ۳ · نوع قرارداد",
+            style = AppTypography.labelLarge, color = DfThemeColors.textSecondary())
+        LinearProgressIndicator(progress = { activeStep / 3f }, modifier = Modifier.fillMaxWidth().height(4.dp),
+            color = DfThemeColors.primary(), trackColor = DfThemeColors.surfaceVariant())
     }
 }
 
@@ -1097,24 +909,16 @@ private fun ContractWizardStepRow(activeStep: Int) {
 private fun ContractTypePickCard(
     title: String,
     description: String,
-    @androidx.annotation.DrawableRes iconRes: Int,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
     val primary = DfThemeColors.primary()
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().semantics { this.selected = selected },
         shape = AppShapes.CardSmall,
-        color = if (selected) {
-            DfThemeColors.primaryContainer().copy(alpha = 0.35f)
-        } else {
-            DfThemeColors.surface()
-        },
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (selected) primary.copy(alpha = 0.35f) else DfThemeColors.outlineSubtle(),
-        ),
+        color = DfThemeColors.surface(),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {
@@ -1125,21 +929,7 @@ private fun ContractTypePickCard(
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(AppShapes.IconContainer)
-                    .background(
-                        if (selected) primary.copy(alpha = 0.12f) else DfThemeColors.surfaceVariant().copy(alpha = 0.5f),
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(iconRes),
-                    contentDescription = null,
-                    modifier = Modifier.size(26.dp),
-                )
-            }
+            Icon(icon, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(24.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     title,

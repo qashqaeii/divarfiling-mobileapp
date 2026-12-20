@@ -1,6 +1,19 @@
 ﻿package ir.divarfiling.mobile.feature.contracts
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
@@ -124,12 +137,13 @@ fun ContractWizardScreen(
     }
 
     Scaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         containerColor = DfThemeColors.background(),
         snackbarHost = { SnackbarHost(snackbarHost) },
         topBar = {
             DfDetailPageHeader(
                 title = "تکمیل قرارداد",
+                framed = false,
                 modifier = Modifier.statusBarsPadding(),
                 subtitle = listOfNotNull(
                     state.internalNumber.takeIf { it.isNotBlank() },
@@ -159,7 +173,7 @@ fun ContractWizardScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(padding),
+                        .padding(padding).consumeWindowInsets(padding),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -179,9 +193,6 @@ fun ContractWizardScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = AppShapes.Card,
                         color = DfThemeColors.surface(),
-                        border = androidx.compose.foundation.BorderStroke(
-                            1.dp, DfThemeColors.outlineSubtle(),
-                        ),
                     ) {
                         Column(
                             modifier = Modifier.padding(AppSpacing.lg),
@@ -189,14 +200,14 @@ fun ContractWizardScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Surface(
-                                color = DfThemeColors.error().copy(alpha = 0.10f),
+                                color = Color.Transparent,
                                 shape = AppShapes.IconContainer,
                             ) {
                                 androidx.compose.material3.Icon(
                                     ir.divarfiling.mobile.core.design.DfIcons.CircleAlert,
                                     contentDescription = null,
                                     tint = DfThemeColors.error(),
-                                    modifier = Modifier.padding(AppSpacing.md),
+                                    modifier = Modifier.padding(AppSpacing.xs),
                                 )
                             }
                             Text(
@@ -236,12 +247,12 @@ fun ContractWizardScreen(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(padding),
+                        .padding(padding).consumeWindowInsets(padding),
                     contentPadding = PaddingValues(
                         horizontal = AppSpacing.screenHorizontal,
-                        vertical = AppSpacing.md,
+                        vertical = AppSpacing.sm,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 ) {
                     item {
                         WizardStepper(
@@ -388,6 +399,7 @@ fun ContractWizardScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun WizardStepper(
     steps: List<ir.divarfiling.mobile.core.network.ContractWizardStepDto>,
@@ -397,7 +409,7 @@ private fun WizardStepper(
     if (steps.isEmpty()) return
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -418,21 +430,28 @@ private fun WizardStepper(
         }
         LinearProgressIndicator(
             progress = { ((activeIndex + 1).toFloat() / steps.size).coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(4.dp),
             color = DfThemeColors.primary(),
-            trackColor = DfThemeColors.primaryContainer(),
+            trackColor = DfThemeColors.surfaceVariant(),
         )
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             steps.forEachIndexed { index, step ->
-                DfSoftChip(
-                    text = step.label.takeIf { it.isNotBlank() && it != step.key }
-                        ?: localizedContractStep(step.key),
-                    selected = index == activeIndex,
-                    onClick = { onStepClick(index) },
-                )
+                val active = index == activeIndex
+                Surface(onClick = { onStepClick(index) }, color = Color.Transparent,
+                    modifier = Modifier.semantics { this.selected = active }) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.heightIn(min = 46.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                            Text(step.label.takeIf { it.isNotBlank() && it != step.key } ?: localizedContractStep(step.key),
+                                style = AppTypography.labelLarge,
+                                color = if (active) DfThemeColors.primary() else DfThemeColors.textSecondary(),
+                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                        }
+                        Box(Modifier.width(28.dp).height(2.dp).background(if (active) DfThemeColors.primary() else Color.Transparent))
+                    }
+                }
             }
         }
     }
@@ -450,7 +469,9 @@ private fun WizardBottomBar(
     onFinish: () -> Unit,
     isReview: Boolean,
 ) {
-    Surface(shadowElevation = 6.dp, color = DfThemeColors.surface()) {
+    Surface(color = DfThemeColors.surface()) {
+        Column {
+        HorizontalDivider(color = DfThemeColors.outlineSubtle())
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -487,6 +508,7 @@ private fun WizardBottomBar(
                     modifier = Modifier.weight(2f),
                 )
             }
+        }
         }
     }
 }

@@ -509,9 +509,13 @@ fun clausesFromWizard(wizard: JsonObject): WizardClausesDraft {
         (wizard["clause_optional"]?.jsonArray
             ?: clauseObj?.get("optional_clauses")?.jsonArray
             ?: wizard["optional_clauses"]?.jsonArray)?.forEach { el ->
-            when {
-                el.jsonPrimitive.isString -> add(el.jsonPrimitive.content)
-                else -> el.jsonObject.string("code").takeIf { it.isNotBlank() }?.let { add(it) }
+            when (el) {
+                is JsonPrimitive -> {
+                    require(el.isString) { "Optional clause code must be a string" }
+                    el.contentOrNull?.takeIf { it.isNotBlank() }?.let { add(it) }
+                }
+                is JsonObject -> el.string("code").takeIf { it.isNotBlank() }?.let { add(it) }
+                else -> error("Invalid saved optional clause")
             }
         }
     }

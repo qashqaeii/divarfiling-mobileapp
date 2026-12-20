@@ -38,23 +38,9 @@ import kotlinx.serialization.json.jsonPrimitive
 
 @Composable
 fun WizardSectionTitle(title: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.sm),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Surface(
-            shape = AppShapes.Chip,
-            color = DfThemeColors.primaryContainer(),
-        ) {
-            Box(modifier = Modifier.size(width = 4.dp, height = 24.dp))
-        }
-        Text(
-            title,
-            style = AppTypography.cardTitle,
-            fontWeight = FontWeight.Bold,
-            color = DfThemeColors.textPrimary(),
-        )
+    Column(Modifier.fillMaxWidth().padding(top = AppSpacing.xs), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        HorizontalDivider(color = DfThemeColors.outlineSubtle())
+        Text(title, style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
     }
 }
 
@@ -66,6 +52,7 @@ fun WizardField(
     enabled: Boolean = true,
     singleLine: Boolean = true,
     minLines: Int = 1,
+    modifier: Modifier = Modifier,
 ) {
     DfTextField(
         value = value,
@@ -74,7 +61,7 @@ fun WizardField(
         singleLine = singleLine,
         minLines = minLines,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     )
 }
 
@@ -85,15 +72,8 @@ fun WizardToggle(
     onCheckedChange: (Boolean) -> Unit,
     enabled: Boolean = true,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        shape = AppShapes.CardSmall,
-        color = if (checked) DfThemeColors.primaryContainer().copy(alpha = 0.25f)
-            else DfThemeColors.surfaceVariant().copy(alpha = 0.3f),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-    ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = AppSpacing.xs),
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -106,7 +86,6 @@ fun WizardToggle(
             )
             Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
         }
-    }
 }
 
 @Composable
@@ -150,8 +129,6 @@ fun WizardPartiesStep(
                 modifier = Modifier.fillMaxWidth(),
                 shape = AppShapes.Card,
                 color = DfThemeColors.surface(),
-                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-                shadowElevation = 1.dp,
             ) {
                 Column(
                     Modifier.padding(AppSpacing.sm),
@@ -162,7 +139,7 @@ fun WizardPartiesStep(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(roleLabelFa(party.role), fontWeight = FontWeight.Bold, color = DfThemeColors.primary())
+                        Text(roleLabelFa(party.role), fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
                         if (canEdit && canRemoveWizardParty(parties, index, contractType)) {
                             TextButton(onClick = { onRemoveParty(index) }) {
                                 Text("حذف", color = DfThemeColors.warning())
@@ -198,11 +175,19 @@ fun WizardPartiesStep(
                         onSelect = { onPartyChange(index, party.copy(personType = it)) },
                         enabled = canEdit,
                     )
-                    WizardField("نام", party.firstName, { onPartyChange(index, party.copy(firstName = it)) }, enabled = canEdit)
-                    WizardField("نام خانوادگی", party.lastName, { onPartyChange(index, party.copy(lastName = it)) }, enabled = canEdit)
+                    DfAdaptiveFieldRow {
+                        WizardField("نام", party.firstName, { onPartyChange(index, party.copy(firstName = it)) },
+                            enabled = canEdit, modifier = Modifier.weight(1f))
+                        WizardField("نام خانوادگی", party.lastName, { onPartyChange(index, party.copy(lastName = it)) },
+                            enabled = canEdit, modifier = Modifier.weight(1f))
+                    }
                     WizardField("نام پدر", party.fatherName, { onPartyChange(index, party.copy(fatherName = it)) }, enabled = canEdit)
-                    WizardField("کد ملی", party.nationalId, { onPartyChange(index, party.copy(nationalId = it)) }, enabled = canEdit)
-                    WizardField("موبایل", party.mobile, { onPartyChange(index, party.copy(mobile = it)) }, enabled = canEdit)
+                    DfAdaptiveFieldRow {
+                        WizardField("کد ملی", party.nationalId, { onPartyChange(index, party.copy(nationalId = it)) },
+                            enabled = canEdit, modifier = Modifier.weight(1f))
+                        WizardField("موبایل", party.mobile, { onPartyChange(index, party.copy(mobile = it)) },
+                            enabled = canEdit, modifier = Modifier.weight(1f))
+                    }
                     WizardField("آدرس", party.address, { onPartyChange(index, party.copy(address = it)) }, enabled = canEdit)
                     WizardField("کد پستی", party.postalCode, { onPartyChange(index, party.copy(postalCode = it)) }, enabled = canEdit)
                     WizardField("سهم مالکیت", party.ownershipShare, { onPartyChange(index, party.copy(ownershipShare = it)) }, enabled = canEdit)
@@ -774,4 +759,4 @@ private fun ReviewSection(title: String, summary: String, onEdit: () -> Unit) {
 }
 
 fun clauseSectionsFromUi(clauseUi: JsonObject?): JsonArray? =
-    clauseUi?.get("clause_sections")?.jsonArray
+    clauseUi?.get("clause_sections") as? JsonArray

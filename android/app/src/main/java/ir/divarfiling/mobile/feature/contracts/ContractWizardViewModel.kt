@@ -21,9 +21,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 
 data class ContractWizardUiState(
     val isLoading: Boolean = true,
@@ -88,10 +87,11 @@ class ContractWizardViewModel @Inject constructor(
     private val savedStepSnapshots = mutableMapOf<String, String>()
 
     init {
-        if (contractId > 0) load()
+        if (contractId > 0) load() else _uiState.update { it.copy(isLoading = false, error = "شناسه قرارداد معتبر نیست.") }
     }
 
     fun load(stepKey: String? = null) {
+        if (contractId <= 0L) return
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             when (val result = repository.getWizard(contractId, stepKey)) {
@@ -131,7 +131,8 @@ class ContractWizardViewModel @Inject constructor(
                 internalNumber = dto.internalNumber,
                 statusLabel = dto.statusLabel,
                 status = dto.status,
-                canEdit = dto.canEdit,
+                canEdit = dto.canEdit && dto.displaySteps.isNotEmpty(),
+                error = if (dto.displaySteps.isEmpty()) "مراحل قرارداد از سرور دریافت نشدند." else null,
                 clauseUi = dto.clauseUi,
                 pickerEnabled = dto.pickerEnabled,
                 displaySteps = dto.displaySteps,
@@ -184,8 +185,8 @@ class ContractWizardViewModel @Inject constructor(
     }
 
     private fun parseClauseWarnings(clauseUi: JsonObject?): List<String> {
-        val arr = clauseUi?.get("clause_step_warnings")?.jsonArray ?: return emptyList()
-        return arr.mapNotNull { it.jsonPrimitive.contentOrNull?.takeIf { w -> w.isNotBlank() } }
+        val arr = clauseUi?.get("clause_step_warnings") as? JsonArray ?: return emptyList()
+        return arr.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf { w -> w.isNotBlank() } }
     }
 
     fun goToStepByKey(key: String) {
@@ -223,15 +224,21 @@ class ContractWizardViewModel @Inject constructor(
             when (val result = repository.getWizard(contractId, "clauses")) {
                 is ApiResult.Success -> {
                     val dto = result.data
-                    _uiState.update { state ->
-                        state.copy(
-                            clauseUi = dto.clauseUi,
-                            clauseWarnings = parseClauseWarnings(dto.clauseUi),
-                            optionalClauseOptions = parseOptionalClauses(dto.clauseUi),
-                            clauses = mergeClauseDraftFromWizard(dto.wizardData, dto.clauseUi),
-                        )
+                    val draft = runCatching { mergeClauseDraftFromWizard(dto.wizardData, dto.clauseUi) }
+                    draft.onSuccess { clauses ->
+                        _uiState.update { state ->
+                            state.copy(
+                                clauseUi = dto.clauseUi,
+                                clauseWarnings = parseClauseWarnings(dto.clauseUi),
+                                optionalClauseOptions = parseOptionalClauses(dto.clauseUi),
+                                clauses = clauses,
+                            )
+                        }
+                        markSnapshotSaved("clauses")
+                    }.onFailure { cause ->
+                        Log.w("ContractWizard", "Unable to refresh saved clauses", cause)
+                        _uiState.update { it.copy(canEdit = false, snackbar = "اطلاعات بندهای قرارداد قابل نمایش کامل نیست؛ برای حفظ اطلاعات، ویرایش غیرفعال شد.") }
                     }
-                    markSnapshotSaved("clauses")
                 }
                 is ApiResult.Error -> Unit
             }
@@ -239,12 +246,12 @@ class ContractWizardViewModel @Inject constructor(
     }
 
     private fun parseOptionalClauses(clauseUi: JsonObject?): List<Pair<String, String>> {
-        val arr = clauseUi?.get("available_clauses")?.jsonArray ?: return emptyList()
+        val arr = clauseUi?.get("available_clauses") as? JsonArray ?: return emptyList()
         return arr.mapNotNull { el ->
-            val o = el.jsonObject
-            val code = o["code"]?.jsonPrimitive?.contentOrNull.orEmpty()
-            val title = o["title"]?.jsonPrimitive?.contentOrNull
-                ?: o["label"]?.jsonPrimitive?.contentOrNull
+            val o = el as? JsonObject ?: return@mapNotNull null
+            val code = (o["code"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+            val title = (o["title"] as? JsonPrimitive)?.contentOrNull
+                ?: (o["label"] as? JsonPrimitive)?.contentOrNull
                 ?: code
             if (code.isBlank()) null else code to title
         }

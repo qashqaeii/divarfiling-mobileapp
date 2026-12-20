@@ -17,13 +17,11 @@ import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.components.DfJalaliDateField
 import ir.divarfiling.mobile.core.design.components.DfMoneyField
-import ir.divarfiling.mobile.core.design.components.DfSoftChip
+import ir.divarfiling.mobile.core.design.components.DfCompactSheetChoice
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.JsonPrimitive
 
 data class WizardChoiceOption(val value: String, val label: String)
 
@@ -87,36 +85,35 @@ val SALE_PENALTY_LABELS = mapOf(
     "transfer_delay" to "تأخیر اقدام برای انتقال رسمی",
 )
 
-fun JsonObject?.propertyChoices(key: String): List<String> {
-    val prop = this?.get("property")?.jsonObject ?: return emptyList()
-    return prop.choiceValues(key)
-}
+fun JsonObject?.propertyChoices(key: String): List<String> =
+    (this?.get("property") as? JsonObject).choiceValues(key)
 
-fun JsonObject?.choiceValues(key: String): List<String> {
-    val arr = this?.get(key)?.jsonArray ?: return emptyList()
-    return arr.mapNotNull { el ->
-        when {
-            el.jsonPrimitive.isString -> el.jsonPrimitive.content
-            else -> el.jsonObject["value"]?.jsonPrimitive?.contentOrNull
-                ?: el.jsonObject["label"]?.jsonPrimitive?.contentOrNull
-        }
-    }.filter { it.isNotBlank() }
-}
+/** The API supports both legacy strings and {value,label} choices. Never call
+ * jsonPrimitive on an object while composing a wizard step. */
+fun JsonObject?.choiceValues(key: String): List<String> =
+    (this?.get(key) as? JsonArray).orEmpty().mapNotNull { element ->
+        when (element) {
+            is JsonPrimitive -> element.contentOrNull?.takeIf { element.isString }
+            is JsonObject -> (element["value"] as? JsonPrimitive)?.contentOrNull
+                ?.takeIf { it.isNotBlank() }
+                ?: (element["label"] as? JsonPrimitive)?.contentOrNull
+            else -> null
+        }?.takeIf { it.isNotBlank() }
+    }
 
-fun JsonObject?.labeledOptions(key: String): List<WizardChoiceOption> {
-    val arr = this?.get(key)?.jsonArray ?: return emptyList()
-    return arr.mapNotNull { el ->
-        when {
-            el.jsonPrimitive.isString -> WizardChoiceOption(el.jsonPrimitive.content, el.jsonPrimitive.content)
-            else -> {
-                val o = el.jsonObject
-                val v = o["value"]?.jsonPrimitive?.contentOrNull.orEmpty()
-                val l = o["label"]?.jsonPrimitive?.contentOrNull ?: v
-                if (v.isBlank()) null else WizardChoiceOption(v, l)
+fun JsonObject?.labeledOptions(key: String): List<WizardChoiceOption> =
+    (this?.get(key) as? JsonArray).orEmpty().mapNotNull { element ->
+        when (element) {
+            is JsonPrimitive -> element.contentOrNull?.takeIf { element.isString && it.isNotBlank() }
+                ?.let { WizardChoiceOption(it, it) }
+            is JsonObject -> {
+                val value = (element["value"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+                val label = (element["label"] as? JsonPrimitive)?.contentOrNull.orEmpty().ifBlank { value }
+                if (value.isBlank()) null else WizardChoiceOption(value, label)
             }
+            else -> null
         }
     }
-}
 
 @Composable
 fun WizardMoneyField(
@@ -168,7 +165,7 @@ fun WizardChoiceChips(
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             options.forEach { opt ->
-                DfSoftChip(
+                DfCompactSheetChoice(
                     text = opt.label,
                     selected = selected == opt.value,
                     onClick = { if (enabled) onSelect(opt.value) },
@@ -199,7 +196,7 @@ fun WizardStringChoiceChips(
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             options.forEach { opt ->
-                DfSoftChip(
+                DfCompactSheetChoice(
                     text = opt,
                     selected = selected == opt,
                     onClick = { if (enabled) onSelect(opt) },

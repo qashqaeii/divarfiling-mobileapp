@@ -29,31 +29,28 @@ import ir.divarfiling.mobile.core.design.components.DfTextField
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.JsonPrimitive
 
 private fun JsonObject.cardStr(key: String): String =
-    get(key)?.jsonPrimitive?.contentOrNull.orEmpty()
+    (get(key) as? JsonPrimitive)?.contentOrNull.orEmpty()
 
 fun JsonObject.clauseRenderedText(): String = cardStr("clause_rendered").ifBlank { cardStr("clause_preview") }
 
 private fun JsonObject.cardBool(key: String): Boolean {
-    val el = get(key) ?: return false
+    val el = get(key) as? JsonPrimitive ?: return false
     return when {
-        el.jsonPrimitive.isString -> el.jsonPrimitive.content in listOf("true", "1", "yes")
-        else -> el.jsonPrimitive.contentOrNull?.toBooleanStrictOrNull() == true
+        el.isString -> el.content in listOf("true", "1", "yes")
+        else -> el.contentOrNull?.toBooleanStrictOrNull() == true
     }
 }
 
 fun optionalCodesFromClauseSections(clauseUi: JsonObject?): Set<String> {
-    val sections = clauseUi?.get("clause_sections")?.jsonArray ?: return emptySet()
+    val sections = (clauseUi?.get("clause_sections") as? JsonArray) ?: return emptySet()
     val codes = mutableSetOf<String>()
-    sections.forEach { sectionEl ->
-        sectionEl.jsonObject["cards"]?.jsonArray?.forEach { cardEl ->
-            val card = cardEl.jsonObject
-            if (card.cardStr("type") != "optional_clause") return@forEach
-            if (!card.cardBool("enabled")) return@forEach
+    sections.filterIsInstance<JsonObject>().forEach { section ->
+        (section["cards"] as? JsonArray)?.filterIsInstance<JsonObject>()?.forEach cardLoop@{ card ->
+            if (card.cardStr("type") != "optional_clause") return@cardLoop
+            if (!card.cardBool("enabled")) return@cardLoop
             val code = card.cardStr("clause_code").ifBlank { card.cardStr("id") }
             if (code.isNotBlank()) codes.add(code)
         }
@@ -113,15 +110,14 @@ fun WizardClauseSections(
         )
         return
     }
-    sections.forEach { sectionEl ->
-        val section = sectionEl.jsonObject
+    sections.filterIsInstance<JsonObject>().forEach { section ->
         val sectionTitle = section.cardStr("title")
         if (sectionTitle.isNotBlank()) {
             WizardSectionTitle(sectionTitle)
         }
-        section["cards"]?.jsonArray?.forEach { cardEl ->
+        (section["cards"] as? JsonArray)?.filterIsInstance<JsonObject>()?.forEach { cardEl ->
             WizardClauseCard(
-                card = cardEl.jsonObject,
+                card = cardEl,
                 contractType = contractType,
                 clauses = clauses,
                 canEdit = canEdit,
@@ -220,8 +216,8 @@ private fun ClauseUsageChoiceCard(
     canEdit: Boolean,
     onChange: (WizardClausesDraft) -> Unit,
 ) {
-    val options = card["options"]?.jsonArray?.mapNotNull { el ->
-        val o = el.jsonObject
+    val options = (card["options"] as? JsonArray)?.mapNotNull { el ->
+        val o = el as? JsonObject ?: return@mapNotNull null
         val v = o.cardStr("value")
         val l = o.cardStr("label")
         if (v.isBlank()) null else WizardChoiceOption(v, l.ifBlank { v })
@@ -254,8 +250,8 @@ private fun ClauseChoiceCard(
     onChange: (WizardClausesDraft) -> Unit,
 ) {
     val cardId = card.cardStr("id")
-    val options = card["options"]?.jsonArray?.mapNotNull { el ->
-        val o = el.jsonObject
+    val options = (card["options"] as? JsonArray)?.mapNotNull { el ->
+        val o = el as? JsonObject ?: return@mapNotNull null
         val v = o.cardStr("value")
         val l = o.cardStr("label")
         if (v.isBlank()) null else WizardChoiceOption(v, l.ifBlank { v })
@@ -291,7 +287,7 @@ private fun ClauseCostAllocationCard(
     onChange: (WizardClausesDraft) -> Unit,
     leaseMode: Boolean,
 ) {
-    val rows = card["rows"]?.jsonArray.orEmpty()
+    val rows = (card["rows"] as? JsonArray).orEmpty()
     val options = if (leaseMode) {
         listOf(WizardChoiceOption("landlord", "موجر"), WizardChoiceOption("tenant", "مستأجر"))
     } else {
@@ -308,8 +304,7 @@ private fun ClauseCostAllocationCard(
         clausePreview = card.cardStr("clause_preview"),
         clauseRendered = card.cardStr("clause_rendered"),
     ) {
-        rows.forEach { rowEl ->
-            val row = rowEl.jsonObject
+        rows.filterIsInstance<JsonObject>().forEach { row ->
             val key = row.cardStr("key")
             val label = row.cardStr("label").ifBlank { key }
             val current = if (leaseMode) {
@@ -485,8 +480,8 @@ private fun ClauseCustomAgreementsCard(
     canEdit: Boolean,
     onChange: (WizardClausesDraft) -> Unit,
 ) {
-    val fromCard = card["agreements"]?.jsonArray?.mapNotNull { el ->
-        val o = el.jsonObject
+    val fromCard = (card["agreements"] as? JsonArray)?.mapNotNull { el ->
+        val o = el as? JsonObject ?: return@mapNotNull null
         val body = o.cardStr("body").ifBlank { o.cardStr("body_text") }
         if (body.isBlank()) null else WizardCustomAgreementDraft(
             title = o.cardStr("title").ifBlank { "توافق اختصاصی" },

@@ -597,7 +597,7 @@ fun DivarFilingNavHost(
                                 navController.navigate(Routes.contractDetail(contractId))
                             },
                             onOpenContractWizard = { contractId ->
-                                navController.navigate(Routes.contractWizard(contractId))
+                                navController.navigate(Routes.contractWizard(contractId)) { launchSingleTop = true }
                             },
                         )
                     }
@@ -605,7 +605,7 @@ fun DivarFilingNavHost(
                         ContractsHomeScreen(
                             onBack = { navController.popBackStack() },
                             onContractClick = { id -> navController.navigate(Routes.contractDetail(id)) },
-                            onContinueWizard = { id -> navController.navigate(Routes.contractWizard(id)) },
+                            onContinueWizard = { id -> navController.navigate(Routes.contractWizard(id)) { launchSingleTop = true } },
                             onCreateContract = { navController.navigate(Routes.contractCreate()) },
                             onNavigatePlans = { navController.navigate(Routes.PLANS) },
                         )
@@ -639,7 +639,7 @@ fun DivarFilingNavHost(
                         ContractDetailScreen(
                             onBack = { navController.popBackStack() },
                             onNavigateWebBridge = { url -> navController.navigate(Routes.workspaceWeb(url, "قرارداد")) },
-                            onNavigateWizard = { id -> navController.navigate(Routes.contractWizard(id)) },
+                            onNavigateWizard = { id -> navController.navigate(Routes.contractWizard(id)) { launchSingleTop = true } },
                             onNavigateHandover = { cId, hoId ->
                                 navController.navigate(Routes.contractHandover(cId, hoId))
                             },
@@ -679,10 +679,15 @@ fun DivarFilingNavHost(
                             onOpenPdf = { id, title -> navController.navigate(Routes.contractPdf(id, title)) },
                             onFinished = {
                                 val contractId = entry.arguments?.getLong("contractId") ?: 0L
-                                navController.previousBackStackEntry?.savedStateHandle?.set("refresh_contract", true)
-                                if (contractId > 0) {
+                                val previous = navController.previousBackStackEntry
+                                previous?.savedStateHandle?.set("refresh_contract", true)
+                                if (contractId > 0L && previous?.destination?.route == Routes.CRM_CONTRACT_DETAIL &&
+                                    previous?.arguments?.getLong("contractId") == contractId) {
+                                    navController.popBackStack()
+                                } else if (contractId > 0L) {
                                     navController.navigate(Routes.contractDetail(contractId)) {
                                         popUpTo(Routes.CRM_CONTRACT_WIZARD) { inclusive = true }
+                                        launchSingleTop = true
                                     }
                                 } else {
                                     navController.popBackStack()
@@ -1054,7 +1059,7 @@ fun DivarFilingNavHost(
                         AgencyContractsScreen(
                             onBack = { navController.popBackStack() },
                             onContractClick = { id -> navController.navigate(Routes.contractDetail(id)) },
-                            onContinueWizard = { id -> navController.navigate(Routes.contractWizard(id)) },
+                            onContinueWizard = { id -> navController.navigate(Routes.contractWizard(id)) { launchSingleTop = true } },
                         )
                     }
                     composable(Routes.TEAM_PROFILE) {

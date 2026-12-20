@@ -6,6 +6,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -78,148 +82,46 @@ fun ContractDetailPageHeader(
     DfDetailPageHeader(
         title = detail.contractTypeLabel.ifBlank { "قرارداد" },
         subtitle = subtitle.ifBlank { "جزئیات قرارداد" },
-        sectionLabel = "قراردادها",
-        titleIconRes = contractDetailTypeIconRes(detail.contractType),
+        framed = false,
         onBack = onBack,
-        modifier = modifier.statusBarsPadding(),
+        modifier = modifier,
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ContractDetailHero(
-    detail: ContractDetailDto,
-    modifier: Modifier = Modifier,
-) {
-    val (statusBg, statusFg) = contractStatusThemeColors(detail.statusLabel)
-    val accent = statusFg
-    val iconRes = contractDetailTypeIconRes(detail.contractType)
+fun ContractDetailHero(detail: ContractDetailDto, modifier: Modifier = Modifier) {
+    val accent = contractStatusThemeColors(detail.statusLabel).second
     val signedCount = detail.signatures.count { it.accepted }
-    val totalParties = detail.signatures.size.coerceAtLeast(1)
-    val progress = signedCount.toFloat() / totalParties.toFloat()
-
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Hero,
-        color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = AppElevations.subtle,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(accent.copy(alpha = 0.16f), Color.Transparent),
-                    ),
-                )
-                .padding(AppSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.md),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(60.dp)
-                        .clip(AppShapes.IconContainer)
-                        .background(accent.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        painter = painterResource(iconRes),
-                        contentDescription = null,
-                        modifier = Modifier.size(34.dp),
-                    )
+    val total = detail.signatures.size
+    Surface(modifier.fillMaxWidth(), shape = AppShapes.CardSmall, color = DfThemeColors.surface()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(contractListTitle(detail.contractTypeLabel, detail.title, ""), style = AppTypography.sectionTitle,
+                color = DfThemeColors.textPrimary())
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (detail.statusLabel.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(accent))
+                    Text(detail.statusLabel, style = AppTypography.labelLarge, color = accent)
                 }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "پرونده قرارداد",
-                        style = AppTypography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = DfThemeColors.textSecondary(),
-                    )
-                    Text(
-                        text = contractListTitle(detail.contractTypeLabel, detail.title, ""),
-                        style = AppTypography.cardTitle,
-                        fontWeight = FontWeight.Bold,
-                        color = DfThemeColors.textPrimary(),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DfBadge(text = detail.statusLabel, color = statusBg, textColor = statusFg)
-                if (detail.currentVersionNumber > 0) {
-                    DfBadge(
-                        text = "نسخه ${DateUtils.toPersianDigits(detail.currentVersionNumber.toString())}",
-                        color = DfThemeColors.surfaceVariant(),
-                        textColor = DfThemeColors.textSecondary(),
-                    )
-                }
-                if (detail.dealTitle.isNotBlank()) {
-                    DfBadge(
-                        text = detail.dealTitle,
-                        color = DfThemeColors.infoContainer(),
-                        textColor = DfThemeColors.info(),
-                    )
-                }
+                if (detail.currentVersionNumber > 0) Text("نسخه ${DateUtils.toPersianDigits(detail.currentVersionNumber.toString())}",
+                    style = AppTypography.meta, color = DfThemeColors.textSecondary())
+                if (detail.dealTitle.isNotBlank()) Text(detail.dealTitle, style = AppTypography.meta, color = DfThemeColors.textSecondary())
             }
             if (detail.statusLabel.contains("بدون پیامک")) {
-                Text("ثبت توسط مشاور؛ تأیید دیجیتال طرفین ثبت نشده است.", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-            } else if (detail.signatures.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(DfIcons.CircleCheck, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
-                            Text("پیشرفت امضا", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-                        }
-                        Text(
-                            "${DateUtils.toPersianDigits(signedCount.toString())} از ${DateUtils.toPersianDigits(totalParties.toString())}",
-                            style = AppTypography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = accent,
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(AppShapes.CardSmall)
-                            .background(DfThemeColors.surfaceVariant()),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(progress.coerceIn(0f, 1f))
-                                .fillMaxHeight()
-                                .clip(AppShapes.CardSmall)
-                                .background(accent),
-                        )
-                    }
+                Text("ثبت توسط مشاور؛ تأیید دیجیتال طرفین ثبت نشده است.", style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+            } else if (total > 0) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("پیشرفت امضا", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                    Text("${DateUtils.toPersianDigits(signedCount.toString())} از ${DateUtils.toPersianDigits(total.toString())}",
+                        style = AppTypography.labelSmall, color = DfThemeColors.textPrimary())
+                }
+                Box(Modifier.fillMaxWidth().height(4.dp).clip(AppShapes.Chip).background(DfThemeColors.surfaceVariant())) {
+                    if (signedCount > 0) Box(Modifier.fillMaxWidth(signedCount.toFloat() / total.toFloat())
+                        .fillMaxHeight().background(DfThemeColors.success()))
                 }
             }
-            detail.updatedAt?.let(ContractDateDisplay::dateTime)?.let { formatted ->
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        DfIcons.Clock,
-                        contentDescription = null,
-                        tint = DfThemeColors.textMuted(),
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Text(formatted, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
-                }
+            detail.updatedAt?.let(ContractDateDisplay::dateTime)?.let {
+                Text("به‌روزرسانی: $it", style = AppTypography.meta, color = DfThemeColors.textSecondary())
             }
         }
     }
@@ -233,22 +135,7 @@ fun ContractDetailNextActionCard(
     enabled: Boolean = true,
 ) {
     if (label.isBlank()) return
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = AppShapes.Card,
-        color = DfThemeColors.primaryContainer().copy(alpha = 0.28f),
-        border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.18f)),
-    ) {
-        ContractDetailLinkRow(
-            icon = if (label.contains("PDF", ignoreCase = true)) DfIcons.File else DfIcons.Pencil,
-            title = label,
-            subtitle = "اقدام پیشنهادی این پرونده",
-            onClick = onPrimary,
-            enabled = enabled,
-            iconTint = DfThemeColors.primary(),
-            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
-        )
-    }
+    ContractPremiumButton(text = label, onClick = onPrimary, enabled = enabled, modifier = modifier.fillMaxWidth())
 }
 
 @Composable
@@ -263,10 +150,9 @@ fun ContractDetailSummaryCard(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
     ) {
         Column(
-            modifier = Modifier.padding(AppSpacing.md),
+            modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Text(
@@ -324,15 +210,7 @@ private fun ContractDetailInsightRow(
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         verticalAlignment = Alignment.Top,
     ) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(AppShapes.IconContainer)
-                .background(iconTint.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
-        }
+        Icon(icon, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(19.dp))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
             Text(
@@ -340,8 +218,6 @@ private fun ContractDetailInsightRow(
                 style = AppTypography.labelLarge,
                 fontWeight = FontWeight.Medium,
                 color = DfThemeColors.textPrimary(),
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -430,40 +306,24 @@ fun ContractDetailExpandableSection(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = if (expanded) AppElevations.subtle else AppElevations.none,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onToggle)
-                    .heightIn(min = 64.dp)
-                    .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+                    .semantics { stateDescription = if (expanded) "باز" else "بسته" }
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 12.dp, vertical = AppSpacing.xs),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(AppShapes.IconContainer)
-                        .background(accent.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
-                }
+                Icon(icon, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
-                    subtitle?.let {
-                        Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textMuted(), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
                 }
                 badge?.let {
-                    DfBadge(
-                        text = it,
-                        color = DfThemeColors.surfaceVariant(),
-                        textColor = DfThemeColors.textSecondary(),
-                    )
+                    Text(it, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                 }
                 Icon(
                     imageVector = if (expanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
@@ -475,7 +335,7 @@ fun ContractDetailExpandableSection(
             if (expanded) {
                 HorizontalDivider(color = DfThemeColors.outlineSubtle())
                 Column(
-                    modifier = Modifier.padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = AppSpacing.sm),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     content()
@@ -771,7 +631,7 @@ fun ContractDetailManageAction(
     enabled: Boolean = true,
     destructive: Boolean = false,
 ) {
-    val tint = if (destructive) DfThemeColors.error() else DfThemeColors.primary()
+    val tint = if (destructive) DfThemeColors.error() else DfThemeColors.textSecondary()
     ContractDetailLinkRow(
         icon = icon,
         title = title,
@@ -797,19 +657,11 @@ private fun ContractDetailLinkRow(
             .fillMaxWidth()
             .clip(AppShapes.CardSmall)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = AppSpacing.xs),
+            .heightIn(min = 48.dp).padding(vertical = AppSpacing.xs),
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(AppShapes.IconContainer)
-                .background(iconTint.copy(alpha = 0.1f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
-        }
+        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary())
             Text(subtitle, style = AppTypography.labelSmall, color = DfThemeColors.textMuted())
@@ -850,8 +702,8 @@ internal fun contractStatusThemeColors(statusLabel: String): Pair<Color, Color> 
     val label = statusLabel.trim()
     return when {
         label.contains("پیش") -> DfThemeColors.warningContainer() to DfThemeColors.warning()
-        label.contains("نهای") || label.contains("امض") -> DfThemeColors.successContainer() to DfThemeColors.success()
         label.contains("انتظار") -> DfThemeColors.infoContainer() to DfThemeColors.info()
+        label.contains("نهای") || label.contains("امض") -> DfThemeColors.successContainer() to DfThemeColors.success()
         label.contains("لغو") -> DfThemeColors.errorContainer() to DfThemeColors.error()
         else -> DfThemeColors.primaryContainer() to DfThemeColors.primary()
     }
