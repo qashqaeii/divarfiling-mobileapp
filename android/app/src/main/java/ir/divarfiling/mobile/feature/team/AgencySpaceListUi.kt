@@ -493,7 +493,7 @@ fun AgencySpaceFilterSheet(
                 )
             },
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                 Text("ترتیب نمایش", style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                     items(
