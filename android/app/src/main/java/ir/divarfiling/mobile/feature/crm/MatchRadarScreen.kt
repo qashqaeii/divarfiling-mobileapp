@@ -236,7 +236,7 @@ fun MatchRadarScreen(
                         selected = state.goldenOnly,
                         onClick = { viewModel.setGoldenOnly(true) },
                         label = { Text("طلایی · ۹۰+") },
-                        leadingIcon = if (state.goldenOnly) {{ Icon(icons.Zap, null, Modifier.size(15.dp)) }} else null,
+                        leadingIcon = if (state.goldenOnly) { { Icon(icons.Zap, null, Modifier.size(15.dp)) } } else null,
                         shape = shapes.Chip,
                     )
                 }
