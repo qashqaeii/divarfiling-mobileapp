@@ -68,6 +68,7 @@ data class PlansUiState(
             return discountPreview?.takeIf { quote ->
                 (quote.planId == null || quote.planId == plan.id) &&
                     quote.quantity == selectedQuantity &&
+                    quote.forRenewal == isRenewalCheckout &&
                     quote.code.orEmpty().trim().uppercase() == discountCode.trim().uppercase()
             }
         }
@@ -78,7 +79,7 @@ data class PlansUiState(
                 effectivePricingPreview?.finalPrice == null)
 
     val isAgencyPriceVerified: Boolean
-        get() = !canChooseQuantity || effectivePricingPreview?.finalPrice != null
+        get() = selectedPlan?.isAgencyPlan() != true || effectivePricingPreview?.finalPrice != null
 
     val isPriceReadyForCheckout: Boolean
         get() = !isPricingLoading && !isApplyingDiscount &&
@@ -87,7 +88,8 @@ data class PlansUiState(
     val checkoutTotal: Long?
         get() {
             val plan = selectedPlan ?: return null
-            if (isRenewalCheckout) return plan.unitFinalPrice()
+            if (plan.isAgencyPlan()) return effectivePricingPreview?.finalPrice
+            if (isRenewalCheckout) return effectivePricingPreview?.finalPrice ?: plan.unitFinalPrice()
             return resolveCheckoutTotal(plan, selectedQuantity, effectivePricingPreview)
         }
 
@@ -107,11 +109,19 @@ class PlansViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(PlansUiState())
     val uiState: StateFlow<PlansUiState> = _uiState.asStateFlow()
     private var pricingJob: Job? = null
+    private var pricingGeneration = 0L
 
     init {
         viewModelScope.launch {
             sessionStore.licenseState.collect { license ->
+                val wasRenewal = _uiState.value.isRenewalCheckout
                 _uiState.update { it.copy(license = license) }
+                val current = _uiState.value
+                if (wasRenewal != current.isRenewalCheckout) {
+                    current.selectedPlan?.takeIf { it.isAgencyPlan() && !it.purchaseBlocked }?.let {
+                        refreshPricingPreview(it.id, current.selectedQuantity)
+                    }
+                }
             }
         }
         refresh()
@@ -152,14 +162,11 @@ class PlansViewModel @Inject constructor(
                             },
                         )
                     }
-                    if (!_uiState.value.isRenewalCheckout) {
-                        nextSelectedPlan?.takeIf { it.isAgencyPlan() && !it.purchaseBlocked }?.let { plan ->
-                            val qty = plan.clampQuantity(_uiState.value.planQuantities[plan.id] ?: plan.defaultQuantity())
-                            refreshPricingPreview(plan.id, qty)
-                        }
-                    } else {
-                        pricingJob?.cancel()
-                        _uiState.update { it.copy(isPricingLoading = false, discountPreview = null) }
+                    pricingJob?.cancel()
+                    pricingGeneration++
+                    _uiState.update { it.copy(isPricingLoading = false, discountPreview = null) }
+                    nextSelectedPlan?.takeIf { it.isAgencyPlan() && !it.purchaseBlocked }?.let { plan ->
+                        refreshPricingPreview(plan.id, _uiState.value.selectedQuantity)
                     }
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(isLoading = false, error = result.message) }
@@ -173,7 +180,7 @@ class PlansViewModel @Inject constructor(
 
     fun clearDiscount() {
         _uiState.update { it.copy(discountPreview = null, discountCode = "", error = null) }
-        _uiState.value.selectedPlan?.takeIf { it.isAgencyPlan() && !_uiState.value.isRenewalCheckout }
+        _uiState.value.selectedPlan?.takeIf { it.isAgencyPlan() }
             ?.let { refreshPricingPreview(it.id, _uiState.value.selectedQuantity) }
     }
 
@@ -183,18 +190,20 @@ class PlansViewModel @Inject constructor(
         val code = state.discountCode.trim()
         if (code.isBlank() || state.isApplyingDiscount || state.isCheckingOut) return
         pricingJob?.cancel()
+        pricingGeneration++
         _uiState.update { it.copy(isApplyingDiscount = true, isPricingLoading = false, error = null) }
         viewModelScope.launch {
             val quantity = checkoutQuantity(state)
-            when (val result = shopRepository.previewDiscount(planId, code, quantity)) {
+            when (val result = shopRepository.previewDiscount(planId, code, quantity, state.isRenewalCheckout)) {
                 is ApiResult.Success -> _uiState.update {
                     if (it.selectedPlanId != planId || checkoutQuantity(it) != quantity ||
+                        it.isRenewalCheckout != state.isRenewalCheckout ||
                         it.discountCode.trim() != code) {
                         it.copy(isApplyingDiscount = false)
                     } else it.copy(
                         isApplyingDiscount = false,
                         discountPreview = result.data.takeIf { quote ->
-                            quote.quantity == quantity &&
+                            quote.quantity == quantity && quote.forRenewal == state.isRenewalCheckout &&
                                 (quote.planId == null || quote.planId == planId) &&
                                 quote.code.orEmpty().equals(code, ignoreCase = true)
                         },
@@ -202,7 +211,7 @@ class PlansViewModel @Inject constructor(
                     )
                 }
                 is ApiResult.Error -> _uiState.update {
-                    if (it.selectedPlanId != planId || checkoutQuantity(it) != quantity) {
+                    if (it.selectedPlanId != planId || checkoutQuantity(it) != quantity || it.isRenewalCheckout != state.isRenewalCheckout) {
                         it.copy(isApplyingDiscount = false)
                     } else it.copy(isApplyingDiscount = false, discountPreview = null, error = result.message)
                 }
@@ -212,6 +221,7 @@ class PlansViewModel @Inject constructor(
 
     fun setRenewCurrentLicense(enabled: Boolean) {
         pricingJob?.cancel()
+        pricingGeneration++
         _uiState.update {
             it.copy(
                 renewCurrentLicense = enabled && it.license.canRenew,
@@ -220,10 +230,8 @@ class PlansViewModel @Inject constructor(
                 error = null,
             )
         }
-        if (!enabled) {
-            _uiState.value.selectedPlan?.takeIf { it.isAgencyPlan() }?.let { plan ->
-                refreshPricingPreview(plan.id, _uiState.value.selectedQuantity)
-            }
+        _uiState.value.selectedPlan?.takeIf { it.isAgencyPlan() }?.let { plan ->
+            refreshPricingPreview(plan.id, _uiState.value.selectedQuantity)
         }
     }
 
@@ -265,6 +273,7 @@ class PlansViewModel @Inject constructor(
         if (plan.purchaseBlocked) return
         val qty = plan.clampQuantity(_uiState.value.planQuantities[id] ?: plan.defaultQuantity())
         pricingJob?.cancel()
+        pricingGeneration++
         _uiState.update {
             it.copy(
                 selectedPlanId = id,
@@ -275,15 +284,15 @@ class PlansViewModel @Inject constructor(
                 isPricingLoading = false,
             )
         }
-        if (plan.isAgencyPlan() && !_uiState.value.isRenewalCheckout) {
-            refreshPricingPreview(id, qty)
+        if (plan.isAgencyPlan()) {
+            refreshPricingPreview(id, _uiState.value.selectedQuantity)
         }
     }
 
     fun retrySelectedPrice() {
         val state = _uiState.value
         val plan = state.selectedPlan ?: return
-        if (state.isCheckingOut || state.isApplyingDiscount || state.isRenewalCheckout ||
+        if (state.isCheckingOut || state.isApplyingDiscount ||
             !plan.isAgencyPlan() || plan.purchaseBlocked) return
         if (state.discountCode.isNotBlank()) {
             applyDiscount()
@@ -310,18 +319,22 @@ class PlansViewModel @Inject constructor(
 
     private fun refreshPricingPreview(planId: Long, quantity: Int) {
         pricingJob?.cancel()
+        pricingGeneration++
+        val renewal = _uiState.value.isRenewalCheckout
+        val generation = pricingGeneration
+        _uiState.update { it.copy(isPricingLoading = true, discountPreview = null) }
         pricingJob = viewModelScope.launch {
-            _uiState.update { it.copy(isPricingLoading = true) }
-            val result = shopRepository.previewPricing(planId, quantity)
+            val result = shopRepository.previewPricing(planId, quantity, renewal)
+            if (generation != pricingGeneration) return@launch
             _uiState.update { current ->
                 val stillSelected = current.selectedPlanId == planId &&
-                    current.selectedQuantity == quantity && !current.isRenewalCheckout
+                    current.selectedQuantity == quantity && current.isRenewalCheckout == renewal
                 if (!stillSelected) current
                 else when (result) {
                     is ApiResult.Success -> current.copy(
                         isPricingLoading = false,
                         discountPreview = result.data.takeIf {
-                            (it.planId == null || it.planId == planId) && it.quantity == quantity
+                            (it.planId == null || it.planId == planId) && it.quantity == quantity && it.forRenewal == renewal
                         },
                     )
                     is ApiResult.Error -> current.copy(isPricingLoading = false)
@@ -360,6 +373,7 @@ class PlansViewModel @Inject constructor(
                     renewId,
                     state.effectivePricingPreview?.code?.takeIf { it.isNotBlank() },
                     quantity,
+                    expectedAmount = if (plan.isAgencyPlan()) state.checkoutTotal else null,
                 )
             ) {
                 is ApiResult.Success -> {
@@ -377,7 +391,10 @@ class PlansViewModel @Inject constructor(
                         }
                     }
                 }
-                is ApiResult.Error -> _uiState.update { it.copy(isCheckingOut = false, error = result.message) }
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(isCheckingOut = false, error = result.message,
+                        discountPreview = if (result.code == "PRICE_CHANGED") null else it.discountPreview)
+                }
             }
         }
     }

@@ -242,7 +242,7 @@ fun PlansScreen(
                         modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
                     )
                 }
-                if (state.canChooseQuantity && !state.isPricingLoading &&
+                if (state.selectedPlan?.isAgencyPlan() == true && !state.isPricingLoading &&
                     !state.isAgencyPriceVerified) {
                     item {
                         Column(

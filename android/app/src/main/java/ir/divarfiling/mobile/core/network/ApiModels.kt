@@ -221,6 +221,8 @@ data class ShopPlanDto(
     @SerialName("purchase_blocked") val purchaseBlocked: Boolean = false,
     @SerialName("purchase_block_message") val purchaseBlockMessage: String? = null,
     @SerialName("purchase_block_reason") val purchaseBlockReason: String? = null,
+    @SerialName("agency_pricing_version") val agencyPricingVersion: Int = 1,
+    @SerialName("agency_target_discount_percent") val agencyTargetDiscountPercent: Int = 0,
 )
 
 @Serializable
@@ -246,6 +248,7 @@ data class ShopCheckoutRequest(
     @SerialName("renew_license_id") val renewLicenseId: Long? = null,
     @SerialName("discount_code") val discountCode: String? = null,
     val quantity: Int = 1,
+    @SerialName("expected_amount") val expectedAmount: Long? = null,
 )
 
 @Serializable
@@ -253,6 +256,7 @@ data class ShopDiscountPreviewRequest(
     @SerialName("plan_id") val planId: Long,
     @SerialName("discount_code") val discountCode: String = "",
     val quantity: Int = 1,
+    @SerialName("for_renewal") val forRenewal: Boolean = false,
 )
 
 @Serializable
@@ -277,6 +281,9 @@ data class ShopDiscountPreviewData(
     @SerialName("licenses_count") val licensesCount: Int? = null,
     @SerialName("total_activation_slots") val totalActivationSlots: Int? = null,
     @SerialName("has_discount") val hasDiscount: Boolean = false,
+    @SerialName("for_renewal") val forRenewal: Boolean = false,
+    @SerialName("agency_pricing_version") val agencyPricingVersion: Int = 1,
+    @SerialName("agency_target_discount_percent") val agencyTargetDiscountPercent: Int = 0,
 )
 
 @Serializable

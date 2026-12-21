@@ -61,8 +61,10 @@ class PlansPricingTest {
             planMode = PlanMode.Agency, planQuantities = mapOf(plan.id to 5),
         )
         assertEquals(5, state.selectedQuantity)
-        assertEquals(4_455_000L, state.checkoutTotal)
+        assertEquals(null, state.checkoutTotal)
         assertEquals(true, state.canChooseQuantity)
+        val confirmed = state.copy(discountPreview = ShopDiscountPreviewData(planId = plan.id, quantity = 5, finalPrice = 3_465_000L))
+        assertEquals(3_465_000L, confirmed.checkoutTotal)
     }
 
     @Test
@@ -74,8 +76,12 @@ class PlansPricingTest {
             license = LicenseState(canRenew = true), renewCurrentLicense = true,
         )
         assertEquals(1, state.selectedQuantity)
-        assertEquals(891_000L, state.checkoutTotal)
+        assertEquals(null, state.checkoutTotal)
         assertEquals(false, state.canChooseQuantity)
+        assertEquals(false, state.isPriceReadyForCheckout)
+        val confirmed = state.copy(discountPreview = ShopDiscountPreviewData(planId = plan.id, quantity = 1, finalPrice = 990_000L, forRenewal = true))
+        assertEquals(990_000L, confirmed.checkoutTotal)
+        assertEquals(true, confirmed.isPriceReadyForCheckout)
     }
 
     @Test
@@ -88,7 +94,7 @@ class PlansPricingTest {
                 planId = plan.id, quantity = 2, finalPrice = 1_782_000L,
             ),
         )
-        assertEquals(4_455_000L, state.checkoutTotal)
+        assertEquals(null, state.checkoutTotal)
     }
 
     @Test
@@ -155,4 +161,20 @@ class PlansPricingTest {
         assertEquals(false, state.isPriceReadyForCheckout)
     }
 
+    @Test
+    fun v2BoundaryQuoteIsNotRecomputedFromNominalRate() {
+        val plan = agencyPlan()
+        val state = PlansUiState(
+            plans = listOf(plan), selectedPlanId = plan.id, planMode = PlanMode.Agency,
+            planQuantities = mapOf(plan.id to 16),
+            discountPreview = ShopDiscountPreviewData(
+                planId = plan.id, quantity = 16, finalPrice = 8_266_512L,
+                agencyPricingVersion = 2, agencyTargetDiscountPercent = 50,
+                appliedDiscountPercent = 47,
+            ),
+        )
+        assertEquals(8_266_512L, state.checkoutTotal)
+        assertEquals(true, state.isPriceReadyForCheckout)
+        assertEquals(null, state.copy(renewCurrentLicense = true, license = LicenseState(canRenew = true)).checkoutTotal)
+    }
 }

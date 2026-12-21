@@ -1,0 +1,4 @@
+# Agency pricing calculator
+The API is the only source for team and single-seat agency renewal quotes. No local tier constants; checkout sends the exact quoted amount (optional additive API field). Stale quantity, plan, coupon or renewal mode invalidates the quote. A failed or stale quote disables purchasing until refreshed. The UI displays the actual total, effective unit price and savings, not the target tier as a guaranteed rate. Backend must be deployed first; no tariff activation or app version bump is implied.
+
+Verification gate: `cd android && ./gradlew lintDirectDebug testDirectDebugUnitTest assembleDirectDebug --no-daemon`. Device checks: RTL light/dark, narrow screens and large text, rapid stepper changes, switching durations and renewal, invalid/cleared coupons, offline retry, 409 stale quote and payment return.

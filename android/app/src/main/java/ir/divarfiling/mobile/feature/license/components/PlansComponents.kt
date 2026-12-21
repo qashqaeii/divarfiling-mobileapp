@@ -33,6 +33,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -400,7 +402,7 @@ fun AgencyPlanPanel(
     modifier: Modifier = Modifier,
 ) {
     val selectedPlan = plans.firstOrNull { it.id == selectedPlanId } ?: plans.firstOrNull() ?: return
-    val total = pricingPreview?.finalPrice ?: selectedPlan.totalFinalPrice(quantity)
+    val total = pricingPreview?.finalPrice
     val baseUnit = pricingPreview.baseUnitPrice(selectedPlan)
     val effectiveUnit = pricingPreview.effectiveUnitPrice(selectedPlan)
     val slots = pricingPreview?.totalActivationSlots ?: (quantity * 2)
@@ -422,9 +424,7 @@ fun AgencyPlanPanel(
                     verticalAlignment = Alignment.Top,
                 ) {
                     Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(14.dp)),
+                        modifier = Modifier.size(28.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(DfIcons.Building, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(22.dp))
@@ -437,7 +437,7 @@ fun AgencyPlanPanel(
                             color = DfThemeColors.textPrimary(),
                         )
                         Text(
-                            "مناسب تیم‌های ۲ تا ۲۵ مشاور — هر مشاور یک کلید مستقل",
+                            "هر مشاور یک لایسنس مستقل · ویندوز و اندروید",
                             style = AppTypography.bodyDescription,
                             color = DfThemeColors.textSecondary(),
                         )
@@ -494,42 +494,52 @@ fun AgencyPlanPanel(
                     }
                 }
                 if (showQuantity) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            "تعداد مشاور آژانس",
-                            style = AppTypography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = DfThemeColors.textPrimary(),
-                        )
-                        LicenseQuantityStepper(
-                            quantity = quantity,
-                            minQuantity = selectedPlan.minQuantity,
-                            maxQuantity = selectedPlan.maxQuantity,
-                            unitPrice = effectiveUnit,
-                            onQuantityChange = onQuantityChange,
-                            enabled = enabled,
-                            compact = true,
-                        )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("تعداد مشاور", style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
+                            Text(
+                                "${DateUtils.toPersianDigits(selectedPlan.minQuantity.toString())} تا ${DateUtils.toPersianDigits(selectedPlan.maxQuantity.toString())} لایسنس",
+                                style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(),
+                            )
+                        }
+                        IconButton(
+                            onClick = { onQuantityChange(quantity - 1) },
+                            modifier = Modifier.semantics { contentDescription = "کاهش تعداد مشاور" },
+                            enabled = enabled && quantity > selectedPlan.minQuantity,
+                        ) {
+                            Text("−", style = AppTypography.sectionTitle,
+                                color = if (enabled && quantity > selectedPlan.minQuantity) DfThemeColors.textPrimary() else DfThemeColors.textSecondary())
+                        }
+                        Text(DateUtils.toPersianDigits(quantity.toString()), style = AppTypography.sectionTitle,
+                            color = DfThemeColors.textPrimary(), fontWeight = FontWeight.Bold)
+                        IconButton(
+                            onClick = { onQuantityChange(quantity + 1) },
+                            modifier = Modifier.semantics { contentDescription = "افزایش تعداد مشاور" },
+                            enabled = enabled && quantity < selectedPlan.maxQuantity,
+                        ) {
+                            Text("+", style = AppTypography.sectionTitle,
+                                color = if (enabled && quantity < selectedPlan.maxQuantity) DfThemeColors.textPrimary() else DfThemeColors.textSecondary())
+                        }
                     }
                 }
+                AgencyLiveTotalBar(total = total, isLoading = isPricingLoading)
 
-                AgencyLiveTotalBar(
-                    total = total,
-                    isLoading = isPricingLoading,
-                )
-
-                AgencyFeatureGrid()
-
-                if (showQuantity) {
+                if (pricingPreview != null && total != null) {
                     AgencyPricingBreakdown(
                         quantity = quantity,
                         slots = slots,
                         baseUnit = baseUnit,
                         effectiveUnit = effectiveUnit,
-                        appliedReason = pricingPreview?.appliedDiscountReason,
-                        appliedPercent = pricingPreview?.appliedDiscountPercent ?: 0,
+                        appliedPercent = pricingPreview.appliedDiscountPercent,
+                        saving = pricingPreview.discountAmount ?: 0L,
                     )
                 }
+
+                AgencyFeatureGrid()
             }
         }
     }
@@ -573,25 +583,24 @@ private fun AgencyDurationCard(
                 color = DfThemeColors.textSecondary(),
             )
             Text(
-                format.format(plan.unitFinalPrice()),
+                format.format(plan.baseUnitPrice ?: plan.unitOriginalPrice()),
                 style = AppTypography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = DfThemeColors.textSecondary(),
             )
-            Text("هر مشاور", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+            Text("پایه / نفر", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         }
     }
 }
 
 @Composable
 private fun AgencyLiveTotalBar(
-    total: Long,
+    total: Long?,
     isLoading: Boolean,
 ) {
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = DfThemeColors.textSecondary().copy(alpha = 0.08f),
-        border = BorderStroke(1.dp, DfThemeColors.textSecondary().copy(alpha = 0.12f)),
     ) {
         Row(
             modifier = Modifier
@@ -609,7 +618,7 @@ private fun AgencyLiveTotalBar(
                 )
             } else {
                 Text(
-                    FormatUtils.formatPriceToman(total),
+                    total?.let { FormatUtils.formatPriceToman(it) } ?: "نیاز به دریافت قیمت",
                     style = AppTypography.cardTitle,
                     fontWeight = FontWeight.Bold,
                     color = DfThemeColors.textPrimary(),
@@ -626,7 +635,7 @@ private fun AgencyFeatureGrid() {
         DfIcons.Smartphone to "ویندوز + اندروید",
         DfIcons.Users to "CRM و مدیریت تیم",
         DfIcons.BarChart to "استخراج و فایلینگ",
-        DfIcons.Tag to "تخفیف حجمی تا ۲۵٪",
+        DfIcons.Tag to "تخفیف بر اساس تعداد",
         DfIcons.MessageCircle to "پشتیبانی راه‌اندازی",
     )
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -671,69 +680,34 @@ private fun AgencyPricingBreakdown(
     slots: Int,
     baseUnit: Long,
     effectiveUnit: Long,
-    appliedReason: String?,
     appliedPercent: Int,
+    saving: Long,
 ) {
-    val persianQty = DateUtils.toPersianDigits(quantity.toString())
-    val persianSlots = DateUtils.toPersianDigits(slots.toString())
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = DfThemeColors.surface().copy(alpha = 0.82f),
-        border = BorderStroke(1.dp, DfThemeColors.textSecondary().copy(alpha = 0.14f)),
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.xs),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
     ) {
-        Column(
-            modifier = Modifier.padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            DfAdaptiveFieldRow {
-                AgencyBreakdownItem("تعداد مشاور", persianQty, Modifier.weight(1f))
-                AgencyBreakdownItem("کلید مستقل", persianQty, Modifier.weight(1f))
-            }
-            DfAdaptiveFieldRow {
-                AgencyBreakdownItem("ظرفیت دستگاه", persianSlots, Modifier.weight(1f))
-                AgencyBreakdownItem("قیمت پایه هر نفر", FormatUtils.formatPriceToman(baseUnit), Modifier.weight(1f))
-            }
-            if (!appliedReason.isNullOrBlank() && appliedPercent > 0) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = DfColors.GreenLight.copy(alpha = 0.65f),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(appliedReason, style = AppTypography.labelSmall, color = DfColors.Green, fontWeight = FontWeight.SemiBold)
-                        Text("${DateUtils.toPersianDigits(appliedPercent.toString())}٪", style = AppTypography.labelSmall, fontWeight = FontWeight.Bold, color = DfColors.Green)
-                    }
-                }
-            }
-            AgencyBreakdownItem(
-                label = "قیمت هر نفر",
-                value = FormatUtils.formatPriceToman(effectiveUnit),
-                modifier = Modifier.fillMaxWidth(),
-                highlight = true,
-            )
+        AgencyReceiptLine("قیمت پایه هر مشاور", FormatUtils.formatPriceToman(baseUnit))
+        AgencyReceiptLine("هر مشاور پس از تخفیف تیمی/وفاداری", FormatUtils.formatPriceToman(effectiveUnit))
+        if (appliedPercent > 0) {
+            AgencyReceiptLine("تخفیف مؤثر تیمی/وفاداری", "${DateUtils.toPersianDigits(appliedPercent.toString())}٪")
         }
+        if (saving > 0L) {
+            AgencyReceiptLine("صرفه‌جویی کل", FormatUtils.formatPriceToman(saving), true)
+        }
+        AgencyReceiptLine("لایسنس مستقل · ظرفیت دستگاه",
+            "${DateUtils.toPersianDigits(quantity.toString())} · ${DateUtils.toPersianDigits(slots.toString())}")
     }
 }
 
 @Composable
-private fun AgencyBreakdownItem(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    highlight: Boolean = false,
-) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
-        Text(
-            value,
-            style = AppTypography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = if (highlight) DfColors.Green else DfThemeColors.textPrimary(),
-        )
+private fun AgencyReceiptLine(label: String, value: String, emphasized: Boolean = false) {
+    DfAdaptiveFieldRow {
+        Text(label, modifier = Modifier.weight(1f), style = AppTypography.labelSmall,
+            color = DfThemeColors.textSecondary())
+        Text(value, modifier = Modifier.weight(1f), style = AppTypography.labelSmall,
+            fontWeight = if (emphasized) FontWeight.Bold else FontWeight.SemiBold,
+            color = DfThemeColors.textPrimary())
     }
 }
 

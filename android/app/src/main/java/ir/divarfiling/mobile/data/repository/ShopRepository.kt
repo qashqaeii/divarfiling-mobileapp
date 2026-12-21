@@ -39,9 +39,10 @@ class ShopRepository @Inject constructor(
         renewLicenseId: Long?,
         discountCode: String? = null,
         quantity: Int = 1,
+        expectedAmount: Long? = null,
     ): ApiResult<ShopCheckoutData> = try {
         val response = api.shopCheckout(
-            ShopCheckoutRequest(planId, renewLicenseId, discountCode?.trim()?.ifBlank { null }, quantity),
+            ShopCheckoutRequest(planId, renewLicenseId, discountCode?.trim()?.ifBlank { null }, quantity, expectedAmount),
         )
         if (!response.ok) ApiResult.Error(
             ir.divarfiling.mobile.core.network.mapApiError(response.code, response.error, null, "شروع خرید ناموفق بود"),
@@ -57,8 +58,8 @@ class ShopRepository @Inject constructor(
         ApiResult.Error(failure.message, failure.code)
     }
 
-    suspend fun previewPricing(planId: Long, quantity: Int = 1): ApiResult<ShopDiscountPreviewData> = try {
-        val response = api.shopDiscountPreview(ShopDiscountPreviewRequest(planId, "", quantity))
+    suspend fun previewPricing(planId: Long, quantity: Int = 1, forRenewal: Boolean = false): ApiResult<ShopDiscountPreviewData> = try {
+        val response = api.shopDiscountPreview(ShopDiscountPreviewRequest(planId, "", quantity, forRenewal))
         if (!response.ok) ApiResult.Error(
             ir.divarfiling.mobile.core.network.mapApiError(response.code, response.error, null, "محاسبه قیمت ناموفق بود"),
             response.code,
@@ -69,8 +70,8 @@ class ShopRepository @Inject constructor(
         ApiResult.Error(failure.message, failure.code)
     }
 
-    suspend fun previewDiscount(planId: Long, code: String, quantity: Int = 1): ApiResult<ShopDiscountPreviewData> = try {
-        val response = api.shopDiscountPreview(ShopDiscountPreviewRequest(planId, code.trim().uppercase(), quantity))
+    suspend fun previewDiscount(planId: Long, code: String, quantity: Int = 1, forRenewal: Boolean = false): ApiResult<ShopDiscountPreviewData> = try {
+        val response = api.shopDiscountPreview(ShopDiscountPreviewRequest(planId, code.trim().uppercase(), quantity, forRenewal))
         if (!response.ok) ApiResult.Error(
             ir.divarfiling.mobile.core.network.mapApiError(response.code, response.error, null, "اعمال کد تخفیف ناموفق بود"),
             response.code,
