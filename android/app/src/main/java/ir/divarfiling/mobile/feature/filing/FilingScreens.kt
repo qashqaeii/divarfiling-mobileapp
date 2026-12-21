@@ -183,6 +183,9 @@ fun DatasetsScreen(
 
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(state.datasets) {
+        selectedDatasetIds = selectedDatasetIds.intersect(state.datasets.map { it.id }.toSet())
+    }
 
     LaunchedEffect(state.exportMessage, state.deleteMessage, state.error) {
         state.exportMessage?.let {
@@ -244,6 +247,7 @@ fun DatasetsScreen(
                                 DfPrimaryButton(text = "نمایش آگهی‌ها", onClick = { onMultiDatasetBrowse(selectedDatasetIds, false) }, modifier = Modifier.weight(1f))
                                 DfSecondaryButton(text = "نمایش روی نقشه", onClick = { onMultiDatasetBrowse(selectedDatasetIds, true) }, modifier = Modifier.weight(1f))
                             }
+                            DfSecondaryButton(text = "حذف دیتاست‌های انتخاب‌شده", onClick = { viewModel.openBulkDelete(selectedDatasetIds) }, modifier = Modifier.fillMaxWidth())
                         }
                     }
                 }
@@ -400,6 +404,19 @@ fun DatasetsScreen(
         onVerified = { viewModel.onExportSecurityCompleted(context) },
         onDismiss = viewModel::dismissExportSecuritySheet,
     )
+
+    if (state.bulkDeleteIds.isNotEmpty()) {
+        DfConfirmBottomSheet(
+            title = "حذف گروهی دیتاست‌ها",
+            message = "${DateUtils.toPersianDigits(state.bulkDeleteIds.size.toString())} دیتاست انتخاب‌شده و آگهی‌های داخل آن‌ها به‌صورت دائمی حذف می‌شوند. املاک من/CRM حذف نمی‌شوند. این عملیات قابل بازگشت نیست.",
+            confirmText = "حذف دائمی دیتاست‌ها",
+            cancelText = "انصراف",
+            destructive = true,
+            isSubmitting = state.isDeleting,
+            onConfirm = viewModel::confirmBulkDelete,
+            onDismiss = viewModel::dismissBulkDelete,
+        )
+    }
 
     if (state.showDeleteSheet) {
         val target = state.deleteTarget
