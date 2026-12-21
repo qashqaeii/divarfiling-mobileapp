@@ -1,6 +1,7 @@
 package ir.divarfiling.mobile.feature.crm
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,6 +38,7 @@ data class RadarMatch(
     val propertyId: Long? = null,
     val listingToken: String? = null,
     val reasons: List<String> = emptyList(),
+    val status: String = "",
 )
 
 data class RadarState(
@@ -145,6 +147,7 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                         propertyId = item["property_id"]?.jsonPrimitive?.longOrNull,
                         listingToken = str("listing_token").ifBlank { null },
                         reasons = item["reasons"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty(),
+                        status = str("status"),
                     )
                 }.orEmpty()
                 mutable.value = RadarState(
@@ -169,7 +172,7 @@ fun MatchRadarScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
@@ -219,15 +222,16 @@ fun MatchRadarScreen(
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(state.items, key = { it.id }) { match ->
                 OutlinedCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, if (match.score >= 90) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant),
                     colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
                 ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
                                 match.title, modifier = Modifier.weight(1f),
@@ -235,10 +239,11 @@ fun MatchRadarScreen(
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis,
                             )
-                            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(8.dp)) {
+                            Surface(color = if (match.score >= 90) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(8.dp)) {
                                 Text(
                                     "${match.score} / ۱۰۰", modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                                     style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
+                                    color = if (match.score >= 90) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                                 )
                             }
                         }
@@ -247,7 +252,8 @@ fun MatchRadarScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        match.reasons.take(3).forEach { reason ->
+                        if (match.score >= 90) Text("فرصت طلایی", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                        match.reasons.take(2).forEach { reason ->
                             Text("• $reason", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -267,7 +273,8 @@ fun MatchRadarScreen(
                         TextButton(
                             enabled = state.submittingId == null,
                             onClick = { viewModel.scheduleFollowUp(match) },
-                        ) { Text("ثبت یادآور برای فردا، ساعت ۱۰") }
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("پیگیری فردا · ساعت ۱۰") }
                     }
                 }
             }
