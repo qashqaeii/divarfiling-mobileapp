@@ -1,6 +1,14 @@
 package ir.divarfiling.mobile.feature.crm.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import ir.divarfiling.mobile.core.design.AppShapes
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,8 +61,8 @@ fun ContactReminderSheet(
         title = sheetTitle,
         subtitle = null,
         icon = DfIcons.AlarmClock,
-        iconContainerColor = DfThemeColors.primaryContainer(),
-        iconTint = DfThemeColors.onPrimaryContainer(),
+        iconContainerColor = DfThemeColors.surfaceVariant(),
+        iconTint = DfThemeColors.textPrimary(),
         onClose = if (isSubmitting) null else onDismiss,
         bodyHeightFraction = 0.78f,
         compactContent = true,
@@ -77,7 +85,7 @@ fun ContactReminderSheet(
             )
         }
         DfCompactSheetSection(
-            title = "عنوان و زمان",
+            title = "زمان و عنوان یادآور",
         ) {
             VoiceTextField(
                 value = title,
@@ -101,11 +109,18 @@ fun ContactReminderSheet(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 ReminderRecurrenceOptions.forEach { (value, label) ->
-                    DfSoftChip(
-                        text = label,
-                        selected = recurrence == value,
-                        onClick = { if (!isSubmitting) onRecurrenceChange(value) },
-                    )
+                    val active = recurrence == value
+                    Surface(
+                        onClick = { onRecurrenceChange(value) },
+                        enabled = !isSubmitting,
+                        shape = AppShapes.CardSmall,
+                        color = if (active) DfThemeColors.textPrimary() else DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { selected = active },
+                    ) {
+                        Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                            Text(label, style = AppTypography.labelLarge, color = if (active) DfThemeColors.surface() else DfThemeColors.textSecondary())
+                        }
+                    }
                 }
             }
             if (recurrence.isNotBlank()) Text(

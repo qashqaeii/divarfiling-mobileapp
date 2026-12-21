@@ -143,7 +143,7 @@ fun DfDateTimeSelector(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(DfIcons.Calendar, null, modifier = Modifier.size(16.dp), tint = DfThemeColors.primary())
+                        Icon(DfIcons.Calendar, null, modifier = Modifier.size(16.dp), tint = DfThemeColors.textSecondary())
                         Text(dateLabel, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                     }
                     Text(
@@ -167,7 +167,7 @@ fun DfDateTimeSelector(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(DfIcons.Clock, null, modifier = Modifier.size(16.dp), tint = DfThemeColors.primary())
+                        Icon(DfIcons.Clock, null, modifier = Modifier.size(16.dp), tint = DfThemeColors.textSecondary())
                         Text(timeLabel, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                     }
                     Text(
@@ -251,7 +251,7 @@ fun DfJalaliDateField(
             enabled = enabled,
             modifier = Modifier.fillMaxWidth(),
             shape = AppShapes.Chip,
-            color = DfThemeColors.primaryContainer().copy(alpha = 0.55f),
+            color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
         ) {
             Row(
                 modifier = Modifier
@@ -263,7 +263,7 @@ fun DfJalaliDateField(
                 Icon(
                     imageVector = DfIcons.Calendar,
                     contentDescription = null,
-                    tint = DfThemeColors.primary(),
+                    tint = DfThemeColors.textSecondary(),
                     modifier = Modifier.size(18.dp),
                 )
                 Column(
@@ -363,7 +363,7 @@ fun DfJalaliDateTimeField(
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth(),
                 shape = AppShapes.Chip,
-                color = DfThemeColors.primaryContainer().copy(alpha = 0.55f),
+                color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
             ) {
                 Row(
                     modifier = Modifier
@@ -375,7 +375,7 @@ fun DfJalaliDateTimeField(
                     Icon(
                         imageVector = DfIcons.Clock,
                         contentDescription = null,
-                        tint = DfThemeColors.primary(),
+                        tint = DfThemeColors.textSecondary(),
                         modifier = Modifier.size(18.dp),
                     )
                     Column(
@@ -650,7 +650,7 @@ fun DfOccupancyVacancyDateSection(
                 Icon(
                     imageVector = DfIcons.Calendar,
                     contentDescription = null,
-                    tint = DfThemeColors.primary(),
+                    tint = DfThemeColors.textSecondary(),
                     modifier = Modifier.size(16.dp),
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

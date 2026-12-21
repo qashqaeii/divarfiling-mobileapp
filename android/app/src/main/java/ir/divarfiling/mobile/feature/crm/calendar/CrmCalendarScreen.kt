@@ -191,7 +191,7 @@ fun CrmCalendarScreen(
                                 Text(state.selectedDate.toJalaliLabel(), style = AppTypography.meta, color = DfThemeColors.textSecondary())
                             }
                             IconButton(onClick = { viewModel.toggleCreateSheet(true) }, modifier = Modifier.size(48.dp)) {
-                                Icon(DfIcons.Plus, "یادآور جدید", tint = DfThemeColors.primary())
+                                Icon(DfIcons.Plus, "یادآور جدید", tint = DfThemeColors.textPrimary())
                             }
                         }
                     }
@@ -253,21 +253,21 @@ fun CrmCalendarScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = "برنامه روز",
+                                text = "یادآورهای روز",
                                 style = AppTypography.sectionTitle,
                                 fontWeight = FontWeight.Bold,
                                 color = DfThemeColors.textPrimary(),
                             )
                             Text(
-                                text = when { state.isLoading -> "در حال دریافت برنامه"; state.error != null -> "دریافت کامل نشده"; else -> "${state.selectedDate.toJalaliLabel()} · ${DateUtils.toPersianDigits(state.reminders.size.toString())} یادآور در بازه" },
+                                text = when { state.isLoading -> "در حال دریافت برنامه"; state.error != null -> "دریافت کامل نشده"; else -> "${state.selectedDate.toJalaliLabel()} · ${DateUtils.toPersianDigits(state.selectedDayReminders.size.toString())} یادآور" },
                                 style = AppTypography.labelSmall,
                                 color = DfThemeColors.textSecondary(),
                             )
                         }
                         DfBadge(
                             text = if(state.isLoading || state.error != null) "—" else "${DateUtils.toPersianDigits(state.selectedDayReminders.size.toString())} یادآور",
-                            color = DfThemeColors.primaryContainer(),
-                            textColor = DfThemeColors.onPrimaryContainer(),
+                            color = DfThemeColors.surfaceVariant(),
+                            textColor = DfThemeColors.textPrimary(),
                         )
                     }
                 }
@@ -280,7 +280,7 @@ fun CrmCalendarScreen(
                         ) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(22.dp),
-                                color = DfThemeColors.primary(),
+                                color = DfThemeColors.textPrimary(),
                                 strokeWidth = 2.dp,
                             )
                             Text(
@@ -343,7 +343,7 @@ private fun CalendarViewToolbar(
                     onClick = { onModeChange(option) },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { this.selected = isSelected },
                     shape = AppShapes.Chip,
-                    color = if (isSelected) DfThemeColors.primaryContainer() else androidx.compose.ui.graphics.Color.Transparent,
+                    color = if (isSelected) DfThemeColors.surface() else androidx.compose.ui.graphics.Color.Transparent,
                     border = null,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -351,7 +351,7 @@ private fun CalendarViewToolbar(
                             label,
                             style = AppTypography.bodyDescription,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSelected) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary(),
+                            color = if (isSelected) DfThemeColors.textPrimary() else DfThemeColors.textSecondary(),
                         )
                     }
                 }
@@ -359,7 +359,7 @@ private fun CalendarViewToolbar(
         }
         Surface(onClick = onToday, shape = AppShapes.CardSmall, color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f), border = null) {
             Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
-                Text("امروز", style = AppTypography.labelLarge, color = DfThemeColors.primary(), fontWeight = FontWeight.Bold)
+                Text("امروز", style = AppTypography.labelLarge, color = DfThemeColors.textPrimary(), fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -389,7 +389,7 @@ private fun CalendarOverview(
                     if (isLoading) "در حال بررسی…" else "${DateUtils.toPersianDigits(dayCount.toString())} پیگیری",
                     style = AppTypography.bodyDescription,
                     fontWeight = FontWeight.Bold,
-                    color = DfThemeColors.primary(),
+                    color = DfThemeColors.textPrimary(),
                 )
             }
             Box(modifier = Modifier.height(32.dp).width(1.dp).background(DfThemeColors.outlineSubtle()))
@@ -450,9 +450,9 @@ private fun MonthGrid(
         repeat(lead) { add(null) }
         repeat(daysInMonth) { add(first.plusDays(it.toLong())) }
     }
-    DfCard(modifier = modifier.fillMaxWidth(), containerColor = DfThemeColors.surface()) {
+    Surface(modifier = modifier.fillMaxWidth(), shape = AppShapes.CardSmall, color = DfThemeColors.surface(), border = null) {
         Column(
-            modifier = Modifier.fillMaxWidth().animateContentSize(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp).animateContentSize(),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
             CalendarPeriodNavigation(first.toJalaliMonthTitle(), onPrev, onNext)
@@ -506,26 +506,26 @@ private fun CalendarDayCell(
                 this.selected = selected
             },
         shape = AppShapes.Chip,
-        color = if (selected) DfThemeColors.primaryContainer() else androidx.compose.ui.graphics.Color.Transparent,
-        border = if (isToday && !selected) BorderStroke(1.dp, DfThemeColors.primary()) else null,
+        color = if (selected) DfThemeColors.textPrimary() else androidx.compose.ui.graphics.Color.Transparent,
+        border = if (isToday && !selected) BorderStroke(1.dp, DfThemeColors.outlineSubtle()) else null,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             weekday?.let {
-                Text(it, style = AppTypography.meta, color = if (selected) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary())
+                Text(it, style = AppTypography.meta, color = if (selected) DfThemeColors.surface() else DfThemeColors.textSecondary())
             }
             Text(
                 DateUtils.toPersianDigits(jd.toString()),
                 style = AppTypography.bodyDescription,
                 fontWeight = if (selected || isToday) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) DfThemeColors.onPrimaryContainer() else DfThemeColors.textPrimary(),
+                color = if (selected) DfThemeColors.surface() else DfThemeColors.textPrimary(),
             )
             Box(
                     modifier = Modifier.padding(top = 3.dp)
                         .size(5.dp).clip(CircleShape)
-                        .background(if (count > 0) (if (selected) DfThemeColors.onPrimaryContainer() else DfThemeColors.primary()) else androidx.compose.ui.graphics.Color.Transparent),
+                        .background(if (count > 0) (if (selected) DfThemeColors.surface() else DfThemeColors.success()) else androidx.compose.ui.graphics.Color.Transparent),
                 )
         }
     }
@@ -542,7 +542,7 @@ private fun WeekStrip(
 ) {
     val start = calendarRange(CalendarMode.Week, selected).first
     DfCard(modifier = modifier.fillMaxWidth(), containerColor = DfThemeColors.surface()) {
-        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
             CalendarPeriodNavigation(
                 "${start.toJalaliLabel()} – ${start.plusDays(6).toJalaliLabel()}",
                 onPrev, onNext,
@@ -587,7 +587,7 @@ private fun ReminderCard(
     modifier: Modifier = Modifier,
 ) {
     val overdue = reminder.dueAt?.let(::dueDate)?.isBefore(LocalDate.now()) == true
-    val accent = if (overdue) DfThemeColors.error() else DfThemeColors.primary()
+    val accent = if (overdue) DfThemeColors.error() else DfThemeColors.textSecondary()
     Surface(
         modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.Progressive),
         shape = AppShapes.CardSmall,
@@ -605,7 +605,7 @@ private fun ReminderCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        if (overdue) "پیگیری عقب‌افتاده" else "پیگیری برنامه‌ریزی‌شده",
+                        if (overdue) "عقب‌افتاده" else "برنامه‌ریزی‌شده",
                         style = AppTypography.meta,
                         color = accent,
                         fontWeight = FontWeight.SemiBold,
@@ -634,14 +634,14 @@ private fun ReminderCard(
                         Surface(
                             onClick = { onOpenContact(contactId) },
                             shape = AppShapes.Chip,
-                            color = DfThemeColors.surfaceVariant().copy(alpha = 0.65f),
+                            color = androidx.compose.ui.graphics.Color.Transparent,
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+                                modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 4.dp),
                                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(DfIcons.User, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(16.dp))
+                                Icon(DfIcons.User, contentDescription = null, tint = DfThemeColors.textPrimary(), modifier = Modifier.size(16.dp))
                                 Text(
                                     reminder.contactName,
                                     style = AppTypography.labelSmall,
@@ -667,8 +667,8 @@ private fun ReminderCard(
                 if (reminder.recurrence.isNotBlank()) {
                     DfBadge(
                         text = ReminderRecurrenceLabel(reminder.recurrence),
-                        color = DfThemeColors.primaryContainer(),
-                        textColor = DfThemeColors.onPrimaryContainer(),
+                        color = DfThemeColors.surfaceVariant(),
+                        textColor = DfThemeColors.textPrimary(),
                     )
                 }
                 Row(
