@@ -1303,6 +1303,7 @@ fun CrmHubScreen(
     onCalendar: () -> Unit = onToday,
     onQuickContact: () -> Unit = onContacts,
     onAutomation: (() -> Unit)? = null,
+    onRadar: (() -> Unit)? = null,
     onImport: (() -> Unit)? = null,
     viewModel: CrmHubViewModel = hiltViewModel(),
 ) {
@@ -1377,6 +1378,7 @@ fun CrmHubScreen(
                 Column(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("ابزارهای مدیریت", style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
                     CrmWorkspaceRow("قالب‌ها", "متن‌ها و پیام‌های آماده", DfIcons.StickyNote, onClick = onTemplates)
+                    onRadar?.let { CrmWorkspaceRow("رادار هوشمند", "تطبیق‌های فایل و مشتری", DfIcons.Target, onClick = it) }
                     onAutomation?.let { CrmWorkspaceRow("اتوماسیون", "گردش کار و پیگیری خودکار", DfIcons.Clock, onClick = it) }
                     onImport?.let { CrmWorkspaceRow("ورود اطلاعات", "ثبت گروهی مخاطبین و فایل‌ها", DfIcons.Upload, onClick = it) }
                 }
