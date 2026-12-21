@@ -647,6 +647,10 @@ fun PropertiesScreen(
                                 selectionMode = state.selectMode,
                                 selected = prop.id in state.selectedPropertyIds,
                                 onToggleSelect = { viewModel.togglePropertySelected(prop.id) },
+                                onLongSelect = {
+                                    if (!state.selectMode) viewModel.toggleSelectMode()
+                                    viewModel.togglePropertySelected(prop.id)
+                                },
                                 onArchiveDueClick = if (prop.isArchived && !state.selectMode) {
                                     { viewModel.openArchiveDueSheet(prop) }
                                 } else {
