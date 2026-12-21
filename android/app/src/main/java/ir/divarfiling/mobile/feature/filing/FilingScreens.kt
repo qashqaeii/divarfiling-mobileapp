@@ -183,8 +183,10 @@ fun DatasetsScreen(
 
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(state.datasets) {
-        selectedDatasetIds = selectedDatasetIds.intersect(state.datasets.map { it.id }.toSet())
+    LaunchedEffect(state.datasets, state.isLoading) {
+        if (!state.isLoading && state.datasets.isNotEmpty()) {
+            selectedDatasetIds = selectedDatasetIds.intersect(state.datasets.map { it.id }.toSet())
+        }
     }
 
     LaunchedEffect(state.exportMessage, state.deleteMessage, state.error) {
@@ -1073,7 +1075,7 @@ fun FilingSearchScreen(
                             )
                         }
                     }
-                    if (state.query.isBlank() && !state.filters.retentionWarning) {
+                    if (state.query.isBlank() && !state.filters.retentionWarning && state.selectedDatasetIds.isEmpty()) {
                         item {
                             DfEmptyState(
                                 title = "جستجو در همه فایل‌ها",
