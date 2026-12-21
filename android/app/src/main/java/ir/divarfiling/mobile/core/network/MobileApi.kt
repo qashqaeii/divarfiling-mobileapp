@@ -329,6 +329,8 @@ interface MobileApi {
         @Query("page") page: Int = 1,
         @Query("page_size") pageSize: Int = 20,
         @Query("status") status: String = "active",
+        @Query("min_score") minScore: Int = 0,
+        @Query("order") order: String = "newest",
     ): ApiEnvelope
 
     @GET("crm/contacts/{id}/matches")
