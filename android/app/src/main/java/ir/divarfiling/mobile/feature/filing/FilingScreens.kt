@@ -183,11 +183,6 @@ fun DatasetsScreen(
 
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(state.datasets, state.isLoading) {
-        if (!state.isLoading && state.datasets.isNotEmpty()) {
-            selectedDatasetIds = selectedDatasetIds.intersect(state.datasets.map { it.id }.toSet())
-        }
-    }
 
     LaunchedEffect(state.exportMessage, state.deleteMessage, state.error) {
         state.exportMessage?.let {
