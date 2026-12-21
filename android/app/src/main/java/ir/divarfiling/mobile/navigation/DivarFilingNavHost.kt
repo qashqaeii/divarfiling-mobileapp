@@ -428,6 +428,7 @@ fun DivarFilingNavHost(
                             onNavigateExtract = { navController.navigate(Routes.EXTRACT) },
                             onNavigateCrm = { navController.navigate(Routes.CRM) },
                             onNavigateProperties = { navController.navigate(Routes.CRM_PROPERTIES) },
+                            onNavigateRadar = { navController.navigate(Routes.CRM_RADAR) },
                             onNavigateSettings = { navController.navigate(Routes.SETTINGS) },
                             onNavigatePostCallSetup = { navController.navigate(Routes.POST_CALL_SETUP) },
                             onNavigateTools = { navController.navigate(Routes.TOOLS) },
