@@ -28,8 +28,9 @@ interface MobileApi {
     @POST("crm/contacts/merge")
     suspend fun mergeContacts(@Body body: ContactMergeRequest): ApiEnvelope
 
+    @retrofit2.http.Headers("Cache-Control: no-cache, no-store")
     @GET("crm/import/{kind}/template")
-    suspend fun getCrmImportTemplate(@Path("kind") kind: String): ApiEnvelope
+    suspend fun getCrmImportTemplate(@Path("kind") kind: String, @Query("schema_version") schemaVersion: Int? = null): ApiEnvelope
 
     @Multipart
     @POST("crm/import/{kind}")

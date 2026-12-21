@@ -50,7 +50,7 @@ internal fun readBoundedImport(input: InputStream, maxBytes: Int = MAX_BYTES): B
 }
 
 enum class CrmImportKind(val key: String, val label: String, val template: String, val templateFilename: String) {
-    CONTACTS("contacts", "مخاطبین", "نام,تلفن,تلفن دوم,ایمیل,نوع,وضعیت,اولویت,شهر,منطقه,یادداشت", "divar-filing-contacts-template.csv"),
+    CONTACTS("contacts", "مخاطبین", "نام,تلفن,تلفن دوم,ایمیل,نوع,وضعیت,اولویت,شهر,منطقه,یادداشت", CONTACT_CSV_FILENAME),
     PROPERTIES("properties", "املاک من", "عنوان,نوع ملک,نوع معامله,شهر,منطقه,محله,متراژ (متر),قیمت فروش (تومان),رهن (تومان),اجاره ماهانه (تومان),یادداشت", "divar-filing-properties-template.csv")
 }
 
@@ -76,6 +76,7 @@ data class CrmImportUiState(
     val result: CrmImportResult? = null,
     val templateBusy: Boolean = false,
     val templateMessage: String? = null,
+    val templateReadyFilename: String? = null,
 )
 
 @HiltViewModel
@@ -88,6 +89,7 @@ class CrmImportViewModel @Inject constructor(
     private val initialKind = CrmImportKind.entries.firstOrNull { it.key == savedStateHandle.get<String>("kind") } ?: CrmImportKind.CONTACTS
     private val mutable = MutableStateFlow(CrmImportUiState(kind = initialKind))
     val state = mutable.asStateFlow()
+    private var preparedTemplate: ByteArray? = null
 
     fun chooseKind(kind: CrmImportKind) {
         if (mutable.value.busy || mutable.value.selecting || mutable.value.templateBusy || mutable.value.kind == kind) return
@@ -95,7 +97,7 @@ class CrmImportViewModel @Inject constructor(
     }
 
     fun select(uri: Uri) {
-        if (mutable.value.busy || mutable.value.selecting) return
+        if (mutable.value.busy || mutable.value.selecting || mutable.value.templateBusy) return
         mutable.update { it.copy(selecting = true, uri = null, filename = "", result = null, error = null) }
         viewModelScope.launch {
             try {
@@ -115,41 +117,60 @@ class CrmImportViewModel @Inject constructor(
         }
     }
 
-    fun saveTemplate(uri: Uri, excel: Boolean = false) {
+    fun prepareTemplate(excel: Boolean = false) {
         val snapshot = mutable.value
         if (snapshot.busy || snapshot.selecting || snapshot.templateBusy) return
         mutable.update { it.copy(templateBusy = true, templateMessage = null, error = null) }
         viewModelScope.launch {
             try {
-                val response = api.getCrmImportTemplate(snapshot.kind.key)
+                val contacts = snapshot.kind == CrmImportKind.CONTACTS
+                val response = api.getCrmImportTemplate(snapshot.kind.key, if (contacts) CONTACT_TEMPLATE_VERSION else null)
                 if (!response.ok) error(response.error ?: "دریافت قالب نمونه ناموفق بود.")
-                else {
-                    val template = response.requireData<CrmImportTemplateData>(json)
-                    val bytes = if (excel) {
-                        val encoded = template.xlsxContentBase64
-                        require(!encoded.isNullOrBlank()) { "قالب اکسل در سرور هنوز در دسترس نیست؛ قالب CSV را انتخاب کنید." }
-                        require(encoded.length <= MAX_BYTES * 2) { "حجم قالب بیش از حد مجاز است." }
-                        android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)
-                    } else template.csvContent.toByteArray(Charsets.UTF_8)
-                    require(bytes.isNotEmpty() && bytes.size <= MAX_BYTES) { "محتوای قالب نامعتبر است." }
-                    withContext(Dispatchers.IO) {
-                        context.contentResolver.openOutputStream(uri, "wt")?.use { output ->
-                            output.write(bytes)
-                            output.flush()
-                        } ?: error("ذخیره فایل انجام نشد.")
-                    }
-                    mutable.update { it.copy(templateMessage = "قالب استاندارد با موفقیت ذخیره شد.") }
+                val template = response.requireData<CrmImportTemplateData>(json)
+                val bytes = if (contacts) contactTemplateBytes(template, excel)
+                    else template.csvContent.toByteArray(Charsets.UTF_8)
+                require(bytes.isNotEmpty() && bytes.size <= MAX_BYTES) { "محتوای قالب نامعتبر است." }
+                preparedTemplate = bytes
+                mutable.update { it.copy(templateReadyFilename = if (excel) CONTACT_XLSX_FILENAME else snapshot.kind.templateFilename) }
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
+                preparedTemplate = null
+                mutable.update { it.copy(templateBusy = false, templateReadyFilename = null, error = e.message ?: "دریافت قالب ناموفق بود.") }
+            }
+        }
+    }
+
+    fun consumeTemplatePicker() {
+        mutable.update { it.copy(templateReadyFilename = null) }
+    }
+
+    fun savePreparedTemplate(uri: Uri?) {
+        val bytes = preparedTemplate
+        preparedTemplate = null
+        if (uri == null || bytes == null) {
+            mutable.update { it.copy(templateBusy = false, templateReadyFilename = null) }
+            return
+        }
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri, "wt")?.use { output ->
+                        output.write(bytes)
+                        output.flush()
+                    } ?: error("ذخیره فایل انجام نشد.")
                 }
+                mutable.update { it.copy(templateMessage = if (it.kind == CrmImportKind.CONTACTS)
+                    "قالب جدید ۵۳ ستونه با موفقیت ذخیره شد." else "قالب استاندارد با موفقیت ذخیره شد.") }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { mutable.update { it.copy(error = e.message ?: "ذخیره قالب ناموفق بود.") } }
-            finally { mutable.update { it.copy(templateBusy = false) } }
+            finally { mutable.update { it.copy(templateBusy = false, templateReadyFilename = null) } }
         }
     }
 
     fun submit() {
         val snapshot = mutable.value
         val uri = snapshot.uri ?: return
-        if (snapshot.busy || snapshot.selecting || snapshot.result != null) return
+        if (snapshot.busy || snapshot.selecting || snapshot.templateBusy || snapshot.result != null) return
         mutable.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
             try {
@@ -172,6 +193,6 @@ class CrmImportViewModel @Inject constructor(
 
     fun reset() {
         val current = mutable.value
-        if (!current.busy && !current.selecting) mutable.value = CrmImportUiState(kind = current.kind)
+        if (!current.busy && !current.selecting && !current.templateBusy) mutable.value = CrmImportUiState(kind = current.kind)
     }
 }
