@@ -257,6 +257,9 @@ class DatasetsViewModel @Inject constructor(
 
 data class ListingsUiState(
     val listings: List<ListingDto> = emptyList(),
+    val selectedListingTokens: Set<String> = emptySet(),
+    val showBulkListingDelete: Boolean = false,
+    val isBulkListingDeleting: Boolean = false,
     val dataset: DatasetDto? = null,
     val datasetId: String? = null,
     val datasetName: String? = null,
@@ -300,6 +303,53 @@ class ListingsViewModel @Inject constructor(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ListingsUiState())
     val uiState: StateFlow<ListingsUiState> = _uiState.asStateFlow()
+
+    fun toggleListingSelection(token: String) {
+        _uiState.update {
+            it.copy(selectedListingTokens = if (token in it.selectedListingTokens) it.selectedListingTokens - token else it.selectedListingTokens + token)
+        }
+    }
+
+    fun clearListingSelection() = _uiState.update { it.copy(selectedListingTokens = emptySet()) }
+
+    fun selectAllLoadedListings() = _uiState.update {
+        it.copy(selectedListingTokens = it.selectedListingTokens + it.listings.map { listing -> listing.token })
+    }
+
+    fun requestBulkListingDelete() {
+        if (_uiState.value.selectedListingTokens.isNotEmpty()) _uiState.update { it.copy(showBulkListingDelete = true) }
+    }
+
+    fun dismissBulkListingDelete() {
+        if (!_uiState.value.isBulkListingDeleting) _uiState.update { it.copy(showBulkListingDelete = false) }
+    }
+
+    fun confirmBulkListingDelete() {
+        val tokens = _uiState.value.selectedListingTokens
+        if (tokens.isEmpty() || _uiState.value.isBulkListingDeleting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBulkListingDeleting = true, error = null) }
+            val removed = mutableSetOf<String>()
+            var failure: String? = null
+            for (token in tokens) {
+                when (val result = filingRepository.deleteListing(token)) {
+                    is ApiResult.Success -> removed.add(token)
+                    is ApiResult.Error -> { failure = result.message; break }
+                }
+            }
+            _uiState.update {
+                it.copy(
+                    listings = it.listings.filterNot { listing -> listing.token in removed },
+                    selectedListingTokens = tokens - removed,
+                    filteredTotal = it.filteredTotal?.let { total -> (total - removed.size).coerceAtLeast(0) },
+                    showBulkListingDelete = failure != null && removed.size < tokens.size,
+                    isBulkListingDeleting = false,
+                    successMessage = if (removed.isNotEmpty()) "${removed.size} آگهی از دیتاست حذف شد" else null,
+                    error = failure,
+                )
+            }
+        }
+    }
 
     private val routeDatasetId: String? = savedStateHandle.get<String>("datasetId")
 
