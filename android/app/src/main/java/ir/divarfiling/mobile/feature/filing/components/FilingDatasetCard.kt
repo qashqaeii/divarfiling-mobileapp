@@ -1,6 +1,7 @@
 package ir.divarfiling.mobile.feature.filing.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -105,6 +106,8 @@ fun FilingDatasetsSection(
 fun FilingDatasetCard(
     dataset: DatasetDto,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    selected: Boolean = false,
     onExport: () -> Unit = {},
     onDelete: () -> Unit = {},
     showLocation: Boolean = true,
@@ -144,9 +147,9 @@ fun FilingDatasetCard(
     val adsLabel = "${DateUtils.toPersianDigits(dataset.itemCount.toString())} آگهی"
 
     Surface(
-        onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick ?: onClick)
             .dfReveal(reveal)
             .graphicsLayer {
                 scaleX = pressScale
@@ -154,9 +157,8 @@ fun FilingDatasetCard(
             },
         shape = FilingChrome.shape,
         color = FilingChrome.surface(),
-        border = FilingChrome.border(),
+        border = if (selected) androidx.compose.foundation.BorderStroke(2.dp, DfThemeColors.primary()) else FilingChrome.border(),
         shadowElevation = 0.dp,
-        interactionSource = interaction,
     ) {
         Column(Modifier.fillMaxWidth()) {
         Row(
