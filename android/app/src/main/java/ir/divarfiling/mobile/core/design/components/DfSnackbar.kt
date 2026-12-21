@@ -7,6 +7,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -38,11 +44,24 @@ fun DfSnackbarHost(
     hostState: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
-    SnackbarHost(
-        hostState = hostState,
-        modifier = modifier,
-    ) { data ->
-        DfSnackbar(snackbarData = data)
+    // A Popup is positioned relative to the window, not the Scaffold snackbar slot.
+    // This keeps operation feedback at the top on every screen using DfSnackbarHost.
+    Box(modifier = modifier) {
+        if (hostState.currentSnackbarData != null) {
+            Popup(
+                alignment = Alignment.TopCenter,
+                properties = PopupProperties(focusable = false),
+            ) {
+                SnackbarHost(
+                    hostState = hostState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()),
+                ) { data ->
+                    DfSnackbar(snackbarData = data)
+                }
+            }
+        }
     }
 }
 
