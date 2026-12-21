@@ -462,6 +462,7 @@ fun ListingsScreen(
     }
 
     LaunchedEffect(datasetId) {
+        viewModel.clearListingSelection()
         viewModel.load(datasetId)
     }
 
@@ -478,6 +479,17 @@ fun ListingsScreen(
             snackbar.showSnackbar(it)
             viewModel.clearMessage()
         }
+    }
+
+    if (state.showBulkListingDelete) {
+        DfConfirmBottomSheet(
+            title = "حذف آگهی‌های انتخاب‌شده",
+            message = "${DateUtils.toPersianDigits(state.selectedListingTokens.size.toString())} آگهی انتخاب‌شده از فایلینگ حذف می‌شوند. این عملیات قابل بازگشت نیست و املاک من/CRM را تغییر نمی‌دهد.",
+            confirmText = "حذف آگهی‌ها", cancelText = "انصراف", destructive = true,
+            isSubmitting = state.isBulkListingDeleting,
+            onConfirm = viewModel::confirmBulkListingDelete,
+            onDismiss = viewModel::dismissBulkListingDelete,
+        )
     }
 
     FilingInputSheet(
@@ -631,6 +643,20 @@ fun ListingsScreen(
                         onOpenFilters = { viewModel.loadLocations(datasetId); showFilters = true }, compact = true,
                         activeFilterChips = if (filterCount > 0) ({ ListingsActiveFilterChips(state.filters, ::formatFilterNumber, { viewModel.clearFilters(datasetId) }) }) else null)
                 }
+                if (state.selectedListingTokens.isNotEmpty()) {
+                    item(key = "listing-bulk-actions") {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("${DateUtils.toPersianDigits(state.selectedListingTokens.size.toString())} آگهی انتخاب‌شده", style = AppTypography.labelLarge, color = DfThemeColors.primary())
+                                TextButton(onClick = viewModel::clearListingSelection) { Text("لغو انتخاب") }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                DfSecondaryButton(text = "انتخاب همه موارد بارگذاری‌شده", onClick = viewModel::selectAllLoadedListings, modifier = Modifier.weight(1f))
+                                DfPrimaryButton(text = "حذف از فایلینگ", onClick = viewModel::requestBulkListingDelete, modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
                 item(key = "listing-actions") {
                     Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
                         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -712,7 +738,12 @@ fun ListingsScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         FilingListingCard(
                             listing = listing,
-                            onClick = { onListingClick(listing.token) },
+                            onClick = {
+                                if (state.selectedListingTokens.isNotEmpty()) viewModel.toggleListingSelection(listing.token)
+                                else onListingClick(listing.token)
+                            },
+                            onLongClick = { viewModel.toggleListingSelection(listing.token) },
+                            selected = listing.token in state.selectedListingTokens,
                             onOpenDivar = listing.shareLink?.takeIf { it.isNotBlank() }?.let { link ->
                                 {
                                     context.startActivity(
