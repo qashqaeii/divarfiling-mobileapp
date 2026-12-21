@@ -79,6 +79,7 @@ fun HomeScreen(
     onNavigateExtract: () -> Unit = {},
     onNavigateCrm: () -> Unit = {},
     onNavigateProperties: () -> Unit = {},
+    onNavigateRadar: () -> Unit = {},
     onNavigateSettings: () -> Unit = {},
     onNavigatePostCallSetup: () -> Unit = {},
     onNavigateTools: () -> Unit = {},
@@ -225,6 +226,24 @@ fun HomeScreen(
                     QuickActionsRow(actions = buildQuickActions(hasAgency = !state.agencyName.isNullOrBlank(),
                         onNavigateExtract = onNavigateExtract, onNavigateFiling = onNavigateFiling, onNavigateTeam = onNavigateTeam,
                         onNavigateProperties = onNavigateProperties, onNavigateContacts = onNavigateContacts))
+                    Surface(
+                        onClick = onNavigateRadar,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp),
+                        shape = AppShapes.CardSmall,
+                        color = DfThemeColors.surface(),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                        ) {
+                            Icon(DfIcons.LocateFixed, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(18.dp))
+                            Text("رادار هوشمند", style = AppTypography.labelMedium, color = DfThemeColors.textPrimary(), modifier = Modifier.weight(1f))
+                            Text("تطبیق فایل و مشتری", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                            Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(16.dp))
+                        }
+                    }
                 }
             }
             item(key = "recent-files") {
