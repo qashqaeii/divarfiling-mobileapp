@@ -239,7 +239,7 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                         ) {
                             Icon(DfIcons.LocateFixed, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(18.dp))
-                            Text("رادار هوشمند", style = AppTypography.labelMedium, color = DfThemeColors.textPrimary(), modifier = Modifier.weight(1f))
+                            Text("رادار هوشمند", style = AppTypography.labelLarge, color = DfThemeColors.textPrimary(), modifier = Modifier.weight(1f))
                             Text("تطبیق فایل و مشتری", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                             Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(16.dp))
                         }
