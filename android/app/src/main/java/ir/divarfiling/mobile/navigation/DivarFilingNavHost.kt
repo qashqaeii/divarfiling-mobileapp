@@ -471,6 +471,7 @@ fun DivarFilingNavHost(
                             onTemplates = { navController.navigate(Routes.TEMPLATES) },
                             onCalendar = { navController.navigate(Routes.CALENDAR) },
                             onAutomation = { navController.navigate(Routes.CRM_AUTOMATION) },
+                            onRadar = { navController.navigate(Routes.CRM_RADAR) },
                             onImport = { navController.navigate(Routes.crmImport()) },
                         )
                     }
