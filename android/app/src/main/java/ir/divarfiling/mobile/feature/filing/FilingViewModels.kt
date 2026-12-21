@@ -378,6 +378,12 @@ class ListingsViewModel @Inject constructor(
         loadSavedFilters()
     }
 
+    fun initializeDatasetBrowse(ids: Set<String>, showMap: Boolean) {
+        if (ids.isEmpty()) return
+        _uiState.update { it.copy(selectedDatasetIds = ids, draftDatasetIds = ids, query = "", page = 1) }
+        if (showMap) setBrowseMode(FilingBrowseMode.MAP) else search(reset = true)
+    }
+
     fun onQueryChange(q: String) = _uiState.update { it.copy(query = q) }
 
     fun applyFilters(datasetId: String, filters: ListingFilterState) {
@@ -703,7 +709,7 @@ class FilingSearchViewModel @Inject constructor(
         viewModelScope.launch {
             val state = _uiState.value
             val hasRetentionFilter = state.filters.retentionWarning
-            if (state.query.isBlank() && !hasRetentionFilter) {
+            if (state.query.isBlank() && !hasRetentionFilter && state.selectedDatasetIds.isEmpty()) {
                 _uiState.update { it.copy(listings = emptyList(), hasMore = false, error = null) }
                 return@launch
             }
@@ -750,7 +756,7 @@ class FilingSearchViewModel @Inject constructor(
     fun loadMore() {
         val state = _uiState.value
         if (!state.hasMore || state.isLoadingMore) return
-        if (state.query.isBlank() && !state.filters.retentionWarning) return
+        if (state.query.isBlank() && !state.filters.retentionWarning && state.selectedDatasetIds.isEmpty()) return
         _uiState.update { it.copy(page = it.page + 1) }
         search(reset = false)
     }
