@@ -171,119 +171,225 @@ fun MatchRadarScreen(
     viewModel: MatchRadarViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            TextButton(onClick = onBack) { Text("بازگشت") }
-            Column(modifier = Modifier.weight(1f)) {
-                Text("رادار هوشمند", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("تطبیق فایل و مشتری", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            TextButton(enabled = !state.loading, onClick = { viewModel.refresh(state.page) }) { Text("تازه‌سازی") }
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("فرصت‌های پیگیری", style = MaterialTheme.typography.titleSmall)
-            Text("${state.total} مورد", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !state.goldenOnly, onClick = { viewModel.setGoldenOnly(false) }, label = { Text("همه فرصت‌ها") })
-            FilterChip(selected = state.goldenOnly, onClick = { viewModel.setGoldenOnly(true) }, label = { Text("فرصت‌های طلایی ۹۰+") })
-        }
-        state.notice?.let {
-            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(10.dp)) {
-                Text(it, modifier = Modifier.fillMaxWidth().padding(12.dp), style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        state.error?.let {
-            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.errorContainer) {
-                Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text(it, color = MaterialTheme.colorScheme.onErrorContainer)
-                    TextButton(onClick = { viewModel.refresh(state.page) }) { Text("تلاش دوباره") }
-                }
-            }
-        }
-        if (!state.loading && state.error == null && state.items.isEmpty()) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 44.dp),
-                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(if (state.goldenOnly) "فعلاً فرصت طلایی جدیدی نیست" else "فعلاً تطبیقی برای پیگیری نیست", style = MaterialTheme.typography.titleMedium)
-                Text("فرصت‌های جدید اینجا نمایش داده می‌شوند.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(state.items, key = { it.id }) { match ->
-                OutlinedCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, if (match.score >= 90) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant),
-                    colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
+    val colors = MaterialTheme.colorScheme
+    val spacing = ir.divarfiling.mobile.core.design.AppSpacing
+    val shapes = ir.divarfiling.mobile.core.design.AppShapes
+    val icons = ir.divarfiling.mobile.core.design.DfIcons
+    val snack = remember { SnackbarHostState() }
+    LaunchedEffect(state.notice) {
+        state.notice?.let { snack.showSnackbar(it) }
+    }
+    Scaffold(
+        containerColor = colors.background,
+        snackbarHost = { SnackbarHost(snack) },
+        topBar = {
+            Surface(color = colors.surface, tonalElevation = 0.dp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.sm, vertical = spacing.xs),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                 ) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                match.title, modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 2, overflow = TextOverflow.Ellipsis,
-                            )
-                            Surface(color = if (match.score >= 90) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(8.dp)) {
-                                Text(
-                                    "${match.score} / ۱۰۰", modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
-                                    color = if (match.score >= 90) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                                )
-                            }
-                        }
-                        Text(
-                            "${match.contactName}  ·  " + if (match.source == "crm") "املاک من" else "فایلینگ دیوار",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        if (match.score >= 90) Text("فرصت طلایی", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                        match.reasons.take(2).forEach { reason ->
-                            Text("• $reason", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            TextButton(onClick = { onContact(match.contactId) }, modifier = Modifier.weight(1f)) { Text("مشتری") }
-                            TextButton(
-                                enabled = state.submittingId == null,
-                                onClick = { viewModel.act(match, dismiss = false) },
-                                modifier = Modifier.weight(1f),
-                            ) { Text("پیشنهاد") }
-                            TextButton(
-                                enabled = state.submittingId == null,
-                                onClick = { viewModel.act(match, dismiss = true) },
-                                modifier = Modifier.weight(1f),
-                            ) { Text("رد") }
-                        }
-                        TextButton(
-                            enabled = state.submittingId == null,
-                            onClick = { viewModel.scheduleFollowUp(match) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) { Text("پیگیری فردا · ساعت ۱۰") }
+                    IconButton(onClick = onBack) {
+                        Icon(icons.ArrowRight, contentDescription = "بازگشت")
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text("رادار هوشمند", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text("تطبیق فایل و مشتری", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                    }
+                    IconButton(enabled = !state.loading, onClick = { viewModel.refresh(state.page) }) {
+                        Icon(icons.RefreshCw, contentDescription = "تازه‌سازی")
                     }
                 }
             }
-            if (state.page > 1 || state.hasNext) {
-                item {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        TextButton(enabled = !state.loading && state.page > 1, onClick = { viewModel.refresh(state.page - 1) }) { Text("قبلی") }
-                        Text("صفحه ${state.page}", modifier = Modifier.padding(top = 12.dp))
-                        TextButton(enabled = !state.loading && state.hasNext, onClick = { viewModel.refresh(state.page + 1) }) { Text("بعدی") }
+        },
+    ) { insets ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(insets),
+            contentPadding = PaddingValues(start = spacing.screenHorizontal, end = spacing.screenHorizontal, top = spacing.sm, bottom = spacing.fabClearance),
+            verticalArrangement = Arrangement.spacedBy(spacing.xs),
+        ) {
+            item(key = "summary") {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = spacing.xs),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("فرصت‌های قابل پیگیری", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text("فایل‌های متناسب با مشتریان شما", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                    }
+                    Surface(shape = shapes.Chip, color = colors.primaryContainer) {
+                        Text("${state.total} مورد", modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs),
+                            style = MaterialTheme.typography.labelMedium, color = colors.onPrimaryContainer)
+                    }
+                }
+            }
+            item(key = "filters") {
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                    FilterChip(
+                        selected = !state.goldenOnly,
+                        onClick = { viewModel.setGoldenOnly(false) },
+                        label = { Text("همه فرصت‌ها") },
+                        shape = shapes.Chip,
+                    )
+                    FilterChip(
+                        selected = state.goldenOnly,
+                        onClick = { viewModel.setGoldenOnly(true) },
+                        label = { Text("طلایی · ۹۰+") },
+                        leadingIcon = if (state.goldenOnly) {{ Icon(icons.Zap, null, Modifier.size(15.dp)) }} else null,
+                        shape = shapes.Chip,
+                    )
+                }
+            }
+            if (state.loading) {
+                item(key = "loading") {
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                        repeat(3) {
+                            Surface(shape = shapes.Card, color = colors.surface, border = BorderStroke(1.dp, colors.outlineVariant)) {
+                                Column(Modifier.fillMaxWidth().padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                                    LinearProgressIndicator(Modifier.fillMaxWidth(.55f), color = colors.outlineVariant, trackColor = colors.surfaceVariant)
+                                    LinearProgressIndicator(Modifier.fillMaxWidth(.8f), color = colors.outlineVariant, trackColor = colors.surfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            state.error?.let { message ->
+                item(key = "error") {
+                    Surface(shape = shapes.Card, color = colors.errorContainer) {
+                        Column(Modifier.fillMaxWidth().padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                            Text(message, color = colors.onErrorContainer, style = MaterialTheme.typography.bodyMedium)
+                            TextButton(onClick = { viewModel.refresh(state.page) }) { Text("تلاش دوباره") }
+                        }
+                    }
+                }
+            }
+            if (!state.loading && state.error == null && state.items.isEmpty()) {
+                item(key = "empty") {
+                    Column(
+                        Modifier.fillMaxWidth().padding(vertical = spacing.xxxl),
+                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                    ) {
+                        Icon(icons.LocateFixed, contentDescription = null, modifier = Modifier.size(32.dp), tint = colors.primary)
+                        Text(if (state.goldenOnly) "فعلاً فرصت طلایی جدیدی نیست" else "فعلاً فرصتی برای پیگیری نیست",
+                            style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text("تطبیق‌های جدید اینجا نمایش داده می‌شوند.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                }
+            }
+            if (!state.loading && state.error == null) {
+                items(state.items, key = { it.id }) { match ->
+                    RadarOpportunityCard(
+                        match = match,
+                        busy = state.submittingId != null,
+                        onContact = { onContact(match.contactId) },
+                        onSuggest = { viewModel.act(match, dismiss = false) },
+                        onDismiss = { viewModel.act(match, dismiss = true) },
+                        onFollowUp = { viewModel.scheduleFollowUp(match) },
+                    )
+                }
+            }
+            if (!state.loading && state.error == null && (state.page > 1 || state.hasNext)) {
+                item(key = "pagination") {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween) {
+                        TextButton(enabled = state.page > 1, onClick = { viewModel.refresh(state.page - 1) }) { Text("قبلی") }
+                        Text("صفحه ${state.page}", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                        TextButton(enabled = state.hasNext, onClick = { viewModel.refresh(state.page + 1) }) { Text("بعدی") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RadarOpportunityCard(
+    match: RadarMatch,
+    busy: Boolean,
+    onContact: () -> Unit,
+    onSuggest: () -> Unit,
+    onDismiss: () -> Unit,
+    onFollowUp: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val spacing = ir.divarfiling.mobile.core.design.AppSpacing
+    val shapes = ir.divarfiling.mobile.core.design.AppShapes
+    val icons = ir.divarfiling.mobile.core.design.DfIcons
+    var more by remember(match.id) { mutableStateOf(false) }
+    val golden = match.score >= 90
+    OutlinedCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = shapes.Card,
+        border = BorderStroke(1.dp, if (golden) colors.primary.copy(alpha = .32f) else colors.outlineVariant),
+        colors = CardDefaults.outlinedCardColors(containerColor = colors.surface),
+    ) {
+        Column(Modifier.padding(spacing.sm), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                Text(match.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Surface(shape = shapes.Chip, color = if (golden) colors.primaryContainer else colors.surfaceVariant) {
+                    Text("${match.score}/۱۰۰", Modifier.padding(horizontal = spacing.xs, vertical = 5.dp),
+                        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
+                        color = if (golden) colors.onPrimaryContainer else colors.onSurfaceVariant)
+                }
+            }
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                Icon(icons.User, null, Modifier.size(14.dp), tint = colors.onSurfaceVariant)
+                Text(match.contactName, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Surface(shape = shapes.Chip, color = colors.surfaceVariant) {
+                    Row(Modifier.padding(horizontal = spacing.xs, vertical = 4.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(if (match.source == "crm") icons.Building else icons.LocateFixed,
+                            null, Modifier.size(13.dp), tint = colors.onSurfaceVariant)
+                        Text(if (match.source == "crm") "املاک من" else "دیوار",
+                            style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                    }
+                }
+            }
+            if (golden || match.reasons.isNotEmpty()) {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                    if (golden) {
+                        Icon(icons.Zap, null, Modifier.size(14.dp), tint = colors.primary)
+                        Text("فرصت طلایی", style = MaterialTheme.typography.labelSmall, color = colors.primary,
+                            fontWeight = FontWeight.SemiBold)
+                    }
+                    match.reasons.firstOrNull()?.let {
+                        Text(it, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall,
+                            color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            HorizontalDivider(color = colors.outlineVariant.copy(alpha = .65f))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                Button(onClick = onSuggest, enabled = !busy, modifier = Modifier.weight(1f),
+                    shape = shapes.Button, contentPadding = PaddingValues(horizontal = spacing.xs, vertical = spacing.xs)) {
+                    Text("ثبت پیشنهاد", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                }
+                OutlinedButton(onClick = onFollowUp, enabled = !busy, modifier = Modifier.weight(1f),
+                    shape = shapes.Button, contentPadding = PaddingValues(horizontal = spacing.xxs, vertical = spacing.xs)) {
+                    Icon(icons.Clock, null, Modifier.size(14.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("پیگیری", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                }
+                Box {
+                    IconButton(onClick = { more = true }, modifier = Modifier.size(40.dp)) {
+                        Icon(icons.MoreVertical, contentDescription = "گزینه‌های بیشتر")
+                    }
+                    DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+                        DropdownMenuItem(text = { Text("پرونده مشتری") }, onClick = { more = false; onContact() },
+                            leadingIcon = { Icon(icons.User, null) })
+                        DropdownMenuItem(text = { Text("رد تطبیق") }, enabled = !busy,
+                            onClick = { more = false; onDismiss() }, leadingIcon = { Icon(icons.X, null) })
                     }
                 }
             }
