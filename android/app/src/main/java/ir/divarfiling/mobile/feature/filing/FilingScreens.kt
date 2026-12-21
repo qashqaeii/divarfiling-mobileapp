@@ -819,6 +819,8 @@ fun ListingsScreen(
 @Composable
 fun FilingSearchScreen(
     initialQuery: String = "",
+    initialDatasetIds: String = "",
+    initialMap: Boolean = false,
     initialRetentionWarning: Boolean = false,
     onBack: () -> Unit = {},
     onListingClick: (String) -> Unit = {},
@@ -838,6 +840,11 @@ fun FilingSearchScreen(
     }
     val selectedMapMarker = mapMarkers.firstOrNull { it.token == state.selectedMapToken }
 
+    LaunchedEffect(initialDatasetIds, initialMap) {
+        if (initialDatasetIds.isNotBlank()) {
+            viewModel.initializeDatasetBrowse(initialDatasetIds.split(',').filter { it.isNotBlank() }.toSet(), initialMap)
+        }
+    }
     LaunchedEffect(initialQuery) {
         if (initialQuery.isNotBlank()) viewModel.setInitialQuery(initialQuery)
     }
