@@ -232,7 +232,9 @@ fun MatchRadarScreen(
         topBar = {
             Surface(color = colors.surface, tonalElevation = 0.dp) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.sm, vertical = spacing.xs),
+                    modifier = Modifier.fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                        .padding(horizontal = spacing.sm, vertical = spacing.xs),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                 ) {
