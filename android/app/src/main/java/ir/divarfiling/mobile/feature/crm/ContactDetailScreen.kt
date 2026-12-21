@@ -134,8 +134,10 @@ fun ContactDetailScreen(
             viewModel.clearMessage()
         }
         state.error?.let {
-            snackbarHostState.showDfMessage(it)
-            viewModel.clearMessage()
+            if (!state.showEditSheet) {
+                snackbarHostState.showDfMessage(it)
+                viewModel.clearMessage()
+            }
         }
     }
 
@@ -525,6 +527,7 @@ fun ContactDetailScreen(
                 catalogNeighborhoods = state.editDatasetNeighborhoods,
                 catalogStreets = state.editDatasetStreets,
                 isSubmitting = state.isSubmitting,
+                saveError = state.error,
                 statusEditable = state.data?.contact?.isArchived != true,
                 onNameChange = viewModel::onEditNameChange,
                 onPhoneChange = viewModel::onEditPhoneChange,
