@@ -174,7 +174,7 @@ fun MatchRadarScreen(
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(state.items, key = { it.id }) { match ->
-                Card(onClick = { onContact(match.contactId) }, modifier = Modifier.fillMaxWidth()) {
+                Card(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(match.title, style = MaterialTheme.typography.titleMedium)
                         Text(match.contactName, style = MaterialTheme.typography.bodyMedium)
@@ -186,16 +186,18 @@ fun MatchRadarScreen(
                         match.reasons.take(3).forEach { reason ->
                             Text("• $reason", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            TextButton(onClick = { onContact(match.contactId) }) { Text("جزئیات مشتری") }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            TextButton(onClick = { onContact(match.contactId) }, modifier = Modifier.weight(1f)) { Text("مشتری") }
                             TextButton(
                                 enabled = state.submittingId == null,
                                 onClick = { viewModel.act(match, dismiss = false) },
-                            ) { Text("ثبت پیشنهاد") }
+                                modifier = Modifier.weight(1f),
+                            ) { Text("پیشنهاد") }
                             TextButton(
                                 enabled = state.submittingId == null,
                                 onClick = { viewModel.act(match, dismiss = true) },
-                            ) { Text("رد تطبیق") }
+                                modifier = Modifier.weight(1f),
+                            ) { Text("رد") }
                         }
                         TextButton(
                             enabled = state.submittingId == null,
