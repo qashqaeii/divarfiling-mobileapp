@@ -32,6 +32,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 import kotlinx.serialization.json.*
 import javax.inject.Inject
 
@@ -70,6 +71,7 @@ data class RadarState(
 class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : ViewModel() {
     private val mutable = MutableStateFlow(RadarState())
     val state = mutable.asStateFlow()
+    private var fetchJob: Job? = null
 
     init { refresh() }
 
@@ -79,8 +81,10 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
         val current = mutable.value
         if (current.status == status && current.source == source && current.order == order &&
             current.minScore == minScore && current.query == query) return
+        fetchJob?.cancel()
         mutable.value = current.copy(status = status, source = source, order = order,
-            minScore = minScore, goldenOnly = minScore >= 90, query = query)
+            minScore = minScore, goldenOnly = minScore >= 90, query = query,
+            loading = false, loadingMore = false, page = 1, hasNext = false, items = emptyList())
         refresh()
     }
 
@@ -117,7 +121,7 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
     }
 
     fun act(match: RadarMatch, dismiss: Boolean) {
-        if (mutable.value.submittingId != null) return
+        if (mutable.value.submittingId != null || match.status == "suggested" || match.status == "dismissed") return
         if (match.source == "crm" && match.propertyId == null ||
             match.source == "divar" && match.listingToken.isNullOrBlank()) {
             mutable.value = mutable.value.copy(notice = "اطلاعات ملک برای این عملیات کامل نیست.")
@@ -143,7 +147,7 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                     submittingId = null,
                     notice = if (dismiss) "پیشنهاد رد شد." else "پیشنهاد برای مشتری ثبت شد.",
                 )
-                refresh(mutable.value.page)
+                refresh()
             } catch (exc: Exception) {
                 mutable.value = mutable.value.copy(submittingId = null, notice = "انجام عملیات ناموفق بود؛ دوباره تلاش کنید.")
             }
@@ -155,7 +159,7 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
     private fun fetch(page: Int, append: Boolean) {
         val before = mutable.value
         if (before.loading || before.loadingMore) return
-        viewModelScope.launch {
+        fetchJob = viewModelScope.launch {
             mutable.value = before.copy(loading = !append, loadingMore = append, error = null)
             try {
                 val envelope = api.getMatchRadar(page = page, minScore = before.minScore,
@@ -239,7 +243,7 @@ fun MatchRadarScreen(
                         Text("رادار هوشمند", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text("تطبیق فایل و مشتری", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                     }
-                    IconButton(enabled = !state.loading, onClick = { viewModel.refresh(state.page) }) {
+                    IconButton(enabled = !state.loading, onClick = { viewModel.refresh() }) {
                         Icon(icons.RefreshCw, contentDescription = "تازه‌سازی")
                     }
                 }
@@ -456,7 +460,7 @@ private fun RadarOpportunityCard(
                     shape = shapes.Button, contentPadding = PaddingValues(horizontal = spacing.xs, vertical = spacing.xs)) {
                     Text(if (match.status == "suggested") "ثبت‌شده" else "ثبت پیشنهاد", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                 }
-                OutlinedButton(onClick = onFollowUp, enabled = !busy, modifier = Modifier.weight(1f),
+                OutlinedButton(onClick = onFollowUp, enabled = !busy && match.status != "dismissed", modifier = Modifier.weight(1f),
                     shape = shapes.Button, contentPadding = PaddingValues(horizontal = spacing.xxs, vertical = spacing.xs)) {
                     Icon(icons.Clock, null, Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
@@ -469,7 +473,7 @@ private fun RadarOpportunityCard(
                     DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
                         DropdownMenuItem(text = { Text("پرونده مشتری") }, onClick = { more = false; onContact() },
                             leadingIcon = { Icon(icons.User, null) })
-                        DropdownMenuItem(text = { Text("رد تطبیق") }, enabled = !busy,
+                        DropdownMenuItem(text = { Text("رد تطبیق") }, enabled = !busy && match.status != "dismissed" && match.status != "suggested",
                             onClick = { more = false; onDismiss() }, leadingIcon = { Icon(icons.X, null) })
                     }
                 }
