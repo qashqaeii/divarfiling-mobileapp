@@ -4,6 +4,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -1336,10 +1339,10 @@ fun CrmHubScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     DfPrimaryButton(text = "ثبت مخاطب جدید", onClick = onQuickContact, modifier = Modifier.weight(1f))
                     IconButton(onClick = onCalendar, modifier = Modifier.size(48.dp)) {
-                        Icon(DfIcons.Calendar, contentDescription = "تقویم", tint = DfThemeColors.primary())
+                        Icon(DfIcons.Calendar, contentDescription = "تقویم", tint = DfThemeColors.textSecondary())
                     }
                     IconButton(onClick = onOwners, modifier = Modifier.size(48.dp)) {
-                        Icon(DfIcons.KeyRound, contentDescription = "مالکین", tint = DfThemeColors.primary())
+                        Icon(DfIcons.KeyRound, contentDescription = "مالکین", tint = DfThemeColors.textSecondary())
                     }
                 }
             }
@@ -1352,9 +1355,9 @@ fun CrmHubScreen(
             }
             item {
                 val known = !state.isLoading
-                Column(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("نمای کلی مدیریت مشتری", style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("نمای کلی", style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
+                    Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         CrmWorkspaceTile("مخاطبین", if(known) DateUtils.toPersianDigits(state.contactsCount.toString()) else "—",
                             if(known) "${DateUtils.toPersianDigits(state.newLeadsCount.toString())} سرنخ جدید" else "مدیریت مشتریان",
                             DfIcons.Users, onContacts, Modifier.weight(1f))
@@ -1362,7 +1365,7 @@ fun CrmHubScreen(
                             if(known) "${DateUtils.toPersianDigits(state.openCasesCount.toString())} پرونده باز" else "بانک املاک",
                             DfIcons.Building, onProperties, Modifier.weight(1f))
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         CrmWorkspaceTile("معاملات", if(known) DateUtils.toPersianDigits(state.activeDealsCount.toString()) else "—",
                             if(known) DateUtils.toPersianDigits(dealsValueLabel) else "فروش و اجاره", DfIcons.Handshake, onDeals, Modifier.weight(1f))
                         CrmWorkspaceTile("مالی معاملات", if(known) DateUtils.toPersianDigits(advisorIncomeLabel) else "—",
@@ -1401,11 +1404,11 @@ internal fun CrmHubScreenContentPreview() {
             modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal), onClick = {}) }
         item {
             Column(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     CrmWorkspaceTile("مخاطبین", "۲۴۸", "۳۲ سرنخ جدید", DfIcons.Users, {}, Modifier.weight(1f))
                     CrmWorkspaceTile("املاک من", "۱۲۸", "۴ پرونده باز", DfIcons.Building, {}, Modifier.weight(1f))
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     CrmWorkspaceTile("معاملات", "۱۲", "ارزش کل معاملات", DfIcons.Handshake, {}, Modifier.weight(1f))
                     CrmWorkspaceTile("مالی معاملات", "—", "درآمد این ماه", DfIcons.Coins, {}, Modifier.weight(1f))
                 }
@@ -1456,9 +1459,9 @@ private fun TodayScreenPreview() {
 private fun CrmWorkspaceRow(title: String, subtitle: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Surface(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = AppShapes.CardSmall, color = DfThemeColors.surfaceVariant().copy(alpha = 0.35f),
         border = null, shadowElevation = 0.dp) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(icon, null, tint = DfThemeColors.primary(), modifier = Modifier.size(22.dp))
+            Icon(icon, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(22.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = AppTypography.labelLarge, fontWeight = FontWeight.Bold)
                 Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textSecondary())
@@ -1469,13 +1472,13 @@ private fun CrmWorkspaceRow(title: String, subtitle: String, icon: ImageVector, 
 }
 @Composable
 private fun CrmWorkspaceTile(title: String, value: String, subtitle: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(onClick = onClick, modifier = modifier, shape = AppShapes.CardSmall, color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f), border = null, shadowElevation = 0.dp) {
-        Column(Modifier.fillMaxWidth().heightIn(min = 100.dp).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Surface(onClick = onClick, modifier = modifier.fillMaxHeight(), shape = AppShapes.CardSmall, color = DfThemeColors.surfaceVariant().copy(alpha = 0.32f), border = null, shadowElevation = 0.dp) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(icon, null, tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
+                Icon(icon, null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
                 Text(title, Modifier.weight(1f), style = AppTypography.labelLarge, fontWeight = FontWeight.SemiBold, color = DfThemeColors.textPrimary())
             }
-            Text(value, style = AppTypography.sectionTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
+            Text(value, style = AppTypography.cardTitle, fontWeight = FontWeight.Bold, color = DfThemeColors.textPrimary())
             Text(subtitle, style = AppTypography.meta, color = DfThemeColors.textSecondary())
         }
     }
