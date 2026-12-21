@@ -27,7 +27,10 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
         uri?.let(viewModel::select)
     }
     val templatePicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        uri?.let(viewModel::saveTemplate)
+        uri?.let { viewModel.saveTemplate(it) }
+    }
+    val excelPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) { uri ->
+        uri?.let { viewModel.saveTemplate(it, excel = true) }
     }
     Scaffold(containerColor = DfScreenContainerColor,
         topBar = { DfFeatureHeader("ورود اطلاعات CRM", "مخاطبین و املاک من", onBack) }) { padding ->
@@ -39,19 +42,30 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
                         DfFeatureSection("انتخاب مقصد")
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             CrmImportKind.entries.forEach { kind ->
-                                DfFeatureFilter(state.kind == kind, { viewModel.chooseKind(kind) }, kind.label, enabled = !state.busy && !state.selecting)
+                                DfFeatureFilter(state.kind == kind, { viewModel.chooseKind(kind) }, kind.label, enabled = !state.busy && !state.selecting && !state.templateBusy)
                             }
                         }
                         Text("از فایل CSV یا XLSX استفاده کنید؛ حداکثر ۲ مگابایت و ۱۰۰۰ ردیف. فایل‌های ملکی در وضعیت پیش‌نویس ثبت می‌شوند.",
                             style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
                         Text("ستون الزامی: " + if (state.kind == CrmImportKind.CONTACTS) "نام" else "عنوان",
                             style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
-                        Text("نمونه ستون‌ها: " + state.kind.template.replace(",", "، "), style = AppTypography.labelSmall,
-                            color = DfThemeColors.textSecondary())
+                        if (state.kind == CrmImportKind.CONTACTS) {
+                            Text("قالب کامل: اطلاعات هویتی و ارتباطی، بودجه، محدوده، ویژگی‌های ملک و ترجیحات سازنده. فقط برگه مخاطبین را تکمیل کنید؛ راهنما و نمونه جدا هستند.",
+                                style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+                            DfFeatureAction("دانلود قالب کامل اکسل", {
+                                excelPicker.launch("mizkar-contacts-template.xlsx")
+                            }, Modifier.fillMaxWidth(),
+                                enabled = !state.busy && !state.selecting && !state.templateBusy, loading = state.templateBusy)
+                            Text("مبلغ‌ها به تومان؛ تاریخ شمسی یا میلادی. ردیف‌های نامعتبر با ذکر ستون گزارش می‌شوند.",
+                                style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                        } else {
+                            Text("نمونه ستون‌ها: " + state.kind.template.replace(",", "، "), style = AppTypography.labelSmall,
+                                color = DfThemeColors.textSecondary())
+                        }
                         DfFeatureAction("دانلود قالب استاندارد CSV", {
                             templatePicker.launch(state.kind.templateFilename)
                         }, Modifier.fillMaxWidth(), secondary = true,
-                            enabled = !state.busy && !state.selecting && !state.templateBusy, loading = state.templateBusy)
+                            enabled = !state.busy && !state.selecting && !state.templateBusy, loading = state.templateBusy && state.kind == CrmImportKind.PROPERTIES)
                         state.templateMessage?.let { Text(it, style = AppTypography.labelSmall, color = DfThemeColors.success()) }
                     }
                 }
@@ -67,7 +81,7 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
                         Text("فایل فقط پس از تأیید شما به سرور فایلینگ ارسال می‌شود. ارسال دوباره همان فایل، همان رسید قبلی را بازمی‌گرداند.",
                             style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
                         DfFeatureAction("تأیید و شروع ورود", { confirm = true }, Modifier.fillMaxWidth(),
-                            enabled = state.uri != null && !state.busy && !state.selecting && state.result == null, loading = state.busy)
+                            enabled = state.uri != null && !state.busy && !state.selecting && !state.templateBusy && state.result == null, loading = state.busy)
                         if (state.busy || state.selecting) LinearProgressIndicator(Modifier.fillMaxWidth())
                     }
                 }

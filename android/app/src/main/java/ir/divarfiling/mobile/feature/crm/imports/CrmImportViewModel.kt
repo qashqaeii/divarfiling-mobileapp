@@ -115,7 +115,7 @@ class CrmImportViewModel @Inject constructor(
         }
     }
 
-    fun saveTemplate(uri: Uri) {
+    fun saveTemplate(uri: Uri, excel: Boolean = false) {
         val snapshot = mutable.value
         if (snapshot.busy || snapshot.selecting || snapshot.templateBusy) return
         mutable.update { it.copy(templateBusy = true, templateMessage = null, error = null) }
@@ -125,10 +125,16 @@ class CrmImportViewModel @Inject constructor(
                 if (!response.ok) error(response.error ?: "دریافت قالب نمونه ناموفق بود.")
                 else {
                     val template = response.requireData<CrmImportTemplateData>(json)
-                    require(template.csvContent.isNotBlank()) { "محتوای قالب خالی است." }
+                    val bytes = if (excel) {
+                        val encoded = template.xlsxContentBase64
+                        require(!encoded.isNullOrBlank()) { "قالب اکسل در سرور هنوز در دسترس نیست؛ قالب CSV را انتخاب کنید." }
+                        require(encoded.length <= MAX_BYTES * 2) { "حجم قالب بیش از حد مجاز است." }
+                        android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)
+                    } else template.csvContent.toByteArray(Charsets.UTF_8)
+                    require(bytes.isNotEmpty() && bytes.size <= MAX_BYTES) { "محتوای قالب نامعتبر است." }
                     withContext(Dispatchers.IO) {
                         context.contentResolver.openOutputStream(uri, "wt")?.use { output ->
-                            output.write(template.csvContent.toByteArray(Charsets.UTF_8))
+                            output.write(bytes)
                             output.flush()
                         } ?: error("ذخیره فایل انجام نشد.")
                     }

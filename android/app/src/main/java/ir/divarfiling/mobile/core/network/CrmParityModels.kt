@@ -44,6 +44,7 @@ data class CrmImportColumnDto(
     val hint: String = "",
     val example: String = "",
     @SerialName("values_key") val valuesKey: String? = null,
+    val group: String = "",
 )
 
 @Serializable
@@ -52,6 +53,8 @@ data class CrmImportTemplateData(
     val filename: String = "",
     @SerialName("mime_type") val mimeType: String = "text/csv",
     @SerialName("csv_content") val csvContent: String = "",
+    @SerialName("xlsx_filename") val xlsxFilename: String? = null,
+    @SerialName("xlsx_content_base64") val xlsxContentBase64: String? = null,
     val columns: List<CrmImportColumnDto> = emptyList(),
     @SerialName("value_options") val valueOptions: Map<String, List<String>> = emptyMap(),
     @SerialName("max_rows") val maxRows: Int = 1000,
