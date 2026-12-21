@@ -324,6 +324,13 @@ interface MobileApi {
         @Body body: SendListingRequest,
     ): ApiEnvelope
 
+    @GET("crm/radar")
+    suspend fun getMatchRadar(
+        @Query("page") page: Int = 1,
+        @Query("page_size") pageSize: Int = 20,
+        @Query("status") status: String = "active",
+    ): ApiEnvelope
+
     @GET("crm/contacts/{id}/matches")
     suspend fun getContactMatches(
         @Path("id") contactId: Long,
