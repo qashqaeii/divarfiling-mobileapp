@@ -41,6 +41,7 @@ data class RadarMatch(
 
 data class RadarState(
     val loading: Boolean = false,
+    val goldenOnly: Boolean = false,
     val error: String? = null,
     val items: List<RadarMatch> = emptyList(),
     val total: Int = 0,
@@ -56,6 +57,12 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
     val state = mutable.asStateFlow()
 
     init { refresh() }
+
+    fun setGoldenOnly(enabled: Boolean) {
+        if (mutable.value.goldenOnly == enabled) return
+        mutable.value = mutable.value.copy(goldenOnly = enabled)
+        refresh(1)
+    }
 
     fun scheduleFollowUp(match: RadarMatch) {
         if (mutable.value.submittingId != null) return
@@ -120,7 +127,8 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
         viewModelScope.launch {
             mutable.value = mutable.value.copy(loading = true, error = null)
             try {
-                val envelope = api.getMatchRadar(page = page)
+                val golden = mutable.value.goldenOnly
+                val envelope = api.getMatchRadar(page = page, minScore = if (golden) 90 else 0, order = "score")
                 if (!envelope.ok) error(envelope.error ?: "دریافت پیشنهادها ناموفق بود")
                 val data = envelope.data?.jsonObject ?: error("پاسخ سرور نامعتبر است")
                 val matches = data["items"]?.jsonArray?.map { element ->
@@ -140,6 +148,7 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                     )
                 }.orEmpty()
                 mutable.value = RadarState(
+                    goldenOnly = golden,
                     items = matches,
                     total = data["total"]?.jsonPrimitive?.intOrNull ?: matches.size,
                     page = data["page"]?.jsonPrimitive?.intOrNull ?: page,
@@ -179,6 +188,10 @@ fun MatchRadarScreen(
             Text("فرصت‌های پیگیری", style = MaterialTheme.typography.titleSmall)
             Text("${state.total} مورد", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = !state.goldenOnly, onClick = { viewModel.setGoldenOnly(false) }, label = { Text("همه فرصت‌ها") })
+            FilterChip(selected = state.goldenOnly, onClick = { viewModel.setGoldenOnly(true) }, label = { Text("فرصت‌های طلایی ۹۰+") })
+        }
         state.notice?.let {
             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(10.dp)) {
                 Text(it, modifier = Modifier.fillMaxWidth().padding(12.dp), style = MaterialTheme.typography.bodySmall)
@@ -199,7 +212,7 @@ fun MatchRadarScreen(
                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("فعلاً تطبیقی برای پیگیری نیست", style = MaterialTheme.typography.titleMedium)
+                Text(if (state.goldenOnly) "فعلاً فرصت طلایی جدیدی نیست" else "فعلاً تطبیقی برای پیگیری نیست", style = MaterialTheme.typography.titleMedium)
                 Text("فرصت‌های جدید اینجا نمایش داده می‌شوند.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
