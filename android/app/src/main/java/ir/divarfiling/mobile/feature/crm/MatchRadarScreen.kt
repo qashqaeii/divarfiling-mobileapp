@@ -13,6 +13,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.divarfiling.mobile.core.network.MobileApi
+import ir.divarfiling.mobile.core.network.PropertyMatchDto
+import ir.divarfiling.mobile.core.network.ContactSuggestRequest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -26,6 +28,9 @@ data class RadarMatch(
     val title: String,
     val source: String,
     val score: Int,
+    val propertyId: Long? = null,
+    val listingToken: String? = null,
+    val reasons: List<String> = emptyList(),
 )
 
 data class RadarState(
@@ -35,6 +40,8 @@ data class RadarState(
     val total: Int = 0,
     val page: Int = 1,
     val hasNext: Boolean = false,
+    val submittingId: Long? = null,
+    val notice: String? = null,
 )
 
 @HiltViewModel
@@ -43,6 +50,35 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
     val state = mutable.asStateFlow()
 
     init { refresh() }
+
+    fun act(match: RadarMatch, dismiss: Boolean) {
+        if (mutable.value.submittingId != null) return
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(submittingId = match.id, notice = null)
+            try {
+                val payload = PropertyMatchDto(
+                    source = match.source,
+                    score = match.score,
+                    title = match.title,
+                    propertyId = match.propertyId,
+                    token = match.listingToken,
+                )
+                val result = if (dismiss) {
+                    api.dismissContactMatch(match.contactId, payload)
+                } else {
+                    api.suggestContactMatches(match.contactId, ContactSuggestRequest(matches = listOf(payload)))
+                }
+                if (!result.ok) error(result.error ?: "عملیات ناموفق بود")
+                mutable.value = mutable.value.copy(
+                    submittingId = null,
+                    notice = if (dismiss) "پیشنهاد رد شد." else "پیشنهاد برای مشتری ثبت شد.",
+                )
+                refresh()
+            } catch (exc: Exception) {
+                mutable.value = mutable.value.copy(submittingId = null, notice = "انجام عملیات ناموفق بود؛ دوباره تلاش کنید.")
+            }
+        }
+    }
 
     fun refresh(page: Int = 1) {
         if (mutable.value.loading) return
@@ -63,6 +99,9 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                         title = str("title"),
                         source = str("source"),
                         score = num("score"),
+                        propertyId = item["property_id"]?.jsonPrimitive?.longOrNull,
+                        listingToken = str("listing_token").ifBlank { null },
+                        reasons = item["reasons"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty(),
                     )
                 }.orEmpty()
                 mutable.value = RadarState(
@@ -92,6 +131,7 @@ fun MatchRadarScreen(
         }
         Text("تطبیق‌های ثبت‌شده فایل و مشتری", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
+        state.notice?.let { Text(it, modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         state.error?.let {
             Text(it, color = MaterialTheme.colorScheme.error)
@@ -111,7 +151,20 @@ fun MatchRadarScreen(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Text("مشاهده تطبیق‌های مشتری", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                        match.reasons.take(3).forEach { reason ->
+                            Text("• $reason", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            TextButton(onClick = { onContact(match.contactId) }) { Text("جزئیات مشتری") }
+                            TextButton(
+                                enabled = state.submittingId == null,
+                                onClick = { viewModel.act(match, dismiss = false) },
+                            ) { Text("ثبت پیشنهاد") }
+                            TextButton(
+                                enabled = state.submittingId == null,
+                                onClick = { viewModel.act(match, dismiss = true) },
+                            ) { Text("رد تطبیق") }
+                        }
                     }
                 }
             }
