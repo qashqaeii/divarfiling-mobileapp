@@ -15,6 +15,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.divarfiling.mobile.core.network.MobileApi
 import ir.divarfiling.mobile.core.network.PropertyMatchDto
 import ir.divarfiling.mobile.core.network.ContactSuggestRequest
+import ir.divarfiling.mobile.core.network.ReminderCreateRequest
+import java.time.OffsetDateTime
+import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -50,6 +53,30 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
     val state = mutable.asStateFlow()
 
     init { refresh() }
+
+    fun scheduleFollowUp(match: RadarMatch) {
+        if (mutable.value.submittingId != null) return
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(submittingId = match.id, notice = null)
+            try {
+                val dueAt = OffsetDateTime.now(ZoneId.systemDefault())
+                    .plusDays(1).withHour(10).withMinute(0).withSecond(0).withNano(0)
+                    .toString()
+                val response = api.createStandaloneReminder(
+                    ReminderCreateRequest(
+                        title = "پیگیری تطبیق: ${match.title.take(90)}",
+                        dueAt = dueAt,
+                        contactId = match.contactId,
+                        note = "رادار هوشمند فایل و مشتری",
+                    ),
+                )
+                if (!response.ok) error(response.error ?: "ثبت یادآور ناموفق بود")
+                mutable.value = mutable.value.copy(submittingId = null, notice = "یادآور برای فردا ساعت ۱۰ ثبت شد.")
+            } catch (exc: Exception) {
+                mutable.value = mutable.value.copy(submittingId = null, notice = "ثبت یادآور ناموفق بود؛ دوباره تلاش کنید.")
+            }
+        }
+    }
 
     fun act(match: RadarMatch, dismiss: Boolean) {
         if (mutable.value.submittingId != null) return
@@ -165,6 +192,10 @@ fun MatchRadarScreen(
                                 onClick = { viewModel.act(match, dismiss = true) },
                             ) { Text("رد تطبیق") }
                         }
+                        TextButton(
+                            enabled = state.submittingId == null,
+                            onClick = { viewModel.scheduleFollowUp(match) },
+                        ) { Text("یادآور فردا، ساعت ۱۰") }
                     }
                 }
             }
