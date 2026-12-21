@@ -89,7 +89,7 @@ fun DfListingImage(
 private fun DfListingImagePlaceholder(contentDescription: String?) {
     Image(
         painter = painterResource(R.drawable.img_listing_placeholder),
-        contentDescription = contentDescription,
+        contentDescription = contentDescription ?: "تصویر نمونه ساختمان؛ ملک بدون عکس",
         modifier = Modifier.fillMaxSize(),
         contentScale = ContentScale.Crop,
     )

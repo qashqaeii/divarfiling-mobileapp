@@ -1,18 +1,14 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="120dp"
-    android:height="120dp"
-    android:viewportWidth="120"
-    android:viewportHeight="120">
-    <path
-        android:fillColor="#E8E4F8"
-        android:pathData="M0,0h120v120H0z" />
-    <path
-        android:fillColor="#7C3AED"
-        android:pathData="M24,78V42h72v36H24zM30,48v24h60V48H30z" />
-    <path
-        android:fillColor="#A78BFA"
-        android:pathData="M36,66l12,-14 10,12 8,-10 18,22H36z" />
-    <path
-        android:fillColor="#C4B5FD"
-        android:pathData="M78,52a6,6 0,1 1,-0.01,0z" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="120dp" android:height="120dp" android:viewportWidth="120" android:viewportHeight="120">
+    <path android:fillColor="#E8EEEC" android:pathData="M0,0H120V120H0Z" />
+    <path android:fillColor="#D3DEDA" android:pathData="M0,92H120V120H0Z M8,25H112V26H8Z M8,46H112V47H8Z" />
+    <path android:fillColor="#B1C4C1" android:pathData="M12,58L35,46L49,53V95H12Z M82,47L101,36L111,42V95H82Z" />
+    <path android:fillColor="#78938F" android:pathData="M32,34L70,19L91,30V95H32Z" />
+    <path android:fillColor="#426763" android:pathData="M70,19L91,30V95H70Z" />
+    <path android:fillColor="#F9F7EF" android:pathData="M37,39L64,29V95H37Z" />
+    <path android:fillColor="#A2B6B0" android:pathData="M42,43L49,40V51L42,54Z M54,38L61,35V46L54,49Z M42,59L49,56V67L42,70Z M54,54L61,51V62L54,65Z M42,75L49,72V83L42,86Z M54,70L61,67V78L54,81Z" />
+    <path android:fillColor="#B1C4C1" android:pathData="M75,36L85,41V51L75,46Z M75,53L85,58V68L75,63Z M75,70L85,75V85L75,80Z" />
+    <path android:fillColor="#426763" android:pathData="M18,65H26V72H18Z M18,78H26V85H18Z M96,51H103V59H96Z M96,66H103V74H96Z M96,81H103V89H96Z" />
+    <path android:fillColor="#D4AA72" android:pathData="M54,84L63,81V95H54Z" />
+    <path android:fillColor="#426763" android:pathData="M8,96H112V98H8Z" />
+    <path android:fillColor="#A2B6B0" android:pathData="M16,94V87H18V94Z M13,88L17,80L21,88Z M104,94V87H106V94Z M101,88L105,80L109,88Z" />
 </vector>
