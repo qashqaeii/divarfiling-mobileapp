@@ -5,6 +5,8 @@ import ir.divarfiling.mobile.core.design.components.dfMotionReveal
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,7 +59,7 @@ import ir.divarfiling.mobile.core.design.components.DfListingImage
 import ir.divarfiling.mobile.core.network.PropertyDto
 import ir.divarfiling.mobile.core.network.PropertyFolderBriefDto
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun PropertyListCard(
     property: PropertyDto,
@@ -67,6 +69,7 @@ fun PropertyListCard(
     selectionMode: Boolean = false,
     selected: Boolean = false,
     onToggleSelect: (() -> Unit)? = null,
+    onLongSelect: (() -> Unit)? = null,
     onArchiveDueClick: (() -> Unit)? = null,
 ) {
     var actionsExpanded by remember(property.id) { mutableStateOf(false) }
@@ -82,14 +85,10 @@ fun PropertyListCard(
         ?: property.images.firstOrNull()
 
     Surface(
-        onClick = {
-            if (selectionMode) {
-                onToggleSelect?.invoke()
-            } else {
-                onClick()
-            }
-        },
-        modifier = modifier.fillMaxWidth().dfMotionReveal(DfRevealPattern.SoftScale).semantics { if (selectionMode) this.selected = selected },
+        modifier = modifier.fillMaxWidth().combinedClickable(
+            onClick = { if (selectionMode) onToggleSelect?.invoke() else onClick() },
+            onLongClick = { onLongSelect?.invoke() },
+        ).dfMotionReveal(DfRevealPattern.SoftScale).semantics { if (selectionMode) this.selected = selected },
         shape = AppShapes.Card,
         color = if (selected) androidx.compose.ui.graphics.lerp(DfThemeColors.surface(), DfThemeColors.primary(), 0.08f) else DfThemeColors.surface(),
         border = BorderStroke(
