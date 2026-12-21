@@ -24,11 +24,13 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.widthIn
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfIcons
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -74,20 +76,20 @@ fun DfSnackbar(
     actionColor: Color = DfThemeColors.primary(),
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+        modifier = modifier.fillMaxWidth().widthIn(max = 520.dp).padding(horizontal = 12.dp, vertical = 8.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
         shape = AppShapes.CardSmall,
         color = containerColor,
         contentColor = contentColor,
         border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = 2.dp,
+        shadowElevation = 8.dp,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(DfIcons.Info, contentDescription = null, tint = actionColor, modifier = Modifier.size(22.dp))
+            Icon(DfIcons.Info, contentDescription = null, tint = actionColor, modifier = Modifier.size(20.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(snackbarData.visuals.message, style = AppTypography.bodyDescription,
                     fontWeight = FontWeight.Medium, color = contentColor)
@@ -114,4 +116,5 @@ suspend fun SnackbarHostState.showDfMessage(
     message = message,
     actionLabel = actionLabel,
     withDismissAction = true,
+    duration = SnackbarDuration.Short,
 )
