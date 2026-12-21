@@ -124,7 +124,7 @@ object Routes {
     const val CRM_IMPORT = "crm/import?kind={kind}"
     fun crmImport(kind: String = "contacts") = "crm/import?kind=$kind"
     const val FILING = "filing"
-    const val FILING_SEARCH = "filing/search?query={query}"
+    const val FILING_SEARCH = "filing/search?query={query}&datasetIds={datasetIds}&map={map}"
     const val FILING_RETENTION_WARNINGS = "filing/retention-warnings"
     const val FILING_LISTINGS = "filing/{datasetId}"
     const val FILING_LISTING_DETAIL = "filing/listing/{token}"
@@ -207,6 +207,7 @@ object Routes {
         "crm/contacts?customerType=${Uri.encode(customerType.orEmpty())}"
     fun toolCalculator(toolId: String) = "tools/$toolId"
     fun filingSearch(query: String = "") = "filing/search?query=${Uri.encode(query)}"
+    fun multiDatasetBrowse(ids: Set<String>, map: Boolean) = "filing/search?query=&datasetIds=${Uri.encode(ids.sorted().joinToString(","))}&map=$map"
     fun filingRetentionWarnings() = FILING_RETENTION_WARNINGS
     fun contactDetail(contactId: Long, openMatches: Boolean = false) =
         "crm/contacts/$contactId?openMatches=$openMatches"
@@ -837,6 +838,7 @@ fun DivarFilingNavHost(
                         DatasetsScreen(
                             onDatasetClick = { id -> navController.navigate(Routes.listings(id)) },
                             onGlobalSearch = { query -> navController.navigate(if(query.isBlank()) Routes.globalSearch() else Routes.filingSearch(query)) },
+                            onMultiDatasetBrowse = { ids, map -> navController.navigate(Routes.multiDatasetBrowse(ids, map)) },
                             onDatasetInsights = { id -> navController.navigate(Routes.datasetInsights(id)) },
                             onDatasetMap = { id -> navController.navigate(Routes.datasetMap(id)) },
                             onNavigateExtract = { navController.navigate(Routes.EXTRACT) },
@@ -851,11 +853,15 @@ fun DivarFilingNavHost(
                                 type = NavType.StringType
                                 defaultValue = ""
                             },
+                            navArgument("datasetIds") { type = NavType.StringType; defaultValue = "" },
+                            navArgument("map") { type = NavType.BoolType; defaultValue = false },
                         ),
                     ) { entry ->
                         val query = entry.arguments?.getString("query").orEmpty()
                         FilingSearchScreen(
                             initialQuery = query,
+                            initialDatasetIds = entry.arguments?.getString("datasetIds").orEmpty(),
+                            initialMap = entry.arguments?.getBoolean("map") ?: false,
                             onBack = { navController.popBackStack() },
                             onListingClick = { token -> navController.navigate(Routes.listingDetail(token)) },
                         )
