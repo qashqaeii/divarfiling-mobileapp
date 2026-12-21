@@ -70,6 +70,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.DossierShareKind
+import ir.divarfiling.mobile.core.design.DossierShareFormatter
 import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.components.DossierShareSheet
 import ir.divarfiling.mobile.core.share.DossierShareActions
@@ -384,6 +385,31 @@ fun PropertiesScreen(
                         style = AppTypography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                     )
+                    val selectedProperties = state.properties.filter { it.id in state.selectedPropertyIds }
+                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                        DfPrimaryButton(
+                            text = "اشتراک‌گذاری",
+                            onClick = {
+                                val message = selectedProperties.joinToString("\n\n──────────\n\n") {
+                                    DossierShareFormatter.fromProperty(it)
+                                }
+                                if (message.isNotBlank()) DossierShareActions.shareText(context, message, "اشتراک املاک انتخاب‌شده")
+                            },
+                            enabled = selectedProperties.isNotEmpty() && !state.bulkSubmitting,
+                            modifier = Modifier.weight(1f),
+                        )
+                        DfSecondaryButton(
+                            text = "کپی اطلاعات",
+                            onClick = {
+                                val message = selectedProperties.joinToString("\n\n──────────\n\n") {
+                                    DossierShareFormatter.fromProperty(it)
+                                }
+                                if (message.isNotBlank()) DossierShareActions.copyToClipboard(context, message, "selected_properties")
+                            },
+                            enabled = selectedProperties.isNotEmpty() && !state.bulkSubmitting,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                     if (state.archiveScope != PropertyArchiveScope.ARCHIVED) {
                         ir.divarfiling.mobile.core.design.components.DfFeatureAction(text = "انتشار گروهی در بازار", icon = DfIcons.Upload, onClick = { publisher.openBulk(state.selectedPropertyIds) },
                             enabled = !state.bulkSubmitting, modifier = Modifier.fillMaxWidth())
