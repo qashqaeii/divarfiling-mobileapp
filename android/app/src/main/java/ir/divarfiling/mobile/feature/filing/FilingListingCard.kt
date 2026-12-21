@@ -2,6 +2,8 @@ package ir.divarfiling.mobile.feature.filing
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,11 +59,13 @@ import ir.divarfiling.mobile.core.filing.ListingValueUtils
 import ir.divarfiling.mobile.core.network.ListingDto
 import ir.divarfiling.mobile.feature.filing.components.FilingChrome
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun FilingListingCard(
     listing: ListingDto,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    selected: Boolean = false,
     onOpenDivar: (() -> Unit)? = null,
     onShare: (() -> Unit)? = null,
     datasetLabel: String? = null,
@@ -86,17 +90,15 @@ fun FilingListingCard(
         listing.floor?.takeIf { it.isNotBlank() }?.let { "طبقه $it" },
     )
     Surface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth().dfReveal(reveal).graphicsLayer {
+        modifier = modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick ?: onClick).dfReveal(reveal).graphicsLayer {
             scaleX = pressScale
             scaleY = pressScale
         },
         shape = RoundedCornerShape(12.dp),
         color = FilingChrome.surface(),
-        border = FilingChrome.border(),
+        border = if (selected) BorderStroke(2.dp, DfThemeColors.primary()) else FilingChrome.border(),
         shadowElevation = 0.dp,
         tonalElevation = 0.dp,
-        interactionSource = interaction,
     ) {
         Column(Modifier.fillMaxWidth().padding(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
