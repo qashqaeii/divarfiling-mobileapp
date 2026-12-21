@@ -44,6 +44,7 @@ import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.design.components.DfNavItem
 import ir.divarfiling.mobile.core.design.components.DfScreenContainerColor
 import ir.divarfiling.mobile.feature.auth.LoginScreen
+import ir.divarfiling.mobile.feature.crm.MatchRadarScreen
 import ir.divarfiling.mobile.feature.crm.ContactDetailScreen
 import ir.divarfiling.mobile.feature.crm.ContactsScreen
 import ir.divarfiling.mobile.feature.crm.CrmHubScreen
@@ -118,6 +119,7 @@ object Routes {
     const val CRM_CONTACTS = "crm/contacts?customerType={customerType}"
     const val CRM_CONTACT_DETAIL = "crm/contacts/{contactId}?openMatches={openMatches}"
     const val CRM_TODAY = "crm/today"
+    const val CRM_RADAR = "crm/radar"
     const val CRM_AUTOMATION = "crm/automation"
     const val CRM_DUPLICATES = "crm/duplicates"
     const val SYNC_CONFLICTS = "sync/conflicts"
@@ -759,6 +761,12 @@ fun DivarFilingNavHost(
                             onLeads = { navController.navigate(Routes.marketplaceLeads()) },
                             onBack = { navController.popBackStack() },
                             onProperty = { id -> navController.navigate(Routes.propertyDetail(id)) },
+                        )
+                    }
+                    composable(Routes.CRM_RADAR) {
+                        MatchRadarScreen(
+                            onBack = { navController.popBackStack() },
+                            onContact = { id -> navController.navigate(Routes.contactDetail(id, openMatches = true)) },
                         )
                     }
                     composable(Routes.CRM_PROPERTIES) {
