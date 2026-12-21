@@ -80,6 +80,11 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
 
     fun act(match: RadarMatch, dismiss: Boolean) {
         if (mutable.value.submittingId != null) return
+        if (match.source == "crm" && match.propertyId == null ||
+            match.source == "divar" && match.listingToken.isNullOrBlank()) {
+            mutable.value = mutable.value.copy(notice = "اطلاعات ملک برای این عملیات کامل نیست.")
+            return
+        }
         viewModelScope.launch {
             mutable.value = mutable.value.copy(submittingId = match.id, notice = null)
             try {
@@ -100,7 +105,7 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                     submittingId = null,
                     notice = if (dismiss) "پیشنهاد رد شد." else "پیشنهاد برای مشتری ثبت شد.",
                 )
-                refresh()
+                refresh(mutable.value.page)
             } catch (exc: Exception) {
                 mutable.value = mutable.value.copy(submittingId = null, notice = "انجام عملیات ناموفق بود؛ دوباره تلاش کنید.")
             }
