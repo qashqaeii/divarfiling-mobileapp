@@ -274,17 +274,50 @@ fun MatchRadarScreen(
             }
             item(key = "filters") {
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                    OutlinedTextField(
-                        value = searchDraft, onValueChange = { searchDraft = it },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        placeholder = { Text("جستجوی مشتری یا عنوان ملک") },
-                        shape = shapes.Card,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { viewModel.setFilters(query = searchDraft.trim()) }),
-                        trailingIcon = {
-                            TextButton(onClick = { viewModel.setFilters(query = searchDraft.trim()) }) { Text("جستجو") }
-                        },
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                    ) {
+                        OutlinedTextField(
+                            value = searchDraft,
+                            onValueChange = { searchDraft = it },
+                            modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodySmall,
+                            placeholder = { Text("جستجوی مشتری یا ملک", style = MaterialTheme.typography.bodySmall) },
+                            leadingIcon = { Icon(icons.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                            trailingIcon = {
+                                if (searchDraft.isNotEmpty()) {
+                                    IconButton(onClick = {
+                                        searchDraft = ""
+                                        viewModel.setFilters(query = "")
+                                    }) {
+                                        Icon(icons.X, contentDescription = "پاک کردن جستجو", modifier = Modifier.size(18.dp))
+                                    }
+                                }
+                            },
+                            shape = shapes.CardSmall,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = { viewModel.setFilters(query = searchDraft.trim()) }),
+                        )
+                        Surface(
+                            onClick = { advanced = !advanced },
+                            modifier = Modifier.size(52.dp),
+                            shape = shapes.CardSmall,
+                            color = if (advanced) colors.primaryContainer else colors.surface,
+                            border = BorderStroke(1.dp, if (advanced) colors.primary.copy(alpha = .45f) else colors.outlineVariant),
+                        ) {
+                            Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                Icon(
+                                    icons.SlidersHorizontal,
+                                    contentDescription = if (advanced) "بستن فیلترها" else "نمایش فیلترها",
+                                    modifier = Modifier.size(20.dp),
+                                    tint = if (advanced) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
                         FilterChip(selected = state.status == "active",
                             onClick = { viewModel.setFilters(status = "active") },
@@ -292,9 +325,7 @@ fun MatchRadarScreen(
                         FilterChip(selected = state.minScore >= 90,
                             onClick = { viewModel.setGoldenOnly(state.minScore < 90) },
                             label = { Text("طلایی ۹۰+") }, shape = shapes.Chip)
-                        TextButton(onClick = { advanced = !advanced }) {
-                            Text(if (advanced) "بستن فیلترها" else "فیلترهای بیشتر")
-                        }
+
                     }
                     if (advanced) {
                         Text("وضعیت", style = MaterialTheme.typography.labelMedium)
@@ -409,17 +440,17 @@ private fun RadarOpportunityCard(
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
         shape = shapes.Card,
-        border = BorderStroke(1.dp, if (golden) colors.primary.copy(alpha = .32f) else colors.outlineVariant),
+        border = BorderStroke(1.dp, colors.outlineVariant),
         colors = CardDefaults.outlinedCardColors(containerColor = colors.surface),
     ) {
         Column(Modifier.padding(spacing.sm), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
                 Text(match.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Surface(shape = shapes.Chip, color = if (golden) colors.primaryContainer else colors.surfaceVariant) {
+                Surface(shape = shapes.Chip, color = colors.surfaceVariant) {
                     Text("${match.score}/۱۰۰", Modifier.padding(horizontal = spacing.xs, vertical = 5.dp),
                         style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
-                        color = if (golden) colors.onPrimaryContainer else colors.onSurfaceVariant)
+                        color = colors.onSurfaceVariant)
                 }
             }
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
@@ -440,8 +471,8 @@ private fun RadarOpportunityCard(
             if (golden || match.reasons.isNotEmpty()) {
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
                     if (golden) {
-                        Icon(icons.Zap, null, Modifier.size(14.dp), tint = colors.primary)
-                        Text("فرصت طلایی", style = MaterialTheme.typography.labelSmall, color = colors.primary,
+                        Icon(icons.Zap, null, Modifier.size(14.dp), tint = colors.onSurfaceVariant)
+                        Text("فرصت طلایی", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant,
                             fontWeight = FontWeight.SemiBold)
                     }
                     match.reasons.firstOrNull()?.let {
@@ -458,16 +489,20 @@ private fun RadarOpportunityCard(
             ) {
                 Button(onClick = onSuggest, enabled = !busy && match.status != "suggested" && match.status != "dismissed", modifier = Modifier.weight(1f),
                     shape = shapes.Button, contentPadding = PaddingValues(horizontal = spacing.xs, vertical = spacing.xs)) {
-                    Text(if (match.status == "suggested") "ثبت‌شده" else "ثبت پیشنهاد", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    Icon(if (match.status == "suggested") icons.CircleCheck else icons.Send,
+                        contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text(if (match.status == "suggested") "ثبت‌شده" else "ثبت پیشنهاد",
+                        style = MaterialTheme.typography.labelMedium, maxLines = 1)
                 }
                 OutlinedButton(onClick = onFollowUp, enabled = !busy && match.status != "dismissed", modifier = Modifier.weight(1f),
                     shape = shapes.Button, contentPadding = PaddingValues(horizontal = spacing.xxs, vertical = spacing.xs)) {
-                    Icon(icons.Clock, null, Modifier.size(14.dp))
+                    Icon(icons.Calendar, null, Modifier.size(15.dp))
                     Spacer(Modifier.width(4.dp))
                     Text("پیگیری", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                 }
                 Box {
-                    IconButton(onClick = { more = true }, modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = { more = true }, modifier = Modifier.size(44.dp)) {
                         Icon(icons.MoreVertical, contentDescription = "گزینه‌های بیشتر")
                     }
                     DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
