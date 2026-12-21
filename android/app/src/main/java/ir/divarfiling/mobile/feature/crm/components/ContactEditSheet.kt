@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -109,6 +110,7 @@ fun ContactEditSheet(
     catalogNeighborhoods: List<String> = emptyList(),
     catalogStreets: List<String> = emptyList(),
     isSubmitting: Boolean,
+    saveError: String? = null,
     statusEditable: Boolean = true,
     onNameChange: (String) -> Unit,
     onPhoneChange: (String) -> Unit,
@@ -175,14 +177,23 @@ fun ContactEditSheet(
         compactContent = true,
         onClose = onDismiss,
         footer = {
-            DfSheetActions(
+            androidx.compose.foundation.layout.Column {
+                if (!saveError.isNullOrBlank()) {
+                    Text(
+                        text = saveError,
+                        color = DfThemeColors.error(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                DfSheetActions(
                 primaryText = if (isSubmitting) "در حال ذخیره…" else "ذخیره تغییرات",
                 onPrimary = onSave,
                 primaryEnabled = !isSubmitting && hasRequiredContactInfo,
                 isSubmitting = isSubmitting,
                 secondaryText = "انصراف",
                 onSecondary = onDismiss,
-            )
+                )
+            }
         },
     ) {
         ContactTypeSelectorSection(
