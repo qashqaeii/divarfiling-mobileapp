@@ -121,6 +121,7 @@ private data class FilingHubStats(
 fun DatasetsScreen(
     onDatasetClick: (String) -> Unit,
     onGlobalSearch: (String) -> Unit = {},
+    onMultiDatasetBrowse: (Set<String>, Boolean) -> Unit = { _, _ -> },
     onNavigateExtract: () -> Unit = {},
     onNavigateNotifications: () -> Unit = {},
     onNavigateSettings: () -> Unit = {},
@@ -130,6 +131,7 @@ fun DatasetsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var searchDraft by rememberSaveable { mutableStateOf("") }
+    var selectedDatasetIds by remember { mutableStateOf(emptySet<String>()) }
     var formatFilter by rememberSaveable { mutableStateOf(FilingDatasetFilters.ALL_FORMATS) }
     var cityFilter by rememberSaveable { mutableStateOf(FilingDatasetFilters.ALL_CITIES) }
     var transactionFilter by rememberSaveable { mutableStateOf(FilingDatasetFilters.ALL_TRANSACTIONS) }
@@ -231,6 +233,20 @@ fun DatasetsScreen(
                         FilingCompactFilter(datasetFilterCount) { focus.clearFocus(); datasetFiltersOpen = true }
                     }
                 }
+                if (selectedDatasetIds.isNotEmpty()) {
+                    item(key = "dataset-bulk-actions") {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                                Text("${DateUtils.toPersianDigits(selectedDatasetIds.size.toString())} دیتاست انتخاب شده", style = AppTypography.labelLarge, color = DfThemeColors.primary())
+                                TextButton(onClick = { selectedDatasetIds = emptySet() }) { Text("لغو انتخاب") }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                DfPrimaryButton(text = "نمایش آگهی‌ها", onClick = { onMultiDatasetBrowse(selectedDatasetIds, false) }, modifier = Modifier.weight(1f))
+                                DfSecondaryButton(text = "نمایش روی نقشه", onClick = { onMultiDatasetBrowse(selectedDatasetIds, true) }, modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
                 item(key = "dataset-count") {
                     Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -284,7 +300,13 @@ fun DatasetsScreen(
                     itemsIndexed(sortedDatasets, key = { _, dataset -> "dataset-${dataset.id}" }) { index, dataset ->
                         FilingDatasetCard(
                             dataset = dataset,
-                            onClick = { onDatasetClick(dataset.id) },
+                            onClick = {
+                                if (selectedDatasetIds.isNotEmpty()) {
+                                    selectedDatasetIds = if (dataset.id in selectedDatasetIds) selectedDatasetIds - dataset.id else selectedDatasetIds + dataset.id
+                                } else onDatasetClick(dataset.id)
+                            },
+                            onLongClick = { selectedDatasetIds = selectedDatasetIds + dataset.id },
+                            selected = dataset.id in selectedDatasetIds,
                             onExport = { viewModel.openExportSheet(dataset) },
                             onDelete = { viewModel.openDeleteSheet(dataset) },
                             onInsights = onDatasetInsights?.let { action -> { action(dataset.id) } },
