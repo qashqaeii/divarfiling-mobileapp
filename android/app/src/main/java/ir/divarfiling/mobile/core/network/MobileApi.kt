@@ -331,6 +331,8 @@ interface MobileApi {
         @Query("status") status: String = "active",
         @Query("min_score") minScore: Int = 0,
         @Query("order") order: String = "newest",
+        @Query("source") source: String = "all",
+        @Query("q") query: String = "",
     ): ApiEnvelope
 
     @GET("crm/contacts/{id}/matches")
