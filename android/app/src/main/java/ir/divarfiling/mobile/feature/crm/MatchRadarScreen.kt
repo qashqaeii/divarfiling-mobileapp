@@ -1,12 +1,19 @@
 package ir.divarfiling.mobile.feature.crm
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -44,6 +51,12 @@ data class RadarMatch(
 data class RadarState(
     val loading: Boolean = false,
     val goldenOnly: Boolean = false,
+    val status: String = "active",
+    val source: String = "all",
+    val order: String = "newest",
+    val query: String = "",
+    val minScore: Int = 0,
+    val loadingMore: Boolean = false,
     val error: String? = null,
     val items: List<RadarMatch> = emptyList(),
     val total: Int = 0,
@@ -60,10 +73,23 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
 
     init { refresh() }
 
-    fun setGoldenOnly(enabled: Boolean) {
-        if (mutable.value.goldenOnly == enabled) return
-        mutable.value = mutable.value.copy(goldenOnly = enabled)
-        refresh(1)
+    fun setFilters(status: String = mutable.value.status, source: String = mutable.value.source,
+                   order: String = mutable.value.order, minScore: Int = mutable.value.minScore,
+                   query: String = mutable.value.query) {
+        val current = mutable.value
+        if (current.status == status && current.source == source && current.order == order &&
+            current.minScore == minScore && current.query == query) return
+        mutable.value = current.copy(status = status, source = source, order = order,
+            minScore = minScore, goldenOnly = minScore >= 90, query = query)
+        refresh()
+    }
+
+    fun setGoldenOnly(enabled: Boolean) = setFilters(minScore = if (enabled) 90 else 0)
+
+    fun loadMore() {
+        val current = mutable.value
+        if (current.loading || current.loadingMore || !current.hasNext || current.error != null) return
+        fetch(current.page + 1, append = true)
     }
 
     fun scheduleFollowUp(match: RadarMatch) {
@@ -124,13 +150,16 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
         }
     }
 
-    fun refresh(page: Int = 1) {
-        if (mutable.value.loading) return
+    fun refresh(page: Int = 1) = fetch(page, append = false)
+
+    private fun fetch(page: Int, append: Boolean) {
+        val before = mutable.value
+        if (before.loading || before.loadingMore) return
         viewModelScope.launch {
-            mutable.value = mutable.value.copy(loading = true, error = null)
+            mutable.value = before.copy(loading = !append, loadingMore = append, error = null)
             try {
-                val golden = mutable.value.goldenOnly
-                val envelope = api.getMatchRadar(page = page, minScore = if (golden) 90 else 0, order = "score")
+                val envelope = api.getMatchRadar(page = page, minScore = before.minScore,
+                    status = before.status, source = before.source, order = before.order, query = before.query)
                 if (!envelope.ok) error(envelope.error ?: "دریافت پیشنهادها ناموفق بود")
                 val data = envelope.data?.jsonObject ?: error("پاسخ سرور نامعتبر است")
                 val matches = data["items"]?.jsonArray?.map { element ->
@@ -150,18 +179,23 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                         status = str("status"),
                     )
                 }.orEmpty()
-                mutable.value = RadarState(
-                    goldenOnly = golden,
-                    items = matches,
-                    total = data["total"]?.jsonPrimitive?.intOrNull ?: matches.size,
+                val previous = if (append) before.items else emptyList()
+                val unique = (previous + matches).distinctBy { it.id }
+                mutable.value = mutable.value.copy(
+                    loading = false, loadingMore = false, items = unique,
+                    total = data["total"]?.jsonPrimitive?.intOrNull ?: unique.size,
                     page = data["page"]?.jsonPrimitive?.intOrNull ?: page,
                     hasNext = data["has_next"]?.jsonPrimitive?.booleanOrNull ?: false,
+                    error = null,
                 )
             } catch (exc: Exception) {
-                mutable.value = mutable.value.copy(loading = false, error = "ارتباط با رادار برقرار نشد. دوباره تلاش کنید.")
+                mutable.value = mutable.value.copy(loading = false, loadingMore = false,
+                    error = if (append) null else "ارتباط با رادار برقرار نشد. دوباره تلاش کنید.",
+                    notice = if (append) "دریافت فرصت‌های بیشتر ناموفق بود؛ دوباره تلاش کنید." else mutable.value.notice)
             }
         }
     }
+
 }
 
 @Composable
@@ -176,6 +210,15 @@ fun MatchRadarScreen(
     val shapes = ir.divarfiling.mobile.core.design.AppShapes
     val icons = ir.divarfiling.mobile.core.design.DfIcons
     val snack = remember { SnackbarHostState() }
+    val listState = rememberLazyListState()
+    var searchDraft by remember { mutableStateOf(state.query) }
+    var advanced by remember { mutableStateOf(false) }
+    LaunchedEffect(state.items.size, state.hasNext, state.loadingMore) {
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
+            .distinctUntilChanged().collect { last ->
+                if (state.hasNext && !state.loadingMore && last >= listState.layoutInfo.totalItemsCount - 4) viewModel.loadMore()
+            }
+    }
     LaunchedEffect(state.notice) {
         state.notice?.let { snack.showSnackbar(it) }
     }
@@ -204,6 +247,7 @@ fun MatchRadarScreen(
         },
     ) { insets ->
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize().padding(insets),
             contentPadding = PaddingValues(start = spacing.screenHorizontal, end = spacing.screenHorizontal, top = spacing.sm, bottom = spacing.fabClearance),
             verticalArrangement = Arrangement.spacedBy(spacing.xs),
@@ -225,20 +269,58 @@ fun MatchRadarScreen(
                 }
             }
             item(key = "filters") {
-                Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                    FilterChip(
-                        selected = !state.goldenOnly,
-                        onClick = { viewModel.setGoldenOnly(false) },
-                        label = { Text("همه فرصت‌ها") },
-                        shape = shapes.Chip,
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                    OutlinedTextField(
+                        value = searchDraft, onValueChange = { searchDraft = it },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        placeholder = { Text("جستجوی مشتری یا عنوان ملک") },
+                        shape = shapes.Card,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { viewModel.setFilters(query = searchDraft.trim()) }),
+                        trailingIcon = {
+                            TextButton(onClick = { viewModel.setFilters(query = searchDraft.trim()) }) { Text("جستجو") }
+                        },
                     )
-                    FilterChip(
-                        selected = state.goldenOnly,
-                        onClick = { viewModel.setGoldenOnly(true) },
-                        label = { Text("طلایی · ۹۰+") },
-                        leadingIcon = if (state.goldenOnly) { { Icon(icons.Zap, null, Modifier.size(15.dp)) } } else null,
-                        shape = shapes.Chip,
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                        FilterChip(selected = state.status == "active",
+                            onClick = { viewModel.setFilters(status = "active") },
+                            label = { Text("فعال") }, shape = shapes.Chip)
+                        FilterChip(selected = state.minScore >= 90,
+                            onClick = { viewModel.setGoldenOnly(state.minScore < 90) },
+                            label = { Text("طلایی ۹۰+") }, shape = shapes.Chip)
+                        TextButton(onClick = { advanced = !advanced }) {
+                            Text(if (advanced) "بستن فیلترها" else "فیلترهای بیشتر")
+                        }
+                    }
+                    if (advanced) {
+                        Text("وضعیت", style = MaterialTheme.typography.labelMedium)
+                        Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                            listOf("active" to "فعال", "pending" to "جدید", "notified" to "اطلاع‌داده‌شده",
+                                "suggested" to "ثبت‌شده", "dismissed" to "ردشده", "all" to "همه").forEach { (value, label) ->
+                                FilterChip(selected = state.status == value, onClick = { viewModel.setFilters(status = value) },
+                                    label = { Text(label) }, shape = shapes.Chip)
+                            }
+                        }
+                        Text("منبع", style = MaterialTheme.typography.labelMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                            listOf("all" to "همه", "crm" to "املاک من", "divar" to "دیوار").forEach { (value, label) ->
+                                FilterChip(selected = state.source == value, onClick = { viewModel.setFilters(source = value) },
+                                    label = { Text(label) }, shape = shapes.Chip)
+                            }
+                        }
+                        Text("مرتب‌سازی", style = MaterialTheme.typography.labelMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                            listOf("newest" to "جدیدترین", "score" to "بالاترین امتیاز").forEach { (value, label) ->
+                                FilterChip(selected = state.order == value, onClick = { viewModel.setFilters(order = value) },
+                                    label = { Text(label) }, shape = shapes.Chip)
+                            }
+                        }
+                        TextButton(onClick = {
+                            searchDraft = ""
+                            viewModel.setFilters(status = "active", source = "all", order = "newest", minScore = 0, query = "")
+                        }) { Text("پاک کردن فیلترها") }
+                    }
                 }
             }
             if (state.loading) {
@@ -292,13 +374,12 @@ fun MatchRadarScreen(
                     )
                 }
             }
-            if (!state.loading && state.error == null && (state.page > 1 || state.hasNext)) {
-                item(key = "pagination") {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween) {
-                        TextButton(enabled = state.page > 1, onClick = { viewModel.refresh(state.page - 1) }) { Text("قبلی") }
-                        Text("صفحه ${state.page}", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-                        TextButton(enabled = state.hasNext, onClick = { viewModel.refresh(state.page + 1) }) { Text("بعدی") }
+            if (!state.loading && state.hasNext) {
+                item(key = "load_more") {
+                    Box(Modifier.fillMaxWidth().padding(spacing.sm),
+                        contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        if (state.loadingMore) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                        else TextButton(onClick = { viewModel.loadMore() }) { Text("نمایش فرصت‌های بیشتر") }
                     }
                 }
             }
@@ -371,9 +452,9 @@ private fun RadarOpportunityCard(
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             ) {
-                Button(onClick = onSuggest, enabled = !busy, modifier = Modifier.weight(1f),
+                Button(onClick = onSuggest, enabled = !busy && match.status != "suggested" && match.status != "dismissed", modifier = Modifier.weight(1f),
                     shape = shapes.Button, contentPadding = PaddingValues(horizontal = spacing.xs, vertical = spacing.xs)) {
-                    Text("ثبت پیشنهاد", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    Text(if (match.status == "suggested") "ثبت‌شده" else "ثبت پیشنهاد", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                 }
                 OutlinedButton(onClick = onFollowUp, enabled = !busy, modifier = Modifier.weight(1f),
                     shape = shapes.Button, contentPadding = PaddingValues(horizontal = spacing.xxs, vertical = spacing.xs)) {
