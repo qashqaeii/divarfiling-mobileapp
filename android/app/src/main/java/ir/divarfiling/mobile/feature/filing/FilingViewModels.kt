@@ -45,6 +45,7 @@ data class DatasetsUiState(
     val exportMessage: String? = null,
     val showDeleteSheet: Boolean = false,
     val deleteTarget: DatasetDto? = null,
+    val bulkDeleteIds: Set<String> = emptySet(),
     val isDeleting: Boolean = false,
     val deleteMessage: String? = null,
     val error: String? = null,
@@ -140,6 +141,44 @@ class DatasetsViewModel @Inject constructor(
     fun dismissDeleteSheet() {
         if (_uiState.value.isDeleting) return
         _uiState.update { it.copy(showDeleteSheet = false, deleteTarget = null) }
+    }
+
+    fun openBulkDelete(ids: Set<String>) {
+        if (ids.isEmpty() || _uiState.value.isDeleting) return
+        _uiState.update { it.copy(bulkDeleteIds = ids, error = null) }
+    }
+
+    fun dismissBulkDelete() {
+        if (_uiState.value.isDeleting) return
+        _uiState.update { it.copy(bulkDeleteIds = emptySet()) }
+    }
+
+    fun confirmBulkDelete() {
+        val ids = _uiState.value.bulkDeleteIds
+        if (ids.isEmpty() || _uiState.value.isDeleting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isDeleting = true, error = null) }
+            val deleted = mutableSetOf<String>()
+            var failure: String? = null
+            for (id in ids) {
+                when (val result = filingRepository.deleteDataset(id)) {
+                    is ApiResult.Success -> deleted.add(id)
+                    is ApiResult.Error -> {
+                        failure = result.message
+                        break
+                    }
+                }
+            }
+            _uiState.update {
+                it.copy(
+                    datasets = it.datasets.filterNot { dataset -> dataset.id in deleted },
+                    isDeleting = false,
+                    bulkDeleteIds = if (failure == null) emptySet() else ids - deleted,
+                    deleteMessage = if (deleted.isNotEmpty()) "${deleted.size} دیتاست حذف شد" else null,
+                    error = failure,
+                )
+            }
+        }
     }
 
     fun clearDeleteMessage() = _uiState.update { it.copy(deleteMessage = null) }
