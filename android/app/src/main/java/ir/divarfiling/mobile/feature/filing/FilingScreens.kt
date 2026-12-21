@@ -1057,10 +1057,54 @@ fun FilingSearchScreen(
                             }
                         }
                     }
+                    if (state.selectedDatasetIds.isNotEmpty()) {
+                        item(key = "selected-dataset-summary") {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+                                shape = FilingChrome.shape,
+                                color = FilingChrome.surface(),
+                                border = FilingChrome.border(),
+                            ) {
+                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Icon(DfIcons.Folder, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(18.dp))
+                                            Text("${DateUtils.toPersianDigits(state.selectedDatasetIds.size.toString())} دیتاست انتخاب‌شده",
+                                                style = AppTypography.labelLarge, color = DfThemeColors.textPrimary(), fontWeight = FontWeight.SemiBold)
+                                        }
+                                        TextButton(onClick = viewModel::openDatasetSelector) { Text("تغییر انتخاب") }
+                                    }
+                                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        state.selectedDatasetIds.sorted().forEach { id ->
+                                            val name = state.datasets.firstOrNull { it.id == id }?.let {
+                                                ir.divarfiling.mobile.core.filing.DatasetDisplayUtils.displayTitle(it)
+                                            } ?: "دیتاست $id"
+                                            Surface(shape = AppShapes.Chip, color = DfThemeColors.surfaceVariant()) {
+                                                Text(name, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                                    style = AppTypography.labelSmall, color = DfThemeColors.textSecondary(), maxLines = 1)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                     item(key = "global-list-search") {
                         ListingsSearchFilterPanel(query = state.query, onQueryChange = viewModel::onQueryChange,
                             onSearch = { viewModel.search(reset = true) }, activeFilterCount = filterCount,
                             onOpenFilters = { showFilters = true }, compact = true)
+                    }
+                    if (state.selectedDatasetIds.isNotEmpty()) {
+                        item(key = "combined-results-count") {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+                                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("${DateUtils.toPersianDigits(state.listings.size.toString())} آگهی بارگذاری‌شده",
+                                    style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+                                Text("نتایج دیتاست‌های انتخاب‌شده", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                            }
+                        }
                     }
                     state.error?.let { error ->
                         item {
