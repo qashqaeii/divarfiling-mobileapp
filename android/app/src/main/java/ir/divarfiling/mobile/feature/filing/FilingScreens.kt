@@ -650,10 +650,45 @@ fun ListingsScreen(
                                 Text("${DateUtils.toPersianDigits(state.selectedListingTokens.size.toString())} آگهی انتخاب‌شده", style = AppTypography.labelLarge, color = DfThemeColors.primary())
                                 TextButton(onClick = viewModel::clearListingSelection) { Text("لغو انتخاب") }
                             }
+                            val selectedListings = state.listings.filter { it.token in state.selectedListingTokens }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                DfSecondaryButton(text = "انتخاب همه موارد بارگذاری‌شده", onClick = viewModel::selectAllLoadedListings, modifier = Modifier.weight(1f))
-                                DfPrimaryButton(text = "حذف از فایلینگ", onClick = viewModel::requestBulkListingDelete, modifier = Modifier.weight(1f))
+                                DfPrimaryButton(
+                                    text = "اشتراک‌گذاری",
+                                    onClick = {
+                                        val message = selectedListings.joinToString("\\n\\n──────────\\n\\n") { listing ->
+                                            DossierShareFormatter.fromListing(listing)
+                                        }.replace("\\n", "\n")
+                                        if (message.isNotBlank()) DossierShareActions.shareText(context, message, "اشتراک آگهی‌های انتخاب‌شده")
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                )
+                                DfSecondaryButton(
+                                    text = "کپی اطلاعات",
+                                    onClick = {
+                                        val message = selectedListings.joinToString("\\n\\n──────────\\n\\n") { listing ->
+                                            DossierShareFormatter.fromListing(listing)
+                                        }.replace("\\n", "\n")
+                                        if (message.isNotBlank()) DossierShareActions.copyToClipboard(context, message, "selected_listings")
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                )
                             }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                DfSecondaryButton(
+                                    text = "مقایسه انتخاب‌ها",
+                                    onClick = {
+                                        comparison = selectedListings.take(MAX_COMPARE_LISTINGS)
+                                        showComparison = comparison.isNotEmpty()
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                )
+                                DfSecondaryButton(text = "انتخاب همه", onClick = viewModel::selectAllLoadedListings, modifier = Modifier.weight(1f))
+                            }
+                            DfSecondaryButton(
+                                text = "حذف از فایلینگ",
+                                onClick = viewModel::requestBulkListingDelete,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     }
                 }
