@@ -467,12 +467,6 @@ class ListingsViewModel @Inject constructor(
         loadSavedFilters()
     }
 
-    fun initializeDatasetBrowse(ids: Set<String>, showMap: Boolean) {
-        if (ids.isEmpty()) return
-        _uiState.update { it.copy(selectedDatasetIds = ids, draftDatasetIds = ids, query = "", page = 1) }
-        if (showMap) setBrowseMode(FilingBrowseMode.MAP) else search(reset = true)
-    }
-
     fun onQueryChange(q: String) = _uiState.update { it.copy(query = q) }
 
     fun applyFilters(datasetId: String, filters: ListingFilterState) {
@@ -778,6 +772,12 @@ class FilingSearchViewModel @Inject constructor(
                 is ApiResult.Error -> Unit
             }
         }
+    }
+
+    fun initializeDatasetBrowse(ids: Set<String>, showMap: Boolean) {
+        if (ids.isEmpty()) return
+        _uiState.update { it.copy(selectedDatasetIds = ids, draftDatasetIds = ids, query = "", page = 1) }
+        if (showMap) setBrowseMode(FilingBrowseMode.MAP) else search(reset = true)
     }
 
     private fun datasetIdsParam(state: FilingSearchUiState): String? =
