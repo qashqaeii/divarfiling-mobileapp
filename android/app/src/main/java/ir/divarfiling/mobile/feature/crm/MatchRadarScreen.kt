@@ -1,6 +1,9 @@
 package ir.divarfiling.mobile.feature.crm
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -156,37 +159,86 @@ fun MatchRadarScreen(
     viewModel: MatchRadarViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             TextButton(onClick = onBack) { Text("بازگشت") }
-            Text("رادار هوشمند", style = MaterialTheme.typography.titleLarge)
+            Column(modifier = Modifier.weight(1f)) {
+                Text("رادار هوشمند", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("تطبیق فایل و مشتری", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            TextButton(enabled = !state.loading, onClick = { viewModel.refresh(state.page) }) { Text("تازه‌سازی") }
         }
-        Text("تطبیق‌های ثبت‌شده فایل و مشتری", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(12.dp))
-        state.notice?.let { Text(it, modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("فرصت‌های پیگیری", style = MaterialTheme.typography.titleSmall)
+            Text("${state.total} مورد", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        state.notice?.let {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(10.dp)) {
+                Text(it, modifier = Modifier.fillMaxWidth().padding(12.dp), style = MaterialTheme.typography.bodySmall)
+            }
+        }
         if (state.loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         state.error?.let {
-            Text(it, color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = { viewModel.refresh(state.page) }) { Text("تلاش مجدد") }
+            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.errorContainer) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text(it, color = MaterialTheme.colorScheme.onErrorContainer)
+                    TextButton(onClick = { viewModel.refresh(state.page) }) { Text("تلاش دوباره") }
+                }
+            }
         }
         if (!state.loading && state.error == null && state.items.isEmpty()) {
-            Text("هنوز پیشنهاد جدیدی ثبت نشده است.", modifier = Modifier.padding(vertical = 32.dp))
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 44.dp),
+                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("فعلاً تطبیقی برای پیگیری نیست", style = MaterialTheme.typography.titleMedium)
+                Text("فرصت‌های جدید اینجا نمایش داده می‌شوند.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             items(state.items, key = { it.id }) { match ->
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(match.title, style = MaterialTheme.typography.titleMedium)
-                        Text(match.contactName, style = MaterialTheme.typography.bodyMedium)
+                OutlinedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                match.title, modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            )
+                            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(8.dp)) {
+                                Text(
+                                    "${match.score} / ۱۰۰", modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
                         Text(
-                            (if (match.source == "crm") "املاک من" else "فایلینگ دیوار") + " · امتیاز ${match.score} از ۱۰۰",
-                            style = MaterialTheme.typography.labelMedium,
+                            "${match.contactName}  ·  " + if (match.source == "crm") "املاک من" else "فایلینگ دیوار",
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         match.reasons.take(3).forEach { reason ->
                             Text("• $reason", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             TextButton(onClick = { onContact(match.contactId) }, modifier = Modifier.weight(1f)) { Text("مشتری") }
                             TextButton(
                                 enabled = state.submittingId == null,
@@ -202,7 +254,7 @@ fun MatchRadarScreen(
                         TextButton(
                             enabled = state.submittingId == null,
                             onClick = { viewModel.scheduleFollowUp(match) },
-                        ) { Text("یادآور فردا، ساعت ۱۰") }
+                        ) { Text("ثبت یادآور برای فردا، ساعت ۱۰") }
                     }
                 }
             }
