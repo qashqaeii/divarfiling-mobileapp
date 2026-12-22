@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.marketplace
 
+import ir.divarfiling.mobile.core.design.components.DfStableOutlinedTextField
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -102,7 +104,7 @@ fun StorefrontEditorSheet(profile: StorefrontProfile, busy: Boolean, error: Stri
                 StorefrontField("تخصص‌ها (با ویرگول جدا کنید)", specialties, { specialties = it }, busy)
                 StorefrontField("شهرهای تحت پوشش", cities, { cities = it }, busy)
                 StorefrontField("محله‌ها و مناطق", districts, { districts = it }, busy)
-                OutlinedTextField(value = years, onValueChange = { years = asciiDigits(it).filter(Char::isDigit).take(2) }, label = { Text("سابقه فعالیت (سال)") },
+                DfStableOutlinedTextField(value = years, onValueChange = { years = asciiDigits(it).filter(Char::isDigit).take(2) }, label = { Text("سابقه فعالیت (سال)") },
                     modifier = Modifier.fillMaxWidth(), enabled = !busy, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = !validYears)
                 Text("حوزه‌های فعالیت", style = AppTypography.cardTitle)
                 listOf(listOf("فروش", "رهن و اجاره"), listOf("اجاره", "پیش‌فروش")).forEach { row ->
@@ -119,7 +121,7 @@ fun StorefrontEditorSheet(profile: StorefrontProfile, busy: Boolean, error: Stri
             }
             if (section == 1) {
             DfFeatureSection("ارتباط و حریم خصوصی", icon = DfIcons.Lock)
-            OutlinedTextField(value = phone, onValueChange = { phone = it.take(if (agency) 32 else 20) }, label = { Text(if (agency) "شماره دفتر" else "شماره کاری") },
+            DfStableOutlinedTextField(value = phone, onValueChange = { phone = it.take(if (agency) 32 else 20) }, label = { Text(if (agency) "شماره دفتر" else "شماره کاری") },
                 modifier = Modifier.fillMaxWidth(), enabled = !busy, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
             StorefrontSwitch("نمایش عمومی شماره تماس", "فقط شماره واردشده در این بخش نمایش داده می‌شود.", showPhone, !busy) { showPhone = it }
             if (agency) {

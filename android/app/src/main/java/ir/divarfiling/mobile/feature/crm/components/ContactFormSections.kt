@@ -18,7 +18,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import ir.divarfiling.mobile.core.design.components.DfStableOutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -211,7 +211,7 @@ fun ContactMoneyFormSection(
                 enabled = enabled,
                 onValueChange = onBuilderBuyAreasChange,
             )
-            OutlinedTextField(
+            DfStableOutlinedTextField(
                 value = builder.buyPropertyTypes,
                 onValueChange = onBuilderBuyTypesChange,
                 label = { Text("انواع ملک هدف خرید") },

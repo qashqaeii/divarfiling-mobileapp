@@ -116,7 +116,7 @@ fun DfFeatureFilter(selected: Boolean, onClick: () -> Unit, label: String, modif
 fun DfFeatureSearch(value: String, onValueChange: (String) -> Unit, placeholder: String, onSearch: (String) -> Unit) {
     val focus = LocalFocusManager.current
     val submit = { focus.clearFocus(); onSearch(value.trim()) }
-    OutlinedTextField(value = value, onValueChange = onValueChange,
+    DfStableOutlinedTextField(value = value, onValueChange = onValueChange,
         modifier = Modifier.fillMaxWidth(), singleLine = true, shape = AppShapes.CardSmall,
         placeholder = { Text(placeholder, style = AppTypography.bodyDescription) },
         leadingIcon = { Icon(DfIcons.Search, null, tint = DfThemeColors.textSecondary()) },

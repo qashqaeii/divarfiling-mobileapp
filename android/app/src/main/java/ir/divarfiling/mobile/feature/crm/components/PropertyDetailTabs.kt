@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.crm.components
 
+import ir.divarfiling.mobile.core.design.components.DfStableOutlinedTextField
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
@@ -30,7 +32,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import ir.divarfiling.mobile.core.design.components.DfMaterialTextButton as TextButton
@@ -1014,7 +1015,7 @@ private fun PropertyNotesPanel(
             return
         }
         if (canEdit) {
-            OutlinedTextField(
+            DfStableOutlinedTextField(
                 value = notes,
                 onValueChange = onNotesChange,
                 modifier = Modifier.fillMaxWidth(),
@@ -1265,7 +1266,7 @@ fun PropertyLinkContactSheet(
             HorizontalDivider(modifier = Modifier.weight(1f), color = DfThemeColors.outlineSubtle())
         }
 
-        OutlinedTextField(
+        DfStableOutlinedTextField(
             value = contactName,
             onValueChange = onNameChange,
             modifier = Modifier.fillMaxWidth(),
@@ -1274,7 +1275,7 @@ fun PropertyLinkContactSheet(
             singleLine = true,
             enabled = !isSubmitting && !selectedFromCrm,
         )
-        OutlinedTextField(
+        DfStableOutlinedTextField(
             value = contactPhone,
             onValueChange = onPhoneChange,
             modifier = Modifier.fillMaxWidth(),

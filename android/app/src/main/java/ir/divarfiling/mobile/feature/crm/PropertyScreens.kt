@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.crm
 
+import ir.divarfiling.mobile.core.design.components.DfStableOutlinedTextField
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -44,7 +46,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import ir.divarfiling.mobile.core.design.components.DfSnackbarHost as SnackbarHost
 import androidx.compose.material3.Icon
@@ -245,7 +246,7 @@ fun PropertiesScreen(
             onDismissRequest = viewModel::dismissSaveFilterDialog,
             title = { Text("ذخیره فیلتر املاک من") },
             text = {
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = state.saveFilterName,
                     onValueChange = viewModel::onSaveFilterNameChange,
                     label = { Text("نام فیلتر") },
@@ -341,7 +342,7 @@ fun PropertiesScreen(
                             style = AppTypography.bodyDescription,
                             color = DfThemeColors.textSecondary(),
                         )
-                        OutlinedTextField(
+                        DfStableOutlinedTextField(
                             value = state.bulkArchiveReason,
                             onValueChange = viewModel::onBulkArchiveReasonChange,
                             modifier = Modifier.fillMaxWidth(),
@@ -1395,7 +1396,7 @@ fun PropertyDetailScreen(
                         )
                     }
                 }
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = state.archiveReason,
                     onValueChange = viewModel::onArchiveReasonChange,
                     modifier = Modifier.fillMaxWidth(),

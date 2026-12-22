@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.team
 
+import ir.divarfiling.mobile.core.design.components.DfStableOutlinedTextField
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -120,30 +122,30 @@ internal fun AgencySharedMapSheet(onClose: () -> Unit, onOpen: (Long) -> Unit,
             if (showFilters) {
                 DfSheetSection(title = "محدوده و مشخصات ملک") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(filters.city, { filters = filters.copy(city = it.take(80)) }, label = { Text("شهر") }, singleLine = true, modifier = Modifier.weight(1f))
-                        OutlinedTextField(filters.district, { filters = filters.copy(district = it.take(80)) }, label = { Text("محله") }, singleLine = true, modifier = Modifier.weight(1f))
+                        DfStableOutlinedTextField(filters.city, { filters = filters.copy(city = it.take(80)) }, label = { Text("شهر") }, singleLine = true, modifier = Modifier.weight(1f))
+                        DfStableOutlinedTextField(filters.district, { filters = filters.copy(district = it.take(80)) }, label = { Text("محله") }, singleLine = true, modifier = Modifier.weight(1f))
                     }
-                    OutlinedTextField(filters.propertyType, { filters = filters.copy(propertyType = it.take(80)) }, label = { Text("نوع ملک") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    DfStableOutlinedTextField(filters.propertyType, { filters = filters.copy(propertyType = it.take(80)) }, label = { Text("نوع ملک") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("" to "همه معاملات","فروش" to "فروش","پیش‌فروش" to "پیش‌فروش","رهن و اجاره" to "رهن و اجاره").forEach { (key,label) ->
                             item(key = key) { DfSoftChip(text = label, selected = filters.dealMode == key, onClick = { filters = filters.copy(dealMode = key) }) }
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(filters.minPrice, { filters = filters.copy(minPrice = it.filter(Char::isDigit).take(16)) }, label = { Text("حداقل قیمت") }, singleLine = true, modifier = Modifier.weight(1f))
-                        OutlinedTextField(filters.maxPrice, { filters = filters.copy(maxPrice = it.filter(Char::isDigit).take(16)) }, label = { Text("حداکثر قیمت") }, singleLine = true, modifier = Modifier.weight(1f))
+                        DfStableOutlinedTextField(filters.minPrice, { filters = filters.copy(minPrice = it.filter(Char::isDigit).take(16)) }, label = { Text("حداقل قیمت") }, singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), modifier = Modifier.weight(1f))
+                        DfStableOutlinedTextField(filters.maxPrice, { filters = filters.copy(maxPrice = it.filter(Char::isDigit).take(16)) }, label = { Text("حداکثر قیمت") }, singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), modifier = Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(filters.minDeposit, { filters = filters.copy(minDeposit = it.filter(Char::isDigit).take(16)) }, label = { Text("حداقل رهن") }, singleLine = true, modifier = Modifier.weight(1f))
-                        OutlinedTextField(filters.maxDeposit, { filters = filters.copy(maxDeposit = it.filter(Char::isDigit).take(16)) }, label = { Text("حداکثر رهن") }, singleLine = true, modifier = Modifier.weight(1f))
+                        DfStableOutlinedTextField(filters.minDeposit, { filters = filters.copy(minDeposit = it.filter(Char::isDigit).take(16)) }, label = { Text("حداقل رهن") }, singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), modifier = Modifier.weight(1f))
+                        DfStableOutlinedTextField(filters.maxDeposit, { filters = filters.copy(maxDeposit = it.filter(Char::isDigit).take(16)) }, label = { Text("حداکثر رهن") }, singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), modifier = Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(filters.minRent, { filters = filters.copy(minRent = it.filter(Char::isDigit).take(16)) }, label = { Text("حداقل اجاره") }, singleLine = true, modifier = Modifier.weight(1f))
-                        OutlinedTextField(filters.maxRent, { filters = filters.copy(maxRent = it.filter(Char::isDigit).take(16)) }, label = { Text("حداکثر اجاره") }, singleLine = true, modifier = Modifier.weight(1f))
+                        DfStableOutlinedTextField(filters.minRent, { filters = filters.copy(minRent = it.filter(Char::isDigit).take(16)) }, label = { Text("حداقل اجاره") }, singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), modifier = Modifier.weight(1f))
+                        DfStableOutlinedTextField(filters.maxRent, { filters = filters.copy(maxRent = it.filter(Char::isDigit).take(16)) }, label = { Text("حداکثر اجاره") }, singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), modifier = Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(filters.minArea, { filters = filters.copy(minArea = it.filter(Char::isDigit).take(6)) }, label = { Text("حداقل متراژ") }, singleLine = true, modifier = Modifier.weight(1f))
-                        OutlinedTextField(filters.maxArea, { filters = filters.copy(maxArea = it.filter(Char::isDigit).take(6)) }, label = { Text("حداکثر متراژ") }, singleLine = true, modifier = Modifier.weight(1f))
+                        DfStableOutlinedTextField(filters.minArea, { filters = filters.copy(minArea = it.filter(Char::isDigit).take(6)) }, label = { Text("حداقل متراژ") }, singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), modifier = Modifier.weight(1f))
+                        DfStableOutlinedTextField(filters.maxArea, { filters = filters.copy(maxArea = it.filter(Char::isDigit).take(6)) }, label = { Text("حداکثر متراژ") }, singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), modifier = Modifier.weight(1f))
                     }
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("" to "همه اعضا","mine" to "فایل‌های من","others" to "همکاران").forEach { (key,label) ->

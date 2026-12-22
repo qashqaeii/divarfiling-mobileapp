@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.OutlinedTextField
+import ir.divarfiling.mobile.core.design.components.DfStableOutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -79,7 +79,7 @@ fun PropertyCreateSheet(
         },
     ) {
         DfSheetSection(title = "اطلاعات اصلی") {
-            OutlinedTextField(
+            DfStableOutlinedTextField(
                 value = title,
                 onValueChange = onTitleChange,
                 label = { Text("عنوان ملک") },
@@ -89,7 +89,7 @@ fun PropertyCreateSheet(
                 enabled = !isSubmitting,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = city,
                     onValueChange = onCityChange,
                     label = { Text("شهر") },
@@ -97,7 +97,7 @@ fun PropertyCreateSheet(
                     singleLine = true,
                     enabled = !isSubmitting,
                 )
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = district,
                     onValueChange = onDistrictChange,
                     label = { Text("محله") },
@@ -106,7 +106,7 @@ fun PropertyCreateSheet(
                     enabled = !isSubmitting,
                 )
             }
-            OutlinedTextField(
+            DfStableOutlinedTextField(
                 value = area,
                 onValueChange = onAreaChange,
                 label = { Text("متراژ (متر)") },
@@ -172,7 +172,7 @@ fun PropertyCreateSheet(
                 }
             }
             DfSheetSection(title = "یادداشت") {
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = notes,
                     onValueChange = onNotesChange,
                     label = { Text("یادداشت داخلی") },
@@ -266,7 +266,7 @@ fun PropertyEditSheet(
         },
     ) {
         DfSheetSection(title = "اطلاعات اصلی") {
-            OutlinedTextField(
+            DfStableOutlinedTextField(
                 value = title,
                 onValueChange = onTitleChange,
                 label = { Text("عنوان") },
@@ -317,7 +317,7 @@ fun PropertyEditSheet(
 
         DfSheetSection(title = "موقعیت") {
             Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = city,
                     onValueChange = onCityChange,
                     label = { Text("شهر") },
@@ -325,7 +325,7 @@ fun PropertyEditSheet(
                     singleLine = true,
                     enabled = !isSubmitting,
                 )
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = district,
                     onValueChange = onDistrictChange,
                     label = { Text("محله") },
@@ -334,7 +334,7 @@ fun PropertyEditSheet(
                     enabled = !isSubmitting,
                 )
             }
-            OutlinedTextField(
+            DfStableOutlinedTextField(
                 value = neighborhood,
                 onValueChange = onNeighborhoodChange,
                 label = { Text("منطقه / محله دقیق") },
@@ -342,7 +342,7 @@ fun PropertyEditSheet(
                 singleLine = true,
                 enabled = !isSubmitting,
             )
-            OutlinedTextField(
+            DfStableOutlinedTextField(
                 value = address,
                 onValueChange = onAddressChange,
                 label = { Text("آدرس") },
@@ -354,7 +354,7 @@ fun PropertyEditSheet(
 
         DfSheetSection(title = "مشخصات و قیمت") {
             Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = area,
                     onValueChange = onAreaChange,
                     label = { Text("متراژ") },
@@ -362,7 +362,7 @@ fun PropertyEditSheet(
                     singleLine = true,
                     enabled = !isSubmitting,
                 )
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = rooms,
                     onValueChange = onRoomsChange,
                     label = { Text("اتاق") },
@@ -402,7 +402,7 @@ fun PropertyEditSheet(
         ) {
             DfSheetSection(title = "ساختار، مالک و امکانات") {
                 Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                    OutlinedTextField(
+                    DfStableOutlinedTextField(
                         value = floor,
                         onValueChange = onFloorChange,
                         label = { Text("طبقه") },
@@ -411,7 +411,7 @@ fun PropertyEditSheet(
                         enabled = !isSubmitting,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     )
-                    OutlinedTextField(
+                    DfStableOutlinedTextField(
                         value = buildYear,
                         onValueChange = onBuildYearChange,
                         label = { Text("سال ساخت") },
@@ -421,14 +421,14 @@ fun PropertyEditSheet(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     )
                 }
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = amenities,
                     onValueChange = onAmenitiesChange,
                     label = { Text("امکانات") },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isSubmitting,
                 )
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = ownerName,
                     onValueChange = onOwnerNameChange,
                     label = { Text("نام مالک") },
@@ -436,7 +436,7 @@ fun PropertyEditSheet(
                     singleLine = true,
                     enabled = !isSubmitting,
                 )
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = ownerPhone,
                     onValueChange = { onOwnerPhoneChange(PhoneNormalizer.normalize(it)) },
                     label = { Text("شماره مالک") },
@@ -480,7 +480,7 @@ fun PropertyEditSheet(
                 )
             }
             if (!isVacant) {
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = tenantName,
                     onValueChange = onTenantNameChange,
                     label = { Text("نام مستاجر فعلی") },
@@ -488,7 +488,7 @@ fun PropertyEditSheet(
                     singleLine = true,
                     enabled = !isSubmitting,
                 )
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = tenantPhone,
                     onValueChange = { onTenantPhoneChange(PhoneNormalizer.normalize(it)) },
                     label = { Text("شماره تماس مستاجر") },
@@ -506,7 +506,7 @@ fun PropertyEditSheet(
         }
 
         DfSheetSection(title = "یادداشت") {
-            OutlinedTextField(
+            DfStableOutlinedTextField(
                 value = notes,
                 onValueChange = onNotesChange,
                 label = { Text("یادداشت داخلی") },

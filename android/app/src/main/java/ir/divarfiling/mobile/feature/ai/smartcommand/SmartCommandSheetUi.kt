@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.ai.smartcommand
 
+import ir.divarfiling.mobile.core.design.components.DfStableOutlinedTextField
+
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloatAsState
@@ -24,7 +26,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -306,7 +307,7 @@ fun SmartCommandComposer(
                     .padding(horizontal = AppSpacing.xs, vertical = AppSpacing.xxs),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
             ) {
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = value,
                     onValueChange = onValueChange,
                     modifier = Modifier.fillMaxWidth(),

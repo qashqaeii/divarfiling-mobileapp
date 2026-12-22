@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.filing
 
+import ir.divarfiling.mobile.core.design.FormatUtils
+
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -704,10 +706,10 @@ class ListingDetailViewModel @Inject constructor(
             _uiState.update { it.copy(isSavingEdit = true) }
             val request = ListingUpdateRequest(
                 title = form.title.trim(),
-                price = form.price.toLongOrNull(),
-                deposit = form.deposit.toLongOrNull(),
-                rent = form.rent.toLongOrNull(),
-                area = form.area.toDoubleOrNull(),
+                price = FormatUtils.parseLocalizedLong(form.price),
+                deposit = FormatUtils.parseLocalizedLong(form.deposit),
+                rent = FormatUtils.parseLocalizedLong(form.rent),
+                area = FormatUtils.parseLocalizedDecimal(form.area),
                 rooms = form.rooms.trim(),
                 floor = form.floor.trim(),
                 totalFloors = form.totalFloors.trim(),
@@ -717,8 +719,8 @@ class ListingDetailViewModel @Inject constructor(
                 district = form.region.trim(),
                 street = form.street.trim(),
                 address = form.address.trim(),
-                latitude = form.latitude.trim().toDoubleOrNull(),
-                longitude = form.longitude.trim().toDoubleOrNull(),
+                latitude = FormatUtils.parseLocalizedDecimal(form.latitude),
+                longitude = FormatUtils.parseLocalizedDecimal(form.longitude),
                 businessType = form.businessType.trim().ifBlank { "شخصی" },
                 description = form.description.trim(),
                 link = form.link.trim(),

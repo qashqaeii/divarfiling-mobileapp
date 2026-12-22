@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.team
 
+import ir.divarfiling.mobile.core.design.components.DfStableOutlinedTextField
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -40,7 +42,7 @@ internal fun AgencyCollaborationRequestSheet(isSubmitting: Boolean, onClose: () 
                     secondaryText = "انصراف", onSecondary = onClose)
             }) {
             DfSheetSection(title = "پیام همکاری (اختیاری)") {
-                OutlinedTextField(value = message, onValueChange = { if (!isSubmitting && it.length <= 300) message = it },
+                DfStableOutlinedTextField(value = message, onValueChange = { if (!isSubmitting && it.length <= 300) message = it },
                     enabled = !isSubmitting, modifier = Modifier.fillMaxWidth(),
                     placeholder = { Text("هدف همکاری را بنویسید") }, minLines = 3, maxLines = 5)
                 Text(DateUtils.toPersianDigits(message.length.toString()) + " / ۳۰۰", style = AppTypography.labelSmall,

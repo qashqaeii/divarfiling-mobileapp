@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.team
 
+import ir.divarfiling.mobile.core.design.components.DfStableOutlinedTextField
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -103,7 +105,7 @@ internal fun AgencyPropertyNotesSheet(itemId: Long, onClose: () -> Unit, onChang
                                 onClick = { if (enabled) category = c.key }) }
                         }
                     }
-                    OutlinedTextField(value = body, onValueChange = { if (it.length <= 2000) body = it },
+                    DfStableOutlinedTextField(value = body, onValueChange = { if (it.length <= 2000) body = it },
                         enabled = enabled, modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 7,
                         placeholder = { Text("نکته‌ای برای همکاران بنویسید") })
                     Text(DateUtils.toPersianDigits(body.length.toString()) + " / ۲۰۰۰", style = AppTypography.labelSmall)
@@ -116,7 +118,7 @@ internal fun AgencyPropertyNotesSheet(itemId: Long, onClose: () -> Unit, onChang
                 }
             }
             if (!editing) {
-                OutlinedTextField(value = q, onValueChange = { if (it.length <= 100) q = it },
+                DfStableOutlinedTextField(value = q, onValueChange = { if (it.length <= 100) q = it },
                     enabled = enabled, modifier = Modifier.fillMaxWidth(), singleLine = true,
                     placeholder = { Text("جستجوی متن یا نویسنده") })
                 DfSecondaryButton(text = "جستجو", enabled = enabled, modifier = Modifier.fillMaxWidth(),

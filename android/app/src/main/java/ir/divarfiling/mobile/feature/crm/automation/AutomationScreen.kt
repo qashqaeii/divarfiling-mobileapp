@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.crm.automation
 
+import ir.divarfiling.mobile.core.design.components.DfStableOutlinedTextField
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -132,7 +134,7 @@ private fun AutomationEditor(rule: AutomationRule, statuses: List<String>, busy:
             DfFeatureSheetActions("ذخیره قانون", save, primaryEnabled = !busy, isSubmitting = busy,
                 secondaryText = "انصراف", onSecondary = close)
         }) {
-        OutlinedTextField(rule.name, { change(rule.copy(name = it.take(120))) }, Modifier.fillMaxWidth(),
+        DfStableOutlinedTextField(rule.name, { change(rule.copy(name = it.take(120))) }, Modifier.fillMaxWidth(),
             label = { Text("نام قانون") }, singleLine = true, enabled = !busy)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("فعال پس از ذخیره", Modifier.weight(1f), style = AppTypography.labelLarge)
@@ -153,7 +155,7 @@ private fun AutomationEditor(rule: AutomationRule, statuses: List<String>, busy:
             DfFeatureFilter(rule.action == "set_status", { change(rule.copy(action = "set_status")) }, "تغییر وضعیت", enabled = !busy)
         }
         if (rule.action == "create_reminder") {
-            OutlinedTextField(rule.reminderTitle, { change(rule.copy(reminderTitle = it.take(200))) }, Modifier.fillMaxWidth(),
+            DfStableOutlinedTextField(rule.reminderTitle, { change(rule.copy(reminderTitle = it.take(200))) }, Modifier.fillMaxWidth(),
                 label = { Text("عنوان یادآور") }, enabled = !busy)
             DayStepper("فاصله ایجاد تا سررسید", rule.reminderDays, 0..30, busy) { change(rule.copy(reminderDays = it)) }
         } else {

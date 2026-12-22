@@ -4,11 +4,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,10 +41,11 @@ fun DfTextField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     textStyle: TextStyle = AppTypography.body,
+    editTransform: ((TextFieldValue, TextFieldValue) -> TextFieldValue)? = null,
 ) {
     val isError = !errorText.isNullOrBlank()
     val caption = errorText?.takeIf { it.isNotBlank() } ?: helperText
-    OutlinedTextField(
+    DfStableOutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         textStyle = textStyle,
@@ -77,6 +78,7 @@ fun DfTextField(
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         visualTransformation = visualTransformation,
+        editTransform = editTransform,
         shape = AppShapes.Field,
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = DfThemeColors.primary(),

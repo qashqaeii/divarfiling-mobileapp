@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.crm.components
 
+import ir.divarfiling.mobile.core.design.components.DfStableOutlinedTextField
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -25,7 +27,6 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import ir.divarfiling.mobile.core.design.components.DfMaterialTextButton as TextButton
@@ -253,7 +254,7 @@ fun ContactLocationCatalogPicker(
                 exit = shrinkVertically() + fadeOut(),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                    OutlinedTextField(
+                    DfStableOutlinedTextField(
                         value = search,
                         onValueChange = { search = it },
                         modifier = Modifier.fillMaxWidth(),
@@ -292,7 +293,7 @@ fun ContactLocationCatalogPicker(
                         horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        OutlinedTextField(
+                        DfStableOutlinedTextField(
                             value = customDraft,
                             onValueChange = { customDraft = it },
                             modifier = Modifier.weight(1f),

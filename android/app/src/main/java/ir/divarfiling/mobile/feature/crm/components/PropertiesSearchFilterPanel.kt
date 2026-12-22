@@ -1,11 +1,12 @@
 package ir.divarfiling.mobile.feature.crm.components
 
+import ir.divarfiling.mobile.core.design.components.DfStableOutlinedTextField
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import ir.divarfiling.mobile.core.design.components.DfMaterialTextButton as TextButton
 import androidx.compose.runtime.Composable
@@ -76,7 +77,7 @@ fun PropertiesSearchFilterPanel(
                     )
                 }
                 if (expandedFilters || cityQuery.isNotBlank()) {
-                    OutlinedTextField(
+                    DfStableOutlinedTextField(
                         value = cityQuery,
                         onValueChange = onCityQueryChange,
                         modifier = Modifier.fillMaxWidth(),

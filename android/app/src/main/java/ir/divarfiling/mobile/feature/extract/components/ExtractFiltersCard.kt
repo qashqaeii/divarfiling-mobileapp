@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.extract.components
 
+import ir.divarfiling.mobile.core.design.components.DfStableOutlinedTextField
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -116,7 +117,7 @@ fun ExtractFiltersCard(
             }
 
             FilterBlock(title = "جستجو", subtitle = "اختیاری؛ خالی یعنی همه آگهی‌ها") {
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = state.searchQuery,
                     onValueChange = onSearchQueryChange,
                     label = { Text("عبارت جستجو (اختیاری)") },

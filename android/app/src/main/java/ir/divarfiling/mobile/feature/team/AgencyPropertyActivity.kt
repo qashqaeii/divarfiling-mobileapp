@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.team
 
+import ir.divarfiling.mobile.core.design.components.DfStableOutlinedTextField
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -48,7 +50,7 @@ internal fun AgencyPropertyActivitySheet(
                             item(key = key) { DfSoftChip(text = label, selected = selectedKind == key, onClick = { if (enabled) selectedKind = key }) }
                         }
                     }
-                    OutlinedTextField(value = description, onValueChange = { if (enabled && it.length <= 300) description = it },
+                    DfStableOutlinedTextField(value = description, onValueChange = { if (enabled && it.length <= 300) description = it },
                         modifier = Modifier.fillMaxWidth(), enabled = enabled, minLines = 3, maxLines = 5,
                         placeholder = { Text("خلاصه فعالیت، بدون اطلاعات خصوصی مشتری") })
                     Text(DateUtils.toPersianDigits(description.length.toString()) + " / ۳۰۰", style = AppTypography.labelSmall, color = DfThemeColors.textMuted())

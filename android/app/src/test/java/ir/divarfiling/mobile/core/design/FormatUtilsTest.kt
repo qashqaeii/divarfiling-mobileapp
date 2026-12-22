@@ -45,4 +45,14 @@ class FormatUtilsTest {
         assertEquals(12_000_000_000L, FormatUtils.parseLocalizedLong("۱۲٬۰۰۰٬۰۰۰٬۰۰۰"))
     }
 
+    @Test fun numericInputPreservesLeadingZerosAndParsesLocalizedDecimals() {
+        assertEquals("0012", FormatUtils.normalizeLocalizedDigits("۰۰١٢"))
+        assertEquals(-12.5, FormatUtils.parseLocalizedDecimal("-۱۲٫۵")!!, 0.0001)
+        assertEquals(120.75, FormatUtils.parseLocalizedDecimal("١٢٠,٧٥")!!, 0.0001)
+        assertEquals(null, FormatUtils.parseLocalizedDecimal("NaN"))
+        assertEquals(null, FormatUtils.parseLocalizedDecimal("Infinity"))
+        assertEquals(null, FormatUtils.parseLocalizedInt("۲۱۴۷۴۸۳۶۴۸"))
+        assertEquals(2147483647, FormatUtils.parseLocalizedInt("۲۱۴۷۴۸۳۶۴۷"))
+        assertEquals(145000000000L, FormatUtils.parseLocalizedLong("۱۴۵٬۰۰۰٬۰۰۰٬۰۰۰"))
+    }
 }

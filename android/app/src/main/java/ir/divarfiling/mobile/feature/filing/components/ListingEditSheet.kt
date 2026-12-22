@@ -245,7 +245,7 @@ fun ListingEditSheet(
                     modifier = Modifier.weight(1f),
                     enabled = !isSubmitting,
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
                 DfTextField(
                     value = form.rooms,

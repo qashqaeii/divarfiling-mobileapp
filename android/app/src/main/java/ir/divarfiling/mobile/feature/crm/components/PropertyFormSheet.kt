@@ -17,7 +17,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import ir.divarfiling.mobile.core.design.components.DfStableOutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -130,7 +130,7 @@ fun PropertyFormSheet(
         },
     ) {
         DfSheetSection(title = "اطلاعات پایه") {
-            OutlinedTextField(
+            DfStableOutlinedTextField(
                 value = form.title,
                 onValueChange = { onFormChange(form.copy(title = it)) },
                 label = { Text("عنوان ملک *") },
@@ -139,7 +139,7 @@ fun PropertyFormSheet(
                 singleLine = true,
                 enabled = !isSubmitting,
             )
-            OutlinedTextField(
+            DfStableOutlinedTextField(
                 value = form.propertyCode,
                 onValueChange = { onFormChange(form.copy(propertyCode = it.take(60))) },
                 label = { Text("کد ملک") },
@@ -148,7 +148,7 @@ fun PropertyFormSheet(
                 singleLine = true,
                 enabled = !isSubmitting,
             )
-            OutlinedTextField(
+            DfStableOutlinedTextField(
                 value = form.acquisitionSource,
                 onValueChange = { onFormChange(form.copy(acquisitionSource = it.take(100))) },
                 label = { Text("منبع فایل") },
@@ -199,7 +199,7 @@ fun PropertyFormSheet(
             )
         }
         CrmCompactFormSection(title = "مالک و اطلاعات تماس", subtitle = form.ownerName.ifBlank { "اطلاعات ارتباطی" }) {
-            OutlinedTextField(
+            DfStableOutlinedTextField(
                 value = form.ownerPhone,
                 onValueChange = { onFormChange(form.copy(ownerPhone = PhoneNormalizer.normalize(it))) },
                 label = { Text("شماره تماس مالک") },
@@ -209,7 +209,7 @@ fun PropertyFormSheet(
                 enabled = !isSubmitting,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             )
-            OutlinedTextField(
+            DfStableOutlinedTextField(
                 value = form.ownerName,
                 onValueChange = { onFormChange(form.copy(ownerName = it)) },
                 label = { Text("نام مالک") },
@@ -220,7 +220,7 @@ fun PropertyFormSheet(
             )
         }
         CrmCompactFormSection(title = "منبع و شناسه آگهی") {
-            OutlinedTextField(
+            DfStableOutlinedTextField(
                 value = form.link,
                 onValueChange = { onFormChange(form.copy(link = it)) },
                 label = { Text("لینک آگهی") },
@@ -230,7 +230,7 @@ fun PropertyFormSheet(
                 enabled = !isSubmitting,
             )
             if (form.token.isNotBlank()) {
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = form.token,
                     onValueChange = {},
                     label = { Text("شناسه آگهی") },
@@ -270,7 +270,7 @@ fun PropertyFormSheet(
         }
 
         CrmCompactFormSection(title = "موقعیت", subtitle = listOf(form.city, form.neighborhood).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "آدرس و نقشه" }) {
-            OutlinedTextField(
+            DfStableOutlinedTextField(
                 value = form.address,
                 onValueChange = { onFormChange(form.copy(address = it)) },
                 label = { Text("آدرس") },
@@ -280,7 +280,7 @@ fun PropertyFormSheet(
                 enabled = !isSubmitting,
             )
             DfAdaptiveFieldRow {
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = form.city,
                     onValueChange = { onFormChange(form.copy(city = it)) },
                     label = { Text("شهر") },
@@ -289,7 +289,7 @@ fun PropertyFormSheet(
                     singleLine = true,
                     enabled = !isSubmitting,
                 )
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = form.district,
                     onValueChange = { onFormChange(form.copy(district = it)) },
                     label = { Text("منطقه") },
@@ -299,7 +299,7 @@ fun PropertyFormSheet(
                     enabled = !isSubmitting,
                 )
             }
-            OutlinedTextField(
+            DfStableOutlinedTextField(
                 value = form.neighborhood,
                 onValueChange = { onFormChange(form.copy(neighborhood = it)) },
                 label = { Text("محله") },
@@ -308,7 +308,7 @@ fun PropertyFormSheet(
                 singleLine = true,
                 enabled = !isSubmitting,
             )
-            OutlinedTextField(
+            DfStableOutlinedTextField(
                 value = form.street,
                 onValueChange = { onFormChange(form.copy(street = it)) },
                 label = { Text("خیابان") },
@@ -318,7 +318,7 @@ fun PropertyFormSheet(
                 singleLine = true,
                 enabled = !isSubmitting,
             )
-            OutlinedTextField(
+            DfStableOutlinedTextField(
                 value = form.postalCode,
                 onValueChange = { onFormChange(form.copy(postalCode = it)) },
                 label = { Text("کد پستی") },
@@ -335,7 +335,7 @@ fun PropertyFormSheet(
                 onClick = { if (!isSubmitting) showMapPicker = true },
             )
             DfAdaptiveFieldRow {
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = form.latitude,
                     onValueChange = {},
                     label = { Text("عرض جغرافیایی") },
@@ -345,7 +345,7 @@ fun PropertyFormSheet(
                     enabled = false,
                     readOnly = true,
                 )
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = form.longitude,
                     onValueChange = {},
                     label = { Text("طول جغرافیایی") },
@@ -360,7 +360,7 @@ fun PropertyFormSheet(
 
         CrmCompactFormSection(title = "مشخصات فنی") {
             DfAdaptiveFieldRow {
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = form.area,
                     onValueChange = { onFormChange(form.copy(area = it)) },
                     label = { Text("متراژ بنا (مترمربع)") },
@@ -369,7 +369,7 @@ fun PropertyFormSheet(
                     enabled = !isSubmitting,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = form.landArea,
                     onValueChange = { onFormChange(form.copy(landArea = it)) },
                     label = { Text("متراژ زمین (مترمربع)") },
@@ -380,7 +380,7 @@ fun PropertyFormSheet(
                 )
             }
             DfAdaptiveFieldRow {
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = form.rooms,
                     onValueChange = { onFormChange(form.copy(rooms = it)) },
                     label = { Text("تعداد اتاق") },
@@ -388,7 +388,7 @@ fun PropertyFormSheet(
                     singleLine = true,
                     enabled = !isSubmitting,
                 )
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = form.frontageWidth,
                     onValueChange = { onFormChange(form.copy(frontageWidth = it)) },
                     label = { Text("دهنه ملک (متر)") },
@@ -416,7 +416,7 @@ fun PropertyFormSheet(
                     modifier = Modifier.weight(1f),
                 )
             }
-            OutlinedTextField(
+            DfStableOutlinedTextField(
                 value = form.buildYear,
                 onValueChange = { onFormChange(form.copy(buildYear = it)) },
                 label = { Text("سال ساخت") },
@@ -500,7 +500,7 @@ fun PropertyFormSheet(
                     }
                 }
             }
-            OutlinedTextField(
+            DfStableOutlinedTextField(
                 value = form.amenitiesExtra,
                 onValueChange = { onFormChange(form.copy(amenitiesExtra = it)) },
                 label = { Text("سایر امکانات / جزئیات") },
@@ -559,7 +559,7 @@ fun PropertyFormSheet(
                 )
             }
             if (!form.isVacant) {
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = form.tenantName,
                     onValueChange = { onFormChange(form.copy(tenantName = it)) },
                     label = { Text("نام مستاجر فعلی") },
@@ -568,7 +568,7 @@ fun PropertyFormSheet(
                     singleLine = true,
                     enabled = !isSubmitting,
                 )
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = form.tenantPhone,
                     onValueChange = { onFormChange(form.copy(tenantPhone = PhoneNormalizer.normalize(it))) },
                     label = { Text("شماره تماس مستاجر") },
@@ -722,7 +722,7 @@ private fun PropertyFeatureFieldEditor(
                     }
                 }
             } else {
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = value,
                     onValueChange = onValueChange,
                     label = { Text(field.label) },
@@ -748,7 +748,7 @@ private fun PropertyFeatureFieldEditor(
                     onSelect = { onValueChange(parseDropdownSelection(it)) },
                 )
             } else {
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = value,
                     onValueChange = onValueChange,
                     label = { Text(field.label) },
@@ -766,7 +766,7 @@ private fun PropertyFeatureFieldEditor(
             enabled = enabled,
             presets = DfDateTimePresets.leaseDeadlineShortcuts(),
         )
-        FeatureWidget.Number -> OutlinedTextField(
+        FeatureWidget.Number -> DfStableOutlinedTextField(
             value = value,
             onValueChange = onValueChange,
             label = { Text(field.label) },

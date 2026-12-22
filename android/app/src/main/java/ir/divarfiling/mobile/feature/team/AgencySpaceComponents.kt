@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.team
 
+import ir.divarfiling.mobile.core.design.components.DfStableOutlinedTextField
+
 
 
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 
 import androidx.compose.material3.Checkbox
 
-import androidx.compose.material3.OutlinedTextField
 
 import androidx.compose.material3.Text
 
@@ -556,7 +557,7 @@ fun AgencySpacePublishSheet(
 
         DfSheetSection(title = "یادداشت (اختیاری)") {
 
-            OutlinedTextField(
+            DfStableOutlinedTextField(
 
                 value = note,
 
@@ -753,7 +754,7 @@ fun AgencySpaceEditAccessSheet(
             }
         }
         DfSheetSection(title = "یادداشت (اختیاری)") {
-            OutlinedTextField(
+            DfStableOutlinedTextField(
                 value = note,
                 onValueChange = { note = it },
                 modifier = Modifier.fillMaxWidth(),

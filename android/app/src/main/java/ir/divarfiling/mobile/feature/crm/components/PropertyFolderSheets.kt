@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.crm.components
 
+import ir.divarfiling.mobile.core.design.components.DfStableOutlinedTextField
+
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.selection.selectable
@@ -22,7 +24,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -136,7 +137,7 @@ fun PropertyFolderFormSheet(
         verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
     ) {
         StorageFormHeader(title, selectedIcon, previewColor)
-        OutlinedTextField(
+        DfStableOutlinedTextField(
             value = name,
             onValueChange = onNameChange,
             label = { Text("نام زونکن") },
@@ -144,7 +145,7 @@ fun PropertyFolderFormSheet(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
+        DfStableOutlinedTextField(
             value = description,
             onValueChange = onDescriptionChange,
             label = { Text("توضیح (اختیاری)") },

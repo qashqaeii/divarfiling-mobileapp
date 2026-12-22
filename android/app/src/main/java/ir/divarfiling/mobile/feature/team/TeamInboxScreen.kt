@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.team
 
+import ir.divarfiling.mobile.core.design.components.DfStableOutlinedTextField
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -378,9 +380,9 @@ fun TeamInboxScreen(
                         isSubmitting = state.isSubmitting, onSecondary = viewModel::dismissCreate)
                 }) {
                 state.createError?.let { DfErrorBanner(message = it, modifier = Modifier.fillMaxWidth()) }
-                androidx.compose.material3.OutlinedTextField(value = name, onValueChange = { name = it.take(200) },
+                DfStableOutlinedTextField(value = name, onValueChange = { name = it.take(200) },
                     shape = AppShapes.CardSmall, label = { Text("نام مشتری") }, singleLine = true, enabled = !state.isSubmitting, modifier = Modifier.fillMaxWidth())
-                androidx.compose.material3.OutlinedTextField(value = phone, onValueChange = { phone = it.take(20) },
+                DfStableOutlinedTextField(value = phone, onValueChange = { phone = it.take(20) },
                     shape = AppShapes.CardSmall, label = { Text("شماره موبایل") }, singleLine = true, enabled = !state.isSubmitting,
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone),
                     modifier = Modifier.fillMaxWidth())

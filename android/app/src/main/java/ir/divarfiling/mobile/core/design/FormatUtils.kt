@@ -35,6 +35,25 @@ object FormatUtils {
     fun formatRooms(rooms: Int?): String =
         rooms?.let { if (it == 0) "بدون اتاق" else "$it خواب" } ?: "—"
 
+    /** One-to-one normalization; keeps text offsets, signs and leading zeros intact. */
+    fun normalizeLocalizedDigits(raw: String, decimal: Boolean = false): String =
+        raw.map { ch ->
+            when (ch) {
+                in '۰'..'۹' -> '0' + (ch - '۰')
+                in '٠'..'٩' -> '0' + (ch - '٠')
+                '٫' -> if (decimal) '.' else ch
+                else -> ch
+            }
+        }.joinToString("")
+
+    fun parseLocalizedDecimal(raw: String): Double? =
+        normalizeLocalizedDigits(raw.trim(), decimal = true).replace(',', '.')
+            .toDoubleOrNull()?.takeIf { it.isFinite() }
+
+    /** Reject out-of-range values before narrowing a preference/filter to Int. */
+    fun parseLocalizedInt(raw: String): Int? =
+        parseLocalizedLong(raw)?.takeIf { it <= Int.MAX_VALUE }?.toInt()
+
     /** Parses money/area inputs that may use Persian (۰-۹) or Arabic (٠-٩) digits. */
     fun parseLocalizedLong(raw: String): Long? {
         val digits = buildString {

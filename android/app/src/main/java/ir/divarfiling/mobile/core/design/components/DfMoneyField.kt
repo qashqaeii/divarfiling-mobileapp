@@ -4,45 +4,75 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import ir.divarfiling.mobile.core.design.FormatUtils
 
-/**
- * Keep the actual value plain (ASCII digits) for APIs and calculations; visually
- * group it as Persian digits while editing without changing the cursor offsets.
- */
+/** Format the editor's characters, not a parsed Long. Every original digit has
+ * exactly one visible digit, even for leading zeros and transient large values. */
 internal object PersianMoneyTransformation : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val original = text.text
-        val shown = FormatUtils.formatGroupedInput(original)
+        if (original.any { it !in '0'..'9' }) {
+            return TransformedText(text, OffsetMapping.Identity)
+        }
         val offsets = IntArray(original.length + 1)
-        var passed = 0
-        for (index in shown.indices) {
-            if (shown[index] in '۰'..'۹') {
-                passed++
-                if (passed <= original.length) offsets[passed] = index + 1
+        val reverse = ArrayList<Int>(original.length + original.length / 3 + 1)
+        reverse.add(0)
+        val shown = buildString {
+            original.forEachIndexed { index, digit ->
+                if (index > 0 && (original.length - index) % 3 == 0) {
+                    append('٫')
+                    reverse.add(index)
+                }
+                append('۰' + (digit - '0'))
+                offsets[index + 1] = length
+                reverse.add(index + 1)
             }
         }
         val mapping = object : OffsetMapping {
             override fun originalToTransformed(offset: Int): Int =
-                offsets[offset.coerceIn(0, original.length)].coerceAtMost(shown.length)
+                offsets[offset.coerceIn(0, original.length)]
 
             override fun transformedToOriginal(offset: Int): Int =
-                shown.take(offset.coerceIn(0, shown.length))
-                    .count { it in '۰'..'۹' }
-                    .coerceAtMost(original.length)
+                reverse[offset.coerceIn(0, shown.length)]
         }
         return TransformedText(AnnotatedString(shown), mapping)
     }
 }
 
-/** Reject overflowing or nonnumeric edits without erasing the previously entered amount. */
-internal fun resolveMoneyInput(previous: String, incoming: String): String {
-    if (incoming.isBlank()) return ""
-    return FormatUtils.parseLocalizedLong(incoming)?.toString() ?: previous
+private fun moneyDigits(raw: String): String? {
+    if (raw.isBlank()) return ""
+    val digits = FormatUtils.normalizeLocalizedDigits(raw)
+    if (digits.any { it !in '0'..'9' && it !in ",٬٫" && !it.isWhitespace() }) return null
+    val ungrouped = digits.filter { it in '0'..'9' }
+    return ungrouped.takeIf { it.isNotEmpty() && it.toLongOrNull() != null }
+}
+
+/** Reject overflowing or ambiguous edits without erasing the previous amount. */
+internal fun resolveMoneyInput(previous: String, incoming: String): String =
+    moneyDigits(incoming)?.let { if (it.isEmpty()) "" else it.toLong().toString() } ?: previous
+
+internal fun resolveMoneyEdit(previous: TextFieldValue, incoming: TextFieldValue): TextFieldValue {
+    val digits = moneyDigits(incoming.text) ?: return previous
+    val normalized = if (digits.isEmpty()) "" else digits.toLong().toString()
+    if (normalized == incoming.text) return incoming
+    // Derive positions from the actual edited digits, not the formatted price.
+    val removedLeadingZeros = digits.length - normalized.length
+    val localized = FormatUtils.normalizeLocalizedDigits(incoming.text)
+    fun offset(position: Int): Int =
+        (localized.take(position.coerceIn(0, localized.length)).count { it in '0'..'9' } -
+            removedLeadingZeros).coerceIn(0, normalized.length)
+    fun range(range: TextRange) = TextRange(offset(range.start), offset(range.end))
+    return TextFieldValue(
+        text = normalized,
+        selection = range(incoming.selection),
+        composition = incoming.composition?.let(::range)?.takeUnless { it.collapsed },
+    )
 }
 
 @Composable
@@ -55,14 +85,10 @@ fun DfMoneyField(
     helperText: String? = "تومان",
     errorText: String? = null,
 ) {
-    // Existing records may carry Persian digits or legacy commas; normalize the
-    // editor model before applying offset mapping so the caret remains stable.
     val plainDigits = FormatUtils.parseLocalizedLong(value)?.toString().orEmpty()
     DfTextField(
         value = plainDigits,
-        onValueChange = { incoming ->
-            onValueChange(resolveMoneyInput(plainDigits, incoming))
-        },
+        onValueChange = onValueChange,
         modifier = modifier,
         label = label,
         helperText = helperText,
@@ -71,5 +97,6 @@ fun DfMoneyField(
         singleLine = true,
         visualTransformation = PersianMoneyTransformation,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        editTransform = ::resolveMoneyEdit,
     )
 }

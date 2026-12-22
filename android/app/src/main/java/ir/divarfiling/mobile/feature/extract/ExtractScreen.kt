@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.extract
 
+import ir.divarfiling.mobile.core.design.components.DfStableOutlinedTextField
+
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -32,7 +34,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -471,7 +472,7 @@ private fun AdvancedFilters(
             onRightChange = viewModel::onYearMaxChange,
             enabled = fieldsEnabled,
         )
-        OutlinedTextField(
+        DfStableOutlinedTextField(
             value = state.rooms,
             onValueChange = viewModel::onRoomsChange,
             label = { Text("تعداد اتاق") },

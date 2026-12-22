@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.crm.components
 
+import ir.divarfiling.mobile.core.design.components.DfStableOutlinedTextField
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,7 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -283,7 +284,7 @@ private fun DealStageEditorCard(
             }
             if (expanded) {
                 if (!def.locked) {
-                    OutlinedTextField(
+                    DfStableOutlinedTextField(
                         value = def.name,
                         onValueChange = onNameChange,
                         singleLine = true,
@@ -292,7 +293,7 @@ private fun DealStageEditorCard(
                         label = { Text("نام مرحله") },
                     )
                 }
-                OutlinedTextField(
+                DfStableOutlinedTextField(
                     value = def.description,
                     onValueChange = onDescriptionChange,
                     modifier = Modifier.fillMaxWidth(),
@@ -312,7 +313,7 @@ private fun DealStageEditorCard(
                         valueRange = 0f..100f,
                         enabled = enabled,
                     )
-                    OutlinedTextField(
+                    DfStableOutlinedTextField(
                         value = def.rotDays.toString(),
                         onValueChange = { onRotDaysChange(it.filter(Char::isDigit).toIntOrNull() ?: 0) },
                         modifier = Modifier.fillMaxWidth(),

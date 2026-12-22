@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.team
 
+import ir.divarfiling.mobile.core.design.components.DfStableOutlinedTextField
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -86,7 +88,7 @@ internal fun AgencyAvailabilitySheet(availability: AgencyPropertyAvailabilityDto
                 Text("پس از پایان اعتبار، وضعیت نیازمند بررسی خواهد شد.",style = AppTypography.labelSmall,color = DfThemeColors.textMuted())
             }
             DfSheetSection(title = "یادداشت مشترک (اختیاری)") {
-                OutlinedTextField(value = note,onValueChange = { if (!isSubmitting && it.length <= 300) note = it },
+                DfStableOutlinedTextField(value = note,onValueChange = { if (!isSubmitting && it.length <= 300) note = it },
                     enabled = !isSubmitting,modifier = Modifier.fillMaxWidth(),minLines = 2,maxLines = 4,
                     placeholder = { Text("بدون اطلاعات خصوصی مشتری") })
             }

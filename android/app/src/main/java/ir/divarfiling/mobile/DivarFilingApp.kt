@@ -1,6 +1,7 @@
 package ir.divarfiling.mobile
 
 import android.app.Application
+import ir.divarfiling.mobile.core.diagnostics.InputCrashDiagnostics
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import dagger.hilt.android.HiltAndroidApp
@@ -27,6 +28,7 @@ class DivarFilingApp : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        InputCrashDiagnostics.install()
         Configuration.getInstance().userAgentValue = packageName
         Configuration.getInstance().osmdroidBasePath = cacheDir
         Configuration.getInstance().osmdroidTileCache = File(cacheDir, "osmdroid/tiles")
