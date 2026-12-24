@@ -1032,6 +1032,7 @@ fun PropertyDetailScreen(
     onOpenAgencySpaceItem: (Long) -> Unit = {},
     onOpenContentStudio: (Long) -> Unit = {},
     onMarketplaceLeads: (Long) -> Unit = {},
+    onReverseRadar: (Long) -> Unit = {},
     viewModel: PropertyDetailViewModel = hiltViewModel(),
     publisher: ir.divarfiling.mobile.feature.marketplace.MarketplacePublisherViewModel = hiltViewModel(),
 ) {
@@ -1099,6 +1100,16 @@ fun PropertyDetailScreen(
                     }
                 }
                 detail != null && property != null -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.xs),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        OutlinedButton(onClick = { onReverseRadar(property.id) }) {
+                            Icon(DfIcons.Sparkles, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("مشتریان مناسب این ملک")
+                        }
+                    }
                     PropertyDetailTabbedContent(
                         detail = detail,
                         selectedTab = state.selectedTab,
