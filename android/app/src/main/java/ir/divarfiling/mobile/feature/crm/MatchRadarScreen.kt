@@ -154,6 +154,33 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
         }
     }
 
+    fun suggestBatch(matches: List<RadarMatch>) {
+        if (mutable.value.submittingId != null || matches.isEmpty() || matches.size > 10 ||
+            matches.map { it.contactId }.distinct().size != 1 ||
+            matches.any { it.status == "suggested" || it.status == "dismissed" ||
+                (it.source == "crm" && it.propertyId == null) ||
+                (it.source == "divar" && it.listingToken.isNullOrBlank()) }) {
+            mutable.value = mutable.value.copy(notice = "فقط ۱ تا ۱۰ پیشنهاد معتبر برای یک مشتری انتخاب کنید.")
+            return
+        }
+        viewModelScope.launch {
+            mutable.value = mutable.value.copy(submittingId = matches.first().id, notice = null)
+            try {
+                val payload = matches.map {
+                    PropertyMatchDto(source = it.source, score = it.score, title = it.title,
+                        propertyId = it.propertyId, token = it.listingToken)
+                }
+                val result = api.suggestContactMatches(matches.first().contactId,
+                    ContactSuggestRequest(matches = payload))
+                if (!result.ok) error(result.error ?: "ثبت پیشنهادها ناموفق بود")
+                mutable.value = mutable.value.copy(submittingId = null, notice = "پیشنهادهای انتخابی ثبت شدند.")
+                refresh()
+            } catch (exc: Exception) {
+                mutable.value = mutable.value.copy(submittingId = null, notice = "ثبت گروهی ناموفق بود؛ دوباره تلاش کنید.")
+            }
+        }
+    }
+
     fun refresh(page: Int = 1) = fetch(page, append = false)
 
     private fun fetch(page: Int, append: Boolean) {
@@ -217,6 +244,9 @@ fun MatchRadarScreen(
     val listState = rememberLazyListState()
     var searchDraft by remember { mutableStateOf(state.query) }
     var advanced by remember { mutableStateOf(false) }
+    var selectedIds by remember { mutableStateOf(setOf<Long>()) }
+    val selectedMatches = state.items.filter { it.id in selectedIds }
+    LaunchedEffect(state.query, state.source, state.status, state.minScore) { selectedIds = emptySet() }
     LaunchedEffect(state.items.size, state.hasNext, state.loadingMore) {
         snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
             .distinctUntilChanged().collect { last ->
@@ -366,6 +396,23 @@ fun MatchRadarScreen(
                     }
                 }
             }
+            if (selectedMatches.isNotEmpty()) {
+                item(key = "batch_actions") {
+                    Surface(shape = shapes.CardSmall, color = colors.surfaceVariant) {
+                        Row(Modifier.fillMaxWidth().padding(spacing.sm),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                            Text("${selectedMatches.size} انتخاب", Modifier.weight(1f),
+                                style = MaterialTheme.typography.labelMedium)
+                            TextButton(onClick = { selectedIds = emptySet() }) { Text("لغو") }
+                            Button(onClick = {
+                                viewModel.suggestBatch(selectedMatches)
+                                selectedIds = emptySet()
+                            }, enabled = state.submittingId == null) { Text("ثبت گروهی") }
+                        }
+                    }
+                }
+            }
             if (state.loading) {
                 item(key = "loading") {
                     Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
@@ -409,6 +456,15 @@ fun MatchRadarScreen(
                 items(state.items, key = { it.id }) { match ->
                     RadarOpportunityCard(
                         match = match,
+                        selected = match.id in selectedIds,
+                        selectionEnabled = selectedIds.isNotEmpty(),
+                        onToggleSelect = {
+                            val current = selectedMatches
+                            selectedIds = if (match.id in selectedIds) selectedIds - match.id
+                            else if (current.size < 10 && (current.isEmpty() || current.first().contactId == match.contactId) &&
+                                match.status != "suggested" && match.status != "dismissed") selectedIds + match.id
+                            else selectedIds
+                        },
                         busy = state.submittingId != null,
                         onContact = { onContact(match.contactId) },
                         onSuggest = { viewModel.act(match, dismiss = false) },
@@ -433,6 +489,9 @@ fun MatchRadarScreen(
 @Composable
 private fun RadarOpportunityCard(
     match: RadarMatch,
+    selected: Boolean,
+    selectionEnabled: Boolean,
+    onToggleSelect: () -> Unit,
     busy: Boolean,
     onContact: () -> Unit,
     onSuggest: () -> Unit,
@@ -488,6 +547,12 @@ private fun RadarOpportunityCard(
                             color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
+            }
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Checkbox(checked = selected, onCheckedChange = { onToggleSelect() },
+                    enabled = !busy && match.status != "suggested" && match.status != "dismissed")
+                Text("انتخاب برای پیشنهاد گروهی", style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant)
             }
             HorizontalDivider(color = colors.outlineVariant.copy(alpha = .65f))
             Row(
