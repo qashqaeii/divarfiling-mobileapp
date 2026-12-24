@@ -143,11 +143,21 @@ fun PropertyFormSheet(
                 value = form.propertyCode,
                 onValueChange = { onFormChange(form.copy(propertyCode = it.take(60))) },
                 label = { Text("کد ملک") },
-                placeholder = { Text("مثلاً A-102") },
+                placeholder = { Text(if (mode == PropertyFormMode.Create) "خودکار هنگام ثبت: A101، A102، ..." else "کد ملک") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 enabled = !isSubmitting,
             )
+            if (mode == PropertyFormMode.Create) {
+                Text(
+                    text = if (form.propertyCode.isBlank())
+                        "کد ملک پس از ذخیره، به‌صورت ترتیبی و یکتا از سرور دریافت می‌شود."
+                    else "کد دلخواه شما هنگام ثبت استفاده می‌شود.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             DfStableOutlinedTextField(
                 value = form.acquisitionSource,
                 onValueChange = { onFormChange(form.copy(acquisitionSource = it.take(100))) },
