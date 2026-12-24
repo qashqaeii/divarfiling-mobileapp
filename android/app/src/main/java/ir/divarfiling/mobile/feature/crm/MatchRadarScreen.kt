@@ -57,6 +57,7 @@ data class RadarState(
     val order: String = "newest",
     val query: String = "",
     val minScore: Int = 0,
+    val propertyId: Long? = null,
     val loadingMore: Boolean = false,
     val error: String? = null,
     val items: List<RadarMatch> = emptyList(),
@@ -85,6 +86,14 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
         mutable.value = current.copy(status = status, source = source, order = order,
             minScore = minScore, goldenOnly = minScore >= 90, query = query,
             loading = false, loadingMore = false, page = 1, hasNext = false, items = emptyList())
+        refresh()
+    }
+
+    fun setPropertyScope(propertyId: Long?) {
+        if (mutable.value.propertyId == propertyId) return
+        fetchJob?.cancel()
+        mutable.value = mutable.value.copy(propertyId = propertyId, source = if (propertyId != null) "crm" else "all",
+            items = emptyList(), page = 1, hasNext = false, loading = false, loadingMore = false)
         refresh()
     }
 
@@ -190,7 +199,8 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
             mutable.value = before.copy(loading = !append, loadingMore = append, error = null)
             try {
                 val envelope = api.getMatchRadar(page = page, minScore = before.minScore,
-                    status = before.status, source = before.source, order = before.order, query = before.query)
+                    status = before.status, source = before.source, order = before.order, query = before.query,
+                    propertyId = before.propertyId)
                 if (!envelope.ok) error(envelope.error ?: "دریافت پیشنهادها ناموفق بود")
                 val data = envelope.data?.jsonObject ?: error("پاسخ سرور نامعتبر است")
                 val matches = data["items"]?.jsonArray?.map { element ->
@@ -244,6 +254,7 @@ fun MatchRadarScreen(
     val listState = rememberLazyListState()
     var searchDraft by remember { mutableStateOf(state.query) }
     var advanced by remember { mutableStateOf(false) }
+    var propertyDraft by remember { mutableStateOf(state.propertyId?.toString().orEmpty()) }
     var selectedIds by remember { mutableStateOf(setOf<Long>()) }
     val selectedMatches = state.items.filter { it.id in selectedIds }
     LaunchedEffect(state.query, state.source, state.status, state.minScore) { selectedIds = emptySet() }
@@ -366,6 +377,26 @@ fun MatchRadarScreen(
 
                     }
                     if (advanced) {
+                        OutlinedTextField(
+                            value = propertyDraft,
+                            onValueChange = { propertyDraft = it.filter(Char::isDigit).take(12) },
+                            label = { Text("رادار معکوس · شناسه ملک") },
+                            placeholder = { Text("شناسه عددی ملک در املاک من") },
+                            supportingText = { Text("مشتریان مناسب برای یک ملک مشخص؛ خالی = همه املاک") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            trailingIcon = {
+                                TextButton(onClick = {
+                                    val id = propertyDraft.toLongOrNull()
+                                    if (propertyDraft.isBlank() || id != null && id > 0) {
+                                        viewModel.setPropertyScope(id)
+                                    }
+                                }, enabled = propertyDraft.isBlank() || (propertyDraft.toLongOrNull() ?: 0) > 0) {
+                                    Text("اعمال")
+                                }
+                            },
+                        )
+
                         Text("وضعیت", style = MaterialTheme.typography.labelMedium)
                         Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
@@ -391,6 +422,8 @@ fun MatchRadarScreen(
                         }
                         TextButton(onClick = {
                             searchDraft = ""
+                            viewModel.setPropertyScope(null)
+                            propertyDraft = ""
                             viewModel.setFilters(status = "active", source = "all", order = "newest", minScore = 0, query = "")
                         }) { Text("پاک کردن فیلترها") }
                     }
