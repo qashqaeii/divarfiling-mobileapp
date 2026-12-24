@@ -242,7 +242,13 @@ fun MatchRadarScreen(
                         Icon(icons.ArrowRight, contentDescription = "بازگشت")
                     }
                     Column(Modifier.weight(1f)) {
-                        Text("رادار هوشمند", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                            Text("رادار هوشمند", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Surface(shape = shapes.Chip, color = colors.surfaceVariant) {
+                                Text("جدید", modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                    style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                            }
+                        }
                         Text("تطبیق فایل و مشتری", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                     }
                     IconButton(enabled = !state.loading, onClick = { viewModel.refresh() }) {
