@@ -333,6 +333,7 @@ interface MobileApi {
         @Query("order") order: String = "newest",
         @Query("source") source: String = "all",
         @Query("q") query: String = "",
+        @Query("property_id") propertyId: Long? = null,
     ): ApiEnvelope
 
     @GET("crm/contacts/{id}/matches")
