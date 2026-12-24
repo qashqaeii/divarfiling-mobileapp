@@ -771,6 +771,16 @@ fun DivarFilingNavHost(
                             onContact = { id -> navController.navigate(Routes.contactDetail(id, openMatches = true)) },
                         )
                     }
+                    composable(
+                        route = "crm/radar/property/{propertyId}",
+                        arguments = listOf(navArgument("propertyId") { type = NavType.LongType }),
+                    ) { entry ->
+                        MatchRadarScreen(
+                            onBack = { navController.popBackStack() },
+                            onContact = { id -> navController.navigate(Routes.contactDetail(id, openMatches = true)) },
+                            initialPropertyId = entry.arguments?.getLong("propertyId"),
+                        )
+                    }
                     composable(Routes.CRM_PROPERTIES) {
                         PropertiesScreen(
                             onNavigateImport = { navController.navigate(Routes.crmImport("properties")) },
@@ -799,6 +809,7 @@ fun DivarFilingNavHost(
                         ),
                     ) {
                         PropertyDetailScreen(
+                            onReverseRadar = { id -> navController.navigate("crm/radar/property/$id") },
                             onMarketplaceLeads = { id -> navController.navigate(Routes.marketplaceLeads(id)) },
                             onBack = { navController.popBackStack() },
                             onContactClick = { id -> navController.navigate(Routes.contactDetail(id)) },
