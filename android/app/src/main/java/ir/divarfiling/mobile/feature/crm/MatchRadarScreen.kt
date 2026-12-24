@@ -243,6 +243,7 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
 fun MatchRadarScreen(
     onBack: () -> Unit,
     onContact: (Long) -> Unit,
+    initialPropertyId: Long? = null,
     viewModel: MatchRadarViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -254,7 +255,8 @@ fun MatchRadarScreen(
     val listState = rememberLazyListState()
     var searchDraft by remember { mutableStateOf(state.query) }
     var advanced by remember { mutableStateOf(false) }
-    var propertyDraft by remember { mutableStateOf(state.propertyId?.toString().orEmpty()) }
+    var propertyDraft by remember { mutableStateOf(initialPropertyId?.toString() ?: state.propertyId?.toString().orEmpty()) }
+    LaunchedEffect(initialPropertyId) { if (initialPropertyId != null) viewModel.setPropertyScope(initialPropertyId) }
     var selectedIds by remember { mutableStateOf(setOf<Long>()) }
     val selectedMatches = state.items.filter { it.id in selectedIds }
     LaunchedEffect(state.query, state.source, state.status, state.minScore) { selectedIds = emptySet() }
