@@ -38,6 +38,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -213,7 +217,7 @@ fun ForumMessageRow(
                             )
                         }
                         Text(
-                            text = if (deleted) "این پیام حذف شده است" else message.body,
+                            text = if (deleted) AnnotatedString("این پیام حذف شده است") else remember(message.body) { formatForumMarkdown(message.body) },
                             style = AppTypography.body,
                             color = if (deleted) DfThemeColors.textSecondary()
                                 else DfThemeColors.textPrimary(),
@@ -393,4 +397,26 @@ private fun ForumReplyQuote(reply: ForumReplyPreviewDto, onClick: () -> Unit) {
             }
         }
     }
+}
+
+
+/** Safe, dependency-free inline Markdown for forum messages. Never renders HTML. */
+internal fun formatForumMarkdown(source: String): AnnotatedString = buildAnnotatedString {
+    val tokens = Regex("""(\\*\\*[^*\\n]+\\*\\*|__[^_\\n]+__|\\*[^*\\n]+\\*|_[^_\\n]+_|\x60[^\x60\\n]+\x60)""")
+    var offset = 0
+    for (match in tokens.findAll(source)) {
+        append(source.substring(offset, match.range.first))
+        val token = match.value
+        when {
+            token.startsWith("**") || token.startsWith("__") ->
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(token.substring(2, token.length - 2)) }
+            token.startsWith("*") || token.startsWith("_") ->
+                withStyle(SpanStyle(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)) { append(token.substring(1, token.length - 1)) }
+            else -> withStyle(SpanStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)) {
+                append(token.substring(1, token.length - 1))
+            }
+        }
+        offset = match.range.last + 1
+    }
+    append(source.substring(offset))
 }
