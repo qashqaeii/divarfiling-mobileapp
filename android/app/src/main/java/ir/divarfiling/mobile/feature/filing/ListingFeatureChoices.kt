@@ -6,7 +6,7 @@ package ir.divarfiling.mobile.feature.filing
  */
 object ListingFeatureChoices {
     private val direction = listOf("شمالی", "جنوبی", "شرقی", "غربی")
-    private val flooring = listOf("سرامیک", "پارکت", "پارکت چوبی", "لمینت", "کفپوش PVC", "موکت", "موزاییک")
+    private val flooring = listOf("سنگ", "سرامیک", "پارکت", "پارکت چوبی", "لمینت", "کفپوش PVC", "موکت", "موزاییک")
     private val bathroom = listOf("ایرانی", "فرنگی", "هردو")
     private val cooling = listOf("کولر آبی", "کولر گازی", "داکت اسپلیت", "اسپلیت", "فن‌کویل", "پنکه")
     private val heating = listOf("بخاری", "شوفاژ", "فن‌کویل", "از کف", "داکت اسپلیت", "اسپلیت", "شومینه")
