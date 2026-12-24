@@ -402,7 +402,7 @@ private fun ForumReplyQuote(reply: ForumReplyPreviewDto, onClick: () -> Unit) {
 
 /** Safe, dependency-free inline Markdown for forum messages. Never renders HTML. */
 internal fun formatForumMarkdown(source: String): AnnotatedString = buildAnnotatedString {
-    val tokens = Regex("""(\\*\\*[^*\\n]+\\*\\*|__[^_\\n]+__|\\*[^*\\n]+\\*|_[^_\\n]+_|\x60[^\x60\\n]+\x60)""")
+    val tokens = Regex("""(\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*|_[^_\n]+_|`[^`\n]+`)""")
     var offset = 0
     for (match in tokens.findAll(source)) {
         append(source.substring(offset, match.range.first))
