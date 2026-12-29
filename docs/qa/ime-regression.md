@@ -71,3 +71,17 @@ the parent String captured in an earlier frame.
   typing works without a microphone and failed dictation does not crash.
 - Test upgrading from both 2.7.10 and 2.7.14 without clearing app data.
 - Collect only the bounded diagnostic tag if a crash remains.
+
+## 2.7.17 (67) — reported device acceptance, 2026-12-29
+
+The product owner confirmed that the Samsung user who previously reported
+typing and deletion problems received APK 2.7.17 (versionCode 67) and reported
+those problems resolved. This is customer-reported acceptance of the original
+symptoms, not a complete execution of the physical-device matrix above.
+
+Keep this build as the regression reference for future changes. In particular,
+retain the accepted shared text/money editor behavior, selection/composition
+handling, and keyboard viewport layout; keep new sharing and gallery features
+out of those primitives. Re-run the physical-device matrix and the rapid typing,
+middle deletion, selection and paste checks on the Samsung keyboard before
+shipping the next APK. Do not treat an unbuilt commit as a device-verified APK.
