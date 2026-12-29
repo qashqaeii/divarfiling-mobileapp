@@ -3,6 +3,7 @@ package ir.divarfiling.mobile.core.design.components
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -15,8 +16,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,17 +23,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -43,8 +48,13 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.DateUtils
-import ir.divarfiling.mobile.core.design.DfColors
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import ir.divarfiling.mobile.core.design.DfIcons
 import ir.divarfiling.mobile.core.image.ImageUrlFormatter
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -142,9 +152,47 @@ fun DfFullscreenImageViewer(
 ) {
     if (urls.isEmpty()) return
     val pagerState = rememberPagerState(initialPage = initialIndex.coerceIn(urls.indices), pageCount = { urls.size })
+    val scope = rememberCoroutineScope()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var playing by remember(urls, initialIndex) { mutableStateOf(false) }
+    val isDragged by pagerState.interactionSource.collectIsDraggedAsState()
+    val closeAlignment = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Alignment.TopEnd else Alignment.TopStart
 
+    // A user swipe takes precedence over playback; lifecycle changes stop it until explicitly restarted.
+    LaunchedEffect(isDragged) {
+        if (isDragged) playing = false
+    }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP || event == Lifecycle.Event.ON_DESTROY) {
+                playing = false
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(playing, urls, pagerState) {
+        if (!playing || urls.size < 2) return@LaunchedEffect
+        while (true) {
+            delay(GalleryPlayback.INTERVAL_MILLIS)
+            if (!pagerState.isScrollInProgress) {
+                pagerState.animateScrollToPage(GalleryPlayback.adjacent(pagerState.currentPage, 1, urls.size))
+            }
+        }
+    }
+
+    val dismiss: () -> Unit = {
+        playing = false
+        onDismiss()
+    }
+    val navigate: (Int) -> Unit = { step ->
+        playing = false
+        scope.launch {
+            pagerState.animateScrollToPage(GalleryPlayback.adjacent(pagerState.currentPage, step, urls.size))
+        }
+    }
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = dismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Box(
@@ -159,30 +207,68 @@ fun DfFullscreenImageViewer(
                 DfAsyncImage(
                     url = urls[page],
                     modifier = Modifier.fillMaxSize(),
+                    contentDescription = "تصویر ملک ${DateUtils.toPersianDigits((page + 1).toString())}",
                     contentScale = ContentScale.Fit,
                 )
             }
 
-            IconButton(
-                onClick = onDismiss,
+            Surface(
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
+                    .align(closeAlignment)
                     .statusBarsPadding()
                     .padding(8.dp),
+                shape = CircleShape,
+                color = Color.Black.copy(alpha = 0.65f),
             ) {
-                Icon(Icons.Default.Close, contentDescription = "بستن", tint = Color.White)
+                IconButton(onClick = dismiss) {
+                    Icon(DfIcons.X, contentDescription = "بستن", tint = Color.White)
+                }
             }
 
             if (urls.size > 1) {
-                Text(
-                    DateUtils.toPersianDigits("${(pagerState.currentPage + 1).coerceAtMost(urls.size)} / ${urls.size}"),
+                Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
-                        .padding(bottom = 16.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White,
-                )
+                        .padding(bottom = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Surface(shape = RoundedCornerShape(20.dp), color = Color.Black.copy(alpha = 0.65f)) {
+                        Text(
+                            DateUtils.toPersianDigits("${(pagerState.currentPage + 1).coerceIn(1, urls.size)} / ${urls.size}"),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White,
+                        )
+                    }
+                    // Physical left / play-stop / right are consistent regardless of the app's RTL layout.
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Surface(shape = RoundedCornerShape(28.dp), color = Color.Black.copy(alpha = 0.72f)) {
+                            Row(
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                IconButton(onClick = { navigate(-1) }) {
+                                    Icon(DfIcons.ChevronLeft, contentDescription = "تصویر قبلی", tint = Color.White)
+                                }
+                                IconButton(onClick = {
+                                    if (playing) playing = false
+                                    else if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) playing = true
+                                }) {
+                                    Icon(
+                                        if (playing) DfIcons.Square else DfIcons.Play,
+                                        contentDescription = if (playing) "توقف نمایش خودکار" else "شروع نمایش خودکار",
+                                        tint = Color.White,
+                                    )
+                                }
+                                IconButton(onClick = { navigate(1) }) {
+                                    Icon(DfIcons.ChevronRight, contentDescription = "تصویر بعدی", tint = Color.White)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
