@@ -31,6 +31,7 @@ import org.json.JSONObject
 import org.json.JSONTokener
 import javax.inject.Inject
 import java.io.ByteArrayInputStream
+import java.lang.ref.WeakReference
 
 enum class VoiceInputPhase {
     Idle, RequestingPermission, Listening, ProcessingSpeech, Ready, Error,
@@ -51,10 +52,14 @@ class SpeechRecognizerManager @Inject constructor(
     private var nativeState: ((Boolean) -> Unit)? = null
     private var nativePartial = ""
 
-    private var activityContext: Context? = null
+    private var activityRef: WeakReference<Activity>? = null
 
-    /** Attach the foreground Compose Activity; injected managers may hold only app context. */
-    fun attachActivity(context: Context) { activityContext = context }
+    /** Do not retain a dismissed dialog or destroyed Activity in an injected manager. */
+    fun attachActivity(context: Context) {
+        activityRef = findActivity(context)?.let { WeakReference(it) }
+    }
+
+    private fun foregroundActivity(): Activity? = activityRef?.get() ?: findActivity(context)
     private var generation = 0
     private var task: Runnable? = null
     private var startedAt = 0L
@@ -80,7 +85,13 @@ class SpeechRecognizerManager @Inject constructor(
             VoiceEnginePolicy.trustedOrigin(uri.toString())
     }
 
-    fun isAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
+    // OEM speech providers and package-manager queries can fail even before the
+    // microphone is used. Ordinary form editing must remain available.
+    fun isAvailable(): Boolean = try {
+        SpeechRecognizer.isRecognitionAvailable(context)
+    } catch (_: RuntimeException) {
+        false
+    }
 
     fun startContinuousListening(
         onPartial: (String) -> Unit,
@@ -116,9 +127,9 @@ class SpeechRecognizerManager @Inject constructor(
         onCaptureReady: () -> Unit,
     ) {
         cancel()
-        val activity = findActivity(activityContext ?: context)
+        val activity = foregroundActivity()
         if (activity == null || activity.isFinishing || activity.isDestroyed ||
-            !SpeechRecognizer.isRecognitionAvailable(context)) {
+            !isAvailable()) {
             onError(VoiceSpeechError.Unavailable); return
         }
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
@@ -141,7 +152,10 @@ class SpeechRecognizerManager @Inject constructor(
                 }
                 override fun onBeginningOfSpeech() = Unit
                 override fun onRmsChanged(rmsdB: Float) {
-                    if (token == generation) onAudioLevel(((rmsdB + 2f) / 12f).coerceIn(0f, 1f))
+                    if (token == generation) {
+                        val level = if (rmsdB.isFinite()) ((rmsdB + 2f) / 12f).coerceIn(0f, 1f) else 0f
+                        onAudioLevel(level)
+                    }
                 }
                 override fun onBufferReceived(buffer: ByteArray?) = Unit
                 override fun onEndOfSpeech() {
@@ -236,7 +250,7 @@ class SpeechRecognizerManager @Inject constructor(
     ) {
         cancel()
         active?.interrupt()
-        val activity = findActivity(activityContext ?: context)
+        val activity = foregroundActivity()
         if (mic && ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
             != PackageManager.PERMISSION_GRANTED) {
             onError("permission")
@@ -414,8 +428,19 @@ class SpeechRecognizerManager @Inject constructor(
     }
 
     fun stopListening() {
-        if (nativeRecognizer != null) {
-            nativeRecognizer?.stopListening()
+        nativeRecognizer?.let { recognizer ->
+            try {
+                recognizer.stopListening()
+            } catch (_: RuntimeException) {
+                val partial = nativePartial.trim()
+                val final = nativeFinal
+                val error = nativeError
+                val state = nativeState
+                cancel()
+                state?.invoke(false)
+                if (partial.isNotBlank()) final?.invoke(partial)
+                else error?.invoke(VoiceSpeechError.Unavailable)
+            }
             return
         }
         if (stopping) return
@@ -438,7 +463,9 @@ class SpeechRecognizerManager @Inject constructor(
     fun cancel() {
         generation++
         nativeRecognizer?.let { recognizer ->
-            runCatching { recognizer.cancel(); recognizer.destroy() }
+            // Some OEM providers throw while cancelling. Still release the client.
+            runCatching { recognizer.cancel() }
+            runCatching { recognizer.destroy() }
         }
         nativeRecognizer = null
         nativeFinal = null
@@ -468,10 +495,16 @@ class SpeechRecognizerManager @Inject constructor(
 
     fun destroy() = cancel()
 
-    private fun findActivity(value: Context): Activity? = when (value) {
-        is Activity -> value
-        is ContextWrapper -> if (value.baseContext === value) null else findActivity(value.baseContext)
-        else -> null
+    private fun findActivity(value: Context): Activity? {
+        var current = value
+        // Guard malformed OEM ContextWrapper chains (including cycles).
+        repeat(32) {
+            if (current is Activity) return current as Activity
+            val base = (current as? ContextWrapper)?.baseContext ?: return null
+            if (base === current) return null
+            current = base
+        }
+        return null
     }
 }
 
@@ -501,3 +534,4 @@ object SpeechErrorMapper {
 
     fun permissionDenied(): VoiceSpeechError = VoiceSpeechError.PermissionDenied
 }
+

@@ -16,7 +16,7 @@ import ir.divarfiling.mobile.core.design.FormatUtils
  * exactly one visible digit, even for leading zeros and transient large values. */
 internal object PersianMoneyTransformation : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
-        val original = text.text
+        val original = FormatUtils.normalizeLocalizedDigits(text.text)
         if (original.any { it !in '0'..'9' }) {
             return TransformedText(text, OffsetMapping.Identity)
         }
@@ -58,7 +58,8 @@ internal fun resolveMoneyInput(previous: String, incoming: String): String =
     moneyDigits(incoming)?.let { if (it.isEmpty()) "" else it.toLong().toString() } ?: previous
 
 internal fun resolveMoneyEdit(previous: TextFieldValue, incoming: TextFieldValue): TextFieldValue {
-    val digits = moneyDigits(incoming.text) ?: return previous
+    // A rejected composing edit must not re-submit a stale composition to the IME.
+    val digits = moneyDigits(incoming.text) ?: return previous.copy(composition = null)
     val normalized = if (digits.isEmpty()) "" else digits.toLong().toString()
     if (normalized == incoming.text) return incoming
     // Derive positions from the actual edited digits, not the formatted price.
@@ -100,3 +101,4 @@ fun DfMoneyField(
         editTransform = ::resolveMoneyEdit,
     )
 }
+

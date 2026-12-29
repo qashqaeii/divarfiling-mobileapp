@@ -39,6 +39,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -164,8 +167,10 @@ fun DfSheetScaffold(
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
     val fontScale = density.fontScale
-    val keyboardVisible = WindowInsets.ime.getBottom(density) > 0
-    val preferredHeight = (configuration.screenHeightDp * bodyHeightFraction.coerceIn(0.35f, 0.92f)).dp
+    val imeInsets = WindowInsets.ime
+    val keyboardVisible by remember(imeInsets, density) {
+        derivedStateOf { imeInsets.getBottom(density) > 0 }
+    }
     val scrollState = rememberScrollState()
     LaunchedEffect(contentScrollKey) { if (contentScrollKey != null) scrollState.scrollTo(0) }
 
@@ -181,24 +186,18 @@ fun DfSheetScaffold(
         )
         val compactHeader = compactContent || policy.compactHeader
         val horizontalInset = if (compactHeader || maxWidth < 360.dp) AppSpacing.sm else AppSpacing.md
-        // Do not apply a second fractional height reduction to an already-short window.
-        val maxSheetHeight = if (policy.compactHeader && availableHeight.value.isFinite()) {
-            availableHeight
-        } else {
-            minOf(preferredHeight, availableHeight)
-        }
+        val maxSheetHeight = resolveSheetHeightDp(
+            availableHeightDp = availableHeight.value,
+            screenHeightDp = configuration.screenHeightDp.toFloat(),
+            bodyHeightFraction = bodyHeightFraction,
+            compactHeader = policy.compactHeader,
+        ).dp
         val outerModifier = if (footer != null && !scrollable) {
             Modifier.fillMaxWidth().height(maxSheetHeight)
         } else {
             Modifier.fillMaxWidth().heightIn(max = maxSheetHeight)
-        }.then(
-            // In a cramped scrollable sheet, the header, form and actions must
-            // share the SAME bounded scroll viewport. Fixed chrome must not
-            // be allowed to consume the entire height or cover the focused field.
-            if (policy.scrollEntireSheet) Modifier.verticalScroll(scrollState) else Modifier,
-        )
-
-        Column(modifier = outerModifier) {
+        }
+        val header: @Composable () -> Unit = {
             DfSheetHeader(
                 title = title,
                 subtitle = if (policy.compactHeader) null else subtitle,
@@ -210,31 +209,38 @@ fun DfSheetScaffold(
                 onClose = onClose,
                 compact = compactHeader,
             )
-            val bodyModifier = Modifier
-                .then(
-                    if (policy.scrollEntireSheet) Modifier
-                    else Modifier.weight(1f, fill = footer != null && !scrollable),
-                )
-                .fillMaxWidth()
-                .then(
-                    if (scrollable && !policy.scrollEntireSheet) {
-                        Modifier.verticalScroll(scrollState)
-                    } else if (footer != null && !scrollable) {
-                        Modifier.fillMaxWidth()
-                    } else {
-                        Modifier.wrapContentHeight()
-                    },
-                )
-                .padding(horizontal = horizontalInset)
-                .padding(bottom = AppSpacing.sm)
+        }
+
+        Column(modifier = outerModifier) {
+            if (!policy.scrollEntireSheet) header()
+
+            // Keep the SAME bounded scroll node and form subtree across keyboard
+            // transitions. Moving verticalScroll between ancestors detaches the
+            // old relocation target while the IME is trying to reveal its caret.
+            // Only the stateless header/footer move, never the active editor.
             Column(
-                modifier = bodyModifier,
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                content = content,
-            )
-            footer?.let {
-                DfSheetFooter(content = it)
+                modifier = Modifier
+                    .weight(1f, fill = footer != null && !scrollable)
+                    .fillMaxWidth()
+                    .then(if (scrollable) Modifier.verticalScroll(scrollState) else Modifier),
+            ) {
+                if (policy.scrollEntireSheet) header()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (!scrollable && footer != null) Modifier.weight(1f)
+                            else if (!scrollable) Modifier.wrapContentHeight()
+                            else Modifier,
+                        )
+                        .padding(horizontal = horizontalInset)
+                        .padding(bottom = AppSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    content = content,
+                )
+                if (policy.scrollEntireSheet) footer?.let { DfSheetFooter(content = it) }
             }
+            if (!policy.scrollEntireSheet) footer?.let { DfSheetFooter(content = it) }
         }
     }
 }
@@ -796,3 +802,4 @@ fun DfMoreActionsSheet(
         }
     }
 }
+

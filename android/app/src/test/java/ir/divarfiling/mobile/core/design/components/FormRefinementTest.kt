@@ -102,4 +102,43 @@ class FormRefinementTest {
         val localized = resolveMoneyEdit(TextFieldValue("1"), TextFieldValue("۱۲", TextRange(2), TextRange(0, 2)))
         assertEquals(TextFieldValue("12", TextRange(2), TextRange(0, 2)), localized)
     }
+
+    @Test fun rapidInsertAndBackspaceBothReachTheFormBeforeRecomposition() {
+        val original = TextFieldValue("123", TextRange(3))
+        val inserted = resolveEditorEdit(original, TextFieldValue("1234", TextRange(4)), KeyboardType.Number)
+        assertTrue(inserted.changedText)
+        // The parent can still be rendering "123": compare against the latest edit.
+        val removed = resolveEditorEdit(inserted.value, original, KeyboardType.Number)
+        assertTrue(removed.changedText)
+        assertEquals("123", removed.value.text)
+        val caret = resolveEditorEdit(removed.value, original.copy(selection = TextRange(1)), KeyboardType.Number)
+        assertFalse(caret.changedText)
+        assertEquals(TextRange(1), caret.value.selection)
+    }
+
+    @Test fun invalidMoneyAfterRapidEditKeepsLatestAmountNotOldFrame() {
+        val initial = TextFieldValue("12", TextRange(2))
+        val accepted = resolveEditorEdit(initial, TextFieldValue("123", TextRange(3)), KeyboardType.Number, ::resolveMoneyEdit)
+        val rejected = resolveEditorEdit(accepted.value, TextFieldValue("123abc"), KeyboardType.Number, ::resolveMoneyEdit)
+        assertFalse(rejected.changedText)
+        assertEquals(accepted.value, rejected.value)
+        val undone = resolveEditorEdit(rejected.value, initial, KeyboardType.Number, ::resolveMoneyEdit)
+        assertTrue(undone.changedText)
+        assertEquals(initial, undone.value)
+    }
+
+    @Test fun rejectedComposingMoneyEditDoesNotRestoreStaleComposition() {
+        val previous = TextFieldValue("123", TextRange(2), TextRange(0, 3))
+        val rejected = resolveMoneyEdit(previous, TextFieldValue("123x", TextRange(4), TextRange(0, 4)))
+        assertEquals(previous.copy(composition = null), rejected)
+    }
+
+    @Test fun localizedMoneyVisualTransformationKeepsEveryCaretBoundary() {
+        val result = PersianMoneyTransformation.filter(AnnotatedString("۰۰١٢۳۴"))
+        assertEquals("۰۰۱٫۲۳۴", result.text.text)
+        for (i in 0..6) {
+            assertEquals(i, result.offsetMapping.transformedToOriginal(result.offsetMapping.originalToTransformed(i)))
+        }
+    }
 }
+

@@ -27,6 +27,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,18 +70,17 @@ fun VoiceTextField(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val manager = speechManager ?: remember(context) { SpeechRecognizerManager(context) }
-    manager.attachActivity(context)
+    val latestOnValueChange by rememberUpdatedState(onValueChange)
     var voicePhase by remember { mutableStateOf(VoiceInputPhase.Idle) }
     var voiceError by remember { mutableStateOf<String?>(null) }
     var pendingStart by remember { mutableStateOf(false) }
-    val sttAvailable = manager.isAvailable()
+    var sttAvailable by remember(manager) { mutableStateOf(manager.isAvailable()) }
 
     var showSettingsCta by remember { mutableStateOf(false) }
     var voiceSessionBaseline by remember { mutableStateOf("") }
     var committedVoice by remember { mutableStateOf("") }
     var audioLevel by remember { mutableStateOf(0f) }
     var voicePreparing by remember { mutableStateOf(false) }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -99,6 +99,8 @@ fun VoiceTextField(
     }
 
     fun startListening() {
+        if (!enabled) return
+        sttAvailable = manager.isAvailable()
         if (!sttAvailable) {
             voicePhase = VoiceInputPhase.Error
             voiceError = "سرویس تشخیص گفتار اندروید روی این گوشی فعال نیست. برنامه Google را نصب یا به‌روزرسانی و سرویس تایپ صوتی را فعال کنید."
@@ -110,7 +112,12 @@ fun VoiceTextField(
             PackageManager.PERMISSION_GRANTED
         if (!granted) {
             voicePhase = VoiceInputPhase.RequestingPermission
-            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            try {
+                permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            } catch (_: RuntimeException) {
+                voicePhase = VoiceInputPhase.Error
+                voiceError = SpeechErrorMapper.permissionDenied().userMessage
+            }
             return
         }
         voiceSessionBaseline = value.trim()
@@ -125,7 +132,7 @@ fun VoiceTextField(
                     VoiceFieldInsertPolicy.Replace -> live
                     VoiceFieldInsertPolicy.Append -> SmartCommandStateLogic.voiceTextFromBaseline(voiceSessionBaseline, live)
                 }
-                onValueChange(merged)
+                latestOnValueChange(merged)
             },
             onFinal = { final ->
                 committedVoice = VoiceTranscriptMerge.appendTranscriptSegmentSafe(committedVoice, final)
@@ -134,7 +141,7 @@ fun VoiceTextField(
                     VoiceFieldInsertPolicy.Replace -> committedVoice
                     VoiceFieldInsertPolicy.Append -> SmartCommandStateLogic.voiceTextFromBaseline(voiceSessionBaseline, committedVoice)
                 }
-                onValueChange(merged)
+                latestOnValueChange(merged)
             },
             onError = { err ->
                 audioLevel = 0f
@@ -154,8 +161,13 @@ fun VoiceTextField(
         )
     }
 
-    DisposableEffect(lifecycleOwner, manager) {
+    DisposableEffect(lifecycleOwner, manager, context) {
+        manager.attachActivity(context)
         val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                manager.attachActivity(context)
+                sttAvailable = manager.isAvailable()
+            }
             if (event == Lifecycle.Event.ON_STOP &&
                 (voicePhase == VoiceInputPhase.Listening || voicePhase == VoiceInputPhase.ProcessingSpeech)
             ) {
@@ -167,7 +179,18 @@ fun VoiceTextField(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
+            // Do not cancel a shared manager owned by a different field.
+            if (speechManager == null || voicePhase == VoiceInputPhase.Listening || voicePhase == VoiceInputPhase.ProcessingSpeech) {
+                manager.cancel()
+            }
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(enabled) {
+        if (!enabled && (voicePhase == VoiceInputPhase.Listening || voicePhase == VoiceInputPhase.ProcessingSpeech)) {
             manager.cancel()
+            voicePhase = VoiceInputPhase.Idle
+            audioLevel = 0f
         }
     }
 
@@ -255,7 +278,7 @@ fun VoiceTextField(
     }
     if (voicePhase == VoiceInputPhase.Listening && !voicePreparing) {
         LinearProgressIndicator(
-            progress = { audioLevel.coerceIn(0f, 1f) },
+            progress = { if (audioLevel.isFinite()) audioLevel.coerceIn(0f, 1f) else 0f },
             modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.xs),
         )
     }
@@ -345,3 +368,4 @@ private fun applyVoiceText(
     }
     onValueChange(merged.take(SmartCommandMapping.MAX_INPUT_CHARS))
 }
+

@@ -1,6 +1,6 @@
 # Android input hotfix — device acceptance
 
-Baseline: Compose BOM 2024.10.01, Android application version 2.7.14 (64).
+Baseline: Compose BOM 2024.10.01, Android application version 2.7.15 (65).
 This is a defensive fix, not a confirmed Samsung-specific crash diagnosis. Keep the
 same Design System and server payload contracts. No dependency upgrade.
 
@@ -38,8 +38,8 @@ and diagnostic redaction. These tests are not physical IME/device tests.
 
 ## Privacy-safe crash triage
 
-The fatal handler emits a short `DfInputCrash` Logcat entry with app version,
-SDK, exception class and bounded class/method/line frames only. It delegates to
+The fatal handler emits a short `DfInputCrash` Logcat entry with app version/code,
+SDK, non-unique manufacturer/model, exception class and bounded class/method/line frames only. It delegates to
 Android's existing handler, never catches ordinary UI errors to hide a crash,
 does not upload anything, and has no persistent report store. Android's own
 normal crash logging remains unchanged.
@@ -51,3 +51,23 @@ adb logcat -d -s DfInputCrash:E '*:S'
 Review the output before sending it; do not share raw Logcat, screenshots of
 personal property records, credentials or user identifiers. If no tag is
 available on the older build, reproduce on the hotfix debug build instead.
+
+
+## 2.7.15 targeted regressions
+
+Known-good device APK: 2.7.10 (60), Actions #753; the first report was Dec 21,
+before the 2.7.14 changes. This does not prove a specific historical commit
+caused the crash. The Dec 13 adaptive sheet change moved the scroll modifier
+between the form and its ancestor as the IME resized the window. Keep a single
+bounded scrolling node; move only header/footer chrome. The editor must also
+compare rapid IME edits to its latest accepted TextFieldValue rather than to
+the parent String captured in an earlier frame.
+
+- Repeat the rapid insert/backspace sequence (including an edit back to the
+  original text before the next frame) with ordinary, numeric and money fields.
+- Toggle the keyboard and rotate or resize while a middle caret is active;
+  verify fixed actions on roomy layouts and scrollable actions on short layouts.
+- Open edit forms on a device with unavailable speech recognition; confirm
+  typing works without a microphone and failed dictation does not crash.
+- Test upgrading from both 2.7.10 and 2.7.14 without clearing app data.
+- Collect only the bounded diagnostic tag if a crash remains.

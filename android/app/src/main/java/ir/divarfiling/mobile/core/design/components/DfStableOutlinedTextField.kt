@@ -49,6 +49,21 @@ internal fun normalizeKeyboardEdit(edit: TextFieldValue, type: KeyboardType): Te
     return if (normalized == edit.text) edit else edit.copy(text = normalized)
 }
 
+/** Decide from the last accepted editor state, never from a String captured by
+ * a previous composition. Multiple IME events can arrive in the same frame. */
+internal data class EditorEdit(val value: TextFieldValue, val changedText: Boolean)
+
+internal fun resolveEditorEdit(
+    previous: TextFieldValue,
+    incoming: TextFieldValue,
+    keyboardType: KeyboardType,
+    editTransform: ((TextFieldValue, TextFieldValue) -> TextFieldValue)? = null,
+): EditorEdit {
+    val next = editTransform?.invoke(previous, incoming)
+        ?: normalizeKeyboardEdit(incoming, keyboardType)
+    return EditorEdit(next, next.text != previous.text)
+}
+
 /** The form owns the String; the editor owns selection and composition. Never key
  * remembered editor state on the text or notify the form for caret-only edits. */
 @Composable
@@ -76,16 +91,19 @@ internal fun DfStableOutlinedTextField(
     editTransform: ((TextFieldValue, TextFieldValue) -> TextFieldValue)? = null,
 ) {
     var editor by remember { mutableStateOf(TextFieldValue(value)) }
-    val current = reconcileEditor(editor, value)
-    SideEffect { if (editor != current) editor = current }
+    val observedEditor = editor
+    val current = reconcileEditor(observedEditor, value)
+    SideEffect {
+        // A late side effect must not undo an IME event received since composition.
+        if (editor == observedEditor && observedEditor != current) editor = current
+    }
 
     OutlinedTextField(
         value = current,
         onValueChange = { incoming ->
-            val next = editTransform?.invoke(current, incoming)
-                ?: normalizeKeyboardEdit(incoming, keyboardOptions.keyboardType)
-            editor = next
-            if (next.text != value) onValueChange(next.text)
+            val edit = resolveEditorEdit(editor, incoming, keyboardOptions.keyboardType, editTransform)
+            editor = edit.value
+            if (edit.changedText) onValueChange(edit.value.text)
         },
         modifier = modifier,
         enabled = enabled,
@@ -103,9 +121,10 @@ internal fun DfStableOutlinedTextField(
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         singleLine = singleLine,
-        maxLines = maxLines,
-        minLines = minLines,
+        maxLines = if (singleLine) 1 else maxLines.coerceAtLeast(minLines.coerceAtLeast(1)),
+        minLines = if (singleLine) 1 else minLines.coerceAtLeast(1),
         shape = shape,
         colors = colors,
     )
 }
+

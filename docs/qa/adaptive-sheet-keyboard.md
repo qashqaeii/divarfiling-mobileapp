@@ -1,7 +1,7 @@
 # Adaptive sheet keyboard regression
 
 The shared DfSheetScaffold uses measured height, IME visibility and font scale.
-In cramped scrollable modals the entire form and action area share a single scroll viewport.
+In cramped scrollable modals the entire form and action area share a single scroll viewport. The same bounded scroll node and form subtree stay mounted when IME visibility changes; only header/footer chrome changes placement.
 Large accessibility text remains enabled; buttons may stack without starving the form.
 
 ## Device acceptance checklist (not yet executed)
@@ -15,3 +15,4 @@ Large accessibility text remains enabled; buttons may stack without starving the
 - Verify save and cancel work, disabled save still follows validation, and no nested-scroll crash.
 - Verify non-scrollable lazy-list sheets keep their existing bounded child viewport.
 - Unit tests: DfSheetViewportTest; previews: DfShortFormSheetPreview.
+

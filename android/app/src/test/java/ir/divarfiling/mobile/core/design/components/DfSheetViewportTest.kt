@@ -1,5 +1,6 @@
 package ir.divarfiling.mobile.core.design.components
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -43,4 +44,20 @@ class DfSheetViewportTest {
         assertTrue(policy.compactHeader)
         assertFalse(policy.scrollEntireSheet)
     }
+
+    @Test fun viewportHeightRemainsFiniteWhenParentIsUnboundedOrInsetsAreTransient() {
+        for (height in listOf(Float.POSITIVE_INFINITY, Float.NaN, -1f)) {
+            val result = resolveSheetHeightDp(height, 600f, 0.8f, compactHeader = true)
+            assertEquals(480f, result, 0.01f)
+        }
+        assertEquals(0f, resolveSheetHeightDp(0f, 600f, 0.8f, true), 0.01f)
+        assertEquals(180f, resolveSheetHeightDp(180f, 600f, 0.8f, true), 0.01f)
+        assertEquals(480f, resolveSheetHeightDp(700f, 600f, 0.8f, false), 0.01f)
+        assertTrue(resolveSheetHeightDp(Float.POSITIVE_INFINITY, Float.NaN, Float.NaN, false).isFinite())
+    }
+
+    @Test fun invalidFontScaleDoesNotBreakShortWindowPolicy() {
+        assertTrue(resolveSheetViewport(220f, Float.NaN, keyboardVisible = true, scrollable = true).scrollEntireSheet)
+    }
 }
+

@@ -24,11 +24,18 @@ internal fun safeCrashFrames(error: Throwable): String = buildString {
 internal object InputCrashDiagnostics {
     private const val TAG = "DfInputCrash"
 
+    private fun deviceLabel(value: String): String =
+        value.take(80).replace(Regex("[^A-Za-z0-9_. /-]"), "_")
+
     fun install() {
         val previous = Thread.getDefaultUncaughtExceptionHandler() ?: return
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             try {
-                Log.e(TAG, "version=${BuildConfig.VERSION_NAME} sdk=${Build.VERSION.SDK_INT}\n${safeCrashFrames(error)}")
+                Log.e(
+                    TAG,
+                    "version=${BuildConfig.VERSION_NAME} code=${BuildConfig.VERSION_CODE} sdk=${Build.VERSION.SDK_INT}" +
+                        " device=${deviceLabel(Build.MANUFACTURER)}/${deviceLabel(Build.MODEL)}\n${safeCrashFrames(error)}",
+                )
             } catch (_: Throwable) {
                 // Diagnostics must never obstruct the platform's fatal-crash handler.
             } finally {
@@ -37,3 +44,4 @@ internal object InputCrashDiagnostics {
         }
     }
 }
+
