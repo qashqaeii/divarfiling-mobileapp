@@ -465,6 +465,11 @@ fun ListingDetailScreen(
     if (state.showPublicShareSettingsSheet) {
         DfModalBottomSheet(onDismissRequest = { viewModel.togglePublicShareSettingsSheet(false) }) {
             PublicShareSettingsSheet(
+                propertyTitle = listing?.title.orEmpty(),
+                publicPageUrl = listing?.publicShare?.shareUrl.orEmpty(),
+                publicPageActive = listing?.publicShare?.isActive == true,
+                saveWelcomeAsDefault = state.saveWelcomeAsDefault,
+                onSaveWelcomeAsDefaultChange = viewModel::onSaveWelcomeAsDefaultChange,
                 consultantName = state.shareConsultantName,
                 consultantPhone = state.shareConsultantPhone,
                 welcomeMessage = state.shareWelcomeMessage,

@@ -222,6 +222,17 @@ fun DossierShareSheet(
                 }
             }
 
+            if (publicShareUrl.isNullOrBlank()) {
+                onManagePublicShare?.let { managePublicShare ->
+                    DfGlassButton(
+                        text = "ساخت لینک عمومی",
+                        onClick = managePublicShare,
+                        icon = DfIcons.Plus,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
             DfTextField(
                 value = note,
                 onValueChange = onNoteChange,

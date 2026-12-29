@@ -1,12 +1,33 @@
 package ir.divarfiling.mobile.feature.share
 
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.KeyboardType
 import ir.divarfiling.mobile.core.design.DfIcons
+import ir.divarfiling.mobile.core.share.DossierShareActions
 import ir.divarfiling.mobile.core.design.components.DfDropdown
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
 import ir.divarfiling.mobile.core.design.components.DfSheetNotice
@@ -17,7 +38,7 @@ import ir.divarfiling.mobile.core.design.components.DfTextField
 import ir.divarfiling.mobile.core.design.components.ShareToggleRow
 import ir.divarfiling.mobile.feature.ai.voice.VoiceTextField
 
-private val LOCATION_RADIUS_OPTIONS = listOf("300", "500", "750", "1000", "1500")
+private val LOCATION_RADIUS_OPTIONS = listOf("10", "50", "100", "200", "300", "500")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -26,6 +47,11 @@ fun PublicShareSettingsSheet(
     consultantPhone: String,
     welcomeMessage: String,
     defaultShareMessage: String = "",
+    propertyTitle: String = "",
+    publicPageUrl: String = "",
+    publicPageActive: Boolean = false,
+    saveWelcomeAsDefault: Boolean = false,
+    onSaveWelcomeAsDefaultChange: (Boolean) -> Unit = {},
     isActive: Boolean,
     showDivarLink: Boolean,
     showFullAddress: Boolean,
@@ -49,10 +75,11 @@ fun PublicShareSettingsSheet(
     onDismiss: () -> Unit,
 ) {
     val radiusLabel = approximateLocationRadiusM.ifBlank { "500" }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
 
     DfSheetScaffold(
-        title = "تنظیمات صفحه عمومی",
-        subtitle = "اطلاعات مشاور، حریم نمایش و پیام پیش‌فرض برای مشتری",
+        title = "اشتراک با مشتری",
+        subtitle = "پیام مشتری و تنظیمات صفحه عمومی",
         sectionLabel = "فایلینگ",
         icon = DfIcons.Settings,
         onClose = if (isSubmitting) null else onDismiss,
@@ -67,117 +94,226 @@ fun PublicShareSettingsSheet(
             )
         },
     ) {
-        DfSheetSection(
-            title = "اطلاعات مشاور",
-            subtitle = "هویت شما در صفحه اختصاصی مشتری",
+        TabRow(selectedTabIndex = selectedTab) {
+            Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, enabled = !isSubmitting, text = { Text("ارسال") })
+            Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, enabled = !isSubmitting, text = { Text("صفحه و پروفایل") })
+        }
+        if (selectedTab == 0) {
+            PublicShareMessageComposer(
+                template = defaultShareMessage,
+                title = propertyTitle,
+                url = publicPageUrl,
+                canSend = publicPageActive && isActive,
+                enabled = !isSubmitting,
+                onTemplateChange = onDefaultShareMessageChange,
+            )
+        } else {
+            DfSheetSection(
+                title = "اطلاعات مشاور",
+                subtitle = "هویت شما در صفحه اختصاصی مشتری",
+            ) {
+                DfTextField(
+                    value = consultantName,
+                    onValueChange = onConsultantNameChange,
+                    label = "نام مشاور",
+                    singleLine = true,
+                    enabled = !isSubmitting,
+                )
+                DfTextField(
+                    value = consultantPhone,
+                    onValueChange = onConsultantPhoneChange,
+                    label = "شماره تماس مشاور",
+                    singleLine = true,
+                    enabled = !isSubmitting,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                )
+                VoiceTextField(
+                    value = welcomeMessage,
+                    onValueChange = onWelcomeMessageChange,
+                    label = "پیام خوش‌آمد",
+                    placeholder = "مثلاً برای بازدید با من هماهنگ کنید",
+                    enabled = !isSubmitting,
+                    singleLine = false,
+                    minLines = 3,
+                )
+                ShareToggleRow(
+                    title = "ذخیره پیام خوش‌آمد به‌عنوان پیش‌فرض",
+                    subtitle = "برای صفحه‌های عمومی بعدی نیز استفاده شود",
+                    checked = saveWelcomeAsDefault,
+                    onCheckedChange = onSaveWelcomeAsDefaultChange,
+                    enabled = !isSubmitting,
+                )
+            }
+            DfSheetSection(
+                title = "تنظیمات نمایش",
+                subtitle = "کنترل حریم و جزئیات قابل مشاهده برای مشتری",
+            ) {
+                if (showFullAddress || showInternalNotes) {
+                    DfSheetNotice(
+                        text = when {
+                            showFullAddress && showInternalNotes ->
+                                "آدرس دقیق و یادداشت‌های داخلی برای بازدیدکننده صفحه عمومی قابل مشاهده خواهند بود. پیش از ذخیره، حریم اطلاعات را بررسی کنید."
+                            showFullAddress ->
+                                "با فعال‌بودن نمایش آدرس کامل، مکان دقیق ملک به مشتری نشان داده می‌شود."
+                            else ->
+                                "یادداشت‌های داخلی پرونده ممکن است حاوی اطلاعات خصوصی باشند و در صفحه عمومی نمایش داده می‌شوند."
+                        },
+                        tone = DfStatusTone.Warning,
+                        icon = DfIcons.CircleAlert,
+                    )
+                }
+                ShareToggleRow(
+                    title = "صفحه عمومی فعال باشد",
+                    subtitle = "در صورت خاموش‌بودن، لینک مشتری غیرفعال می‌شود",
+                    checked = isActive,
+                    onCheckedChange = onIsActiveChange,
+                    enabled = !isSubmitting,
+                )
+                ShareToggleRow(
+                    title = "نمایش لینک دیوار",
+                    subtitle = "لینک آگهی اصلی هم در صفحه مشتری نمایش داده شود",
+                    checked = showDivarLink,
+                    onCheckedChange = onShowDivarLinkChange,
+                    enabled = !isSubmitting,
+                )
+                ShareToggleRow(
+                    title = "نمایش آدرس کامل",
+                    subtitle = "آدرس دقیق ملک به مشتری نشان داده شود",
+                    checked = showFullAddress,
+                    onCheckedChange = onShowFullAddressChange,
+                    enabled = !isSubmitting,
+                )
+                ShareToggleRow(
+                    title = "نمایش یادداشت داخلی",
+                    subtitle = "یادداشت داخلی پرونده هم برای مشتری قابل مشاهده باشد",
+                    checked = showInternalNotes,
+                    onCheckedChange = onShowInternalNotesChange,
+                    enabled = !isSubmitting,
+                )
+                ShareToggleRow(
+                    title = "موقعیت تقریبی",
+                    subtitle = "به‌جای آدرس دقیق، محدوده تقریبی روی نقشه نمایش داده شود",
+                    checked = approximateLocation,
+                    onCheckedChange = onApproximateLocationChange,
+                    enabled = !isSubmitting,
+                )
+                if (approximateLocation) {
+                    DfDropdown(
+                        label = "شعاع محدوده (متر)",
+                        value = "$radiusLabel متر",
+                        options = LOCATION_RADIUS_OPTIONS.map { "$it متر" },
+                        enabled = !isSubmitting,
+                        onSelect = { selected ->
+                            LOCATION_RADIUS_OPTIONS
+                                .firstOrNull { selected == "$it متر" }
+                                ?.let(onApproximateLocationRadiusChange)
+                        },
+                    )
+                }
+                ShareToggleRow(
+                    title = "نمایش اماکن نزدیک",
+                    subtitle = "مترو، مدرسه و مراکز مهم اطراف ملک در صفحه مشتری",
+                    checked = showNearbyPois,
+                    onCheckedChange = onShowNearbyPoisChange,
+                    enabled = !isSubmitting,
+                )
+            }
+        }
+    }
+}
+
+/** Public-link message composer; the detailed dossier share remains available separately. */
+@Composable
+private fun PublicShareMessageComposer(
+    template: String,
+    title: String,
+    url: String,
+    canSend: Boolean,
+    enabled: Boolean,
+    onTemplateChange: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val preview = PublicShareMessageTemplate.render(template, title, url)
+    val sendEnabled = enabled && canSend && url.isNotBlank()
+    if (url.isNotBlank()) {
+        DfSheetSection(title = "لینک عمومی") {
+            Text(url, style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(enabled = enabled, onClick = {
+                    DossierShareActions.copyToClipboard(context, url)
+                    Toast.makeText(context, "لینک عمومی کپی شد", Toast.LENGTH_SHORT).show()
+                }) { Text("کپی لینک") }
+                TextButton(enabled = sendEnabled, onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                        .onFailure { Toast.makeText(context, "مرورگر در دسترس نیست", Toast.LENGTH_SHORT).show() }
+                }) { Text("پیش‌نمایش") }
+            }
+        }
+    }
+    DfSheetSection(
+        title = "متن پیام",
+        subtitle = "تغییر و ذخیره این الگو برای اشتراک‌های بعدی نیز اعمال می‌شود",
+    ) {
+        VoiceTextField(
+            value = template,
+            onValueChange = onTemplateChange,
+            label = "پیام ارسالی به مشتری",
+            placeholder = PublicShareMessageTemplate.DEFAULT,
+            enabled = enabled,
+            singleLine = false,
+            minLines = 3,
+        )
+        Text("درج متغیر در انتهای متن", style = MaterialTheme.typography.labelMedium)
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            DfTextField(
-                value = consultantName,
-                onValueChange = onConsultantNameChange,
-                label = "نام مشاور",
-                singleLine = true,
-                enabled = !isSubmitting,
-            )
-            DfTextField(
-                value = consultantPhone,
-                onValueChange = onConsultantPhoneChange,
-                label = "شماره تماس مشاور",
-                singleLine = true,
-                enabled = !isSubmitting,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-            )
-            VoiceTextField(
-                value = welcomeMessage,
-                onValueChange = onWelcomeMessageChange,
-                label = "پیام خوش‌آمد",
-                placeholder = "مثلاً برای بازدید با من هماهنگ کنید",
-                enabled = !isSubmitting,
-                singleLine = false,
-                minLines = 3,
-            )
-            VoiceTextField(
-                value = defaultShareMessage,
-                onValueChange = onDefaultShareMessageChange,
-                label = "پیام پیش‌فرض اشتراک",
-                placeholder = "متن آماده برای ارسال سریع به مشتری",
-                enabled = !isSubmitting,
-                singleLine = false,
-                minLines = 3,
+            TextButton(
+                enabled = enabled,
+                onClick = { onTemplateChange(PublicShareMessageTemplate.appendVariable(template, PublicShareMessageTemplate.TITLE)) },
+            ) { Text("عنوان ملک {title}") }
+            TextButton(
+                enabled = enabled,
+                onClick = { onTemplateChange(PublicShareMessageTemplate.appendVariable(template, PublicShareMessageTemplate.URL)) },
+            ) { Text("لینک {url}") }
+        }
+        Text("پیش‌نمایش پیام", style = MaterialTheme.typography.labelMedium)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceVariant,
+        ) {
+            Text(preview, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+        }
+        if (!canSend || url.isBlank()) {
+            Text(
+                if (url.isBlank()) "برای ارسال، ابتدا لینک عمومی را ذخیره کنید." else "برای ارسال، لینک عمومی باید فعال باشد.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        DfSheetSection(
-            title = "تنظیمات نمایش",
-            subtitle = "کنترل حریم و جزئیات قابل مشاهده برای مشتری",
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            if (showFullAddress || showInternalNotes) {
-                DfSheetNotice(
-                    text = when {
-                        showFullAddress && showInternalNotes ->
-                            "آدرس دقیق و یادداشت‌های داخلی برای بازدیدکننده صفحه عمومی قابل مشاهده خواهند بود. پیش از ذخیره، حریم اطلاعات را بررسی کنید."
-                        showFullAddress ->
-                            "با فعال‌بودن نمایش آدرس کامل، مکان دقیق ملک به مشتری نشان داده می‌شود."
-                        else ->
-                            "یادداشت‌های داخلی پرونده ممکن است حاوی اطلاعات خصوصی باشند و در صفحه عمومی نمایش داده می‌شوند."
-                    },
-                    tone = DfStatusTone.Warning,
-                    icon = DfIcons.CircleAlert,
-                )
-            }
-            ShareToggleRow(
-                title = "صفحه عمومی فعال باشد",
-                subtitle = "در صورت خاموش‌بودن، لینک مشتری غیرفعال می‌شود",
-                checked = isActive,
-                onCheckedChange = onIsActiveChange,
-                enabled = !isSubmitting,
-            )
-            ShareToggleRow(
-                title = "نمایش لینک دیوار",
-                subtitle = "لینک آگهی اصلی هم در صفحه مشتری نمایش داده شود",
-                checked = showDivarLink,
-                onCheckedChange = onShowDivarLinkChange,
-                enabled = !isSubmitting,
-            )
-            ShareToggleRow(
-                title = "نمایش آدرس کامل",
-                subtitle = "آدرس دقیق ملک به مشتری نشان داده شود",
-                checked = showFullAddress,
-                onCheckedChange = onShowFullAddressChange,
-                enabled = !isSubmitting,
-            )
-            ShareToggleRow(
-                title = "نمایش یادداشت داخلی",
-                subtitle = "یادداشت داخلی پرونده هم برای مشتری قابل مشاهده باشد",
-                checked = showInternalNotes,
-                onCheckedChange = onShowInternalNotesChange,
-                enabled = !isSubmitting,
-            )
-            ShareToggleRow(
-                title = "موقعیت تقریبی",
-                subtitle = "به‌جای آدرس دقیق، محدوده تقریبی روی نقشه نمایش داده شود",
-                checked = approximateLocation,
-                onCheckedChange = onApproximateLocationChange,
-                enabled = !isSubmitting,
-            )
-            if (approximateLocation) {
-                DfDropdown(
-                    label = "شعاع محدوده (متر)",
-                    value = "$radiusLabel متر",
-                    options = LOCATION_RADIUS_OPTIONS.map { "$it متر" },
-                    enabled = !isSubmitting,
-                    onSelect = { selected ->
-                        LOCATION_RADIUS_OPTIONS
-                            .firstOrNull { selected.startsWith(it) }
-                            ?.let(onApproximateLocationRadiusChange)
-                    },
-                )
-            }
-            ShareToggleRow(
-                title = "نمایش اماکن نزدیک",
-                subtitle = "مترو، مدرسه و مراکز مهم اطراف ملک در صفحه مشتری",
-                checked = showNearbyPois,
-                onCheckedChange = onShowNearbyPoisChange,
-                enabled = !isSubmitting,
-            )
+            TextButton(enabled = sendEnabled, onClick = {
+                DossierShareActions.copyToClipboard(context, preview)
+                Toast.makeText(context, "متن پیام کپی شد", Toast.LENGTH_SHORT).show()
+            }) { Text("کپی متن") }
+            TextButton(enabled = sendEnabled, onClick = {
+                DossierShareActions.openWhatsApp(context, preview)
+            }) { Text("واتساپ") }
+            TextButton(enabled = sendEnabled, onClick = {
+                runCatching { DossierShareActions.openTelegram(context, preview) }.onFailure {
+                    Toast.makeText(context, "تلگرام در دسترس نیست", Toast.LENGTH_SHORT).show()
+                }
+            }) { Text("تلگرام") }
+            TextButton(enabled = sendEnabled, onClick = {
+                DossierShareActions.openBale(context, preview)
+            }) { Text("بله") }
+            TextButton(enabled = sendEnabled, onClick = {
+                DossierShareActions.openSms(context, preview)
+            }) { Text("پیامک") }
         }
     }
 }

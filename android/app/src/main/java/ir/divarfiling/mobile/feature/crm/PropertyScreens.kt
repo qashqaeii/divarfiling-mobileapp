@@ -1296,10 +1296,12 @@ fun PropertyDetailScreen(
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                     }
                 },
-                onManagePublicShare = {
-                    viewModel.toggleShareSheet(false)
-                    viewModel.togglePublicShareSettingsSheet(true)
-                },
+                onManagePublicShare = if (detail?.canEdit == true) {
+                    {
+                        viewModel.toggleShareSheet(false)
+                        viewModel.togglePublicShareSettingsSheet(true)
+                    }
+                } else null,
                 onDismiss = { viewModel.toggleShareSheet(false) },
             )
         }
@@ -1645,6 +1647,11 @@ fun PropertyDetailScreen(
     if (state.showPublicShareSettingsSheet) {
         DfModalBottomSheet(onDismissRequest = { viewModel.togglePublicShareSettingsSheet(false) }) {
             PublicShareSettingsSheet(
+                propertyTitle = property?.title.orEmpty(),
+                publicPageUrl = detail?.publicShare?.shareUrl.orEmpty(),
+                publicPageActive = detail?.publicShare?.isActive == true,
+                saveWelcomeAsDefault = state.saveWelcomeAsDefault,
+                onSaveWelcomeAsDefaultChange = viewModel::onSaveWelcomeAsDefaultChange,
                 consultantName = state.shareConsultantName,
                 consultantPhone = state.shareConsultantPhone,
                 welcomeMessage = state.shareWelcomeMessage,

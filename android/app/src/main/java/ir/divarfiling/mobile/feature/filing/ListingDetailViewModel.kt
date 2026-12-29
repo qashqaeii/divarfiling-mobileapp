@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.filing
 
+import ir.divarfiling.mobile.feature.share.PublicShareMessageTemplate
+
 import ir.divarfiling.mobile.core.design.FormatUtils
 
 import androidx.lifecycle.SavedStateHandle
@@ -147,6 +149,7 @@ data class ListingDetailUiState(
     val sharePublicShowFullAddress: Boolean = false,
     val sharePublicShowInternalNotes: Boolean = false,
     val shareDefaultShareMessage: String = "",
+    val saveWelcomeAsDefault: Boolean = false,
     val shareApproximateLocation: Boolean = false,
     val shareApproximateLocationRadiusM: String = "500",
     val shareShowNearbyPois: Boolean = false,
@@ -779,7 +782,27 @@ class ListingDetailViewModel @Inject constructor(
     fun onSendNoteChange(note: String) = _uiState.update { it.copy(sendNote = note) }
 
     fun toggleShareSheet(show: Boolean) = _uiState.update { it.copy(showShareSheet = show) }
-    fun togglePublicShareSettingsSheet(show: Boolean) = _uiState.update { it.copy(showPublicShareSettingsSheet = show) }
+    fun togglePublicShareSettingsSheet(show: Boolean) = _uiState.update { state ->
+        if (!show) state.copy(showPublicShareSettingsSheet = false)
+        else {
+            val share = state.listing?.publicShare
+            state.copy(
+                showPublicShareSettingsSheet = true,
+                shareConsultantName = share?.consultantName.orEmpty(),
+                shareConsultantPhone = share?.consultantPhone.orEmpty(),
+                shareWelcomeMessage = share?.welcomeMessage.orEmpty(),
+                shareDefaultShareMessage = share?.defaultShareMessage.orEmpty(),
+                saveWelcomeAsDefault = false,
+                sharePublicIsActive = share?.isActive ?: true,
+                sharePublicShowDivarLink = share?.showDivarLink ?: false,
+                sharePublicShowFullAddress = share?.showFullAddress ?: false,
+                sharePublicShowInternalNotes = share?.showInternalNotes ?: false,
+                shareApproximateLocation = share?.approximateLocation ?: false,
+                shareApproximateLocationRadiusM = (share?.approximateLocationRadiusM ?: 500).toString(),
+                shareShowNearbyPois = share?.showNearbyPois ?: false,
+            )
+        }
+    }
     fun onShareNoteChange(note: String) = _uiState.update { it.copy(shareNote = note) }
     fun onShareIncludeLinkChange(value: Boolean) = _uiState.update { it.copy(shareIncludeLink = value) }
     fun onShareIncludePublicPageChange(value: Boolean) = _uiState.update { it.copy(shareIncludePublicPage = value) }
@@ -792,6 +815,7 @@ class ListingDetailViewModel @Inject constructor(
     fun onSharePublicShowFullAddressChange(value: Boolean) = _uiState.update { it.copy(sharePublicShowFullAddress = value) }
     fun onSharePublicShowInternalNotesChange(value: Boolean) = _uiState.update { it.copy(sharePublicShowInternalNotes = value) }
     fun onShareDefaultShareMessageChange(value: String) = _uiState.update { it.copy(shareDefaultShareMessage = value) }
+    fun onSaveWelcomeAsDefaultChange(value: Boolean) = _uiState.update { it.copy(saveWelcomeAsDefault = value) }
     fun onShareApproximateLocationChange(value: Boolean) = _uiState.update { it.copy(shareApproximateLocation = value) }
     fun onShareApproximateLocationRadiusChange(value: String) = _uiState.update { it.copy(shareApproximateLocationRadiusM = value) }
     fun onShareShowNearbyPoisChange(value: Boolean) = _uiState.update { it.copy(shareShowNearbyPois = value) }
@@ -813,23 +837,33 @@ class ListingDetailViewModel @Inject constructor(
     }
 
     fun savePublicShareSettings() {
+        val draft = _uiState.value
+        if (draft.isSavingEdit) return
+        val saved = draft.listing?.publicShare
+        val changedTemplate = PublicShareMessageTemplate.changedDefault(draft.shareDefaultShareMessage, saved?.defaultShareMessage)
+        val changedWelcome = draft.shareWelcomeMessage.trim().takeIf {
+            draft.saveWelcomeAsDefault || it != saved?.welcomeMessage.orEmpty().trim()
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isSavingEdit = true, error = null) }
             when (
                 val result = filingRepository.updateListingPublicShare(
                     token,
                     ListingPublicShareUpdateRequest(
-                        consultantName = _uiState.value.shareConsultantName.trim().ifBlank { null },
-                        consultantPhone = _uiState.value.shareConsultantPhone.trim().ifBlank { null },
-                        welcomeMessage = _uiState.value.shareWelcomeMessage.trim().ifBlank { null },
-                        showDivarLink = _uiState.value.sharePublicShowDivarLink,
-                        showFullAddress = _uiState.value.sharePublicShowFullAddress,
-                        showInternalNotes = _uiState.value.sharePublicShowInternalNotes,
-                        isActive = _uiState.value.sharePublicIsActive,
-                        defaultShareMessage = _uiState.value.shareDefaultShareMessage.trim().ifBlank { null },
-                        approximateLocation = _uiState.value.shareApproximateLocation,
-                        approximateLocationRadiusM = _uiState.value.shareApproximateLocationRadiusM.trim().toIntOrNull(),
-                        showNearbyPois = _uiState.value.shareShowNearbyPois,
+                        consultantName = draft.shareConsultantName.trim().takeIf { it != saved?.consultantName.orEmpty().trim() },
+                        consultantPhone = draft.shareConsultantPhone.trim().takeIf { it != saved?.consultantPhone.orEmpty().trim() },
+                        welcomeMessage = changedWelcome,
+                        saveAsDefaultWelcome = true.takeIf { draft.saveWelcomeAsDefault },
+                        showDivarLink = draft.sharePublicShowDivarLink.takeIf { it != (saved?.showDivarLink ?: false) },
+                        showFullAddress = draft.sharePublicShowFullAddress.takeIf { it != (saved?.showFullAddress ?: false) },
+                        showInternalNotes = draft.sharePublicShowInternalNotes.takeIf { it != (saved?.showInternalNotes ?: false) },
+                        isActive = draft.sharePublicIsActive.takeIf { it != (saved?.isActive ?: true) },
+                        defaultShareMessage = changedTemplate,
+                        saveAsDefaultShareMessage = true.takeIf { changedTemplate != null },
+                        approximateLocation = draft.shareApproximateLocation.takeIf { it != (saved?.approximateLocation ?: false) },
+                        approximateLocationRadiusM = draft.shareApproximateLocationRadiusM.trim().toIntOrNull()
+                            ?.takeIf { it != (saved?.approximateLocationRadiusM ?: 500) },
+                        showNearbyPois = draft.shareShowNearbyPois.takeIf { it != (saved?.showNearbyPois ?: false) },
                     ),
                 )
             ) {
@@ -837,6 +871,9 @@ class ListingDetailViewModel @Inject constructor(
                     state.copy(
                         isSavingEdit = false,
                         showPublicShareSettingsSheet = false,
+                        shareDefaultShareMessage = result.data.defaultShareMessage,
+                        shareWelcomeMessage = result.data.welcomeMessage,
+                        saveWelcomeAsDefault = false,
                         listing = state.listing?.copy(publicShare = result.data),
                         successMessage = "تنظیمات صفحه عمومی ذخیره شد",
                     )
