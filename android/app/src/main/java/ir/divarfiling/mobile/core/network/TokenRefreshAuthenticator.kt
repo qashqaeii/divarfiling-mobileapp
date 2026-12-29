@@ -27,10 +27,14 @@ class TokenRefreshAuthenticator @Inject constructor(
         ) {
             return null
         }
-        if (!tokenRefresher.refreshSync()) {
+        val rejectedToken = response.request.header("Authorization")
+            ?.takeIf { it.startsWith("Bearer ") }?.removePrefix("Bearer ")
+            ?.takeIf { it.isNotBlank() } ?: return null
+        if (!tokenRefresher.refreshSync(rejectedToken)) {
             return null
         }
-        val access = runBlocking { sessionStore.getAccessToken() } ?: return null
+        val access = runBlocking { sessionStore.getAccessToken() }
+            ?.takeIf { it.isNotBlank() && it != rejectedToken } ?: return null
         return response.request.newBuilder()
             .header("Authorization", "Bearer $access")
             .build()

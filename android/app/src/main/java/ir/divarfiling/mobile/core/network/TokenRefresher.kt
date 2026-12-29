@@ -22,8 +22,14 @@ class TokenRefresher @Inject constructor(
 ) {
     private val refreshLock = Any()
 
-    fun refreshSync(): Boolean = synchronized(refreshLock) {
-        if (runBlocking { sessionStore.isAccessTokenLikelyValid() }) {
+    fun refreshSync(rejectedAccessToken: String? = null): Boolean = synchronized(refreshLock) {
+        val currentAccess = runBlocking { sessionStore.getAccessToken() }
+        if (currentAccess.isNullOrBlank()) return false
+        // A server rejection overrides the locally estimated expiry. Concurrent
+        // requests rejected with the old token reuse a successful refresh.
+        if (rejectedAccessToken != null) {
+            if (currentAccess != rejectedAccessToken) return true
+        } else if (runBlocking { sessionStore.isAccessTokenLikelyValid() }) {
             return true
         }
         val refreshToken = runBlocking { sessionStore.getRefreshToken() }
@@ -46,7 +52,7 @@ class TokenRefresher @Inject constructor(
             plainClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     if (response.code == 401) {
-                        runBlocking { sessionStore.clear() }
+                        runBlocking { if (sessionStore.getRefreshToken() == refreshToken) sessionStore.clear() }
                     }
                     return false
                 }
@@ -54,11 +60,13 @@ class TokenRefresher @Inject constructor(
                 val envelope = json.decodeFromString<ApiEnvelope>(raw)
                 if (!envelope.ok) {
                     if (envelope.code == "AUTH_EXPIRED" || response.code == 401) {
-                        runBlocking { sessionStore.clear() }
+                        runBlocking { if (sessionStore.getRefreshToken() == refreshToken) sessionStore.clear() }
                     }
                     return false
                 }
                 val data = envelope.parseData<RefreshData>(json) ?: return false
+                if (data.access.isBlank()) return false
+                if (runBlocking { sessionStore.getRefreshToken() } != refreshToken) return false
                 runBlocking {
                     sessionStore.updateTokens(data.access, data.refresh)
                     val ttlMs = (data.expiresIn ?: 900L) * 1000L
