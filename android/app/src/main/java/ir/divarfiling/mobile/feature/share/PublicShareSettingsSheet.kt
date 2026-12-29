@@ -94,6 +94,7 @@ fun PublicShareSettingsSheet(
 ) {
     val radiusLabel = approximateLocationRadiusM.ifBlank { "500" }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var showProfile by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
 
     DfSheetScaffold(
         title = "اشتراک با مشتری",
@@ -181,6 +182,10 @@ fun PublicShareSettingsSheet(
                     enabled = !isSubmitting,
                 )
             }
+            TextButton(onClick = { showProfile = !showProfile }, enabled = !isSubmitting) {
+                Text(if (showProfile) "بستن پروفایل مشترک" else "ویرایش پروفایل مشاور و دفتر")
+            }
+            if (showProfile) ShareContactProfilePanel(enabled = !isSubmitting)
             DfSheetSection(
                 title = "تنظیمات نمایش",
                 subtitle = "کنترل حریم و جزئیات قابل مشاهده برای مشتری",

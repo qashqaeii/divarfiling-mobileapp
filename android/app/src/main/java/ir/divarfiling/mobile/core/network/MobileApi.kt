@@ -16,6 +16,16 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 
 interface MobileApi {
+    @GET("sharing/profile")
+    suspend fun shareContactProfile(): ApiEnvelope
+    @PATCH("sharing/profile")
+    suspend fun saveShareContactProfile(@Body body: kotlinx.serialization.json.JsonObject): ApiEnvelope
+    @Multipart
+    @POST("sharing/profile/images/{kind}")
+    suspend fun uploadShareProfileImage(@Path("kind") kind: String, @Part image: MultipartBody.Part): ApiEnvelope
+    @DELETE("sharing/profile/images/{kind}")
+    suspend fun clearShareProfileImage(@Path("kind") kind: String): ApiEnvelope
+
     @POST("crm/properties/from-divar/preview")
     suspend fun previewDivarProperty(@Body body: ir.divarfiling.mobile.feature.crm.divarimport.DivarPreviewRequest): retrofit2.Response<ApiEnvelope>
 
