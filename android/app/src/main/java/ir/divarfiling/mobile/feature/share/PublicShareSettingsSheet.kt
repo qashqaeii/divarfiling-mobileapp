@@ -6,12 +6,16 @@ import android.widget.Toast
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -23,10 +27,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.KeyboardType
 import ir.divarfiling.mobile.core.design.DfIcons
+import ir.divarfiling.mobile.core.network.AiShareCopyMode
 import ir.divarfiling.mobile.core.share.DossierShareActions
 import ir.divarfiling.mobile.core.design.components.DfDropdown
 import ir.divarfiling.mobile.core.design.components.DfSheetActions
@@ -50,6 +58,8 @@ fun PublicShareSettingsSheet(
     propertyTitle: String = "",
     publicPageUrl: String = "",
     publicPageActive: Boolean = false,
+    shareAi: PublicShareAiState = PublicShareAiState(),
+    onGenerateShareCopy: (AiShareCopyMode) -> Unit = {},
     saveWelcomeAsDefault: Boolean = false,
     onSaveWelcomeAsDefaultChange: (Boolean) -> Unit = {},
     isActive: Boolean,
@@ -88,7 +98,7 @@ fun PublicShareSettingsSheet(
             DfSheetActions(
                 primaryText = if (isSubmitting) "در حال ذخیره…" else "ذخیره تنظیمات",
                 onPrimary = onSave,
-                primaryEnabled = !isSubmitting,
+                primaryEnabled = !isSubmitting && shareAi.pendingMode == null,
                 isSubmitting = isSubmitting,
                 onSecondary = onDismiss,
             )
@@ -106,6 +116,8 @@ fun PublicShareSettingsSheet(
                 canSend = publicPageActive && isActive,
                 enabled = !isSubmitting,
                 onTemplateChange = onDefaultShareMessageChange,
+                shareAi = shareAi,
+                onGenerateShareCopy = onGenerateShareCopy,
             )
         } else {
             DfSheetSection(
@@ -127,14 +139,15 @@ fun PublicShareSettingsSheet(
                     enabled = !isSubmitting,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 )
-                VoiceTextField(
+                ShareAiVoiceField(
                     value = welcomeMessage,
                     onValueChange = onWelcomeMessageChange,
                     label = "پیام خوش‌آمد",
                     placeholder = "مثلاً برای بازدید با من هماهنگ کنید",
                     enabled = !isSubmitting,
-                    singleLine = false,
-                    minLines = 3,
+                    mode = AiShareCopyMode.WELCOME,
+                    shareAi = shareAi,
+                    onGenerate = onGenerateShareCopy,
                 )
                 ShareToggleRow(
                     title = "ذخیره پیام خوش‌آمد به‌عنوان پیش‌فرض",
@@ -231,10 +244,12 @@ private fun PublicShareMessageComposer(
     canSend: Boolean,
     enabled: Boolean,
     onTemplateChange: (String) -> Unit,
+    shareAi: PublicShareAiState,
+    onGenerateShareCopy: (AiShareCopyMode) -> Unit,
 ) {
     val context = LocalContext.current
     val preview = PublicShareMessageTemplate.render(template, title, url)
-    val sendEnabled = enabled && canSend && url.isNotBlank()
+    val sendEnabled = enabled && canSend && url.isNotBlank() && shareAi.pendingMode == null
     if (url.isNotBlank()) {
         DfSheetSection(title = "لینک عمومی") {
             Text(url, style = MaterialTheme.typography.bodySmall)
@@ -254,14 +269,15 @@ private fun PublicShareMessageComposer(
         title = "متن پیام",
         subtitle = "تغییر و ذخیره این الگو برای اشتراک‌های بعدی نیز اعمال می‌شود",
     ) {
-        VoiceTextField(
+        ShareAiVoiceField(
             value = template,
             onValueChange = onTemplateChange,
             label = "پیام ارسالی به مشتری",
             placeholder = PublicShareMessageTemplate.DEFAULT,
             enabled = enabled,
-            singleLine = false,
-            minLines = 3,
+            mode = AiShareCopyMode.MESSAGE,
+            shareAi = shareAi,
+            onGenerate = onGenerateShareCopy,
         )
         Text("درج متغیر در انتهای متن", style = MaterialTheme.typography.labelMedium)
         Row(
@@ -315,5 +331,59 @@ private fun PublicShareMessageComposer(
                 DossierShareActions.openSms(context, preview)
             }) { Text("پیامک") }
         }
+    }
+}
+
+/** Keep the accepted shared editor untouched; AI is an independent action. */
+@Composable
+private fun ShareAiVoiceField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    placeholder: String,
+    enabled: Boolean,
+    mode: AiShareCopyMode,
+    shareAi: PublicShareAiState,
+    onGenerate: (AiShareCopyMode) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        VoiceTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.weight(1f),
+            label = label,
+            placeholder = placeholder,
+            enabled = enabled,
+            singleLine = false,
+            minLines = 3,
+        )
+        IconButton(
+            enabled = enabled && shareAi.pendingMode == null,
+            onClick = { onGenerate(mode) },
+        ) {
+            if (shareAi.pendingMode == mode) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp).semantics { contentDescription = "در حال تولید متن" },
+                    strokeWidth = 2.dp,
+                )
+            } else {
+                Icon(
+                    imageVector = DfIcons.Sparkles,
+                    contentDescription = "تولید متن $label با هوش مصنوعی",
+                    tint = if (enabled && shareAi.pendingMode == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+    if (shareAi.errorMode == mode && !shareAi.error.isNullOrBlank()) {
+        Text(
+            text = shareAi.error,
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }

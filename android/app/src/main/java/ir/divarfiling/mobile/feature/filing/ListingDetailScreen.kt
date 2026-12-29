@@ -468,6 +468,8 @@ fun ListingDetailScreen(
                 propertyTitle = listing?.title.orEmpty(),
                 publicPageUrl = listing?.publicShare?.shareUrl.orEmpty(),
                 publicPageActive = listing?.publicShare?.isActive == true,
+                shareAi = state.shareAi,
+                onGenerateShareCopy = viewModel::generatePublicShareCopy,
                 saveWelcomeAsDefault = state.saveWelcomeAsDefault,
                 onSaveWelcomeAsDefaultChange = viewModel::onSaveWelcomeAsDefaultChange,
                 consultantName = state.shareConsultantName,

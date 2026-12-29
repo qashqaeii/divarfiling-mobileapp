@@ -2706,6 +2706,24 @@ data class AiQuotaData(
 )
 
 @Serializable
+enum class AiShareCopyMode {
+    @SerialName("welcome") WELCOME,
+    @SerialName("message") MESSAGE,
+}
+
+@Serializable
+data class AiShareCopyRequest(
+    val mode: AiShareCopyMode,
+    @SerialName("current_text") val currentText: String = "",
+)
+
+@Serializable
+data class AiShareCopyResult(
+    val mode: AiShareCopyMode,
+    val text: String,
+)
+
+@Serializable
 data class AiDraftMessageRequest(
     @SerialName("contact_id") val contactId: Long? = null,
     @SerialName("listing_token") val listingToken: String? = null,

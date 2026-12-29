@@ -1650,6 +1650,8 @@ fun PropertyDetailScreen(
                 propertyTitle = property?.title.orEmpty(),
                 publicPageUrl = detail?.publicShare?.shareUrl.orEmpty(),
                 publicPageActive = detail?.publicShare?.isActive == true,
+                shareAi = state.shareAi,
+                onGenerateShareCopy = viewModel::generatePublicShareCopy,
                 saveWelcomeAsDefault = state.saveWelcomeAsDefault,
                 onSaveWelcomeAsDefaultChange = viewModel::onSaveWelcomeAsDefaultChange,
                 consultantName = state.shareConsultantName,

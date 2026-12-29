@@ -1,6 +1,9 @@
 package ir.divarfiling.mobile.data.repository
 
 import ir.divarfiling.mobile.core.network.AiDraftMessageRequest
+import ir.divarfiling.mobile.core.network.AiShareCopyRequest
+import ir.divarfiling.mobile.core.network.AiShareCopyResult
+import kotlinx.coroutines.CancellationException
 import ir.divarfiling.mobile.core.network.AiQuotaData
 import ir.divarfiling.mobile.core.network.AiSummarizeListingRequest
 import ir.divarfiling.mobile.core.network.AiSummarizePropertyRequest
@@ -247,6 +250,16 @@ class WorkspaceExtrasRepository @Inject constructor(
         single { api.reopenSupportTicket(ticketId) }
 
     suspend fun getAiQuota(): ApiResult<AiQuotaData> = single { api.getAiQuota() }
+
+    suspend fun aiShareCopy(request: AiShareCopyRequest): ApiResult<AiShareCopyResult> = try {
+        val response = api.aiShareCopy(request)
+        if (!response.ok) ApiResult.Error(response.error ?: "تولید پیام انجام نشد.")
+        else ApiResult.Success(response.requireData(json))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        ApiResult.Error(e.toUserMessage("تولید پیام انجام نشد. دوباره تلاش کنید."))
+    }
 
     suspend fun aiDraftMessage(request: AiDraftMessageRequest): ApiResult<AiTextResult> =
         single { api.aiDraftMessage(request) }
