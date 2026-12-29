@@ -84,6 +84,9 @@ internal fun ShareContactProfilePanel(
             Button(onClick = viewModel::save, enabled = canEdit && state.dirty, modifier = Modifier.fillMaxWidth()) {
                 Text("ذخیره پروفایل مشترک")
             }
+            if (state.dirty) TextButton(onClick = viewModel::discard, enabled = canEdit) {
+                Text("لغو تغییرات پروفایل")
+            }
             val storefronts = listOf("ویترین مشاور" to draft.consultantStorefrontUrl, "ویترین آژانس" to draft.agencyStorefrontUrl)
             storefronts.forEach { (label, url) ->
                 if (!url.isNullOrBlank()) {

@@ -205,6 +205,21 @@ fun PropertyDetailTabbedContent(
         if(selectedTab == PropertyDetailTab.OVERVIEW) item(key = "property-gallery") {
             PropertyDetailGallery(property, onEditImage = if (detail.canEdit) onEditImage else null)
         }
+        if (selectedTab == PropertyDetailTab.OVERVIEW && (onMarketplace != null || onMarketplaceLeads != null)) {
+            item(key = "property-marketplace") {
+                DfFeatureCard(modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal)) {
+                    Column(Modifier.padding(AppSpacing.sm), verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                        DfFeatureSection("بازار املاک", icon = DfIcons.Building)
+                        onMarketplace?.let { action ->
+                            PropertyDetailActionRow("انتشار و مدیریت در بازار", DfIcons.Upload, action, enabled = !isSubmitting)
+                        }
+                        onMarketplaceLeads?.let { action ->
+                            PropertyDetailActionRow("درخواست‌ها و تطبیق بازار", DfIcons.Inbox, action, enabled = !isSubmitting)
+                        }
+                    }
+                }
+            }
+        }
         if(selectedTab == PropertyDetailTab.OVERVIEW) item {
             val hasOwner = detail.contacts.isNotEmpty() || !property.ownerName.isNullOrBlank()
             DfNbaCard(
@@ -450,17 +465,6 @@ fun PropertyDetailTabbedContent(
                         Text("فاصله‌ها مستقیم و زمان پیاده‌روی تخمینی است.", style = AppTypography.labelSmall,
                             color = DfThemeColors.textMuted())
                     }
-                }
-            }
-            onMarketplaceLeads?.let { action ->
-                item(key = "property-marketplace-leads") {
-                    PropertyDetailActionRow("درخواست‌ها و تطبیق بازار", DfIcons.Inbox, action, Modifier.padding(horizontal = AppSpacing.screenHorizontal))
-                }
-            }
-            onMarketplace?.let { action ->
-                item(key = "property-marketplace-publish") {
-                    PropertyDetailActionRow("انتشار و مدیریت در بازار", DfIcons.Upload, action,
-                        Modifier.padding(horizontal = AppSpacing.screenHorizontal))
                 }
             }
             item(key = "property-file-access") {

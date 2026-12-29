@@ -8,6 +8,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -35,6 +39,7 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
     var showPreview by rememberSaveable(state.propertyId) { mutableStateOf(false) }
     var showBatch by rememberSaveable(state.selectedIds.joinToString()) { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     val eligible = if (bulk) (state.preview?.eligibleCount ?: 0) > 0 else property?.eligible == true && !property.suspended
     var editOnly by rememberSaveable(state.propertyId, state.revision) { mutableStateOf(false) }
     val canEditOptions = property != null && property.listingId != null && !property.suspended
@@ -95,6 +100,12 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
                 DfAdaptiveFieldRow {
                     if (onEdit != null) DfFeatureAction("ویرایش فایل", { viewModel.close(); onEdit() }, Modifier.weight(1f), enabled = !state.submitting, secondary = true, icon = DfIcons.Pencil)
                     if (property.active && property.publicUrl.isNotBlank()) DfFeatureAction("کپی لینک", { clipboard.setText(AnnotatedString(property.publicUrl)) }, Modifier.weight(1f), secondary = true, icon = DfIcons.Copy)
+                }
+                if (property.active && !property.suspended && property.publicUrl.startsWith("https://")) {
+                    DfFeatureAction("نمایش آگهی منتشرشده", {
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(property.publicUrl))) }
+                            .onFailure { Toast.makeText(context, "مرورگر در دسترس نیست", Toast.LENGTH_SHORT).show() }
+                    }, Modifier.fillMaxWidth(), secondary = true, enabled = !state.submitting, icon = DfIcons.ExternalLink)
                 }
                 if (property.active && !property.suspended) {
                     if (confirmPause) {

@@ -41,6 +41,11 @@ class ShareContactProfileViewModel @Inject constructor(
         }
     }
 
+    fun discard() {
+        val current = mutable.value
+        if (!current.busy) mutable.value = current.copy(draft = current.base, error = null, message = null)
+    }
+
     fun save() {
         val current = mutable.value
         val base = current.base ?: return

@@ -1129,7 +1129,7 @@ fun PropertyDetailScreen(
                         onTabSelect = viewModel::selectTab,
                         onEdit = { viewModel.toggleEditSheet(true) },
                         onEditImage = if (detail.canEdit) { { url -> editingPhoto = url } } else null,
-                        onMarketplace = if (detail.marketplaceEnabled) { { publisher.openProperty(property.id) } } else null,
+                        onMarketplace = if (detail.marketplaceEnabled && detail.canEdit) { { publisher.openProperty(property.id) } } else null,
                         onMarketplaceLeads = if (detail.marketplaceEnabled && detail.canEdit) { { onMarketplaceLeads(property.id) } } else null,
                         onShare = { viewModel.toggleShareSheet(true) },
                         onTeamShare = { viewModel.openTeamShareSheet() },

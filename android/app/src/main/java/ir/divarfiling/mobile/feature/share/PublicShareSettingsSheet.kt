@@ -31,6 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.KeyboardType
 import ir.divarfiling.mobile.core.design.DfIcons
@@ -95,21 +97,24 @@ fun PublicShareSettingsSheet(
     val radiusLabel = approximateLocationRadiusM.ifBlank { "500" }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showProfile by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val profileViewModel: ShareContactProfileViewModel = hiltViewModel()
+    val profileState by profileViewModel.state.collectAsStateWithLifecycle()
+    val dismiss: () -> Unit = { profileViewModel.discard(); onDismiss() }
 
     DfSheetScaffold(
         title = "اشتراک با مشتری",
         subtitle = "پیام مشتری و تنظیمات صفحه عمومی",
         sectionLabel = "فایلینگ",
         icon = DfIcons.Settings,
-        onClose = if (isSubmitting) null else onDismiss,
+        onClose = if (isSubmitting || profileState.busy) null else dismiss,
         bodyHeightFraction = 0.78f,
         footer = {
             DfSheetActions(
                 primaryText = if (isSubmitting) "در حال ذخیره…" else "ذخیره تنظیمات",
                 onPrimary = onSave,
-                primaryEnabled = !isSubmitting && shareAi.pendingMode == null && !settingsLoading && settingsError == null,
+                primaryEnabled = !isSubmitting && !profileState.busy && !profileState.dirty && shareAi.pendingMode == null && !settingsLoading && settingsError == null,
                 isSubmitting = isSubmitting,
-                onSecondary = onDismiss,
+                onSecondary = { if (!profileState.busy) dismiss() },
             )
         },
     ) {
@@ -132,6 +137,10 @@ fun PublicShareSettingsSheet(
         TabRow(selectedTabIndex = selectedTab) {
             Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, enabled = !isSubmitting, text = { Text("ارسال") })
             Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, enabled = !isSubmitting, text = { Text("صفحه و پروفایل") })
+        }
+        if (profileState.dirty) {
+            DfSheetNotice(text = "ابتدا تغییرات پروفایل مشترک را ذخیره یا لغو کنید.", tone = DfStatusTone.Warning, icon = DfIcons.CircleAlert)
+            if (selectedTab == 0 || !showProfile) TextButton(onClick = { selectedTab = 1; showProfile = true }) { Text("بازگشت به پروفایل") }
         }
         if (selectedTab == 0) {
             PublicShareMessageComposer(
@@ -185,7 +194,7 @@ fun PublicShareSettingsSheet(
             TextButton(onClick = { showProfile = !showProfile }, enabled = !isSubmitting) {
                 Text(if (showProfile) "بستن پروفایل مشترک" else "ویرایش پروفایل مشاور و دفتر")
             }
-            if (showProfile) ShareContactProfilePanel(enabled = !isSubmitting)
+            if (showProfile) ShareContactProfilePanel(enabled = !isSubmitting, viewModel = profileViewModel)
             DfSheetSection(
                 title = "تنظیمات نمایش",
                 subtitle = "کنترل حریم و جزئیات قابل مشاهده برای مشتری",
