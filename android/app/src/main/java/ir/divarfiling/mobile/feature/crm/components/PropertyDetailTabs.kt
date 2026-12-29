@@ -69,6 +69,8 @@ import ir.divarfiling.mobile.core.design.components.DfNbaCard
 import ir.divarfiling.mobile.core.design.components.DfDecorImage
 import ir.divarfiling.mobile.core.design.components.DfEmptyState
 import ir.divarfiling.mobile.core.design.components.DfPremiumCard
+import ir.divarfiling.mobile.core.design.components.DfFeatureCard
+import ir.divarfiling.mobile.core.design.components.DfFeatureSection
 import ir.divarfiling.mobile.core.design.components.DfFeatureAction
 import ir.divarfiling.mobile.core.design.components.DfFeatureStatus
 import ir.divarfiling.mobile.core.design.components.DfPrimaryButton

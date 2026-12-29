@@ -79,14 +79,17 @@ internal fun PropertyPhotoEditor(
             val normalized = ImageUrlFormatter.normalize(url) ?: kotlin.error("Invalid image URL")
             val result = context.imageLoader.execute(ImageRequest.Builder(context).data(normalized)
                 .size(2048).allowHardware(false).build()) as? SuccessResult
-            source = result?.drawable?.toBitmap() ?: kotlin.error("Image not available")
+            source = result?.drawable?.toBitmap()?.takeIf { it.width > 0 && it.height > 0 } ?: kotlin.error("Image not available")
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) { error = "دریافت تصویر ناموفق بود." }
         finally { loading = false }
     }
     val preview by produceState<Bitmap?>(null, source, edits) {
         val bitmap = source ?: return@produceState
-        value = withContext(Dispatchers.Default) { renderPhoto(bitmap, edits, 720) }
+        try {
+            value = withContext(Dispatchers.Default) { renderPhoto(bitmap, edits, 720) }
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) { error = "پیش‌نمایش تصویر قابل پردازش نیست." }
     }
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
