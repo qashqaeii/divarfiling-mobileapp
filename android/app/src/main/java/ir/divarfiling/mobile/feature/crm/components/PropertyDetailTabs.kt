@@ -122,6 +122,7 @@ fun PropertyDetailTabbedContent(
     geoReverseLoading: Boolean = false,
     onRetryGeoReverse: () -> Unit = {},
     onMarketplace: (() -> Unit)? = null,
+    onEditImage: ((String) -> Unit)? = null,
     onMarketplaceLeads: (() -> Unit)? = null,
     onConfirmGeoAddress: (String) -> Unit = {},
     aiSummary: String = "",
@@ -202,7 +203,7 @@ fun PropertyDetailTabbedContent(
         }
 
         if(selectedTab == PropertyDetailTab.OVERVIEW) item(key = "property-gallery") {
-            PropertyDetailGallery(property)
+            PropertyDetailGallery(property, onEditImage = if (detail.canEdit) onEditImage else null)
         }
         if(selectedTab == PropertyDetailTab.OVERVIEW) item {
             val hasOwner = detail.contacts.isNotEmpty() || !property.ownerName.isNullOrBlank()

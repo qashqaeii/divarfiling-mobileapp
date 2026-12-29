@@ -2929,6 +2929,14 @@ class PropertyDetailViewModel @Inject constructor(
 
     fun selectTab(tab: PropertyDetailTab) = _uiState.update { it.copy(selectedTab = tab) }
 
+    suspend fun replaceEditedImage(expectedUrl: String, jpeg: ByteArray): String? {
+        if (_uiState.value.detail?.canEdit != true) return "امکان ویرایش این ملک وجود ندارد."
+        return when (val result = repository.replacePropertyImage(propertyId, expectedUrl, jpeg)) {
+            is ApiResult.Success -> { refresh(); null }
+            is ApiResult.Error -> result.message
+        }
+    }
+
     fun refresh() {
         _uiState.update { it.copy(isRefreshing = true) }
         load()

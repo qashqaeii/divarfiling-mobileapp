@@ -62,6 +62,7 @@ fun DfImageGallery(
     images: List<String>,
     modifier: Modifier = Modifier,
     heroHeight: androidx.compose.ui.unit.Dp = 280.dp,
+    onEditImage: ((String) -> Unit)? = null,
 ) {
     val urls = remember(images) {
         images.mapNotNull { ImageUrlFormatter.normalize(it) }.distinct()
@@ -139,6 +140,9 @@ fun DfImageGallery(
             urls = urls,
             initialIndex = fullscreenIndex,
             onDismiss = { fullscreenIndex = -1 },
+            onEdit = onEditImage?.let { edit -> { url ->
+                images.firstOrNull { ImageUrlFormatter.normalize(it) == url }?.let(edit)
+            } },
         )
     }
 }
@@ -149,6 +153,7 @@ fun DfFullscreenImageViewer(
     urls: List<String>,
     initialIndex: Int,
     onDismiss: () -> Unit,
+    onEdit: ((String) -> Unit)? = null,
 ) {
     if (urls.isEmpty()) return
     val pagerState = rememberPagerState(initialPage = initialIndex.coerceIn(urls.indices), pageCount = { urls.size })
@@ -220,8 +225,20 @@ fun DfFullscreenImageViewer(
                 shape = CircleShape,
                 color = Color.Black.copy(alpha = 0.65f),
             ) {
-                IconButton(onClick = dismiss) {
-                    Icon(DfIcons.X, contentDescription = "بستن", tint = Color.White)
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Row {
+                        IconButton(onClick = dismiss) {
+                            Icon(DfIcons.X, contentDescription = "بستن", tint = Color.White)
+                        }
+                        onEdit?.let { edit ->
+                            IconButton(onClick = {
+                                playing = false
+                                val url = urls.getOrNull(pagerState.currentPage)
+                                dismiss()
+                                url?.let(edit)
+                            }) { Icon(DfIcons.Pencil, contentDescription = "ویرایش تصویر", tint = Color.White) }
+                        }
+                    }
                 }
             }
 

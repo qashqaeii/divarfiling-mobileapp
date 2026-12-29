@@ -1016,7 +1016,7 @@ private fun PropertyDetailBadge(text: String, color: Color, bg: Color) {
 }
 
 @Composable
-internal fun PropertyDetailGallery(property: PropertyDto) {
+internal fun PropertyDetailGallery(property: PropertyDto, onEditImage: ((String) -> Unit)? = null) {
     val images = propertyDetailImageUrls(property)
-    if(images.isNotEmpty()) DfImageGallery(images = images, modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), heroHeight = 168.dp)
+    if(images.isNotEmpty()) DfImageGallery(images = images, modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), heroHeight = 220.dp, onEditImage = onEditImage)
 }

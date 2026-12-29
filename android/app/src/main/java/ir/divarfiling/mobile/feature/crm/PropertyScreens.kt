@@ -1041,6 +1041,14 @@ fun PropertyDetailScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val detail = state.detail
     val property = detail?.property
+    var editingPhoto by remember(property?.id) { mutableStateOf<String?>(null) }
+    editingPhoto?.let { url ->
+        ir.divarfiling.mobile.feature.crm.components.PropertyPhotoEditor(
+            url = url,
+            onSave = { bytes -> viewModel.replaceEditedImage(url, bytes) },
+            onDismiss = { editingPhoto = null },
+        )
+    }
     val publication by publisher.state.collectAsStateWithLifecycle()
     ir.divarfiling.mobile.feature.marketplace.MarketplacePublicationSheet(publication, publisher,
         onEdit = { viewModel.toggleEditSheet(true) })
@@ -1120,6 +1128,7 @@ fun PropertyDetailScreen(
                         onBack = onBack,
                         onTabSelect = viewModel::selectTab,
                         onEdit = { viewModel.toggleEditSheet(true) },
+                        onEditImage = if (detail.canEdit) { { url -> editingPhoto = url } } else null,
                         onMarketplace = if (detail.marketplaceEnabled) { { publisher.openProperty(property.id) } } else null,
                         onMarketplaceLeads = if (detail.marketplaceEnabled && detail.canEdit) { { onMarketplaceLeads(property.id) } } else null,
                         onShare = { viewModel.toggleShareSheet(true) },

@@ -355,6 +355,19 @@ class DealsRepository @Inject constructor(
         }
     }
 
+    suspend fun replacePropertyImage(propertyId: Long, expectedUrl: String, jpeg: ByteArray): ApiResult<PropertyImageUploadData> {
+        if (jpeg.isEmpty() || jpeg.size > 5 * 1024 * 1024) return ApiResult.Error("حجم تصویر بیش از حد مجاز است.")
+        return try {
+            val part = MultipartBody.Part.createFormData("image", "edited.jpg", jpeg.toRequestBody("image/jpeg".toMediaType()))
+            val response = api.replacePropertyImage(propertyId, expectedUrl.toRequestBody("text/plain".toMediaType()), part)
+            if (!response.ok) ApiResult.Error(response.error ?: "ذخیره تصویر ناموفق بود.")
+            else ApiResult.Success(response.requireData(json))
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (e: retrofit2.HttpException) {
+            ApiResult.Error(if (e.code() == 409) "تصویر تغییر کرده است. صفحه را تازه‌سازی کنید." else "ذخیره تصویر ناموفق بود.")
+        } catch (e: Exception) { ApiResult.Error("ارتباط با سرور برقرار نشد.") }
+    }
+
     suspend fun uploadPropertyImage(propertyId: Long, uri: Uri): ApiResult<PropertyImageUploadData> {
         return try {
             val resolver = context.contentResolver

@@ -770,6 +770,14 @@ interface MobileApi {
     ): ApiEnvelope
 
     @Multipart
+    @POST("crm/properties/{id}/images/edit")
+    suspend fun replacePropertyImage(
+        @Path("id") propertyId: Long,
+        @Part("expected_url") expectedUrl: RequestBody,
+        @Part image: MultipartBody.Part,
+    ): ApiEnvelope
+
+    @Multipart
     @POST("crm/properties/{id}/images")
     suspend fun uploadPropertyImage(
         @Path("id") propertyId: Long,
