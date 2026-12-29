@@ -327,6 +327,7 @@ fun SmartCommandComposer(
                         {
                             VoiceMicButton(
                                 phase = voicePhase,
+                                preparing = voicePreparing,
                                 onClick = {
                                     if (listening) onMicStop() else if (voicePhase != VoiceInputPhase.ProcessingSpeech) onMicClick()
                                 },
@@ -363,10 +364,9 @@ fun SmartCommandComposer(
         }
         // Audio feedback lives outside the editor so its height never moves typed text.
         if (listening && voicePreparing) {
-            VoiceEngineLoadingPanel(modelLoadStage, modelLoadPercent)
+            ir.divarfiling.mobile.feature.ai.voice.VoicePreparationPanel(modelLoadStage, modelLoadPercent)
         } else if (listening) {
-            SmartCommandListeningBadge()
-            SmartCommandVoiceWaveform(audioLevel)
+            ir.divarfiling.mobile.feature.ai.voice.VoiceListeningPanel(audioLevel)
         }
         helperText?.let {
             Text(it, style = AppTypography.labelSmall,
@@ -377,68 +377,6 @@ fun SmartCommandComposer(
     }
 }
 
-
-@Composable
-private fun VoiceEngineLoadingPanel(stage: String, percent: Int?) {
-    val downloading = stage == "downloading"
-    Column(
-        modifier = Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(DfThemeColors.primaryContainer())
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(22.dp),
-                strokeWidth = 2.dp,
-                color = DfThemeColors.primary(),
-            )
-            Text(
-                if (downloading) "در حال دریافت مدل گفتار فارسی"
-                else "در حال راه‌اندازی TinyASR",
-                style = AppTypography.labelLarge,
-                color = DfThemeColors.textPrimary(),
-            )
-        }
-        if (downloading && percent != null) {
-            LinearProgressIndicator(
-                progress = { percent.coerceIn(0, 100) / 100f },
-                modifier = Modifier.fillMaxWidth(),
-                color = DfThemeColors.primary(),
-            )
-            Text(
-                "دانلود مدل‌ها: ${percent.coerceIn(0, 100)}٪",
-                style = AppTypography.labelSmall,
-                color = DfThemeColors.textPrimary(),
-            )
-        } else {
-            LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth(),
-                color = DfThemeColors.primary(),
-            )
-        }
-        Text(
-            if (downloading) "پیشرفت بر اساس حجم واقعی فایل‌های مدل است. پس از دریافت، مدل‌ها بررسی و راه‌اندازی می‌شوند."
-            else "مدل روی گوشی بارگذاری می‌شود. پس از آماده‌شدن میکروفن صحبت کنید.",
-            style = AppTypography.labelSmall,
-            color = DfThemeColors.textSecondary(),
-        )
-        Text(
-            "پس از اولین دریافت، تشخیص گفتار فارسی بدون اتصال اینترنت کار می‌کند.",
-            style = AppTypography.labelSmall,
-            color = DfThemeColors.textSecondary(),
-        )
-    }
-}
-
-@Composable
-private fun SmartCommandVoiceWaveform(audioLevel: Float) {
-    ir.divarfiling.mobile.feature.ai.voice.VoiceWaveform(audioLevel, Modifier.fillMaxWidth())
-}
 
 @Composable
 fun SmartCommandListeningBadge() {

@@ -174,6 +174,7 @@ class SpeechRecognizerManager @Inject constructor(
         onAnswer: (String) -> Unit,
         onError: (String) -> Unit,
         onProgress: (String, Int) -> Unit = { _, _ -> },
+        onAudioLevel: (Float) -> Unit = {},
     ) {
         onState("preparing")
         startNativeDictation(
@@ -190,7 +191,7 @@ class SpeechRecognizerManager @Inject constructor(
             },
             onError = { onError(it.userMessage) },
             onListeningChanged = { listening -> if (!listening) onState("ready") },
-            onAudioLevel = {},
+            onAudioLevel = onAudioLevel,
             onProcessing = { onState("processing") },
             onCaptureReady = { onState("listening") },
             onLoadProgress = onProgress,
@@ -461,9 +462,9 @@ class SpeechRecognizerManager @Inject constructor(
 enum class VoiceSpeechError(val userMessage: String) {
     NoSpeech("صدایی تشخیص داده نشد، دوباره امتحان کنید."),
     Network("اتصال شبکه برای تشخیص گفتار برقرار نیست."),
-    ModelDownload("دانلود مدل فارسی انجام نشد. اتصال اینترنت را بررسی کنید؛ پس از دانلود، تشخیص گفتار آفلاین است."),
+    ModelDownload("آماده‌سازی اولیه انجام نشد. اتصال اینترنت را بررسی و دوباره تلاش کنید."),
     Unavailable("تشخیص گفتار روی این دستگاه در دسترس نیست."),
-    ModelInvalid("مدل فارسی آماده نشد. دوباره تلاش کنید."),
+    ModelInvalid("دستیار صوتی آماده نشد. دوباره تلاش کنید."),
     PermissionDenied("برای استفاده از میکروفن، دسترسی ضبط صدا لازم است."),
     Timeout("زمان گوش دادن تمام شد. دوباره امتحان کنید."),
     Generic("خطا در تشخیص گفتار. دوباره امتحان کنید."),

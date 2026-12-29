@@ -402,10 +402,7 @@ private fun InputAndPreviewStep(
             onMicStop = onMicStop,
             onMicCancel = onMicCancel,
             helperText = when {
-                state.voicePhase == VoiceInputPhase.Listening && voicePreparing ->
-                    "در حال آماده‌سازی مدل گفتار… پس از آماده‌شدن صحبت کنید."
-                state.voicePhase == VoiceInputPhase.Listening ->
-                    "در حال گوش دادن… برای پایان دکمه توقف را بزنید."
+                state.voicePhase == VoiceInputPhase.Listening -> null
                 state.voicePhase == VoiceInputPhase.ProcessingSpeech ->
                     "در حال ثبت آخرین کلمات… متن شما حفظ می‌شود."
                 state.voicePhase == VoiceInputPhase.Error && state.voiceError != null -> state.voiceError

@@ -105,7 +105,7 @@ fun VoiceTextField(
         sttAvailable = manager.isAvailable()
         if (!sttAvailable) {
             voicePhase = VoiceInputPhase.Error
-            voiceError = "موتور TinyASR در این نسخه یا معماری گوشی موجود نیست. می‌توانید متن را تایپ کنید."
+            voiceError = "ورود صوتی در این دستگاه در دسترس نیست. می‌توانید متن را تایپ کنید."
             return
         }
         voiceError = null
@@ -122,6 +122,7 @@ fun VoiceTextField(
             }
             return
         }
+        showSettingsCta = false
         voiceSessionBaseline = value.trim()
         committedVoice = ""
         voicePhase = VoiceInputPhase.Listening
@@ -230,6 +231,7 @@ fun VoiceTextField(
             {
                 VoiceMicButton(
                     phase = voicePhase,
+                    preparing = voicePreparing,
                     onClick = {
                         when (voicePhase) {
                             VoiceInputPhase.Listening -> {
@@ -251,41 +253,18 @@ fun VoiceTextField(
             null
         },
         helperText = when {
-            voicePhase == VoiceInputPhase.Listening && voicePreparing ->
-                "در حال آماده‌سازی مدل فارسی… پس از آماده‌شدن صحبت کنید."
-            voicePhase == VoiceInputPhase.Listening ->
-                "در حال گوش دادن… می‌توانید مکث کنید؛ برای پایان توقف را بزنید."
+            voicePhase == VoiceInputPhase.Listening -> null
             voicePhase == VoiceInputPhase.ProcessingSpeech ->
                 "در حال ثبت آخرین کلمات… متن شما حفظ می‌شود."
             voiceError != null -> voiceError
-            !sttAvailable -> "TinyASR روی معماری این دستگاه موجود نیست؛ می‌توانید تایپ کنید."
+            !sttAvailable -> "ورود صوتی در دسترس نیست؛ می‌توانید تایپ کنید."
             else -> null
         },
     )
     if (voicePhase == VoiceInputPhase.Listening && voicePreparing) {
-        Surface(
-            modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.xs),
-            color = DfThemeColors.primaryContainer(),
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-        ) {
-            Row(
-                modifier = Modifier.padding(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = DfThemeColors.primary())
-                Column {
-                    Text(if (modelLoadStage == "downloading") "در حال دریافت مدل فارسی: $modelLoadPercent٪" else "در حال راه‌اندازی TinyASR…", color = DfThemeColors.textPrimary())
-                    if (modelLoadStage == "downloading") {
-                        LinearProgressIndicator(progress = { modelLoadPercent.coerceIn(0, 100) / 100f }, modifier = Modifier.fillMaxWidth())
-                    }
-                    Text("پس از دریافت مدل، تشخیص گفتار آفلاین است.", color = DfThemeColors.textSecondary())
-                }
-            }
-        }
-    }
-    if (voicePhase == VoiceInputPhase.Listening && !voicePreparing) {
-        VoiceWaveform(audioLevel, modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.xs))
+        VoicePreparationPanel(modelLoadStage, modelLoadPercent, Modifier.padding(top = AppSpacing.xs))
+    } else if (voicePhase == VoiceInputPhase.Listening) {
+        VoiceListeningPanel(audioLevel, Modifier.padding(top = AppSpacing.xs))
     }
     if (voicePhase == VoiceInputPhase.Error && voiceError != null && !showSettingsCta) {
         DfSecondaryButton(
@@ -314,33 +293,37 @@ fun VoiceMicButton(
     onClick: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    preparing: Boolean = false,
 ) {
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (phase == VoiceInputPhase.Listening) {
+    val isPreparing = phase == VoiceInputPhase.Listening && preparing
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+        if ((phase == VoiceInputPhase.Listening && !isPreparing) || phase == VoiceInputPhase.ProcessingSpeech) {
             IconButton(
                 onClick = onCancel,
-                modifier = Modifier.semantics { contentDescription = "لغو تشخیص گفتار" },
+                modifier = Modifier.semantics { contentDescription = "لغو ضبط" },
             ) {
-                Icon(DfIcons.X, contentDescription = null, tint = DfThemeColors.error())
+                Icon(DfIcons.X, contentDescription = null, tint = DfThemeColors.textSecondary())
             }
         }
         IconButton(
-            onClick = onClick,
+            onClick = if (isPreparing) onCancel else onClick,
             enabled = phase != VoiceInputPhase.ProcessingSpeech && phase != VoiceInputPhase.RequestingPermission,
             modifier = Modifier.size(48.dp).semantics {
-                contentDescription = when (phase) {
-                    VoiceInputPhase.Listening -> "توقف گوش دادن و ثبت متن"
-                    VoiceInputPhase.ProcessingSpeech -> "در حال ثبت گفتار"
-                    VoiceInputPhase.RequestingPermission -> "در انتظار مجوز میکروفن"
-                    else -> "شروع تشخیص گفتار"
+                contentDescription = when {
+                    isPreparing -> "لغو آماده‌سازی"
+                    phase == VoiceInputPhase.Listening -> "توقف ضبط و ثبت متن"
+                    phase == VoiceInputPhase.ProcessingSpeech -> "در حال ثبت گفتار"
+                    phase == VoiceInputPhase.RequestingPermission -> "در انتظار مجوز میکروفن"
+                    else -> "شروع ورود صوتی"
                 }
             },
         ) {
-            when (phase) {
-                VoiceInputPhase.ProcessingSpeech ->
-                    CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
-                VoiceInputPhase.Listening ->
-                    Icon(DfIcons.Square, contentDescription = null, tint = DfThemeColors.primary())
+            when {
+                isPreparing -> Icon(DfIcons.X, contentDescription = null, tint = DfThemeColors.textSecondary())
+                phase == VoiceInputPhase.ProcessingSpeech ->
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                phase == VoiceInputPhase.Listening ->
+                    Icon(DfIcons.Square, contentDescription = null, tint = DfThemeColors.error())
                 else -> Icon(DfIcons.Mic, contentDescription = null, tint = DfThemeColors.primary())
             }
         }

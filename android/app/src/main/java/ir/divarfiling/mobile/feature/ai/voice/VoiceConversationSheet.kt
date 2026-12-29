@@ -31,7 +31,7 @@ import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 
 internal fun voiceStatus(phase: String): String = when (phase) {
     "permission" -> "در انتظار مجوز میکروفن"
-    "preparing" -> "در حال آماده‌سازی موتور صوتی…"
+    "preparing" -> "آماده‌سازی دستیار صوتی…"
     "listening" -> "در حال گوش دادن…"
     "flushing", "processing" -> "در حال تبدیل گفتار به متن…"
     "thinking" -> "در حال دریافت پاسخ…"
@@ -44,7 +44,7 @@ internal fun voiceErrorMessage(code: String): String = when (code) {
     "permission" -> VoiceSpeechError.PermissionDenied.userMessage
     "timeout" -> VoiceSpeechError.Timeout.userMessage
     "empty" -> VoiceSpeechError.NoSpeech.userMessage
-    "unavailable", "engine" -> "موتور صوتی فعلاً در دسترس نیست. مدل یا اتصال اینترنت را بررسی کنید."
+    "unavailable", "engine" -> "دستیار صوتی فعلاً در دسترس نیست. دوباره تلاش کنید."
     else -> if (code.any { it in '\u0600'..'\u06ff' }) code.take(300)
         else "پخش یا دریافت صوت ناموفق بود. دوباره تلاش کنید."
 }
@@ -110,11 +110,12 @@ fun VoiceConversationSheet(onDismiss: () -> Unit) {
     var transcript by remember { mutableStateOf("") }
     var answer by remember { mutableStateOf("") }
     var modelProgress by remember { mutableStateOf<Int?>(null) }
+    var audioLevel by remember { mutableStateOf(0f) }
     var error by remember { mutableStateOf<String?>(null) }
     val manager = rememberVoiceManager { phase = "idle" }
 
     fun begin() {
-        transcript = ""; answer = ""; error = null; modelProgress = null
+        transcript = ""; answer = ""; error = null; modelProgress = null; audioLevel = 0f
         manager.startConversation(
             onState = { phase = it },
             onPartial = { transcript = it },
@@ -122,6 +123,7 @@ fun VoiceConversationSheet(onDismiss: () -> Unit) {
             onAnswer = { answer = it },
             onError = { phase = "error"; error = voiceErrorMessage(it) },
             onProgress = { stage, percent -> modelProgress = if (stage == "downloading") percent else null },
+            onAudioLevel = { audioLevel = it },
         )
     }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -164,16 +166,12 @@ fun VoiceConversationSheet(onDismiss: () -> Unit) {
                 }
             },
         ) {
-            Text("گفتار با TinyASR روی دستگاه پردازش می‌شود؛ فقط متن سؤال به دستیار عمومی ارسال می‌شود. اطلاعات خصوصی مشتریان را در این بخش وارد نکنید.",
+            Text("گفتار روی دستگاه شما پردازش می‌شود؛ فقط متن سؤال به دستیار عمومی ارسال می‌شود. اطلاعات خصوصی مشتریان را در این بخش وارد نکنید.",
                 style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
-            Text(voiceStatus(phase), style = AppTypography.cardTitle, color = DfThemeColors.primary())
-            if (phase == "preparing" && modelProgress != null) {
-                val percent = modelProgress ?: 0
-                androidx.compose.material3.LinearProgressIndicator(
-                    progress = { percent.coerceIn(0, 100) / 100f },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text("دریافت مدل فارسی: $percent٪", style = AppTypography.meta, color = DfThemeColors.textSecondary())
+            when (phase) {
+                "preparing" -> VoicePreparationPanel(if (modelProgress != null) "downloading" else "initializing", modelProgress)
+                "listening" -> VoiceListeningPanel(audioLevel)
+                else -> Text(voiceStatus(phase), style = AppTypography.cardTitle, color = DfThemeColors.primary())
             }
             if (transcript.isNotBlank()) {
                 Text("گفتار شما", style = AppTypography.labelLarge, color = DfThemeColors.textSecondary())

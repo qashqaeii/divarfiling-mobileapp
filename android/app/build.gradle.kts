@@ -18,8 +18,8 @@ android {
         applicationId = "ir.divarfiling.mobile"
         minSdk = 26
         targetSdk = 35
-        versionCode = 66
-        versionName = "2.7.16"
+        versionCode = 67
+        versionName = "2.7.17"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
