@@ -3,6 +3,7 @@ package ir.divarfiling.mobile.data.repository
 import ir.divarfiling.mobile.core.network.AiDraftMessageRequest
 import ir.divarfiling.mobile.core.network.AiShareCopyRequest
 import ir.divarfiling.mobile.core.network.AiShareCopyResult
+import ir.divarfiling.mobile.core.network.ListingPublicShareDto
 import kotlinx.coroutines.CancellationException
 import ir.divarfiling.mobile.core.network.AiQuotaData
 import ir.divarfiling.mobile.core.network.AiSummarizeListingRequest
@@ -250,6 +251,16 @@ class WorkspaceExtrasRepository @Inject constructor(
         single { api.reopenSupportTicket(ticketId) }
 
     suspend fun getAiQuota(): ApiResult<AiQuotaData> = single { api.getAiQuota() }
+
+    suspend fun getPublicShareDefaults(): ApiResult<ListingPublicShareDto> = try {
+        val response = api.getPublicShareDefaults()
+        if (!response.ok) ApiResult.Error(response.error ?: "دریافت تنظیمات پیش‌فرض انجام نشد.")
+        else ApiResult.Success(response.requireData(json))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        ApiResult.Error(e.toUserMessage("دریافت تنظیمات پیش‌فرض انجام نشد."))
+    }
 
     suspend fun aiShareCopy(request: AiShareCopyRequest): ApiResult<AiShareCopyResult> = try {
         val response = api.aiShareCopy(request)

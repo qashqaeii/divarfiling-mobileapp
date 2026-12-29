@@ -1993,7 +1993,9 @@ data class ListingPublicShareDto(
     @SerialName("consultant_name") val consultantName: String = "",
     @SerialName("consultant_phone") val consultantPhone: String = "",
     @SerialName("welcome_message") val welcomeMessage: String = "",
+    @SerialName("welcome_message_plain") val welcomeMessagePlain: String? = null,
     @SerialName("show_divar_link") val showDivarLink: Boolean = false,
+    @SerialName("show_description") val showDescription: Boolean = true,
     @SerialName("show_full_address") val showFullAddress: Boolean = false,
     @SerialName("show_internal_notes") val showInternalNotes: Boolean = false,
     @SerialName("default_share_message") val defaultShareMessage: String = "",
@@ -2002,7 +2004,9 @@ data class ListingPublicShareDto(
     @SerialName("approximate_location_radius_m") val approximateLocationRadiusM: Int = 500,
     @SerialName("show_nearby_pois") val showNearbyPois: Boolean = false,
     @SerialName("welcome_is_custom") val welcomeIsCustom: Boolean = false,
-)
+) {
+    val editableWelcomeMessage: String get() = welcomeMessagePlain ?: welcomeMessage
+}
 
 @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable
@@ -2015,6 +2019,10 @@ data class ListingPublicShareUpdateRequest(
     @SerialName("welcome_message") val welcomeMessage: String? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     @SerialName("show_divar_link") val showDivarLink: Boolean? = null,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    @SerialName("show_description") val showDescription: Boolean? = null,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    @SerialName("save_display_as_default") val saveDisplayAsDefault: Boolean? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     @SerialName("show_full_address") val showFullAddress: Boolean? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)

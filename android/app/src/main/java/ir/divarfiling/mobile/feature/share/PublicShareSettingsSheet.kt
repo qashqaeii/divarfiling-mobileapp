@@ -59,6 +59,14 @@ fun PublicShareSettingsSheet(
     publicPageUrl: String = "",
     publicPageActive: Boolean = false,
     shareAi: PublicShareAiState = PublicShareAiState(),
+    settingsLoading: Boolean = false,
+    settingsError: String? = null,
+    onRetrySettings: () -> Unit = {},
+    showDescription: Boolean = true,
+    saveDisplayAsDefault: Boolean = false,
+    onShowDescriptionChange: (Boolean) -> Unit = {},
+    onSaveDisplayAsDefaultChange: (Boolean) -> Unit = {},
+    supportsPrivateDetails: Boolean = true,
     onGenerateShareCopy: (AiShareCopyMode) -> Unit = {},
     saveWelcomeAsDefault: Boolean = false,
     onSaveWelcomeAsDefaultChange: (Boolean) -> Unit = {},
@@ -98,12 +106,28 @@ fun PublicShareSettingsSheet(
             DfSheetActions(
                 primaryText = if (isSubmitting) "در حال ذخیره…" else "ذخیره تنظیمات",
                 onPrimary = onSave,
-                primaryEnabled = !isSubmitting && shareAi.pendingMode == null,
+                primaryEnabled = !isSubmitting && shareAi.pendingMode == null && !settingsLoading && settingsError == null,
                 isSubmitting = isSubmitting,
                 onSecondary = onDismiss,
             )
         },
     ) {
+        if (settingsLoading) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                Text("در حال دریافت تنظیمات پیش‌فرض…")
+            }
+            return@DfSheetScaffold
+        }
+        if (settingsError != null) {
+            DfSheetNotice(text = settingsError, tone = DfStatusTone.Warning, icon = DfIcons.CircleAlert)
+            TextButton(onClick = onRetrySettings) { Text("تلاش مجدد") }
+            return@DfSheetScaffold
+        }
         TabRow(selectedTabIndex = selectedTab) {
             Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, enabled = !isSubmitting, text = { Text("ارسال") })
             Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, enabled = !isSubmitting, text = { Text("صفحه و پروفایل") })
@@ -161,7 +185,7 @@ fun PublicShareSettingsSheet(
                 title = "تنظیمات نمایش",
                 subtitle = "کنترل حریم و جزئیات قابل مشاهده برای مشتری",
             ) {
-                if (showFullAddress || showInternalNotes) {
+                if (supportsPrivateDetails && (showFullAddress || showInternalNotes)) {
                     DfSheetNotice(
                         text = when {
                             showFullAddress && showInternalNotes ->
@@ -190,19 +214,28 @@ fun PublicShareSettingsSheet(
                     enabled = !isSubmitting,
                 )
                 ShareToggleRow(
-                    title = "نمایش آدرس کامل",
-                    subtitle = "آدرس دقیق ملک به مشتری نشان داده شود",
-                    checked = showFullAddress,
-                    onCheckedChange = onShowFullAddressChange,
+                    title = "نمایش توضیحات ملک",
+                    subtitle = "توضیحات ملک در صفحه عمومی قابل مشاهده باشد",
+                    checked = showDescription,
+                    onCheckedChange = onShowDescriptionChange,
                     enabled = !isSubmitting,
                 )
-                ShareToggleRow(
-                    title = "نمایش یادداشت داخلی",
-                    subtitle = "یادداشت داخلی پرونده هم برای مشتری قابل مشاهده باشد",
-                    checked = showInternalNotes,
-                    onCheckedChange = onShowInternalNotesChange,
-                    enabled = !isSubmitting,
-                )
+                if (supportsPrivateDetails) {
+                    ShareToggleRow(
+                        title = "نمایش آدرس کامل",
+                        subtitle = "آدرس دقیق ملک به مشتری نشان داده شود",
+                        checked = showFullAddress,
+                        onCheckedChange = onShowFullAddressChange,
+                        enabled = !isSubmitting,
+                    )
+                    ShareToggleRow(
+                        title = "نمایش یادداشت داخلی",
+                        subtitle = "یادداشت داخلی پرونده هم برای مشتری قابل مشاهده باشد",
+                        checked = showInternalNotes,
+                        onCheckedChange = onShowInternalNotesChange,
+                        enabled = !isSubmitting,
+                    )
+                }
                 ShareToggleRow(
                     title = "موقعیت تقریبی",
                     subtitle = "به‌جای آدرس دقیق، محدوده تقریبی روی نقشه نمایش داده شود",
@@ -223,11 +256,20 @@ fun PublicShareSettingsSheet(
                         },
                     )
                 }
+                if (supportsPrivateDetails) {
+                    ShareToggleRow(
+                        title = "نمایش اماکن نزدیک",
+                        subtitle = "مترو، مدرسه و مراکز مهم اطراف ملک در صفحه مشتری",
+                        checked = showNearbyPois,
+                        onCheckedChange = onShowNearbyPoisChange,
+                        enabled = !isSubmitting,
+                    )
+                }
                 ShareToggleRow(
-                    title = "نمایش اماکن نزدیک",
-                    subtitle = "مترو، مدرسه و مراکز مهم اطراف ملک در صفحه مشتری",
-                    checked = showNearbyPois,
-                    onCheckedChange = onShowNearbyPoisChange,
+                    title = "ذخیره تنظیمات نمایش به‌عنوان پیش‌فرض",
+                    subtitle = "فقط روی لینک‌های عمومی جدید اعمال می‌شود",
+                    checked = saveDisplayAsDefault,
+                    onCheckedChange = onSaveDisplayAsDefaultChange,
                     enabled = !isSubmitting,
                 )
             }

@@ -1079,6 +1079,9 @@ interface MobileApi {
     @POST("ai/nl/resolve-contact")
     suspend fun nlCommandResolveContact(@Body body: NlCommandResolveContactRequest): ApiEnvelope
 
+    @GET("sharing/defaults")
+    suspend fun getPublicShareDefaults(): ApiEnvelope
+
     @POST("ai/share-copy")
     suspend fun aiShareCopy(@Body body: AiShareCopyRequest): ApiEnvelope
 

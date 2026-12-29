@@ -54,6 +54,7 @@ import ir.divarfiling.mobile.core.network.PropertyLinkContactRequest
 import ir.divarfiling.mobile.core.network.PropertyUpdateRequest
 import ir.divarfiling.mobile.core.network.AiSummarizePropertyRequest
 import ir.divarfiling.mobile.core.network.ListingPublicShareUpdateRequest
+import ir.divarfiling.mobile.core.network.ListingPublicShareDto
 import ir.divarfiling.mobile.core.network.SavedFilterCreateRequest
 import ir.divarfiling.mobile.core.network.SavedFilterDto
 import ir.divarfiling.mobile.core.design.DateUtils
@@ -2800,6 +2801,11 @@ data class PropertyDetailUiState(
     val shareDefaultShareMessage: String = "",
     val saveWelcomeAsDefault: Boolean = false,
     val shareAi: PublicShareAiState = PublicShareAiState(),
+    val shareSettingsBaseline: ListingPublicShareDto? = null,
+    val shareSettingsLoading: Boolean = false,
+    val shareSettingsError: String? = null,
+    val shareShowDescription: Boolean = true,
+    val saveDisplayAsDefault: Boolean = false,
     val shareApproximateLocation: Boolean = false,
     val shareApproximateLocationRadiusM: String = "500",
     val shareShowNearbyPois: Boolean = false,
@@ -2870,6 +2876,7 @@ class PropertyDetailViewModel @Inject constructor(
     private var rentalRenewalSaveGeneration = 0
     private var geoPollJob: Job? = null
     private var shareAiJob: Job? = null
+    private var shareDefaultsJob: Job? = null
     private var shareAiRequestId = 0L
 
     init { if (propertyId > 0) load() }
@@ -2893,7 +2900,7 @@ class PropertyDetailViewModel @Inject constructor(
                             nearbyPoisPayload = result.data.nearbyPoisCtx?.initialPayload,
                             shareConsultantName = publicShare?.consultantName.orEmpty(),
                             shareConsultantPhone = publicShare?.consultantPhone.orEmpty(),
-                            shareWelcomeMessage = publicShare?.welcomeMessage.orEmpty(),
+                            shareWelcomeMessage = publicShare?.editableWelcomeMessage.orEmpty(),
                             sharePublicIsActive = publicShare?.isActive ?: true,
                             sharePublicShowDivarLink = publicShare?.showDivarLink ?: false,
                             sharePublicShowFullAddress = publicShare?.showFullAddress ?: false,
@@ -3495,33 +3502,64 @@ class PropertyDetailViewModel @Inject constructor(
 
     fun toggleDeleteDialog(show: Boolean) = _uiState.update { it.copy(showDeleteDialog = show) }
     fun toggleShareSheet(show: Boolean) = _uiState.update { it.copy(showShareSheet = show) }
+    private fun PropertyDetailUiState.withShareSettings(share: ListingPublicShareDto?) = copy(
+        shareSettingsBaseline = share,
+        shareConsultantName = share?.consultantName.orEmpty(),
+        shareConsultantPhone = share?.consultantPhone.orEmpty(),
+        shareWelcomeMessage = share?.editableWelcomeMessage.orEmpty(),
+        shareDefaultShareMessage = share?.defaultShareMessage.orEmpty(),
+        saveWelcomeAsDefault = false,
+        saveDisplayAsDefault = false,
+        shareAi = PublicShareAiState(),
+        sharePublicIsActive = share?.isActive ?: true,
+        sharePublicShowDivarLink = share?.showDivarLink ?: false,
+        shareShowDescription = share?.showDescription ?: true,
+        sharePublicShowFullAddress = share?.showFullAddress ?: false,
+        sharePublicShowInternalNotes = share?.showInternalNotes ?: false,
+        shareApproximateLocation = share?.approximateLocation ?: false,
+        shareApproximateLocationRadiusM = (share?.approximateLocationRadiusM ?: 500).toString(),
+        shareShowNearbyPois = share?.showNearbyPois ?: false,
+    )
+
     fun togglePublicShareSettingsSheet(show: Boolean) {
-        shareAiRequestId++
+        val requestId = ++shareAiRequestId
         shareAiJob?.cancel()
         shareAiJob = null
-        _uiState.update { state ->
-            if (!show) state.copy(showPublicShareSettingsSheet = false, shareAi = PublicShareAiState())
-            else {
-                val share = state.detail?.publicShare
-                state.copy(
-                    showPublicShareSettingsSheet = true,
-                    shareConsultantName = share?.consultantName.orEmpty(),
-                    shareConsultantPhone = share?.consultantPhone.orEmpty(),
-                    shareWelcomeMessage = share?.welcomeMessage.orEmpty(),
-                    shareDefaultShareMessage = share?.defaultShareMessage.orEmpty(),
-                    saveWelcomeAsDefault = false,
-                    shareAi = PublicShareAiState(),
-                    sharePublicIsActive = share?.isActive ?: true,
-                    sharePublicShowDivarLink = share?.showDivarLink ?: false,
-                    sharePublicShowFullAddress = share?.showFullAddress ?: false,
-                    sharePublicShowInternalNotes = share?.showInternalNotes ?: false,
-                    shareApproximateLocation = share?.approximateLocation ?: false,
-                    shareApproximateLocationRadiusM = (share?.approximateLocationRadiusM ?: 500).toString(),
-                    shareShowNearbyPois = share?.showNearbyPois ?: false,
-                )
+        shareDefaultsJob?.cancel()
+        shareDefaultsJob = null
+        if (!show) {
+            _uiState.update { it.copy(
+                showPublicShareSettingsSheet = false,
+                shareAi = PublicShareAiState(),
+                shareSettingsLoading = false,
+                shareSettingsError = null,
+            ) }
+            return
+        }
+        val existing = _uiState.value.detail?.publicShare
+        _uiState.update { it.withShareSettings(existing).copy(
+            showPublicShareSettingsSheet = true,
+            shareSettingsLoading = existing == null,
+            shareSettingsError = null,
+        ) }
+        if (existing != null) return
+        // Fetch the account preset before showing editable fields, without creating a public link.
+        shareDefaultsJob = viewModelScope.launch {
+            val result = extrasRepository.getPublicShareDefaults()
+            if (requestId != shareAiRequestId) return@launch
+            _uiState.update { state ->
+                if (!state.showPublicShareSettingsSheet) return@update state
+                when (result) {
+                    is ApiResult.Success -> state.withShareSettings(result.data).copy(shareSettingsLoading = false)
+                    is ApiResult.Error -> state.copy(shareSettingsLoading = false, shareSettingsError = result.message)
+                }
             }
         }
     }
+
+    fun retryPublicShareDefaults() = togglePublicShareSettingsSheet(true)
+    fun onShareShowDescriptionChange(value: Boolean) = _uiState.update { it.copy(shareShowDescription = value) }
+    fun onSaveDisplayAsDefaultChange(value: Boolean) = _uiState.update { it.copy(saveDisplayAsDefault = value) }
 
     fun onShareNoteChange(value: String) = _uiState.update { it.copy(shareNote = value) }
     fun onShareIncludeLinkChange(value: Boolean) = _uiState.update { it.copy(shareIncludeLink = value) }
@@ -3535,7 +3573,8 @@ class PropertyDetailViewModel @Inject constructor(
 
     fun generatePublicShareCopy(mode: AiShareCopyMode) {
         val state = _uiState.value
-        if (!state.showPublicShareSettingsSheet || state.isSubmitting || state.shareAi.pendingMode != null) return
+        if (!state.showPublicShareSettingsSheet || state.isSubmitting || state.shareAi.pendingMode != null ||
+            state.shareSettingsLoading || state.shareSettingsError != null) return
         val original = if (mode == AiShareCopyMode.WELCOME) state.shareWelcomeMessage else state.shareDefaultShareMessage
         val requestId = ++shareAiRequestId
         _uiState.update { it.copy(shareAi = PublicShareAiState(pendingMode = mode)) }
@@ -3589,11 +3628,14 @@ class PropertyDetailViewModel @Inject constructor(
 
     fun savePublicShareSettings() {
         val draft = _uiState.value
-        if (draft.isSubmitting || draft.shareAi.pendingMode != null) return
-        val saved = draft.detail?.publicShare
-        val changedTemplate = PublicShareMessageTemplate.changedDefault(draft.shareDefaultShareMessage, saved?.defaultShareMessage)
-        val changedWelcome = draft.shareWelcomeMessage.trim().takeIf {
-            draft.saveWelcomeAsDefault || it != saved?.welcomeMessage.orEmpty().trim()
+        if (draft.isSubmitting || draft.shareAi.pendingMode != null || draft.shareSettingsLoading || draft.shareSettingsError != null) return
+        val saved = draft.shareSettingsBaseline ?: return
+        val changedTemplate = PublicShareMessageTemplate.changedDefault(draft.shareDefaultShareMessage, saved.defaultShareMessage)
+        val editedWelcome = draft.shareWelcomeMessage.trim()
+        val changedWelcome = when {
+            editedWelcome != saved.editableWelcomeMessage.trim() -> editedWelcome
+            draft.saveWelcomeAsDefault -> saved.welcomeMessage
+            else -> null
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true, error = null) }
@@ -3601,20 +3643,22 @@ class PropertyDetailViewModel @Inject constructor(
                 val result = repository.updatePropertyPublicShare(
                     propertyId,
                     ListingPublicShareUpdateRequest(
-                        consultantName = draft.shareConsultantName.trim().takeIf { it != saved?.consultantName.orEmpty().trim() },
-                        consultantPhone = draft.shareConsultantPhone.trim().takeIf { it != saved?.consultantPhone.orEmpty().trim() },
+                        consultantName = draft.shareConsultantName.trim().takeIf { it != saved.consultantName.trim() },
+                        consultantPhone = draft.shareConsultantPhone.trim().takeIf { it != saved.consultantPhone.trim() },
                         welcomeMessage = changedWelcome,
                         saveAsDefaultWelcome = true.takeIf { draft.saveWelcomeAsDefault },
-                        showDivarLink = draft.sharePublicShowDivarLink.takeIf { it != (saved?.showDivarLink ?: false) },
-                        showFullAddress = draft.sharePublicShowFullAddress.takeIf { it != (saved?.showFullAddress ?: false) },
-                        showInternalNotes = draft.sharePublicShowInternalNotes.takeIf { it != (saved?.showInternalNotes ?: false) },
-                        isActive = draft.sharePublicIsActive.takeIf { it != (saved?.isActive ?: true) },
+                        showDivarLink = draft.sharePublicShowDivarLink.takeIf { it != saved.showDivarLink },
+                        showDescription = draft.shareShowDescription.takeIf { it != saved.showDescription },
+                        saveDisplayAsDefault = true.takeIf { draft.saveDisplayAsDefault },
+                        showFullAddress = draft.sharePublicShowFullAddress.takeIf { it != saved.showFullAddress },
+                        showInternalNotes = draft.sharePublicShowInternalNotes.takeIf { it != saved.showInternalNotes },
+                        isActive = draft.sharePublicIsActive.takeIf { it != saved.isActive },
                         defaultShareMessage = changedTemplate,
                         saveAsDefaultShareMessage = true.takeIf { changedTemplate != null },
-                        approximateLocation = draft.shareApproximateLocation.takeIf { it != (saved?.approximateLocation ?: false) },
+                        approximateLocation = draft.shareApproximateLocation.takeIf { it != saved.approximateLocation },
                         approximateLocationRadiusM = draft.shareApproximateLocationRadiusM.trim().toIntOrNull()
-                            ?.takeIf { it != (saved?.approximateLocationRadiusM ?: 500) },
-                        showNearbyPois = draft.shareShowNearbyPois.takeIf { it != (saved?.showNearbyPois ?: false) },
+                            ?.takeIf { it != saved.approximateLocationRadiusM },
+                        showNearbyPois = draft.shareShowNearbyPois.takeIf { it != saved.showNearbyPois },
                     ),
                 )
             ) {
@@ -3623,7 +3667,9 @@ class PropertyDetailViewModel @Inject constructor(
                         isSubmitting = false,
                         showPublicShareSettingsSheet = false,
                         shareDefaultShareMessage = result.data.defaultShareMessage,
-                        shareWelcomeMessage = result.data.welcomeMessage,
+                        shareWelcomeMessage = result.data.editableWelcomeMessage,
+                        shareSettingsBaseline = result.data,
+                        saveDisplayAsDefault = false,
                         saveWelcomeAsDefault = false,
                         detail = state.detail?.copy(publicShare = result.data),
                         successMessage = "تنظیمات صفحه عمومی ذخیره شد",
