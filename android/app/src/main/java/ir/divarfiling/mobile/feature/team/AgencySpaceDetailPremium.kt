@@ -161,7 +161,13 @@ internal fun AgencySpaceCompactGallery(images: List<String>, modifier: Modifier 
             }
         }
     }
-    if (selected in urls.indices) DfFullscreenImageViewer(urls, selected) { selected = -1 }
+    if (selected in urls.indices) {
+        DfFullscreenImageViewer(
+            urls = urls,
+            initialIndex = selected,
+            onDismiss = { selected = -1 },
+        )
+    }
 }
 
 @Composable
