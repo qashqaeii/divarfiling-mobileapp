@@ -81,6 +81,8 @@ fun VoiceTextField(
     var committedVoice by remember { mutableStateOf("") }
     var audioLevel by remember { mutableStateOf(0f) }
     var voicePreparing by remember { mutableStateOf(false) }
+    var modelLoadStage by remember { mutableStateOf("initializing") }
+    var modelLoadPercent by remember { mutableStateOf(0) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -103,7 +105,7 @@ fun VoiceTextField(
         sttAvailable = manager.isAvailable()
         if (!sttAvailable) {
             voicePhase = VoiceInputPhase.Error
-            voiceError = "سرویس تشخیص گفتار اندروید روی این گوشی فعال نیست. برنامه Google را نصب یا به‌روزرسانی و سرویس تایپ صوتی را فعال کنید."
+            voiceError = "موتور TinyASR در این نسخه یا معماری گوشی موجود نیست. می‌توانید متن را تایپ کنید."
             return
         }
         voiceError = null
@@ -124,6 +126,8 @@ fun VoiceTextField(
         committedVoice = ""
         voicePhase = VoiceInputPhase.Listening
         voicePreparing = true
+        modelLoadStage = "initializing"
+        modelLoadPercent = 0
         manager.startContinuousListening(
             onPartial = { partial ->
                 if (voicePhase != VoiceInputPhase.ProcessingSpeech) voicePhase = VoiceInputPhase.Listening
@@ -153,11 +157,12 @@ fun VoiceTextField(
                 audioLevel = 0f
                 if (!listening) voicePreparing = false
                 if (listening) voicePhase = VoiceInputPhase.Listening
-                else if (voicePhase != VoiceInputPhase.Error && voicePhase != VoiceInputPhase.ProcessingSpeech) voicePhase = VoiceInputPhase.Ready
+                else if (voicePhase != VoiceInputPhase.Error) voicePhase = VoiceInputPhase.Ready
             },
             onAudioLevel = { level -> audioLevel = level },
             onProcessing = { voicePreparing = false; voicePhase = VoiceInputPhase.ProcessingSpeech },
             onCaptureReady = { voicePreparing = false },
+            onLoadProgress = { stage, percent -> modelLoadStage = stage; modelLoadPercent = percent },
         )
     }
 
@@ -247,13 +252,13 @@ fun VoiceTextField(
         },
         helperText = when {
             voicePhase == VoiceInputPhase.Listening && voicePreparing ->
-                "در حال آماده‌سازی میکروفن… پس از آماده‌شدن صحبت کنید."
+                "در حال آماده‌سازی مدل فارسی… پس از آماده‌شدن صحبت کنید."
             voicePhase == VoiceInputPhase.Listening ->
-                "در حال گوش دادن… با مکث طولانی، تشخیص گفتار ممکن است خودکار پایان یابد."
+                "در حال گوش دادن… می‌توانید مکث کنید؛ برای پایان توقف را بزنید."
             voicePhase == VoiceInputPhase.ProcessingSpeech ->
                 "در حال ثبت آخرین کلمات… متن شما حفظ می‌شود."
             voiceError != null -> voiceError
-            !sttAvailable -> "تشخیص گفتار روی این دستگاه در دسترس نیست؛ سرویس گفتار اندروید را فعال کنید."
+            !sttAvailable -> "TinyASR روی معماری این دستگاه موجود نیست؛ می‌توانید تایپ کنید."
             else -> null
         },
     )
@@ -270,17 +275,17 @@ fun VoiceTextField(
             ) {
                 CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = DfThemeColors.primary())
                 Column {
-                    Text("در حال آماده‌سازی تشخیص گفتار…", color = DfThemeColors.textPrimary())
-                    Text("لطفاً تا فعال‌شدن میکروفن صبر کنید.", color = DfThemeColors.textSecondary())
+                    Text(if (modelLoadStage == "downloading") "در حال دریافت مدل فارسی: $modelLoadPercent٪" else "در حال راه‌اندازی TinyASR…", color = DfThemeColors.textPrimary())
+                    if (modelLoadStage == "downloading") {
+                        LinearProgressIndicator(progress = { modelLoadPercent.coerceIn(0, 100) / 100f }, modifier = Modifier.fillMaxWidth())
+                    }
+                    Text("پس از دریافت مدل، تشخیص گفتار آفلاین است.", color = DfThemeColors.textSecondary())
                 }
             }
         }
     }
     if (voicePhase == VoiceInputPhase.Listening && !voicePreparing) {
-        LinearProgressIndicator(
-            progress = { if (audioLevel.isFinite()) audioLevel.coerceIn(0f, 1f) else 0f },
-            modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.xs),
-        )
+        VoiceWaveform(audioLevel, modifier = Modifier.fillMaxWidth().padding(top = AppSpacing.xs))
     }
     if (voicePhase == VoiceInputPhase.Error && voiceError != null && !showSettingsCta) {
         DfSecondaryButton(

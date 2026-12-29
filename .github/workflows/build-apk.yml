@@ -49,6 +49,13 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
+      - name: Set up native TinyASR v10
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add aarch64-linux-android x86_64-linux-android
+          cargo install cargo-ndk --version 4.1.2 --locked
+          sdkmanager --install "ndk;27.2.12479018"
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
@@ -87,6 +94,14 @@ jobs:
       - name: Build fast debug APK
         run: ./gradlew assembleDirectDebug --no-daemon --build-cache -Dkotlin.daemon.jvmargs=-Xmx4096m
 
+      - name: Verify native TinyASR in debug APK
+        run: |
+          set -e
+          APK=$(find app/build/outputs/apk/direct/debug -name '*.apk' -type f | head -n 1)
+          test -n "$APK"
+          unzip -Z1 "$APK" | grep -Fx 'lib/arm64-v8a/libdivarfiling_tinyasr.so'
+          unzip -Z1 "$APK" | grep -Fx 'lib/x86_64/libdivarfiling_tinyasr.so'
+
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -123,6 +138,13 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+
+      - name: Set up native TinyASR v10
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add aarch64-linux-android x86_64-linux-android
+          cargo install cargo-ndk --version 4.1.2 --locked
+          sdkmanager --install "ndk;27.2.12479018"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -206,6 +228,13 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
+      - name: Set up native TinyASR v10
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add aarch64-linux-android x86_64-linux-android
+          cargo install cargo-ndk --version 4.1.2 --locked
+          sdkmanager --install "ndk;27.2.12479018"
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
@@ -276,6 +305,13 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleDirectRelease --no-daemon --build-cache -Dkotlin.daemon.jvmargs=-Xmx4096m
+
+      - name: Verify native TinyASR in release APK
+        run: |
+          set -e
+          APK=app/build/outputs/apk/direct/release/app-direct-release.apk
+          unzip -Z1 "$APK" | grep -Fx 'lib/arm64-v8a/libdivarfiling_tinyasr.so'
+          unzip -Z1 "$APK" | grep -Fx 'lib/x86_64/libdivarfiling_tinyasr.so'
 
       - name: Read version info
         id: version

@@ -28,3 +28,7 @@
 -keep class dagger.hilt.** { *; }
 -keep class javax.inject.** { *; }
 -keep class * extends dagger.hilt.android.internal.managers.ViewComponentManager$FragmentContextWrapper { *; }
+
+# TinyASR Rust JNI callback names must survive release shrinking.
+-keep class ir.divarfiling.mobile.feature.ai.voice.TinyAsrNative { *; }
+-keep class ir.divarfiling.mobile.feature.ai.voice.TinyAsrStreamBridge { *; }

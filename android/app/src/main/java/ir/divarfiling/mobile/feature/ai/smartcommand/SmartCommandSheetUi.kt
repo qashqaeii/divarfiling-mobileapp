@@ -309,7 +309,10 @@ fun SmartCommandComposer(
             ) {
                 DfStableOutlinedTextField(
                     value = value,
-                    onValueChange = onValueChange,
+                    onValueChange = { edited ->
+                        if (listening || voicePhase == VoiceInputPhase.ProcessingSpeech) onMicCancel()
+                        onValueChange(edited)
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = {
                         Text(
@@ -396,7 +399,7 @@ private fun VoiceEngineLoadingPanel(stage: String, percent: Int?) {
             )
             Text(
                 if (downloading) "در حال دریافت مدل گفتار فارسی"
-                else "در حال فعال‌سازی تشخیص گفتار اندروید",
+                else "در حال راه‌اندازی TinyASR",
                 style = AppTypography.labelLarge,
                 color = DfThemeColors.textPrimary(),
             )
@@ -420,12 +423,12 @@ private fun VoiceEngineLoadingPanel(stage: String, percent: Int?) {
         }
         Text(
             if (downloading) "پیشرفت بر اساس حجم واقعی فایل‌های مدل است. پس از دریافت، مدل‌ها بررسی و راه‌اندازی می‌شوند."
-            else "در حال اتصال به سرویس تشخیص گفتار دستگاه هستیم. پس از آماده‌شدن میکروفن صحبت کنید.",
+            else "مدل روی گوشی بارگذاری می‌شود. پس از آماده‌شدن میکروفن صحبت کنید.",
             style = AppTypography.labelSmall,
             color = DfThemeColors.textSecondary(),
         )
         Text(
-            "این حالت به دانلود مدل از سایت فایلینگ دیوار وابسته نیست؛ سرویس تشخیص گفتار دستگاه باید فعال باشد.",
+            "پس از اولین دریافت، تشخیص گفتار فارسی بدون اتصال اینترنت کار می‌کند.",
             style = AppTypography.labelSmall,
             color = DfThemeColors.textSecondary(),
         )
@@ -434,25 +437,7 @@ private fun VoiceEngineLoadingPanel(stage: String, percent: Int?) {
 
 @Composable
 private fun SmartCommandVoiceWaveform(audioLevel: Float) {
-    val level by animateFloatAsState(targetValue = audioLevel.coerceIn(0f, 1f), animationSpec = tween(140), label = "voice_level")
-    Row(
-        modifier = Modifier.fillMaxWidth().height(52.dp).padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        repeat(23) { index ->
-            val distance = kotlin.math.abs(index - 11) / 11f
-            val envelope = 1f - distance * 0.62f
-            val ripple = if (index % 3 == 0) 1f else if (index % 2 == 0) 0.75f else 0.55f
-            val barHeight = (5f + level * 28f * envelope * ripple).dp
-            Box(
-                Modifier.padding(horizontal = 2.dp)
-                    .size(width = 3.dp, height = barHeight)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(DfThemeColors.primary().copy(alpha = 0.45f + level * 0.55f)),
-            )
-        }
-    }
+    ir.divarfiling.mobile.feature.ai.voice.VoiceWaveform(audioLevel, Modifier.fillMaxWidth())
 }
 
 @Composable

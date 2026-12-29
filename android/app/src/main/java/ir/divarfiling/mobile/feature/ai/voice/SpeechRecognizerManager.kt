@@ -11,10 +11,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.speech.SpeechRecognizer
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
-import android.content.Intent
-import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.PermissionRequest
@@ -38,19 +34,16 @@ enum class VoiceInputPhase {
 }
 
 /**
- * Android SpeechRecognizer drives native dictation fields; the separate first-party
- * WebView voice conversation retains its own lifecycle and permissions.
+ * TinyASR v10 drives all Android microphone input. The first-party WebView is
+ * retained only for the public assistant text request, with no microphone access.
  */
 class SpeechRecognizerManager @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private var web: WebView? = null
-    private var nativeRecognizer: SpeechRecognizer? = null
-    private var nativeFinal: ((String) -> Unit)? = null
-    private var nativeError: ((VoiceSpeechError) -> Unit)? = null
+    private var nativeSession: TinyAsrSession? = null
     private var nativeState: ((Boolean) -> Unit)? = null
-    private var nativePartial = ""
 
     private var activityRef: WeakReference<Activity>? = null
 
@@ -85,13 +78,7 @@ class SpeechRecognizerManager @Inject constructor(
             VoiceEnginePolicy.trustedOrigin(uri.toString())
     }
 
-    // OEM speech providers and package-manager queries can fail even before the
-    // microphone is used. Ordinary form editing must remain available.
-    fun isAvailable(): Boolean = try {
-        SpeechRecognizer.isRecognitionAvailable(context)
-    } catch (_: RuntimeException) {
-        false
-    }
+    fun isAvailable(): Boolean = TinyAsrNative.isAvailable
 
     fun startContinuousListening(
         onPartial: (String) -> Unit,
@@ -113,7 +100,7 @@ class SpeechRecognizerManager @Inject constructor(
     ) {
         startNativeDictation(
             onPartial, onFinal, onError, onListeningChanged, onAudioLevel,
-            onProcessing, onCaptureReady,
+            onProcessing, onCaptureReady, onLoadProgress,
         )
     }
 
@@ -125,99 +112,54 @@ class SpeechRecognizerManager @Inject constructor(
         onAudioLevel: (Float) -> Unit,
         onProcessing: () -> Unit,
         onCaptureReady: () -> Unit,
+        onLoadProgress: (String, Int) -> Unit,
+        autoEndpoint: Boolean = false,
     ) {
         cancel()
+        active?.interrupt()
         val activity = foregroundActivity()
-        if (activity == null || activity.isFinishing || activity.isDestroyed ||
-            !isAvailable()) {
-            onError(VoiceSpeechError.Unavailable); return
+        if (activity == null || activity.isFinishing || activity.isDestroyed || !isAvailable()) {
+            onError(VoiceSpeechError.Unavailable)
+            return
         }
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
             != PackageManager.PERMISSION_GRANTED) {
-            onError(VoiceSpeechError.PermissionDenied); return
+            onError(VoiceSpeechError.PermissionDenied)
+            return
         }
         val token = ++generation
-        nativePartial = ""
-        try {
-            val recognizer = SpeechRecognizer.createSpeechRecognizer(activity)
-            nativeRecognizer = recognizer
-            nativeFinal = onFinal
-            nativeError = onError
-            nativeState = onListeningChanged
-            recognizer.setRecognitionListener(object : RecognitionListener {
-                override fun onReadyForSpeech(params: Bundle?) {
-                    if (token != generation) return
-                    onListeningChanged(true)
-                    onCaptureReady()
-                }
-                override fun onBeginningOfSpeech() = Unit
-                override fun onRmsChanged(rmsdB: Float) {
-                    if (token == generation) {
-                        val level = if (rmsdB.isFinite()) ((rmsdB + 2f) / 12f).coerceIn(0f, 1f) else 0f
-                        onAudioLevel(level)
-                    }
-                }
-                override fun onBufferReceived(buffer: ByteArray?) = Unit
-                override fun onEndOfSpeech() {
-                    if (token == generation) {
-                        onListeningChanged(false)
-                        onProcessing()
-                    }
-                }
-                override fun onError(error: Int) {
-                    if (token != generation) return
-                    val mapped = SpeechErrorMapper.fromAndroidCode(error)
-                    val partial = nativePartial.trim()
-                    val state = nativeState
-                    cancel()
-                    state?.invoke(false)
-                    // Keep dictated words when the service fails after returning a partial.
-                    if (partial.isNotEmpty() && (mapped == VoiceSpeechError.NoSpeech ||
-                            mapped == VoiceSpeechError.Network || mapped == VoiceSpeechError.Timeout)) {
-                        onFinal(partial)
-                    } else {
-                        onError(mapped)
-                    }
-                }
-                override fun onResults(results: Bundle?) {
-                    if (token != generation) return
-                    val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                        ?.firstOrNull().orEmpty().trim().ifBlank { nativePartial }
-                    cancel()
-                    if (text.isNotBlank()) onFinal(text)
-                    else onError(VoiceSpeechError.NoSpeech)
+        active = this
+        nativeState = onListeningChanged
+        val session = TinyAsrSession(
+            context.applicationContext,
+            autoEndpoint,
+            onPartial = { if (token == generation) onPartial(it) },
+            onFinal = { text ->
+                if (token == generation) {
+                    nativeSession = null
+                    nativeState = null
+                    if (active === this) active = null
                     onListeningChanged(false)
+                    onFinal(text)
                 }
-                override fun onPartialResults(partialResults: Bundle?) {
-                    if (token != generation) return
-                    val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                        ?.firstOrNull().orEmpty().trim()
-                    if (text.isNotBlank()) {
-                        nativePartial = text
-                        onPartial(text)
-                    }
+            },
+            onError = { error ->
+                if (token == generation) {
+                    nativeSession = null
+                    nativeState = null
+                    if (active === this) active = null
+                    onListeningChanged(false)
+                    onError(error)
                 }
-                override fun onEvent(eventType: Int, params: Bundle?) = Unit
-            })
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "fa-IR")
-                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
-                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-                // Hints only: providers may ignore silence controls and end sooner.
-                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1800L)
-                putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1100L)
-            }
-            onListeningChanged(true)
-            recognizer.startListening(intent)
-        } catch (error: Exception) {
-            android.util.Log.w("DfVoiceSpeech", "Android speech recognizer could not start", error)
-            cancel()
-            onListeningChanged(false)
-            onError(VoiceSpeechError.Unavailable)
-        }
+            },
+            onCaptureReady = { if (token == generation) onCaptureReady() },
+            onLevel = { if (token == generation) onAudioLevel(it) },
+            onProcessing = { if (token == generation) onProcessing() },
+            onLoadProgress = { stage, percent -> if (token == generation) onLoadProgress(stage, percent) },
+        )
+        nativeSession = session
+        onListeningChanged(true)
+        session.start()
     }
 
     /** Text-to-speech is intentionally not supported in the Android voice feature. */
@@ -231,9 +173,29 @@ class SpeechRecognizerManager @Inject constructor(
         onFinal: (String) -> Unit,
         onAnswer: (String) -> Unit,
         onError: (String) -> Unit,
+        onProgress: (String, Int) -> Unit = { _, _ -> },
     ) {
-        open("start('chat')", true, onState, onPartial = onPartial,
-            onFinal = onFinal, onAnswer = onAnswer, onError = onError)
+        onState("preparing")
+        startNativeDictation(
+            onPartial = onPartial,
+            onFinal = { text ->
+                onFinal(text)
+                if (text.length > 1200) {
+                    onError("سؤال طولانی است. لطفاً آن را به چند سؤال کوتاه‌تر تقسیم کنید.")
+                } else {
+                    // Public assistant only: send final editable text, never microphone audio.
+                    open("askText(" + JSONObject.quote(text) + ")", false, onState,
+                        onAnswer = onAnswer, onError = onError)
+                }
+            },
+            onError = { onError(it.userMessage) },
+            onListeningChanged = { listening -> if (!listening) onState("ready") },
+            onAudioLevel = {},
+            onProcessing = { onState("processing") },
+            onCaptureReady = { onState("listening") },
+            onLoadProgress = onProgress,
+            autoEndpoint = true,
+        )
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -428,18 +390,11 @@ class SpeechRecognizerManager @Inject constructor(
     }
 
     fun stopListening() {
-        nativeRecognizer?.let { recognizer ->
-            try {
-                recognizer.stopListening()
-            } catch (_: RuntimeException) {
-                val partial = nativePartial.trim()
-                val final = nativeFinal
-                val error = nativeError
-                val state = nativeState
+        nativeSession?.let { session ->
+            val callback = nativeState
+            if (!session.stop()) {
                 cancel()
-                state?.invoke(false)
-                if (partial.isNotBlank()) final?.invoke(partial)
-                else error?.invoke(VoiceSpeechError.Unavailable)
+                callback?.invoke(false)
             }
             return
         }
@@ -456,22 +411,17 @@ class SpeechRecognizerManager @Inject constructor(
 
     private fun interrupt() {
         val callback = notifyState
+        val nativeCallback = nativeState
         cancel()
+        nativeCallback?.invoke(false)
         callback?.invoke("ready")
     }
 
     fun cancel() {
         generation++
-        nativeRecognizer?.let { recognizer ->
-            // Some OEM providers throw while cancelling. Still release the client.
-            runCatching { recognizer.cancel() }
-            runCatching { recognizer.destroy() }
-        }
-        nativeRecognizer = null
-        nativeFinal = null
-        nativeError = null
+        nativeSession?.cancel()
+        nativeSession = null
         nativeState = null
-        nativePartial = ""
         task?.let(handler::removeCallbacks);task = null
         microphoneAllowed = false
         commandSent = false
@@ -511,7 +461,9 @@ class SpeechRecognizerManager @Inject constructor(
 enum class VoiceSpeechError(val userMessage: String) {
     NoSpeech("صدایی تشخیص داده نشد، دوباره امتحان کنید."),
     Network("اتصال شبکه برای تشخیص گفتار برقرار نیست."),
+    ModelDownload("دانلود مدل فارسی انجام نشد. اتصال اینترنت را بررسی کنید؛ پس از دانلود، تشخیص گفتار آفلاین است."),
     Unavailable("تشخیص گفتار روی این دستگاه در دسترس نیست."),
+    ModelInvalid("مدل فارسی آماده نشد. دوباره تلاش کنید."),
     PermissionDenied("برای استفاده از میکروفن، دسترسی ضبط صدا لازم است."),
     Timeout("زمان گوش دادن تمام شد. دوباره امتحان کنید."),
     Generic("خطا در تشخیص گفتار. دوباره امتحان کنید."),

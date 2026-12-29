@@ -827,7 +827,10 @@ private fun startSmartCommandVoice(
     onProgress: (String, Int) -> Unit,
     onAudioLevel: (Float) -> Unit,
 ) {
-    if (!manager.isAvailable()) return
+    if (!manager.isAvailable()) {
+        viewModel.onVoiceError(ir.divarfiling.mobile.feature.ai.voice.VoiceSpeechError.Unavailable)
+        return
+    }
     viewModel.beginVoiceInputSession()
     viewModel.onVoicePhase(VoiceInputPhase.Listening)
     manager.startContinuousListening(

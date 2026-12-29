@@ -44,7 +44,7 @@ internal fun voiceErrorMessage(code: String): String = when (code) {
     "permission" -> VoiceSpeechError.PermissionDenied.userMessage
     "timeout" -> VoiceSpeechError.Timeout.userMessage
     "empty" -> VoiceSpeechError.NoSpeech.userMessage
-    "unavailable", "engine" -> "موتور صوتی فعلاً در دسترس نیست. اتصال یا WebView را بررسی کنید."
+    "unavailable", "engine" -> "موتور صوتی فعلاً در دسترس نیست. مدل یا اتصال اینترنت را بررسی کنید."
     else -> if (code.any { it in '\u0600'..'\u06ff' }) code.take(300)
         else "پخش یا دریافت صوت ناموفق بود. دوباره تلاش کنید."
 }
@@ -99,8 +99,8 @@ fun VoicePlaybackButton(text: String, modifier: Modifier = Modifier) {
 
 /**
  * Public product assistant conversation with the same web backend/scope.
- * A turn automatically ends on the adaptive detector or the explicit stop button;
- * the user hears the answer without pressing a playback button. No CRM mutations.
+ * Native speech-to-text ends on the adaptive detector or manual stop;
+ * only the question text is sent to the public assistant. No CRM mutations.
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -109,17 +109,19 @@ fun VoiceConversationSheet(onDismiss: () -> Unit) {
     var phase by remember { mutableStateOf("idle") }
     var transcript by remember { mutableStateOf("") }
     var answer by remember { mutableStateOf("") }
+    var modelProgress by remember { mutableStateOf<Int?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     val manager = rememberVoiceManager { phase = "idle" }
 
     fun begin() {
-        transcript = ""; answer = ""; error = null
+        transcript = ""; answer = ""; error = null; modelProgress = null
         manager.startConversation(
             onState = { phase = it },
             onPartial = { transcript = it },
             onFinal = { transcript = it },
             onAnswer = { answer = it },
             onError = { phase = "error"; error = voiceErrorMessage(it) },
+            onProgress = { stage, percent -> modelProgress = if (stage == "downloading") percent else null },
         )
     }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -158,13 +160,21 @@ fun VoiceConversationSheet(onDismiss: () -> Unit) {
                         text = "لغو ضبط", onClick = { manager.cancel(); phase = "idle" },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    if (!busy && answer.isNotBlank()) VoicePlaybackButton(answer)
+                    
                 }
             },
         ) {
-            Text("گفتار و تولید صدا روی دستگاه پردازش می‌شوند؛ فقط متن سؤال به دستیار عمومی ارسال می‌شود. اطلاعات خصوصی مشتریان را در این بخش وارد نکنید.",
+            Text("گفتار با TinyASR روی دستگاه پردازش می‌شود؛ فقط متن سؤال به دستیار عمومی ارسال می‌شود. اطلاعات خصوصی مشتریان را در این بخش وارد نکنید.",
                 style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
             Text(voiceStatus(phase), style = AppTypography.cardTitle, color = DfThemeColors.primary())
+            if (phase == "preparing" && modelProgress != null) {
+                val percent = modelProgress ?: 0
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { percent.coerceIn(0, 100) / 100f },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text("دریافت مدل فارسی: $percent٪", style = AppTypography.meta, color = DfThemeColors.textSecondary())
+            }
             if (transcript.isNotBlank()) {
                 Text("گفتار شما", style = AppTypography.labelLarge, color = DfThemeColors.textSecondary())
                 Text(transcript, style = AppTypography.body, color = DfThemeColors.textPrimary())

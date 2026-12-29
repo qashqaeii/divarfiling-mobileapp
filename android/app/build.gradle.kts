@@ -11,13 +11,15 @@ plugins {
 android {
     namespace = "ir.divarfiling.mobile"
     compileSdk = 35
+    ndkVersion = "27.2.12479018"
+    sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/tinyasr/jniLibs"))
 
     defaultConfig {
         applicationId = "ir.divarfiling.mobile"
         minSdk = 26
         targetSdk = 35
-        versionCode = 65
-        versionName = "2.7.15"
+        versionCode = 66
+        versionName = "2.7.16"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -97,6 +99,17 @@ android {
         checkReleaseBuilds = true
     }
 }
+
+val buildTinyAsrAndroid = tasks.register<Exec>("buildTinyAsrAndroid") {
+    workingDir = rootProject.projectDir
+    commandLine("bash", "scripts/build_tinyasr_android.sh")
+    inputs.files(rootProject.file("native/tinyasr-jni/Cargo.toml"),
+        rootProject.file("native/tinyasr-jni/src/lib.rs"),
+        rootProject.file("scripts/build_tinyasr_android.sh"))
+    outputs.dir(layout.buildDirectory.dir("generated/tinyasr/jniLibs"))
+}
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }
+    .configureEach { dependsOn(buildTinyAsrAndroid) }
 
 dependencies {
     implementation(libs.androidx.core.ktx)
