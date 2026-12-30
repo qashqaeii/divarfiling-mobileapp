@@ -1,6 +1,11 @@
 package ir.divarfiling.mobile.feature.crm
 
 import ir.divarfiling.mobile.core.network.LinkedListingDto
+import ir.divarfiling.mobile.core.network.ContactPortfolioShareItem
+import ir.divarfiling.mobile.core.network.ContactPortfolioShareRequest
+import ir.divarfiling.mobile.core.network.PropertyMatchDto
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -39,6 +44,20 @@ class ContactLinkedListingShareTest {
             mapOf("telegram" to "https://other.example/sample", "instagram" to "https://instagram.com/accounts/login"),
         )
         assertTrue(targets.isEmpty())
+    }
+
+    @Test
+    fun portfolioRequestDistinguishesPropertyAndLinkedListingIds() {
+        val json = Json.encodeToString(ContactPortfolioShareRequest(listOf(
+            ContactPortfolioShareItem("crm", propertyId = 12),
+            ContactPortfolioShareItem("divar", listingId = 12),
+        )))
+        assertTrue(json.contains("\"property_id\":12"))
+        assertTrue(json.contains("\"listing_id\":12"))
+        val match = Json.decodeFromString(PropertyMatchDto.serializer(),
+            """{"source":"crm","internal_url":"https://example.test/workspace/12","public_share_url":"https://example.test/p/abc/"}""")
+        assertEquals("https://example.test/p/abc/", match.publicShareUrl)
+        assertEquals("https://example.test/workspace/12", match.internalUrl)
     }
 
     @Test

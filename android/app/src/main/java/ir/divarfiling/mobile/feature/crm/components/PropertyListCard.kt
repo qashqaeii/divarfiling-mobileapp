@@ -71,6 +71,8 @@ fun PropertyListCard(
     onToggleSelect: (() -> Unit)? = null,
     onLongSelect: (() -> Unit)? = null,
     onArchiveDueClick: (() -> Unit)? = null,
+    onShareToContact: (() -> Unit)? = null,
+    showSelection: Boolean = selectionMode,
 ) {
     var actionsExpanded by remember(property.id) { mutableStateOf(false) }
     val compact = LocalConfiguration.current.screenWidthDp < 380 || LocalDensity.current.fontScale >= 1.25f || selectionMode
@@ -105,7 +107,7 @@ fun PropertyListCard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                if (selectionMode) {
+                if (showSelection) {
                     Checkbox(
                         checked = selected,
                         onCheckedChange = { onToggleSelect?.invoke() },
@@ -305,6 +307,13 @@ fun PropertyListCard(
                                 },
                                 onClick = { actionsExpanded = false; onClick() },
                             )
+                            if (onShareToContact != null) {
+                                DropdownMenuItem(
+                                    text = { Text("ارسال به مخاطب") },
+                                    leadingIcon = { Icon(DfIcons.Share2, contentDescription = null) },
+                                    onClick = { actionsExpanded = false; onShareToContact() },
+                                )
+                            }
                             if (onDuplicate != null) {
                                 DropdownMenuItem(
                                     text = { Text("کپی فایل") },

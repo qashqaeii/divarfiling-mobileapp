@@ -363,6 +363,12 @@ interface MobileApi {
         @Body body: ContactSuggestRequest,
     ): ApiEnvelope
 
+    @POST("crm/contacts/{id}/share-properties")
+    suspend fun shareContactPortfolio(
+        @Path("id") contactId: Long,
+        @Body body: ContactPortfolioShareRequest,
+    ): ApiEnvelope
+
     @GET("crm/contacts/{id}/documents")
     suspend fun getContactDocuments(@Path("id") contactId: Long): ApiEnvelope
 

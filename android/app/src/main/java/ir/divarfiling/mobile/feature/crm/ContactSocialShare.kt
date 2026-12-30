@@ -27,7 +27,7 @@ data class PendingContactSocialShare(
 
 object ContactSocialShare {
     private val messagingOrder = listOf(
-        "whatsapp", "bale", "telegram", "rubika", "soroush", "eitaa", "instagram",
+        "whatsapp", "sms", "bale", "telegram", "rubika", "soroush", "eitaa", "instagram",
     )
 
     fun resolveMessagingChannels(
@@ -35,17 +35,15 @@ object ContactSocialShare {
         activeChannels: List<String>,
         socialLinks: Map<String, String>,
     ): List<ContactShareChannel> {
-        return messagingOrder.filter { key ->
-            when (key) {
-                "whatsapp" -> !phone.isNullOrBlank() || key in activeChannels
-                "bale" -> !phone.isNullOrBlank() || key in activeChannels || !socialLinks[key].isNullOrBlank()
-                else -> (key in activeChannels || !socialLinks[key].isNullOrBlank()) &&
-                    ContactLinkedListingShare.resolveTarget(key, socialLinks[key], phone) != null
-            }
-        }.mapNotNull { channelButton(it) }
+        val available = ContactLinkedListingShare.targets(phone, activeChannels, socialLinks).map { it.key }.toSet()
+        return messagingOrder.filter { it in available }.mapNotNull { channelButton(it) }
     }
 
     private fun channelButton(key: String): ContactShareChannel? = when (key) {
+        "sms" -> ContactShareChannel(
+            key = key, label = "پیامک", accent = Color(0xFF2563EB),
+            vectorIcon = DfIcons.MessageSquare,
+        )
         "whatsapp" -> ContactShareChannel(
             key = key,
             label = "واتساپ",
@@ -140,17 +138,21 @@ object ContactSocialShare {
         val text = message.trim()
         if (text.isBlank()) return
         when (channel) {
-            "whatsapp" -> DossierShareActions.openWhatsApp(context, text, phone)
-            "bale" -> DossierShareActions.openBale(context, text, phone)
-            "telegram", "rubika", "soroush", "eitaa", "instagram" -> {
-                val target = ContactLinkedListingShare.resolveTarget(channel, socialLinks[channel], phone)
+            "copy" -> {
+                DossierShareActions.copyToClipboard(context, text)
+                Toast.makeText(context, "متن آماده ارسال کپی شد", Toast.LENGTH_SHORT).show()
+            }
+            in messagingOrder -> {
+                val target = ContactLinkedListingShare.targets(phone, listOf(channel), socialLinks)
+                    .firstOrNull { it.key == channel }
                 if (target != null) {
                     ContactLinkedListingShare.open(context, target, text)
                 } else {
-                    Toast.makeText(context, "آیدی معتبر پیام‌رسان را در ویرایش مخاطب ثبت کنید", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "شماره یا آیدی معتبر مخاطب را ثبت کنید", Toast.LENGTH_LONG).show()
                 }
             }
             else -> DossierShareActions.shareText(context, text, "ارسال پیام")
         }
     }
 }
+

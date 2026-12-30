@@ -41,7 +41,7 @@ import ir.divarfiling.mobile.feature.crm.CrmContactChannels
 import ir.divarfiling.mobile.feature.crm.LinkedListingShareTarget
 
 @Composable
-internal fun ContactLinkedListingsHeader(count: Int, allSelected: Boolean, onToggleAll: () -> Unit) {
+internal fun ContactLinkedListingsHeader(count: Int, allSelected: Boolean, onToggleAll: () -> Unit, canSelect: Boolean = true) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
         verticalAlignment = Alignment.CenterVertically,
@@ -49,7 +49,7 @@ internal fun ContactLinkedListingsHeader(count: Int, allSelected: Boolean, onTog
         Text("فایل‌های ارسال‌شده (${DateUtils.toPersianDigits(count.toString())})",
             style = AppTypography.sectionTitle, color = DfThemeColors.textPrimary(),
             modifier = Modifier.weight(1f))
-        TextButton(onClick = onToggleAll, modifier = Modifier.heightIn(min = 48.dp)) {
+        if (canSelect) TextButton(onClick = onToggleAll, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(if (allSelected) "لغو انتخاب همه" else "انتخاب همه", style = AppTypography.labelSmall)
         }
     }
@@ -65,6 +65,7 @@ internal fun ContactLinkedListingCard(
     onOpenLink: (String) -> Unit,
     onShare: (LinkedListingShareTarget) -> Unit,
     onCopy: () -> Unit,
+    canShare: Boolean = true,
 ) {
     val title = listing.title?.takeIf { it.isNotBlank() } ?: listing.token
     Surface(
@@ -76,7 +77,7 @@ internal fun ContactLinkedListingCard(
     ) {
         Column(Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, top = 6.dp)) {
             Row(verticalAlignment = Alignment.Top) {
-                Checkbox(
+                if (canShare) Checkbox(
                     checked = selected,
                     onCheckedChange = { onToggle() },
                     modifier = Modifier.size(48.dp).semantics { contentDescription = "انتخاب $title" },
@@ -104,7 +105,7 @@ internal fun ContactLinkedListingCard(
                     Icon(DfIcons.ExternalLink, contentDescription = "مشاهده فایل $title", modifier = Modifier.size(20.dp),
                         tint = if (link != null) DfThemeColors.textSecondary() else DfThemeColors.textMuted())
                 }
-                if (!selectionMode) LinkedListingShareIcons(targets, "فایل $title", onShare, onCopy)
+                if (canShare && !selectionMode) LinkedListingShareIcons(targets, "فایل $title", onShare, onCopy)
             }
         }
     }
@@ -117,6 +118,8 @@ internal fun LinkedListingSelectionBar(
     onClear: () -> Unit,
     onShare: (LinkedListingShareTarget) -> Unit,
     onCopy: () -> Unit,
+    onChooseChannel: (() -> Unit)? = null,
+    isSubmitting: Boolean = false,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -134,7 +137,14 @@ internal fun LinkedListingSelectionBar(
             Text("${DateUtils.toPersianDigits(count.toString())} فایل انتخاب شد",
                 style = AppTypography.bodyDescription, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f), color = DfThemeColors.primary())
-            LinkedListingShareIcons(targets, "فایل‌های انتخاب‌شده", onShare, onCopy)
+            if (onChooseChannel != null) {
+                TextButton(onClick = onChooseChannel, enabled = !isSubmitting) {
+                    Icon(DfIcons.Share2, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Text(if (isSubmitting) "در حال آماده‌سازی…" else "ارسال به مخاطب", modifier = Modifier.padding(start = 4.dp))
+                }
+            } else {
+                LinkedListingShareIcons(targets, "فایل‌های انتخاب‌شده", onShare, onCopy)
+            }
         }
     }
 }

@@ -87,6 +87,11 @@ import ir.divarfiling.mobile.feature.crm.components.ContactTeamAssignSheet
 import ir.divarfiling.mobile.feature.crm.components.PropertyListCard
 import ir.divarfiling.mobile.feature.crm.components.SendFilingSheet
 import ir.divarfiling.mobile.core.network.LinkedListingDto
+import ir.divarfiling.mobile.core.network.ContactPortfolioShareItem
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import ir.divarfiling.mobile.feature.team.AgencySpaceProvenanceBadge
 import ir.divarfiling.mobile.feature.team.AgencySpacePublishSheet
 
@@ -192,36 +197,61 @@ fun ContactDetailScreen(
                     val statusForBar = contactCommunicationStatus(contactInfo)
                     var section by rememberSaveable(contactInfo.id) { mutableStateOf("overview") }
                     val listings = detail.linkedListings
+                    val properties = detail.properties
                     var selectedListingIds by rememberSaveable(contactInfo.id) { mutableStateOf(arrayListOf<Long>()) }
+                    var selectedPropertyIds by rememberSaveable(contactInfo.id) { mutableStateOf(arrayListOf<Long>()) }
+                    var portfolioShareItems by remember(contactInfo.id) { mutableStateOf<List<ContactPortfolioShareItem>?>(null) }
                     val selectedListings = listings.filter { it.id in selectedListingIds }
-                    val selectionMode = section == "files" && selectedListings.isNotEmpty()
+                    val selectedProperties = properties.filter { it.id in selectedPropertyIds }
+                    fun listingItems(files: List<LinkedListingDto>) = files.map {
+                        ContactPortfolioShareItem("divar", listingId = it.id)
+                    }
+                    val selectedItems = selectedProperties.map { ContactPortfolioShareItem("crm", propertyId = it.id) } +
+                        listingItems(selectedListings)
+                    val selectionMode = section == "files" && detail.canEdit && selectedItems.isNotEmpty()
                     val shareTargets = remember(contactInfo.phone, contactInfo.activeChannels, contactInfo.socialLinks) {
                         ContactLinkedListingShare.targets(contactInfo.phone, contactInfo.activeChannels, contactInfo.socialLinks)
                     }
-                    LaunchedEffect(listings) {
-                        val existing = listings.mapTo(hashSetOf()) { it.id }
-                        if (selectedListingIds.any { it !in existing }) {
-                            selectedListingIds = ArrayList(selectedListingIds.filter { it in existing })
-                        }
+                    LaunchedEffect(listings, properties, detail.canEdit) {
+                        val listingIds = listings.mapTo(hashSetOf()) { it.id }
+                        val propertyIds = properties.mapTo(hashSetOf()) { it.id }
+                        selectedListingIds = ArrayList(selectedListingIds.filter { detail.canEdit && it in listingIds })
+                        selectedPropertyIds = ArrayList(selectedPropertyIds.filter { detail.canEdit && it in propertyIds })
                     }
-                    BackHandler(enabled = selectionMode) { selectedListingIds = arrayListOf() }
-                    fun copyListings(files: List<LinkedListingDto>) {
-                        val message = ContactLinkedListingShare.message(files)
-                        if (message.isNotBlank()) {
-                            DossierShareActions.copyToClipboard(context, message)
-                            Toast.makeText(context, "متن فایل کپی شد", Toast.LENGTH_SHORT).show()
-                        }
+                    fun clearSelection() {
+                        selectedListingIds = arrayListOf()
+                        selectedPropertyIds = arrayListOf()
                     }
-                    fun shareListings(files: List<LinkedListingDto>, target: LinkedListingShareTarget) {
-                        if (files.isEmpty()) return
-                        val opened = ContactLinkedListingShare.open(context, target, ContactLinkedListingShare.message(files))
-                        // External messengers do not report delivery. Keep the existing CRM history
-                        // for WhatsApp/SMS, but record preparation rather than claiming delivery.
-                        if (opened && target.key in setOf("whatsapp", "sms")) {
-                            val label = CrmContactChannels.channelDef(target.key)?.label ?: target.key
-                            viewModel.logActivity(label, "آماده‌سازی ارسال ${files.size} فایل: " +
-                                files.joinToString("، ") { it.title?.takeIf(String::isNotBlank) ?: it.token })
-                        }
+                    BackHandler(enabled = selectionMode) { clearSelection() }
+                    fun toggleProperty(id: Long) {
+                        selectedPropertyIds = ArrayList(
+                            if (id in selectedPropertyIds) selectedPropertyIds.filterNot { it == id }
+                            else selectedPropertyIds + id,
+                        )
+                    }
+                    portfolioShareItems?.let { files ->
+                        AlertDialog(
+                            onDismissRequest = { portfolioShareItems = null },
+                            title = { Text("ارسال به مخاطب") },
+                            text = {
+                                Column(Modifier.verticalScroll(rememberScrollState())) {
+                                    Text("متن و لینک عمومی ${DateUtils.toPersianDigits(files.size.toString())} ملک برای ${contactInfo.fullName} آماده می‌شود.")
+                                    shareTargets.forEach { target ->
+                                        TextButton(onClick = {
+                                            portfolioShareItems = null
+                                            viewModel.shareRelatedProperties(files, target.key)
+                                        }, enabled = !state.isSubmitting) {
+                                            Text(CrmContactChannels.channelDef(target.key)?.label ?: target.key)
+                                        }
+                                    }
+                                    TextButton(onClick = {
+                                        portfolioShareItems = null
+                                        viewModel.shareRelatedProperties(files, "copy")
+                                    }, enabled = !state.isSubmitting) { Text("کپی متن و لینک عمومی") }
+                                }
+                            },
+                            confirmButton = { TextButton(onClick = { portfolioShareItems = null }) { Text("بستن") } },
+                        )
                     }
                     val contactListState = rememberLazyListState()
                     LaunchedEffect(section) { contactListState.scrollToItem(0) }
@@ -368,14 +398,29 @@ fun ContactDetailScreen(
 
                         }
                         if(section == "files") {
-                        val properties = detail.properties
                         if (properties.isNotEmpty()) {
-                            item { ContactDetailSectionHeader("املاک مرتبط", properties.size) }
+                            item {
+                                ContactDetailSectionHeader("املاک مرتبط", properties.size)
+                                if (detail.canEdit) TextButton(
+                                    onClick = {
+                                        selectedPropertyIds = if (selectedProperties.size == properties.size) arrayListOf()
+                                        else ArrayList(properties.map { it.id })
+                                    },
+                                ) { Text(if (selectedProperties.size == properties.size) "لغو انتخاب همه" else "انتخاب همه") }
+                            }
                             items(properties, key = { "property-${it.id}" }) { property ->
                                 PropertyListCard(
                                     property = property,
                                     onClick = { onPropertyClick(property.id) },
                                     modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                                    showSelection = detail.canEdit,
+                                    selectionMode = selectionMode,
+                                    selected = property.id in selectedPropertyIds,
+                                    onToggleSelect = { toggleProperty(property.id) },
+                                    onLongSelect = if (detail.canEdit) ({ toggleProperty(property.id) }) else null,
+                                    onShareToContact = if (detail.canEdit) ({
+                                        portfolioShareItems = listOf(ContactPortfolioShareItem("crm", propertyId = property.id))
+                                    }) else null,
                                 )
                             }
                         }
@@ -385,6 +430,7 @@ fun ContactDetailScreen(
                                 ContactLinkedListingsHeader(
                                     count = listings.size,
                                     allSelected = selectedListings.size == listings.size,
+                                    canSelect = detail.canEdit,
                                     onToggleAll = {
                                         selectedListingIds = if (selectedListings.size == listings.size) arrayListOf()
                                             else ArrayList(listings.map { it.id })
@@ -407,8 +453,9 @@ fun ContactDetailScreen(
                                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }
                                             .onFailure { Toast.makeText(context, "امکان مشاهده فایل نیست", Toast.LENGTH_SHORT).show() }
                                     },
-                                    onShare = { shareListings(listOf(listing), it) },
-                                    onCopy = { copyListings(listOf(listing)) },
+                                    onShare = { target -> viewModel.shareRelatedProperties(listingItems(listOf(listing)), target.key) },
+                                    onCopy = { viewModel.shareRelatedProperties(listingItems(listOf(listing)), "copy") },
+                                    canShare = detail.canEdit,
                                 )
                             }
                         }
@@ -443,11 +490,13 @@ fun ContactDetailScreen(
                     }
                     if (selectionMode) {
                         LinkedListingSelectionBar(
-                            count = selectedListings.size,
+                            count = selectedItems.size,
                             targets = shareTargets,
-                            onClear = { selectedListingIds = arrayListOf() },
-                            onShare = { shareListings(selectedListings, it) },
-                            onCopy = { copyListings(selectedListings) },
+                            onClear = { clearSelection() },
+                            onShare = { target -> viewModel.shareRelatedProperties(selectedItems, target.key) },
+                            onCopy = { viewModel.shareRelatedProperties(selectedItems, "copy") },
+                            onChooseChannel = { portfolioShareItems = selectedItems },
+                            isSubmitting = state.isSubmitting,
                         )
                     }
                     }
@@ -707,6 +756,17 @@ fun ContactDetailScreen(
         onLoadMoreDivar = viewModel::loadMoreContactMatchesDivar,
         onRetryPagination = viewModel::retryContactMatchesPagination,
         onDismissMatch = viewModel::dismissMatch,
+        onOpenMatch = { match ->
+            if (match.source == "crm" && match.propertyId != null && !match.internalUrl.isNullOrBlank()) {
+                onPropertyClick(match.propertyId)
+            } else {
+                val url = match.publicShareUrl?.takeIf { it.isNotBlank() } ?: match.internalUrl
+                if (!url.isNullOrBlank()) {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                        .onFailure { Toast.makeText(context, "امکان مشاهده فایل نیست", Toast.LENGTH_SHORT).show() }
+                }
+            }
+        },
         onSuggest = { selected, shareChannel ->
             viewModel.suggestMatches(selected, shareChannel = shareChannel)
         },

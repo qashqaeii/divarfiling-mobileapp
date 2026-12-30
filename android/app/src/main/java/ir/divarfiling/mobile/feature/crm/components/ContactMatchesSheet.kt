@@ -40,6 +40,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -126,6 +127,7 @@ fun ContactMatchesSheet(
     onDismissMatch: (PropertyMatchDto) -> Unit,
     onExportAll: (() -> Unit)? = null,
     isExporting: Boolean = false,
+    onOpenMatch: (PropertyMatchDto) -> Unit = {},
 ) {
     if (!visible) return
 
@@ -148,10 +150,13 @@ fun ContactMatchesSheet(
         )
     }
     var selected by remember(selectionSessionId) { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(allMatches) {
+        selected = selected.intersect(allMatches.map(::contactMatchSelectionKey).toSet())
+    }
     var activeFilter by remember { mutableStateOf(MatchFilter.ALL) }
     var searchQuery by remember(selectionSessionId) { mutableStateOf("") }
     var messageExpanded by remember { mutableStateOf(false) }
-    var shareExpanded by remember { mutableStateOf(false) }
+    var shareExpanded by remember(selectionSessionId) { mutableStateOf(true) }
     var toolsExpanded by remember(selectionSessionId) { mutableStateOf(false) }
 
     val crmTotalCount = remember(matches) { matches?.let { totalCrmMatchCount(it) } ?: 0 }
@@ -293,6 +298,7 @@ fun ContactMatchesSheet(
                                 SmartMatchCard(
                                     match = match,
                                     onReject = { pendingDismiss = match },
+                                    onOpen = { onOpenMatch(match) },
                                     rejectEnabled = !isSubmitting,
                                     selected = contactMatchSelectionKey(match) in selected,
                                     onToggle = {
@@ -318,6 +324,7 @@ fun ContactMatchesSheet(
                             SmartMatchCard(
                                 match = match,
                                 onReject = { pendingDismiss = match },
+                                    onOpen = { onOpenMatch(match) },
                                 rejectEnabled = !isSubmitting,
                                 selected = contactMatchSelectionKey(match) in selected,
                                 onToggle = {
@@ -611,18 +618,18 @@ private fun MatchSuggestFooter(
             Surface(
                 onClick = onToggleShareExpanded,
                 enabled = canSubmit,
-                shape = AppShapes.Chip,
-                color = DfThemeColors.surfaceVariant().copy(alpha = 0.32f),
-                border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.35f)),
+                shape = AppShapes.CardSmall,
+                color = DfThemeColors.primaryContainer().copy(alpha = 0.5f),
+                border = BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.5f)),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("ثبت و ارسال در پیام‌رسان", style = AppTypography.labelSmall,
+                    Text("ثبت و ارسال · پیامک و پیام‌رسان", style = AppTypography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (canSubmit) DfThemeColors.textPrimary() else DfThemeColors.textMuted())
+                        color = if (canSubmit) DfThemeColors.primary() else DfThemeColors.textMuted())
                     Icon(if (shareExpanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
                         contentDescription = null, tint = DfThemeColors.textMuted(),
                         modifier = Modifier.size(16.dp))
@@ -819,7 +826,9 @@ private fun SmartMatchCard(
     onToggle: () -> Unit,
     onReject: () -> Unit,
     rejectEnabled: Boolean,
+    onOpen: () -> Unit,
 ) {
+    var showWhy by remember(match) { mutableStateOf(false) }
     val primary = DfThemeColors.primary()
     val scoreColor = if (match.score > 0) scoreAccent(match.score) else DfThemeColors.textMuted()
     val isCrm = match.source == "crm"
@@ -907,10 +916,39 @@ private fun SmartMatchCard(
                     }
                 }
             }
-            TextButton(onClick = onReject, enabled = rejectEnabled, modifier = Modifier.align(Alignment.End)) {
-                Text("رد توسط مشتری", color = DfThemeColors.error())
+            HorizontalDivider(color = DfThemeColors.outlineSubtle())
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (!match.internalUrl.isNullOrBlank() || !match.publicShareUrl.isNullOrBlank()) {
+                    TextButton(onClick = onOpen, enabled = rejectEnabled) {
+                        Icon(DfIcons.ExternalLink, null, modifier = Modifier.size(16.dp))
+                        Text("مشاهده فایل", modifier = Modifier.padding(start = 4.dp))
+                    }
+                }
+                if (match.reasons.isNotEmpty() || match.score > 0) {
+                    TextButton(onClick = { showWhy = true }) {
+                        Icon(DfIcons.Sparkles, null, modifier = Modifier.size(16.dp))
+                        Text("چرا مناسبه؟", modifier = Modifier.padding(start = 4.dp))
+                    }
+                }
+                TextButton(onClick = onReject, enabled = rejectEnabled) {
+                    Text("رد توسط مشتری", color = DfThemeColors.error())
+                }
             }
         }
+    }
+    if (showWhy) {
+        AlertDialog(
+            onDismissRequest = { showWhy = false },
+            title = { Text("چرا این فایل مناسبه؟") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (match.score > 0) Text("تطابق: ${DateUtils.toPersianDigits(match.score.toString())}٪", color = scoreColor)
+                    if (match.reasons.isEmpty()) Text("جزئیات معیارهای تطابق در دسترس نیست.")
+                    match.reasons.forEach { Text("• $it", style = AppTypography.bodyDescription) }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showWhy = false }) { Text("بستن") } },
+        )
     }
 }
 
@@ -1319,3 +1357,4 @@ private fun scoreLabel(score: Int): String = when {
     score >= 50 -> "متوسط"
     else -> "ضعیف"
 }
+

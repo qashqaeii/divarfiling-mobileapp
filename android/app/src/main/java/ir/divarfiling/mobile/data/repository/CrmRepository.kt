@@ -19,6 +19,9 @@ import ir.divarfiling.mobile.core.network.ContactDuplicateGroupsData
 import ir.divarfiling.mobile.core.network.ContactMergeRequest
 import ir.divarfiling.mobile.core.network.ContactDto
 import ir.divarfiling.mobile.core.network.ContactMatchesData
+import ir.divarfiling.mobile.core.network.ContactPortfolioShareItem
+import ir.divarfiling.mobile.core.network.ContactPortfolioShareRequest
+import ir.divarfiling.mobile.core.network.ContactPortfolioShareResponse
 import ir.divarfiling.mobile.core.network.ContactSuggestRequest
 import ir.divarfiling.mobile.core.network.ContactSuggestResponse
 import ir.divarfiling.mobile.core.network.ContactArchivePatchRequest
@@ -217,17 +220,31 @@ class CrmRepository @Inject constructor(
         contactId: Long,
         matches: List<PropertyMatchDto>,
         note: String? = null,
+        requirePublicLinks: Boolean = false,
     ): ApiResult<ContactSuggestResponse> {
         return try {
             val response = api.suggestContactMatches(
                 contactId,
-                ContactSuggestRequest(matches = matches, note = note),
+                ContactSuggestRequest(matches = matches, note = note, requirePublicLinks = requirePublicLinks),
             )
             if (!response.ok) return ApiResult.Error(response.error ?: "ثبت پیشنهاد ناموفق")
             ApiResult.Success(response.requireData(json))
         } catch (e: Exception) {
             ApiResult.Error(e.message ?: "خطای شبکه")
         }
+    }
+
+    suspend fun shareContactPortfolio(
+        contactId: Long,
+        items: List<ContactPortfolioShareItem>,
+    ): ApiResult<ContactPortfolioShareResponse> = try {
+        val response = api.shareContactPortfolio(contactId, ContactPortfolioShareRequest(items))
+        if (response.ok) ApiResult.Success(response.requireData(json))
+        else ApiResult.Error(response.error ?: "آماده‌سازی پیام ناموفق بود")
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        ApiResult.Error(e.message ?: "خطای شبکه")
     }
 
     suspend fun quickLead(

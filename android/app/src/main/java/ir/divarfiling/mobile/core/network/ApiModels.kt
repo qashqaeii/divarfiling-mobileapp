@@ -442,6 +442,8 @@ data class PropertyMatchDto(
     @SerialName("match_intent") val matchIntent: String? = null,
     @SerialName("intent_label") val intentLabel: String? = null,
     val reasons: List<String> = emptyList(),
+    @SerialName("internal_url") val internalUrl: String? = null,
+    @SerialName("public_share_url") val publicShareUrl: String? = null,
 )
 
 @Serializable
@@ -485,7 +487,21 @@ data class ContactMatchesData(
 data class ContactSuggestRequest(
     val matches: List<PropertyMatchDto>,
     val note: String? = null,
+    @SerialName("require_public_links") val requirePublicLinks: Boolean = false,
 )
+
+@Serializable
+data class ContactPortfolioShareItem(
+    val source: String,
+    @SerialName("property_id") val propertyId: Long? = null,
+    @SerialName("listing_id") val listingId: Long? = null,
+)
+
+@Serializable
+data class ContactPortfolioShareRequest(val items: List<ContactPortfolioShareItem>)
+
+@Serializable
+data class ContactPortfolioShareResponse(val text: String, val count: Int)
 
 @Serializable
 data class ContactSuggestResponse(

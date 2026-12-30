@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.divarfiling.mobile.core.network.ActivityDto
 import ir.divarfiling.mobile.core.network.ContactDetailData
 import ir.divarfiling.mobile.core.network.ContactDto
+import ir.divarfiling.mobile.core.network.ContactPortfolioShareItem
 import ir.divarfiling.mobile.core.network.ContactMatchesData
 import ir.divarfiling.mobile.core.network.ContactUpdateRequest
 import ir.divarfiling.mobile.core.network.DatasetDto
@@ -1059,12 +1060,12 @@ class ContactDetailViewModel @Inject constructor(
 
     fun suggestMatches(matches: List<PropertyMatchDto>, shareChannel: String? = null) {
         val uniqueMatches = matches.distinctBy { contactMatchSelectionKey(it) }
-        if (uniqueMatches.isEmpty()) return
+        if (uniqueMatches.isEmpty() || _uiState.value.isSubmitting) return
         val note = _uiState.value.matchSuggestNote.trim().ifBlank { null }
         val contact = _uiState.value.data?.contact
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true, error = null) }
-            when (val result = crmRepository.suggestContactMatches(contactId, uniqueMatches, note)) {
+            when (val result = crmRepository.suggestContactMatches(contactId, uniqueMatches, note, requirePublicLinks = shareChannel != null)) {
                 is ApiResult.Success -> {
                     val shareText = result.data.whatsappText?.takeIf { it.isNotBlank() }
                     _uiState.update {
@@ -1074,7 +1075,7 @@ class ContactDetailViewModel @Inject constructor(
                             matchesData = null,
                             matchSuggestNote = "",
                             showMatchTemplatePicker = false,
-                            successMessage = "${result.data.suggestedCount} ملک پیشنهاد شد",
+                            successMessage = if (shareChannel != null && shareText == null) "پیشنهاد ثبت شد؛ متن ارسال آماده نیست" else "${result.data.suggestedCount} ملک پیشنهاد شد",
                             pendingSocialShare = if (shareChannel != null && shareText != null) {
                                 PendingContactSocialShare(
                                     channel = shareChannel,
@@ -1092,6 +1093,25 @@ class ContactDetailViewModel @Inject constructor(
                 is ApiResult.Error -> _uiState.update {
                     it.copy(isSubmitting = false, error = result.message)
                 }
+            }
+        }
+    }
+
+    fun shareRelatedProperties(items: List<ContactPortfolioShareItem>, channel: String) {
+        val contact = _uiState.value.data?.contact ?: return
+        if (items.isEmpty() || _uiState.value.isSubmitting || _uiState.value.data?.canEdit != true) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, error = null) }
+            when (val result = crmRepository.shareContactPortfolio(contactId, items.distinct())) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(isSubmitting = false, pendingSocialShare = PendingContactSocialShare(
+                            channel = channel, message = result.data.text,
+                            phone = contact.phone, socialLinks = contact.socialLinks,
+                        ))
+                    }
+                }
+                is ApiResult.Error -> _uiState.update { it.copy(isSubmitting = false, error = result.message) }
             }
         }
     }
