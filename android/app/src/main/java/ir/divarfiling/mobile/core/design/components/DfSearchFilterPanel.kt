@@ -23,6 +23,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,8 +34,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
@@ -126,9 +131,15 @@ fun DfPanelSearchField(
 ) {
     var focused by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
+    var editor by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
+    val observedEditor = editor
+    val current = reconcileEditor(observedEditor, query)
+    SideEffect {
+        if (editor == observedEditor && observedEditor != current) editor = current
+    }
     val submitSearch: () -> Unit = {
-        focusManager.clearFocus()
         onSearch?.invoke()
+        focusManager.clearFocus()
     }
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -159,8 +170,13 @@ fun DfPanelSearchField(
                 )
             }
             BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
+                value = current,
+                onValueChange = { incoming ->
+                    val edit = resolveEditorEdit(editor, incoming, KeyboardType.Text)
+                    editor = edit.value
+                    if (edit.changedText) onQueryChange(edit.value.text)
+                },
+                visualTransformation = VisualTransformation.None,
                 modifier = Modifier.weight(1f)
                     .onFocusChanged { focused = it.isFocused }
                     .semantics { contentDescription = placeholder },
@@ -185,7 +201,7 @@ fun DfPanelSearchField(
                 },
             )
             if (query.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }, modifier = Modifier.size(48.dp)) {
+                IconButton(onClick = { editor = TextFieldValue(""); onQueryChange("") }, modifier = Modifier.size(48.dp)) {
                     Icon(DfIcons.X, contentDescription = "پاک کردن جستجو", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(18.dp))
                 }
             }

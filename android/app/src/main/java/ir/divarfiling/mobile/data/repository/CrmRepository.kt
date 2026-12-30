@@ -130,7 +130,13 @@ class CrmRepository @Inject constructor(
             throw e
         } catch (e: Exception) {
             if (page == 1 && plainActiveList && e.isDefinitelyOffline()) {
-                val cached = contactCache.getAll().map { it.toDto() }
+                val cached = try {
+                    contactCache.getAll().map { it.toDto() }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    emptyList()
+                }
                 if (cached.isNotEmpty()) {
                     return ApiResult.Success(PaginatedResult(cached, 1, cached.size, false))
                 }

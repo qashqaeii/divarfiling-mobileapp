@@ -19,6 +19,9 @@ import ir.divarfiling.mobile.data.repository.CrmRepository
 import ir.divarfiling.mobile.data.repository.DashboardRepository
 import ir.divarfiling.mobile.data.repository.ExportRepository
 import ir.divarfiling.mobile.data.repository.ExportSecurityRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -122,7 +125,8 @@ class ContactsViewModel @Inject constructor(
     private val extrasRepository: ir.divarfiling.mobile.data.repository.WorkspaceExtrasRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
-    private var listLoadGeneration = 0
+    private val contactRequests = ContactRequestGate()
+    private var listLoadJob: Job? = null
     private val initialCustomerType = savedStateHandle.get<String>("customerType")
         ?.takeIf { it.isNotBlank() }
     private val _uiState = MutableStateFlow(
@@ -161,18 +165,24 @@ class ContactsViewModel @Inject constructor(
         }
     }
 
-    fun load(reset: Boolean = false) {
-        viewModelScope.launch {
-            val gen = if (reset) ++listLoadGeneration else listLoadGeneration
-            val page = if (reset) 1 else _uiState.value.page
-            val state = _uiState.value
-            _uiState.update {
-                it.copy(
-                    isLoading = reset && it.contacts.isEmpty(),
-                    isLoadingMore = !reset,
-                    error = if (reset) null else it.error,
-                )
-            }
+    fun load(reset: Boolean = false, debounceMillis: Long = 0) {
+        val state = _uiState.value
+        if (!reset && !state.canLoadMoreContacts()) return
+        val request = contactRequests.begin(state, reset)
+        // Invalidate before canceling: even a non-cooperative old request cannot
+        // append results or clear the flags for the new query.
+        if (reset) listLoadJob?.cancel()
+        _uiState.update {
+            it.copy(
+                isLoading = reset,
+                isLoadingMore = !reset,
+                hasMore = if (reset) false else it.hasMore,
+                page = if (reset) 1 else it.page,
+                error = null,
+            )
+        }
+        listLoadJob = viewModelScope.launch {
+            if (debounceMillis > 0) delay(debounceMillis)
             val apiStatus = state.statusFilter?.takeUnless { it == CrmConstants.LEGACY_ARCHIVE_STATUS }
             val archiveScopeParam = when {
                 state.statusFilter == CrmConstants.LEGACY_ARCHIVE_STATUS -> ContactArchiveScope.ARCHIVED.apiValue
@@ -182,25 +192,31 @@ class ContactsViewModel @Inject constructor(
             val archiveDueParam = state.archiveDueFilter.apiValue?.takeIf {
                 state.archiveScope == ContactArchiveScope.ARCHIVED
             }
-            when (
-                val result = crmRepository.getContacts(
-                    query = state.query,
-                    page = page,
+            val result = try {
+                crmRepository.getContacts(
+                    query = request.query,
+                    page = request.page,
                     status = apiStatus,
                     customerType = state.customerTypeFilter,
                     archiveScope = archiveScopeParam,
                     archiveDue = archiveDueParam,
                 )
-            ) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ApiResult.Error("خطا در دریافت مخاطبین؛ دوباره تلاش کنید")
+            }
+            if (!contactRequests.accepts(request, _uiState.value)) return@launch
+            when (result) {
                 is ApiResult.Success -> {
-                    if (gen != listLoadGeneration) return@launch
-                    val merged = if (reset) result.data.items else _uiState.value.contacts + result.data.items
                     _uiState.update {
                         it.copy(
-                            contacts = merged,
+                            contacts = mergeContactPages(
+                                if (reset) emptyList() else it.contacts, result.data.items,
+                            ),
                             contactsTotal = result.data.total,
-                            page = page,
-                            hasMore = result.data.hasMore,
+                            page = request.page,
+                            hasMore = result.data.hasMore && result.data.items.isNotEmpty(),
                             archiveKpi = result.data.archiveKpi ?: it.archiveKpi,
                             isLoading = false,
                             isRefreshing = false,
@@ -209,13 +225,11 @@ class ContactsViewModel @Inject constructor(
                     }
                 }
                 is ApiResult.Error -> {
-                    if (gen != listLoadGeneration) return@launch
                     _uiState.update {
                         it.copy(
                             isLoading = false,
                             isRefreshing = false,
                             isLoadingMore = false,
-                            page = if (!reset && it.page > 1) it.page - 1 else it.page,
                             error = result.message,
                         )
                     }
@@ -224,40 +238,55 @@ class ContactsViewModel @Inject constructor(
         }
     }
 
-    fun loadMore() {
-        if (_uiState.value.isLoadingMore || !_uiState.value.hasMore || _uiState.value.isLoading) return
-        _uiState.update { it.copy(page = it.page + 1) }
-        load(reset = false)
-    }
+    fun loadMore() = load(reset = false)
 
     fun refresh() {
-        _uiState.update { it.copy(isRefreshing = true, page = 1) }
+        _uiState.update { it.copy(isRefreshing = true) }
         load(reset = true)
         loadSavedFilters()
     }
 
-    fun onQueryChange(q: String) = _uiState.update { it.copy(query = q) }
-    fun onStatusFilterChange(status: String?) {
-        if (status == CrmConstants.LEGACY_ARCHIVE_STATUS) {
-            _uiState.update {
-                it.copy(
-                    statusFilter = null,
-                    archiveScope = ContactArchiveScope.ARCHIVED,
-                    activeSavedFilterId = null,
-                    page = 1,
-                    contacts = emptyList(),
-                    selectedContactIds = emptySet(),
-                    selectMode = false,
-                )
-            }
-            load(reset = true)
-        } else {
-            _uiState.update { it.copy(statusFilter = status, activeSavedFilterId = null) }
+    fun onQueryChange(q: String) {
+        if (_uiState.value.query == q) return
+        _uiState.update {
+            it.copy(
+                query = q,
+                contacts = emptyList(),
+                contactsTotal = 0,
+                selectedContactIds = emptySet(),
+                selectMode = false,
+                showBulkConfirm = false,
+                activeSavedFilterId = null,
+            )
         }
+        load(reset = true, debounceMillis = 300)
     }
 
-    fun onCustomerTypeFilterChange(type: String?) = _uiState.update {
-        it.copy(customerTypeFilter = type, activeSavedFilterId = null)
+    fun onStatusFilterChange(status: String?) {
+        if (status == CrmConstants.LEGACY_ARCHIVE_STATUS) {
+            _uiState.update { it.copy(statusFilter = null, activeSavedFilterId = null,
+                archiveScope = ContactArchiveScope.ARCHIVED, contacts = emptyList(), contactsTotal = 0,
+                selectedContactIds = emptySet(), selectMode = false, showBulkConfirm = false) }
+            load(reset = true)
+            return
+        }
+        if (_uiState.value.statusFilter == status) return
+        _uiState.update {
+            it.copy(statusFilter = status, activeSavedFilterId = null,
+                contacts = emptyList(), contactsTotal = 0,
+                selectedContactIds = emptySet(), selectMode = false, showBulkConfirm = false)
+        }
+        load(reset = true)
+    }
+
+    fun onCustomerTypeFilterChange(type: String?) {
+        if (_uiState.value.customerTypeFilter == type) return
+        _uiState.update {
+            it.copy(customerTypeFilter = type, activeSavedFilterId = null,
+                contacts = emptyList(), contactsTotal = 0,
+                selectedContactIds = emptySet(), selectMode = false, showBulkConfirm = false)
+        }
+        load(reset = true)
     }
 
     fun applySavedFilter(filter: ir.divarfiling.mobile.core.network.SavedFilterDto) {
@@ -360,7 +389,6 @@ class ContactsViewModel @Inject constructor(
     }
 
     fun search() {
-        _uiState.update { it.copy(page = 1) }
         load(reset = true)
     }
 
@@ -778,6 +806,10 @@ class ContactsViewModel @Inject constructor(
                 archiveDueFilter = filter,
                 page = 1,
                 contacts = emptyList(),
+                contactsTotal = 0,
+                selectedContactIds = emptySet(),
+                selectMode = false,
+                showBulkConfirm = false,
             )
         }
         load(reset = true)

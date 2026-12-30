@@ -223,7 +223,7 @@ fun ContactsScreen(
             priorityFilter = priorityFilter,
             statusFilter = statusForFilter,
             typeFilter = typeFilter,
-            localQuery = state.query,
+            localQuery = "", // Server search already matched all searchable fields.
             quickFilter = quickFilter,
         )
     }
@@ -327,13 +327,13 @@ fun ContactsScreen(
         }
     }
 
-    LaunchedEffect(listState, state.hasMore, state.isLoadingMore, state.isLoading) {
+    LaunchedEffect(listState, state.canLoadMoreContacts()) {
         snapshotFlow {
             val info = listState.layoutInfo
             val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: 0
             info.totalItemsCount > 0 && lastVisible >= info.totalItemsCount - 4
         }.collect { nearEnd ->
-            if (nearEnd && state.hasMore && !state.isLoadingMore && !state.isLoading) {
+            if (nearEnd && state.canLoadMoreContacts()) {
                 viewModel.loadMore()
             }
         }
@@ -489,7 +489,7 @@ fun ContactsScreen(
                     Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
                         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         DfPanelSearchField(query = state.query, onQueryChange = viewModel::onQueryChange,
-                            placeholder = "نام، شماره یا شرکت…", onSearch = { contactFocus.clearFocus(); viewModel.search() },
+                            placeholder = "نام، شماره یا شرکت…", onSearch = viewModel::search,
                             modifier = Modifier.weight(1f))
                         Surface(onClick = { contactFocus.clearFocus(); showContactFilters = true },
                             shape = FilingChrome.shapeSmall, color = FilingChrome.surface(), border = FilingChrome.border(emphasized = contactFilterCount > 0)) {
@@ -579,7 +579,7 @@ fun ContactsScreen(
                             shadowElevation = FilingChrome.elevation,
                         ) {
                             DfEmptyState(
-                                title = if (state.contacts.isEmpty()) {
+                                title = if (state.contacts.isEmpty() && !hasActiveListFilters) {
                                     when (state.archiveScope) {
                                         ContactArchiveScope.ARCHIVED -> "هنوز مخاطبی بایگانی نشده"
                                         ContactArchiveScope.ALL -> if (ownerMode) "مالکی ثبت نشده" else "مخاطبی ثبت نشده"
@@ -588,7 +588,7 @@ fun ContactsScreen(
                                 } else {
                                     "نتیجه‌ای با این فیلتر نیست"
                                 },
-                                subtitle = if (state.contacts.isEmpty()) {
+                                subtitle = if (state.contacts.isEmpty() && !hasActiveListFilters) {
                                     when (state.archiveScope) {
                                         ContactArchiveScope.ARCHIVED ->
                                             "مخاطبین بایگانی‌شده اینجا نمایش داده می‌شوند"
@@ -603,7 +603,7 @@ fun ContactsScreen(
                                 } else {
                                     "فیلترها یا جستجو را تغییر دهید"
                                 },
-                                variant = if (state.contacts.isEmpty()) DfEmptyVariant.Empty else DfEmptyVariant.NoResults,
+                                variant = if (state.contacts.isEmpty() && !hasActiveListFilters) DfEmptyVariant.Empty else DfEmptyVariant.NoResults,
                                 actionLabel = if (
                                     !hasActiveListFilters &&
                                     state.archiveScope == ContactArchiveScope.ACTIVE
@@ -638,7 +638,7 @@ fun ContactsScreen(
                         )
                     }
                     items(
-                        items = filteredContacts,
+                        items = filteredContacts.distinctBy { it.id },
                         key = { it.id },
                     ) { contact ->
                         ContactListCard(
@@ -787,7 +787,6 @@ fun ContactsScreen(
                                 viewModel.onStatusFilterChange(
                                     if (status == ContactsFilters.ALL_STATUSES) null else status,
                                 )
-                                viewModel.search()
                             }
                         },
                         onTypeChange = { type ->
