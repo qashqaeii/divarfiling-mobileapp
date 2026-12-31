@@ -3,6 +3,8 @@ package ir.divarfiling.mobile.feature.share
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -136,7 +138,7 @@ fun PublicShareSettingsSheet(
         }
         TabRow(selectedTabIndex = selectedTab) {
             Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, enabled = !isSubmitting, text = { Text("ارسال") })
-            Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, enabled = !isSubmitting, text = { Text("صفحه و پروفایل") })
+            Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, enabled = !isSubmitting, text = { Text("تنظیمات") })
         }
         if (profileState.dirty) {
             DfSheetNotice(text = "ابتدا تغییرات پروفایل مشترک را ذخیره یا لغو کنید.", tone = DfStatusTone.Warning, icon = DfIcons.CircleAlert)
@@ -154,48 +156,14 @@ fun PublicShareSettingsSheet(
                 onGenerateShareCopy = onGenerateShareCopy,
             )
         } else {
-            DfSheetSection(
-                title = "اطلاعات مشاور",
-                subtitle = "هویت شما در صفحه اختصاصی مشتری",
-            ) {
-                DfTextField(
-                    value = consultantName,
-                    onValueChange = onConsultantNameChange,
-                    label = "نام مشاور",
-                    singleLine = true,
-                    enabled = !isSubmitting,
-                )
-                DfTextField(
-                    value = consultantPhone,
-                    onValueChange = onConsultantPhoneChange,
-                    label = "شماره تماس مشاور",
-                    singleLine = true,
-                    enabled = !isSubmitting,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                )
-                ShareAiVoiceField(
-                    value = welcomeMessage,
-                    onValueChange = onWelcomeMessageChange,
-                    label = "پیام خوش‌آمد",
-                    placeholder = "مثلاً برای بازدید با من هماهنگ کنید",
-                    enabled = !isSubmitting,
-                    mode = AiShareCopyMode.WELCOME,
-                    shareAi = shareAi,
-                    onGenerate = onGenerateShareCopy,
-                )
                 ShareToggleRow(
-                    title = "ذخیره پیام خوش‌آمد به‌عنوان پیش‌فرض",
-                    subtitle = "برای صفحه‌های عمومی بعدی نیز استفاده شود",
-                    checked = saveWelcomeAsDefault,
-                    onCheckedChange = onSaveWelcomeAsDefaultChange,
+                    title = "صفحه عمومی فعال باشد",
+                    subtitle = "در صورت خاموش‌بودن، لینک مشتری غیرفعال می‌شود",
+                    checked = isActive,
+                    onCheckedChange = onIsActiveChange,
                     enabled = !isSubmitting,
                 )
-            }
-            TextButton(onClick = { showProfile = !showProfile }, enabled = !isSubmitting) {
-                Text(if (showProfile) "بستن پروفایل مشترک" else "ویرایش پروفایل مشاور و دفتر")
-            }
-            if (showProfile) ShareContactProfilePanel(enabled = !isSubmitting, viewModel = profileViewModel)
-            DfSheetSection(
+            ShareDisclosure(
                 title = "تنظیمات نمایش",
                 subtitle = "کنترل حریم و جزئیات قابل مشاهده برای مشتری",
             ) {
@@ -213,13 +181,6 @@ fun PublicShareSettingsSheet(
                         icon = DfIcons.CircleAlert,
                     )
                 }
-                ShareToggleRow(
-                    title = "صفحه عمومی فعال باشد",
-                    subtitle = "در صورت خاموش‌بودن، لینک مشتری غیرفعال می‌شود",
-                    checked = isActive,
-                    onCheckedChange = onIsActiveChange,
-                    enabled = !isSubmitting,
-                )
                 ShareToggleRow(
                     title = "نمایش لینک دیوار",
                     subtitle = "لینک آگهی اصلی هم در صفحه مشتری نمایش داده شود",
@@ -286,6 +247,80 @@ fun PublicShareSettingsSheet(
                     onCheckedChange = onSaveDisplayAsDefaultChange,
                     enabled = !isSubmitting,
                 )
+            }
+            ShareDisclosure(title = "پیام خوش‌آمدگویی", subtitle = "متن اختصاصی صفحه مشتری") {
+                ShareAiVoiceField(
+                    value = welcomeMessage,
+                    onValueChange = onWelcomeMessageChange,
+                    label = "پیام خوش‌آمد",
+                    placeholder = "مثلاً برای بازدید با من هماهنگ کنید",
+                    enabled = !isSubmitting,
+                    mode = AiShareCopyMode.WELCOME,
+                    shareAi = shareAi,
+                    onGenerate = onGenerateShareCopy,
+                )
+                ShareToggleRow(
+                    title = "ذخیره پیام خوش‌آمد به‌عنوان پیش‌فرض",
+                    subtitle = "برای صفحه‌های عمومی بعدی نیز استفاده شود",
+                    checked = saveWelcomeAsDefault,
+                    onCheckedChange = onSaveWelcomeAsDefaultChange,
+                    enabled = !isSubmitting,
+                )
+            }
+            ShareDisclosure(
+                title = "اطلاعات مشاور",
+                subtitle = "هویت شما در صفحه اختصاصی مشتری",
+            ) {
+                DfTextField(
+                    value = consultantName,
+                    onValueChange = onConsultantNameChange,
+                    label = "نام مشاور",
+                    singleLine = true,
+                    enabled = !isSubmitting,
+                )
+                DfTextField(
+                    value = consultantPhone,
+                    onValueChange = onConsultantPhoneChange,
+                    label = "شماره تماس مشاور",
+                    singleLine = true,
+                    enabled = !isSubmitting,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                )
+            }
+            TextButton(onClick = { showProfile = !showProfile }, enabled = !isSubmitting) {
+                Text(if (showProfile) "بستن پروفایل مشترک" else "ویرایش پروفایل مشاور و دفتر")
+            }
+            if (showProfile) ShareContactProfilePanel(enabled = !isSubmitting, viewModel = profileViewModel)
+
+        }
+    }
+}
+
+@Composable
+private fun ShareDisclosure(title: String, subtitle: String, content: @Composable () -> Unit) {
+    var expanded by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleSmall)
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(if (expanded) "⌃" else "⌄", style = MaterialTheme.typography.titleMedium)
+            }
+            if (expanded) {
+                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    content()
+                }
             }
         }
     }
