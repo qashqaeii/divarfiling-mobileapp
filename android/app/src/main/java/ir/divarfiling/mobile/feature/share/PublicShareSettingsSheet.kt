@@ -343,7 +343,10 @@ private fun PublicShareMessageComposer(
     val sendEnabled = enabled && canSend && url.isNotBlank() && shareAi.pendingMode == null
     if (url.isNotBlank()) {
         DfSheetSection(title = "لینک عمومی") {
-            Text(url, style = MaterialTheme.typography.bodySmall)
+            Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant) {
+                Text(url, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall)
+            }
+            Text(if (canSend) "لینک فعال است" else "لینک غیرفعال است", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(enabled = enabled, onClick = {
                     DossierShareActions.copyToClipboard(context, url)
@@ -360,6 +363,14 @@ private fun PublicShareMessageComposer(
         title = "متن پیام",
         subtitle = "تغییر و ذخیره این الگو برای اشتراک‌های بعدی نیز اعمال می‌شود",
     ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceVariant,
+        ) {
+            Text(preview, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+        }
+        ShareDisclosure(title = "ویرایش متن پیام", subtitle = "تغییر قالب، ورودی صوتی و هوش مصنوعی") {
         ShareAiVoiceField(
             value = template,
             onValueChange = onTemplateChange,
@@ -384,13 +395,6 @@ private fun PublicShareMessageComposer(
                 onClick = { onTemplateChange(PublicShareMessageTemplate.appendVariable(template, PublicShareMessageTemplate.URL)) },
             ) { Text("لینک {url}") }
         }
-        Text("پیش‌نمایش پیام", style = MaterialTheme.typography.labelMedium)
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surfaceVariant,
-        ) {
-            Text(preview, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
         }
         if (!canSend || url.isBlank()) {
             Text(
@@ -399,6 +403,7 @@ private fun PublicShareMessageComposer(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        Text("ارسال از طریق", style = MaterialTheme.typography.labelMedium)
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
