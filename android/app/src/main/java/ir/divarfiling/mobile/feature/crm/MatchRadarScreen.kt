@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.*
 import javax.inject.Inject
 
@@ -143,12 +144,14 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                         title = "پیگیری تطبیق: ${match.title.take(90)}",
                         dueAt = dueAt,
                         contactId = match.contactId,
+                        radarAlertId = match.id,
                         token = if (match.source == "divar") match.listingToken.orEmpty() else "",
                         note = "رادار هوشمند فایل و مشتری",
                     ),
                 )
                 if (!response.ok) error(response.error ?: "ثبت یادآور ناموفق بود")
                 mutable.value = mutable.value.copy(submittingId = null, notice = "یادآور برای فردا ساعت ۱۰ ثبت شد.")
+                refresh()
             } catch (exc: Exception) {
                 mutable.value = mutable.value.copy(submittingId = null, notice = "ثبت یادآور ناموفق بود؛ دوباره تلاش کنید.")
             }
@@ -171,11 +174,12 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                     title = match.title,
                     propertyId = match.propertyId,
                     token = match.listingToken,
+                    requireActive = dismiss,
                 )
                 val result = if (dismiss) {
                     api.dismissContactMatch(match.contactId, payload)
                 } else {
-                    api.suggestContactMatches(match.contactId, ContactSuggestRequest(matches = listOf(payload)))
+                    api.suggestContactMatches(match.contactId, ContactSuggestRequest(matches = listOf(payload), requireAll = true))
                 }
                 if (!result.ok) error(result.error ?: "عملیات ناموفق بود")
                 mutable.value = mutable.value.copy(
@@ -206,9 +210,15 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                         propertyId = it.propertyId, token = it.listingToken)
                 }
                 val result = api.suggestContactMatches(matches.first().contactId,
-                    ContactSuggestRequest(matches = payload))
+                    ContactSuggestRequest(matches = payload, requireAll = true))
                 if (!result.ok) error(result.error ?: "ثبت پیشنهادها ناموفق بود")
-                mutable.value = mutable.value.copy(submittingId = null, notice = "پیشنهادهای انتخابی ثبت شدند.")
+                val count = (result.data as? JsonObject)?.get("suggested_count")?.jsonPrimitive?.intOrNull
+                    ?: matches.size
+                mutable.value = mutable.value.copy(
+                    submittingId = null,
+                    notice = if (count == matches.size) "پیشنهادهای انتخابی ثبت شدند."
+                    else "$count از ${matches.size} پیشنهاد ثبت شد؛ وضعیت بقیه را بررسی کنید.",
+                )
                 refresh()
             } catch (exc: Exception) {
                 mutable.value = mutable.value.copy(submittingId = null, notice = "ثبت گروهی ناموفق بود؛ دوباره تلاش کنید.")
@@ -216,7 +226,11 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
         }
     }
 
-    fun refresh(page: Int = 1) = fetch(page, append = false)
+    fun refresh(page: Int = 1) {
+        fetchJob?.cancel()
+        mutable.value = mutable.value.copy(loading = false, loadingMore = false)
+        fetch(page, append = false)
+    }
 
     private fun fetch(page: Int, append: Boolean) {
         val before = mutable.value
@@ -227,6 +241,7 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                 val envelope = api.getMatchRadar(page = page, minScore = before.minScore,
                     status = before.status, source = before.source, order = before.order, query = before.query,
                     propertyId = before.propertyId)
+                coroutineContext.ensureActive()
                 if (!envelope.ok) error(envelope.error ?: "دریافت پیشنهادها ناموفق بود")
                 val data = envelope.data?.jsonObject ?: error("پاسخ سرور نامعتبر است")
                 val matches = data["items"]?.jsonArray?.map { element ->

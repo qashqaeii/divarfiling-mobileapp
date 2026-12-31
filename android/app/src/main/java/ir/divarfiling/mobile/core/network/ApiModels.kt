@@ -444,6 +444,7 @@ data class PropertyMatchDto(
     val reasons: List<String> = emptyList(),
     @SerialName("internal_url") val internalUrl: String? = null,
     @SerialName("public_share_url") val publicShareUrl: String? = null,
+    @SerialName("require_active") val requireActive: Boolean = false,
 )
 
 @Serializable
@@ -488,6 +489,7 @@ data class ContactSuggestRequest(
     val matches: List<PropertyMatchDto>,
     val note: String? = null,
     @SerialName("require_public_links") val requirePublicLinks: Boolean = false,
+    @SerialName("require_all") val requireAll: Boolean = false,
 )
 
 @Serializable
@@ -2292,6 +2294,7 @@ data class ReminderCreateRequest(
     val recurrence: String = "",
     @SerialName("contact_id") val contactId: Long? = null,
     val token: String = "",
+    @SerialName("radar_alert_id") val radarAlertId: Long? = null,
 )
 
 @Serializable
