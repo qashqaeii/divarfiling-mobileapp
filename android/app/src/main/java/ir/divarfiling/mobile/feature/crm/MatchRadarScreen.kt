@@ -2,6 +2,8 @@ package ir.divarfiling.mobile.feature.crm
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
@@ -33,8 +35,29 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.*
 import javax.inject.Inject
+
+data class RadarComparisonRow(
+    val label: String,
+    val wanted: String,
+    val actual: String,
+    val status: String,
+    val explanation: String,
+)
+
+internal fun parseRadarComparisonRows(element: JsonElement?): List<RadarComparisonRow> =
+    (element as? JsonArray).orEmpty().mapNotNull { item ->
+        val row = item as? JsonObject ?: return@mapNotNull null
+        fun str(key: String) = (row[key] as? JsonPrimitive)?.contentOrNull.orEmpty()
+        if (str("label").isBlank()) return@mapNotNull null
+        RadarComparisonRow(
+            label = str("label"), wanted = str("wanted"), actual = str("actual"),
+            status = str("status").takeIf { it == "match" || it == "review" } ?: "unknown",
+            explanation = str("explanation"),
+        )
+    }
 
 data class RadarMatch(
     val id: Long,
@@ -46,6 +69,8 @@ data class RadarMatch(
     val propertyId: Long? = null,
     val listingToken: String? = null,
     val reasons: List<String> = emptyList(),
+    val comparisonRows: List<RadarComparisonRow> = emptyList(),
+    val comparisonHistorical: Boolean = false,
     val status: String = "",
 )
 
@@ -106,7 +131,7 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
     }
 
     fun scheduleFollowUp(match: RadarMatch) {
-        if (mutable.value.submittingId != null) return
+        if (mutable.value.submittingId != null || match.status == "suggested" || match.status == "dismissed") return
         viewModelScope.launch {
             mutable.value = mutable.value.copy(submittingId = match.id, notice = null)
             try {
@@ -118,6 +143,7 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                         title = "پیگیری تطبیق: ${match.title.take(90)}",
                         dueAt = dueAt,
                         contactId = match.contactId,
+                        token = if (match.source == "divar") match.listingToken.orEmpty() else "",
                         note = "رادار هوشمند فایل و مشتری",
                     ),
                 )
@@ -218,6 +244,9 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                         listingToken = str("listing_token").ifBlank { null },
                         reasons = item["reasons"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty(),
                         status = str("status"),
+                        comparisonRows = parseRadarComparisonRows(item["comparison_rows"]),
+                        comparisonHistorical = (item["comparison_historical"] as? JsonPrimitive)?.booleanOrNull
+                            ?: (str("status") == "suggested" || str("status") == "dismissed"),
                     )
                 }.orEmpty()
                 val previous = if (append) before.items else emptyList()
@@ -229,6 +258,8 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                     hasNext = data["has_next"]?.jsonPrimitive?.booleanOrNull ?: false,
                     error = null,
                 )
+            } catch (exc: CancellationException) {
+                throw exc
             } catch (exc: Exception) {
                 mutable.value = mutable.value.copy(loading = false, loadingMore = false,
                     error = if (append) null else "ارتباط با رادار برقرار نشد. دوباره تلاش کنید.",
@@ -538,6 +569,8 @@ private fun RadarOpportunityCard(
     val shapes = ir.divarfiling.mobile.core.design.AppShapes
     val icons = ir.divarfiling.mobile.core.design.DfIcons
     var more by remember(match.id) { mutableStateOf(false) }
+    var showComparison by remember(match.id) { mutableStateOf(false) }
+    if (showComparison) RadarComparisonDialog(match, onDismiss = { showComparison = false })
     val golden = match.score >= 90
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
@@ -583,6 +616,12 @@ private fun RadarOpportunityCard(
                     }
                 }
             }
+            TextButton(
+                onClick = { showComparison = true },
+                contentPadding = PaddingValues(horizontal = spacing.xs, vertical = 0.dp),
+            ) {
+                Text("چرا این فایل مناسب است؟", style = MaterialTheme.typography.labelMedium)
+            }
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Checkbox(checked = selected, onCheckedChange = { onToggleSelect() },
                     enabled = !busy && match.status != "suggested" && match.status != "dismissed")
@@ -603,7 +642,7 @@ private fun RadarOpportunityCard(
                     Text(if (match.status == "suggested") "ثبت‌شده" else "ثبت پیشنهاد",
                         style = MaterialTheme.typography.labelMedium, maxLines = 1)
                 }
-                OutlinedButton(onClick = onFollowUp, enabled = !busy && match.status != "dismissed", modifier = Modifier.weight(1f),
+                OutlinedButton(onClick = onFollowUp, enabled = !busy && match.status != "dismissed" && match.status != "suggested", modifier = Modifier.weight(1f),
                     shape = shapes.Button, contentPadding = PaddingValues(horizontal = spacing.xxs, vertical = spacing.xs)) {
                     Icon(icons.Calendar, null, Modifier.size(15.dp))
                     Spacer(Modifier.width(4.dp))
@@ -623,4 +662,54 @@ private fun RadarOpportunityCard(
             }
         }
     }
+}
+
+@Composable
+private fun RadarComparisonDialog(match: RadarMatch, onDismiss: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("چرا این فایل مناسب است؟") },
+        text = {
+            Column(
+                modifier = Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(match.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text("امتیاز تطبیق: ${match.score} از ۱۰۰", style = MaterialTheme.typography.titleSmall,
+                    color = colors.primary)
+                Text(
+                    if (match.comparisonHistorical) "امتیاز و مقایسه مربوط به زمان ثبت پیشنهاد است."
+                    else "مقایسه بر اساس معیارهای فعلی مشتری و اطلاعات ثبت‌شده ملک.",
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                )
+                if (match.comparisonRows.isEmpty()) {
+                    if (match.reasons.isEmpty()) {
+                        Text("جزئیات قابل نمایش برای این تطبیق موجود نیست.", style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        match.reasons.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                    }
+                }
+                match.comparisonRows.forEachIndexed { index, row ->
+                    if (index > 0) HorizontalDivider(color = colors.outlineVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val (indicator, tint) = when (row.status) {
+                            "match" -> "✓" to colors.primary
+                            "review" -> "!" to colors.error
+                            else -> "؟" to colors.onSurfaceVariant
+                        }
+                        Text(indicator, color = tint, style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.width(20.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(row.label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                            Text(row.actual.ifBlank { "نامشخص" }, style = MaterialTheme.typography.bodyMedium)
+                            Text("درخواست: ${row.wanted}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                            Text(row.explanation, style = MaterialTheme.typography.labelSmall, color = tint)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("بستن") } },
+    )
 }
