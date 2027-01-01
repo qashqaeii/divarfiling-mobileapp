@@ -395,17 +395,40 @@ fun PropertiesScreen(
                                 IconButton(onClick = { more = true }, enabled = !state.bulkSubmitting) {
                                     Icon(DfIcons.MoreVertical, "عملیات بیشتر")
                                 }
-                                androidx.compose.material3.DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
-                                    androidx.compose.material3.DropdownMenuItem(text = { Text("کپی اطلاعات") }, enabled = ready, onClick = {
-                                        more = false
-                                        DossierShareActions.copyToClipboard(context, selected.joinToString("\n\n") { DossierShareFormatter.fromProperty(it) }, "selected_properties")
-                                    })
+                                ir.divarfiling.mobile.core.design.components.DfPremiumDropdownMenu(
+                                    expanded = more,
+                                    onDismissRequest = { more = false },
+                                ) {
+                                    ir.divarfiling.mobile.core.design.components.DfPremiumDropdownMenuItem(
+                                        text = "کپی اطلاعات",
+                                        leadingIcon = DfIcons.Copy,
+                                        enabled = ready,
+                                        onClick = {
+                                            more = false
+                                            DossierShareActions.copyToClipboard(context, selected.joinToString("\n\n") { DossierShareFormatter.fromProperty(it) }, "selected_properties")
+                                        },
+                                    )
                                     if (state.archiveScope != PropertyArchiveScope.ARCHIVED) {
-                                        androidx.compose.material3.DropdownMenuItem(text = { Text("انتشار گروهی در بازار") }, onClick = { more = false; publisher.openBulk(state.selectedPropertyIds) })
-                                        androidx.compose.material3.DropdownMenuItem(text = { Text("بایگانی جاری‌ها") }, onClick = { more = false; viewModel.requestBulkArchiveConfirm() })
+                                        ir.divarfiling.mobile.core.design.components.DfPremiumDropdownMenuItem(
+                                            text = "انتشار گروهی در بازار",
+                                            leadingIcon = DfIcons.Upload,
+                                            enabled = !state.bulkSubmitting,
+                                            onClick = { more = false; publisher.openBulk(state.selectedPropertyIds) },
+                                        )
+                                        ir.divarfiling.mobile.core.design.components.DfPremiumDropdownMenuItem(
+                                            text = "بایگانی جاری‌ها",
+                                            leadingIcon = DfIcons.Archive,
+                                            enabled = !state.bulkSubmitting,
+                                            onClick = { more = false; viewModel.requestBulkArchiveConfirm() },
+                                        )
                                     }
                                     if (state.archiveScope != PropertyArchiveScope.ACTIVE) {
-                                        androidx.compose.material3.DropdownMenuItem(text = { Text("بازیابی بایگانی‌ها") }, onClick = { more = false; viewModel.requestBulkRestoreConfirm() })
+                                        ir.divarfiling.mobile.core.design.components.DfPremiumDropdownMenuItem(
+                                            text = "بازیابی بایگانی‌ها",
+                                            leadingIcon = DfIcons.RotateCcw,
+                                            enabled = !state.bulkSubmitting,
+                                            onClick = { more = false; viewModel.requestBulkRestoreConfirm() },
+                                        )
                                     }
                                 }
                             }
