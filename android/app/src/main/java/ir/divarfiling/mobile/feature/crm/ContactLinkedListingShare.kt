@@ -81,6 +81,8 @@ internal object ContactLinkedListingShare {
     }
 
     private val preferredPackages = mapOf(
+        "whatsapp" to listOf("com.whatsapp", "com.whatsapp.w4b"),
+        "bale" to listOf("ir.nasim"),
         "telegram" to listOf("org.telegram.messenger", "org.telegram.messenger.web", "org.thunderdog.challegram"),
         "rubika" to listOf("ir.resaneh1.iptv"),
         "eitaa" to listOf("ir.eitaa.messenger"),
@@ -123,7 +125,7 @@ internal object ContactLinkedListingShare {
         if (paste) DossierShareActions.copyToClipboard(context, text)
         val native = telegramNativeUri(target)?.let { withDraft(Uri.parse(it)) } ?: web
         val opened = if (target.key == "sms") {
-            launch(Intent(Intent.ACTION_SENDTO, web).putExtra("sms_body", text))
+            launch(Intent(Intent.ACTION_SENDTO, web).putExtra("sms_body", text).putExtra(Intent.EXTRA_TEXT, text))
         } else {
             preferredPackages[target.key].orEmpty().any { pkg ->
                 launch(Intent(Intent.ACTION_VIEW, native).setPackage(pkg))
@@ -133,7 +135,8 @@ internal object ContactLinkedListingShare {
         if (opened && paste) {
             Toast.makeText(context, "متن کپی شد؛ در گفتگوی مخاطب جای‌گذاری کنید", Toast.LENGTH_LONG).show()
         } else if (!opened) {
-            Toast.makeText(context, "باز کردن پیام‌رسان ممکن نیست", Toast.LENGTH_SHORT).show()
+            if (text.isNotBlank()) DossierShareActions.copyToClipboard(context, text)
+            Toast.makeText(context, if (text.isNotBlank()) "باز کردن پیام‌رسان ممکن نیست؛ متن کپی شد" else "باز کردن پیام‌رسان ممکن نیست", Toast.LENGTH_LONG).show()
         }
         return opened
     }
