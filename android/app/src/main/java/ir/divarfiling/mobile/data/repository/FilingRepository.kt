@@ -383,6 +383,8 @@ class FilingRepository @Inject constructor(
                     sort = response.meta?.sort,
                 ),
             )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             ApiResult.Error(e.message ?: "خطای شبکه")
         }
