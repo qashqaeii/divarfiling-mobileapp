@@ -28,8 +28,8 @@ class ShareCopyAiViewModel @Inject constructor(
         }
     }
     private fun preservesReferences(original: String, generated: String): Boolean {
-        val links = Regex("""(?:https?://|www\\.)[^\\s<>]+""", RegexOption.IGNORE_CASE)
-        val variables = Regex("""\\{\\{[^{}]+\\}\\}|\\{[A-Za-z_][A-Za-z0-9_]*\\}""")
+        val links = Regex("""(?:https?://|www\.)[^\s<>]+""", RegexOption.IGNORE_CASE)
+        val variables = Regex("""\{\{[^{}]+\}\}|\{[A-Za-z_][A-Za-z0-9_]*\}""")
         return links.findAll(original).map { it.value }.toList() ==
             links.findAll(generated).map { it.value }.toList() &&
             variables.findAll(original).map { it.value }.toList() ==
