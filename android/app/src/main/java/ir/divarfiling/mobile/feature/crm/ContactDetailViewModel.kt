@@ -1007,9 +1007,11 @@ class ContactDetailViewModel @Inject constructor(
     }
 
     fun dismissMatch(match: PropertyMatchDto) {
-        if (_uiState.value.isSubmitting) return
+        if (_uiState.value.isSubmitting || _uiState.value.matchesLoading || _uiState.value.data?.canEdit != true) return
+        val current = _uiState.value.matchesData ?: return
+        if (!current.eligible || (current.crmMatches + current.divarMatches + current.matchGroups.flatMap { it.crmMatches + it.divarMatches }).none { contactMatchSelectionKey(it) == contactMatchSelectionKey(match) }) return
+        _uiState.update { it.copy(isSubmitting = true, error = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, error = null) }
             when (val result = crmRepository.dismissContactMatch(contactId, match.copy(requireActive = true))) {
                 is ApiResult.Success -> {
                     matchesLoadGeneration += 1
@@ -1030,7 +1032,7 @@ class ContactDetailViewModel @Inject constructor(
 
     fun suggestMatches(matches: List<PropertyMatchDto>, shareChannel: String? = null) {
         val uniqueMatches = matches.distinctBy { contactMatchSelectionKey(it) }
-        if (uniqueMatches.isEmpty() || _uiState.value.isSubmitting || _uiState.value.matchesLoading) return
+        if (uniqueMatches.isEmpty() || _uiState.value.isSubmitting || _uiState.value.matchesLoading || _uiState.value.data?.canEdit != true) return
         val current = _uiState.value.matchesData
         if (current?.eligible != true || uniqueMatches.any {
                 when (it.source) {
@@ -1051,8 +1053,8 @@ class ContactDetailViewModel @Inject constructor(
         }
         val note = _uiState.value.matchSuggestNote.trim().ifBlank { null }
         val contact = _uiState.value.data?.contact
+        _uiState.update { it.copy(isSubmitting = true, error = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, error = null) }
             when (val result = crmRepository.suggestContactMatches(contactId, uniqueMatches, note, requirePublicLinks = shareChannel != null, requireAll = true)) {
                 is ApiResult.Success -> {
                     if (result.data.suggestedCount != uniqueMatches.size) {
@@ -1093,7 +1095,7 @@ class ContactDetailViewModel @Inject constructor(
 
     fun shareRelatedProperties(items: List<ContactPortfolioShareItem>, channel: String) {
         val contact = _uiState.value.data?.contact ?: return
-        if (items.isEmpty() || _uiState.value.isSubmitting || _uiState.value.data?.canEdit != true) return
+        if (items.isEmpty() || _uiState.value.portfolioSharePreview != null || _uiState.value.isSubmitting || _uiState.value.data?.canEdit != true) return
         val unique = items.distinct()
         val detail = _uiState.value.data ?: return
         if (unique.any { item ->
@@ -1106,8 +1108,8 @@ class ContactDetailViewModel @Inject constructor(
             _uiState.update { it.copy(error = "فایل انتخاب‌شده دیگر در پرونده مخاطب موجود نیست.") }
             return
         }
+        _uiState.update { it.copy(isSubmitting = true, error = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, error = null) }
             when (val result = crmRepository.shareContactPortfolio(contactId, unique)) {
                 is ApiResult.Success -> {
                     if (result.data.count != unique.size || result.data.text.isBlank()) {
