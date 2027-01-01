@@ -133,11 +133,35 @@ fun ContactDetailScreen(
             ir.divarfiling.mobile.core.design.components.DfSheetScaffold(
                 title = "پیش‌نمایش پیام املاک", onClose = viewModel::clearPortfolioSharePreview, compactContent = true,
                 footer = {
-                    androidx.compose.material3.Button(onClick = {
-                        ContactSocialShare.open(context, preview.copy(message = message))
-                        viewModel.clearPortfolioSharePreview()
-                    }, enabled = message.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
-                        Text(if (preview.channel == "copy") "کپی متن" else "ادامه ارسال")
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val available = ContactSocialShare.resolveMessagingChannels(
+                            preview.phone, emptyList(), preview.socialLinks
+                        )
+                        available.forEach { channel ->
+                            androidx.compose.material3.Button(
+                                onClick = {
+                                    ContactSocialShare.open(context, preview.copy(channel = channel.key, message = message))
+                                    viewModel.clearPortfolioSharePreview()
+                                },
+                                enabled = message.isNotBlank(),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(DfIcons.Send, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text("ارسال با ${channel.label}")
+                            }
+                        }
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = {
+                                ir.divarfiling.mobile.core.share.DossierShareActions.shareText(context, message, "ارسال پیشنهاد ملک")
+                                viewModel.clearPortfolioSharePreview()
+                            },
+                            enabled = message.isNotBlank(), modifier = Modifier.fillMaxWidth(),
+                        ) { Text("ارسال با برنامه‌های دیگر") }
+                        TextButton(onClick = {
+                            ContactSocialShare.open(context, preview.copy(channel = "copy", message = message))
+                            viewModel.clearPortfolioSharePreview()
+                        }, enabled = message.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("کپی متن و لینک") }
                     }
                 }
             ) {
@@ -267,6 +291,13 @@ fun ContactDetailScreen(
                                             Text(CrmContactChannels.channelDef(target.key)?.label ?: target.key)
                                         }
                                     }
+                                    if (shareTargets.isEmpty()) {
+                                        Text("شماره موبایل یا شناسه پیام‌رسان مخاطب ثبت نشده است؛ می‌توانید از اشتراک‌گذاری عمومی استفاده کنید.")
+                                    }
+                                    TextButton(onClick = {
+                                        portfolioShareItems = null
+                                        viewModel.shareRelatedProperties(files, "system")
+                                    }, enabled = !state.isSubmitting) { Text("ارسال با برنامه‌های دیگر") }
                                     TextButton(onClick = {
                                         portfolioShareItems = null
                                         viewModel.shareRelatedProperties(files, "copy")
