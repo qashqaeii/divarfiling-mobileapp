@@ -505,6 +505,15 @@ fun MatchRadarScreen(
 
                     }
                     if (advanced) {
+                        Surface(shape = shapes.Card, color = colors.surfaceVariant.copy(alpha = .45f),
+                            border = BorderStroke(1.dp, colors.outlineVariant)) {
+                        Column(Modifier.fillMaxWidth().padding(spacing.sm), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Icon(icons.SlidersHorizontal, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.primary)
+                            Spacer(Modifier.width(spacing.xs))
+                            Text("فیلترهای پیشرفته", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        }
+                        HorizontalDivider(color = colors.outlineVariant)
                         OutlinedTextField(
                             value = propertyDraft,
                             onValueChange = { propertyDraft = it.filter(Char::isDigit).take(12) },
@@ -553,7 +562,9 @@ fun MatchRadarScreen(
                             viewModel.setPropertyScope(null)
                             propertyDraft = ""
                             viewModel.setFilters(status = "active", source = "all", order = "newest", minScore = 0, query = "")
-                        }) { Text("پاک کردن فیلترها") }
+                            }
+                        }
+                    }) { Text("پاک کردن فیلترها") }
                     }
                 }
             }
@@ -720,49 +731,41 @@ private fun RadarOpportunityCard(
                     }
                 }
             }
-            TextButton(
-                onClick = { showComparison = true },
-                contentPadding = PaddingValues(horizontal = spacing.xs, vertical = 0.dp),
-            ) {
-                Text("چرا این فایل مناسب است؟", style = MaterialTheme.typography.labelMedium)
-            }
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Checkbox(checked = selected, onCheckedChange = { onToggleSelect() },
-                    enabled = !busy && match.status != "suggested" && match.status != "dismissed")
-                Text("انتخاب برای پیشنهاد گروهی", style = MaterialTheme.typography.labelSmall,
-                    color = colors.onSurfaceVariant)
-            }
-            HorizontalDivider(color = colors.outlineVariant.copy(alpha = .65f))
+            HorizontalDivider(color = colors.outlineVariant.copy(alpha = .55f))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Button(onClick = onSuggestAndShare, enabled = !busy && match.status != "suggested" && match.status != "dismissed", modifier = Modifier.weight(1f),
-                    shape = shapes.Button, contentPadding = PaddingValues(horizontal = spacing.xs, vertical = spacing.xs)) {
-                    Icon(if (match.status == "suggested") icons.CircleCheck else icons.Share2,
-                        contentDescription = null, modifier = Modifier.size(15.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text(if (match.status == "suggested") "ثبت‌شده" else "ثبت و ارسال",
-                        style = MaterialTheme.typography.labelMedium, maxLines = 1)
-                }
-                OutlinedButton(onClick = onFollowUp, enabled = !busy && match.status != "dismissed" && match.status != "suggested", modifier = Modifier.weight(1f),
-                    shape = shapes.Button, contentPadding = PaddingValues(horizontal = spacing.xxs, vertical = spacing.xs)) {
-                    Icon(icons.Calendar, null, Modifier.size(15.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("پیگیری", style = MaterialTheme.typography.labelMedium, maxLines = 1)
-                }
-                Box {
-                    IconButton(onClick = { more = true }, modifier = Modifier.size(44.dp)) {
-                        Icon(icons.MoreVertical, contentDescription = "گزینه‌های بیشتر")
+                Checkbox(
+                    checked = selected, onCheckedChange = { onToggleSelect() },
+                    enabled = !busy && match.status != "suggested" && match.status != "dismissed",
+                    modifier = Modifier.size(44.dp),
+                )
+                val actionsEnabled = !busy && match.status != "dismissed" && match.status != "suggested"
+                @Composable
+                fun radarAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean = true, action: () -> Unit) {
+                    IconButton(onClick = action, enabled = enabled, modifier = Modifier.size(44.dp)) {
+                        Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp),
+                            tint = if (enabled) colors.onSurfaceVariant else colors.onSurfaceVariant.copy(alpha = .4f))
                     }
-                    DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
-                        DropdownMenuItem(text = { Text("ثبت بدون ارسال") }, enabled = !busy && match.status != "dismissed" && match.status != "suggested",
-                            onClick = { more = false; onSuggest() }, leadingIcon = { Icon(icons.Check, null) })
-                        DropdownMenuItem(text = { Text("پرونده مشتری") }, onClick = { more = false; onContact() },
-                            leadingIcon = { Icon(icons.User, null) })
-                        DropdownMenuItem(text = { Text("رد تطبیق") }, enabled = !busy && match.status != "dismissed" && match.status != "suggested",
-                            onClick = { more = false; onDismiss() }, leadingIcon = { Icon(icons.X, null) })
+                }
+                radarAction(icons.Sparkles, "چرا این فایل مناسب است؟") { showComparison = true }
+                radarAction(icons.User, "پرونده مشتری") { onContact() }
+                radarAction(icons.Calendar, "ثبت پیگیری", actionsEnabled) { onFollowUp() }
+                radarAction(icons.Check, "ثبت پیشنهاد بدون ارسال", actionsEnabled) { onSuggest() }
+                radarAction(icons.X, "رد تطبیق", actionsEnabled) { onDismiss() }
+                Surface(
+                    onClick = onSuggestAndShare,
+                    enabled = actionsEnabled,
+                    shape = shapes.Button,
+                    color = if (actionsEnabled) colors.primary else colors.surfaceVariant,
+                    modifier = Modifier.size(44.dp),
+                ) {
+                    Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Icon(icons.Share2, contentDescription = "ثبت و ارسال پیشنهاد به مشتری",
+                            modifier = Modifier.size(20.dp),
+                            tint = if (actionsEnabled) colors.onPrimary else colors.onSurfaceVariant)
                     }
                 }
             }
