@@ -1,6 +1,8 @@
 package ir.divarfiling.mobile.feature.crm
 
 import androidx.compose.foundation.layout.*
+import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
+import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -135,16 +137,15 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
         fetch(current.page + 1, append = true)
     }
 
-    fun scheduleFollowUp(match: RadarMatch) {
+    fun scheduleFollowUp(match: RadarMatch, due: OffsetDateTime) {
         if (mutable.value.submittingId != null || mutable.value.loading ||
             match.status == "suggested" || match.status == "dismissed" ||
             mutable.value.items.none { it == match }) return
         mutable.value = mutable.value.copy(submittingId = match.id, notice = null)
         viewModelScope.launch {
             try {
-                val dueAt = OffsetDateTime.now(ZoneId.systemDefault())
-                    .plusDays(1).withHour(10).withMinute(0).withSecond(0).withNano(0)
-                    .toString()
+                require(due.isAfter(OffsetDateTime.now())) { "زمان یادآور باید در آینده باشد." }
+                val dueAt = due.toString()
                 val response = api.createStandaloneReminder(
                     ReminderCreateRequest(
                         title = "پیگیری تطبیق: ${match.title.take(90)}",
@@ -156,7 +157,7 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                     ),
                 )
                 if (!response.ok) error(response.error ?: "ثبت یادآور ناموفق بود")
-                mutable.value = mutable.value.copy(submittingId = null, notice = "یادآور برای فردا ساعت ۱۰ ثبت شد.")
+                mutable.value = mutable.value.copy(submittingId = null, notice = "یادآور در زمان انتخاب‌شده ثبت شد.")
                 refresh()
             } catch (exc: CancellationException) {
                 mutable.value = mutable.value.copy(submittingId = null)
@@ -366,6 +367,8 @@ fun MatchRadarScreen(
             ContactSocialShare.open(context, channel, message, draft.phone, draft.links)
         })
     }
+    var followUpMatch by remember { mutableStateOf<RadarMatch?>(null) }
+    followUpMatch?.let { match -> RadarFollowUpSheet(match, onClose = { followUpMatch = null }, onConfirm = { due -> followUpMatch = null; viewModel.scheduleFollowUp(match, due) }) }
     val listState = rememberLazyListState()
     var searchDraft by remember { mutableStateOf(state.query) }
     var advanced by remember { mutableStateOf(false) }
@@ -630,7 +633,7 @@ fun MatchRadarScreen(
                         onSuggest = { viewModel.act(match, dismiss = false) },
                         onSuggestAndShare = { viewModel.act(match, dismiss = false, share = true) },
                         onDismiss = { viewModel.act(match, dismiss = true) },
-                        onFollowUp = { viewModel.scheduleFollowUp(match) },
+                        onFollowUp = { followUpMatch = match },
                     )
                 }
             }
@@ -770,12 +773,10 @@ private fun RadarOpportunityCard(
 @Composable
 private fun RadarComparisonDialog(match: RadarMatch, onDismiss: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("چرا این فایل مناسب است؟") },
-        text = {
+    DfModalBottomSheet(onDismissRequest = onDismiss) {
+        DfSheetScaffold(title = "چرا این فایل مناسب است؟", onClose = onDismiss, compactContent = true) {
             Column(
-                modifier = Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(match.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -812,9 +813,8 @@ private fun RadarComparisonDialog(match: RadarMatch, onDismiss: () -> Unit) {
                     }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("بستن") } },
-    )
+        }
+    }
 }
 
 
@@ -826,11 +826,10 @@ private fun RadarShareDialog(draft: RadarShareDraft, onClose: () -> Unit, onRewr
     var rewriteError by remember(draft) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val channels = ContactSocialShare.resolveMessagingChannels(draft.phone, draft.channels, draft.links)
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text("ارسال پیشنهاد به مشتری") },
-        text = {
-            Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+    DfModalBottomSheet(onDismissRequest = onClose) {
+        DfSheetScaffold(title = "ارسال پیشنهاد به مشتری", onClose = onClose, compactContent = true,
+            footer = { Button(onClick = { onShare("copy", message) }, enabled = !rewriting && message.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("کپی متن") } }) {
+            Column(Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("پیشنهاد ثبت شده است. متن را بررسی و روش ارسال را انتخاب کنید.",
                     style = MaterialTheme.typography.bodySmall)
@@ -878,8 +877,30 @@ private fun RadarShareDialog(draft: RadarShareDraft, onClose: () -> Unit, onRewr
                     }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = { onShare("copy", message) }, enabled = !rewriting && message.isNotBlank()) { Text("کپی متن") } },
-        dismissButton = { TextButton(onClick = onClose) { Text("بستن") } },
-    )
+        }
+    }
+}
+
+@Composable
+private fun RadarFollowUpSheet(match: RadarMatch, onClose: () -> Unit, onConfirm: (OffsetDateTime) -> Unit) {
+    var days by remember { mutableStateOf(1) }
+    var hour by remember { mutableStateOf("10") }
+    var minute by remember { mutableStateOf("00") }
+    val due = runCatching { OffsetDateTime.now(ZoneId.systemDefault()).plusDays(days.toLong())
+        .withHour(hour.toInt()).withMinute(minute.toInt()).withSecond(0).withNano(0) }.getOrNull()
+    DfModalBottomSheet(onDismissRequest = onClose) {
+        DfSheetScaffold(title = "یادآور پیگیری", subtitle = match.title, onClose = onClose, compactContent = true,
+            footer = { Button(onClick = { due?.let(onConfirm) }, enabled = due?.isAfter(OffsetDateTime.now()) == true, modifier = Modifier.fillMaxWidth()) { Text("ثبت یادآور") } }) {
+            Text("روز پیگیری")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0 to "امروز", 1 to "فردا", 7 to "هفته بعد").forEach { (value, label) ->
+                    FilterChip(selected = days == value, onClick = { days = value }, label = { Text(label) })
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = hour, onValueChange = { hour = it.take(2) }, label = { Text("ساعت") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number))
+                OutlinedTextField(value = minute, onValueChange = { minute = it.take(2) }, label = { Text("دقیقه") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number))
+            }
+        }
+    }
 }
