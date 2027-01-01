@@ -97,6 +97,7 @@ private enum class MatchFilter(val label: String) {
     DIVAR("دیوار"),
     TOP("برتر"),
     DIVAR_ACTIVE("موجود در دیوار"),
+    DIVAR_REMOVED("حذف‌شده از دیوار"),
 }
 
 private const val TOP_SCORE_THRESHOLD = 70
@@ -180,6 +181,8 @@ fun ContactMatchesSheet(
             MatchFilter.TOP -> allMatches.filter { it.score >= TOP_SCORE_THRESHOLD }
             MatchFilter.DIVAR_ACTIVE -> allMatches.filter { it.source == "divar" &&
                 (it.sourceHealth?.status ?: it.sourceStatus) == "active" }
+            MatchFilter.DIVAR_REMOVED -> allMatches.filter { it.source == "divar" &&
+                (it.sourceHealth?.status ?: it.sourceStatus) in setOf("suspected", "not_found", "inactive_confirmed") }
         }
         val query = searchQuery.trim()
         if (query.isBlank()) bySource else bySource.filter { match ->
@@ -268,6 +271,8 @@ fun ContactMatchesSheet(
                         topCount = allMatches.count { it.score >= TOP_SCORE_THRESHOLD },
                         activeDivarCount = allMatches.count { it.source == "divar" &&
                             (it.sourceHealth?.status ?: it.sourceStatus) == "active" },
+                        removedDivarCount = allMatches.count { it.source == "divar" &&
+                            (it.sourceHealth?.status ?: it.sourceStatus) in setOf("suspected", "not_found", "inactive_confirmed") },
                         onFilterChange = { activeFilter = it },
                     )
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -462,6 +467,7 @@ private fun MatchFilterBar(
     divarCount: Int,
     topCount: Int,
     activeDivarCount: Int,
+    removedDivarCount: Int,
     onFilterChange: (MatchFilter) -> Unit,
 ) {
     val scroll = rememberScrollState()
@@ -503,6 +509,15 @@ private fun MatchFilterBar(
                 selected = activeFilter == MatchFilter.DIVAR_ACTIVE,
                 accent = DfThemeColors.success(),
                 onClick = { onFilterChange(MatchFilter.DIVAR_ACTIVE) },
+            )
+        }
+        if (divarCount > 0) {
+            MatchFilterChip(
+                label = MatchFilter.DIVAR_REMOVED.label,
+                count = removedDivarCount,
+                selected = activeFilter == MatchFilter.DIVAR_REMOVED,
+                accent = DfThemeColors.warning(),
+                onClick = { onFilterChange(MatchFilter.DIVAR_REMOVED) },
             )
         }
         if (topCount > 0) {
