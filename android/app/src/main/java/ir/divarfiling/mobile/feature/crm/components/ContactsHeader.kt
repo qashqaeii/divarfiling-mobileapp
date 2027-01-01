@@ -60,19 +60,15 @@ fun ContactsHeader(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = AppSpacing.screenHorizontal)
-            .padding(top = AppSpacing.xs, bottom = AppSpacing.xxs)
             .dfReveal(reveal),
-        shape = FilingChrome.shape,
-        color = FilingChrome.surface(),
+        color = DfThemeColors.surface(),
         shadowElevation = 0.dp,
-        border = androidx.compose.foundation.BorderStroke(0.7.dp, DfThemeColors.outlineSubtle().copy(alpha = 0.45f)),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.xxs),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onBack != null) {
@@ -124,7 +120,7 @@ fun ContactsHeader(
                 )
             }
             if (onAddContact != null) {
-                IconButton(onClick = onAddContact, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = onAddContact, modifier = Modifier.size(48.dp)) {
                     Icon(DfIcons.UserPlus, contentDescription = "مخاطب جدید",
                         tint = DfThemeColors.primary(), modifier = Modifier.size(21.dp))
                 }
@@ -138,7 +134,7 @@ fun ContactsHeader(
             IconButton(
                 onClick = onMenuClick,
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(48.dp)
                     .semantics { contentDescription = "تنظیمات و گزینه‌ها" },
             ) {
                 Icon(
@@ -161,7 +157,7 @@ private fun ContactsHeaderBellButton(
     Box {
         IconButton(
             onClick = onClick,
-            modifier = Modifier.size(40.dp),
+            modifier = Modifier.size(48.dp),
         ) {
             Icon(
                 imageVector = DfIcons.Bell,
