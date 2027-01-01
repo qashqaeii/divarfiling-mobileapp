@@ -110,7 +110,7 @@ internal fun ContactLinkedListingCard(
                         tint = DfThemeColors.textSecondary())
                     Text("مشاهده فایل", modifier = Modifier.padding(start = 4.dp), style = AppTypography.labelSmall)
                 }
-                if (canShare && !selectionMode) LinkedListingShareIcons(targets, "فایل $title", onShare, onCopy, enabled = !isSubmitting, directActions = false)
+                if (canShare && !selectionMode) LinkedListingShareIcons(targets, "فایل $title", onShare, onCopy, enabled = !isSubmitting, directActions = true)
             }
         }
     }
