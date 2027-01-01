@@ -770,6 +770,7 @@ private fun RadarOpportunityCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RadarComparisonDialog(match: RadarMatch, onDismiss: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -818,6 +819,7 @@ private fun RadarComparisonDialog(match: RadarMatch, onDismiss: () -> Unit) {
 }
 
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RadarShareDialog(draft: RadarShareDraft, onClose: () -> Unit, onRewrite: suspend (String) -> String, onShare: (String, String) -> Unit) {
     var message by remember(draft) { mutableStateOf(draft.text) }
@@ -881,6 +883,7 @@ private fun RadarShareDialog(draft: RadarShareDraft, onClose: () -> Unit, onRewr
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RadarFollowUpSheet(match: RadarMatch, onClose: () -> Unit, onConfirm: (OffsetDateTime) -> Unit) {
     var millis by remember { mutableStateOf(System.currentTimeMillis() + 60 * 60 * 1000L) }
