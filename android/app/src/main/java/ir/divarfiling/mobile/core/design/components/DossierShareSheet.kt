@@ -76,6 +76,11 @@ fun DossierShareSheet(
     DfSheetScaffold(
         title = "اشتراک با مشتری",
         subtitle = subtitle,
+        headerAction = { ir.divarfiling.mobile.feature.crm.components.CrmContextHelp("ارسال پیام", listOf(
+            "پیش‌نمایش" to "متن پیام را قبل از انتخاب پیام‌رسان بررسی کنید.",
+            "اطلاعات قابل ارسال" to "از تنظیمات پیام برای انتخاب جزئیات و لینک‌ها استفاده کنید. آدرس دقیق و یادداشت داخلی ممکن است خصوصی باشند.",
+            "ارسال" to "کانال مورد نظر را انتخاب کنید و ارسال را در برنامه مقصد تکمیل کنید."
+        )) },
         sectionLabel = if (kind == DossierShareKind.PERSONAL) "املاک من" else "فایلینگ",
         icon = DfIcons.Share2,
         iconContainerColor = DfThemeColors.infoContainer(),
