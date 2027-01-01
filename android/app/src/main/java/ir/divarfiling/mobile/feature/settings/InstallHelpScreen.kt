@@ -13,6 +13,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import ir.divarfiling.mobile.core.design.DfIcons
+import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -41,7 +53,11 @@ fun InstallHelpScreen(
     val context = LocalContext.current
 
     fun openWeb(url: String) {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: android.content.ActivityNotFoundException) {
+            Toast.makeText(context, "مرورگر در دسترس نیست", Toast.LENGTH_SHORT).show()
+        }
     }
 
     DfPullRefresh(
@@ -59,7 +75,7 @@ fun InstallHelpScreen(
             item {
                 DfHubPageHeader(
                     title = "راهنمای نصب و آپدیت",
-                    subtitle = "نصب امن، Play Protect و بروزرسانی نسخه‌ها",
+                    subtitle = "نصب امن و به‌روزرسانی برنامه",
                     sectionLabel = DfHeaderSections.SETTINGS,
                     titleIconRes = DfDecorIcons.Download,
                     userName = state.user?.fullName?.substringBefore(" ") ?: "کاربر",
@@ -69,25 +85,25 @@ fun InstallHelpScreen(
             item {
                 HelpCard(
                     title = "روش نصب APK",
-                    body = "فایل release را فقط از منبع رسمی بگیرید. اگر هشدار Play Protect دیدید، Install anyway را بزنید. اگر گزینه نیامد، یک‌بار OK بزنید و دوباره فایل APK را باز کنید.",
+                    body = "آخرین نسخه را از سایت رسمی فایلینگ دیوار دانلود کنید. فایل دانلودشده را باز کنید و مراحل نصب گوشی را دنبال کنید.",
                 )
             }
             item {
                 HelpCard(
                     title = "اگر نصب مسدود شد",
-                    body = "از Settings > Security > Install unknown apps برای Files یا Telegram اجازه نصب بدهید. در صورت نیاز می‌توانید موقتاً Play Protect را خاموش کنید و بعد از نصب دوباره فعالش کنید.",
+                    body = "اگر گوشی اجازه نصب نمی‌دهد، در تنظیمات همان برنامه‌ای که فایل را باز کرده‌اید، مجوز نصب برنامه‌های ناشناس را بررسی کنید. پس از نصب می‌توانید این مجوز را دوباره ببندید. اگر Play Protect هشدار امنیتی می‌دهد، نصب را متوقف کنید و با پشتیبانی تماس بگیرید.",
                 )
             }
             item {
                 HelpCard(
                     title = "نسخه مناسب برای نصب",
-                    body = "فقط app-release.apk امضاشده را نصب کنید. نسخه debug برای توسعه است و نباید برای مشاور یا مارکت ارسال شود.",
+                    body = "نسخه رسمی و امضاشده فایلینگ دیوار را نصب کنید. فایل‌هایی که از منابع ناشناس دریافت کرده‌اید قابل تأیید نیستند.",
                 )
             }
             item {
                 HelpCard(
                     title = "آپدیت داخلی اپ",
-                    body = "اپ حداکثر هر ۱۲ ساعت نسخه را چک می‌کند. اگر نسخه جدید موجود باشد، دانلود APK و نصب از داخل اپ انجام می‌شود. برای force update یا نسخه زیر حداقل پشتیبانی، بستن جریان آپدیت ممکن نیست.",
+                    body = "وقتی نسخه جدید در برنامه اعلام شد، گزینه به‌روزرسانی را انتخاب کنید و مراحل دانلود و نصب را دنبال کنید. در بعضی نسخه‌های قدیمی، به‌روزرسانی برای ادامه استفاده ضروری است.",
                 )
             }
             item {
@@ -126,22 +142,20 @@ private fun HelpCard(
     title: String,
     body: String,
 ) {
+    var expanded by rememberSaveable(title) { mutableStateOf(false) }
     DfCard(modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal)) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-        ) {
-            Text(
-                text = title,
-                style = AppTypography.cardTitle,
-                fontWeight = FontWeight.Bold,
-                color = DfThemeColors.textPrimary(),
-            )
-            Text(
-                text = body,
-                style = AppTypography.bodyDescription,
-                color = DfThemeColors.textSecondary(),
-            )
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = AppSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            ) {
+                Text(title, modifier = Modifier.weight(1f), style = AppTypography.cardTitle,
+                    color = DfThemeColors.textPrimary())
+                Icon(DfIcons.ChevronDown, contentDescription = if (expanded) "بستن توضیحات" else "نمایش توضیحات",
+                    modifier = Modifier.size(18.dp), tint = DfThemeColors.textSecondary())
+            }
+            if (expanded) Text(body, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
         }
     }
 }
