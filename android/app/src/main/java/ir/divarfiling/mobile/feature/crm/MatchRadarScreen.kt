@@ -189,18 +189,7 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                 }
                 if (!result.ok) error(result.error ?: "عملیات ناموفق بود")
                 val draft = if (share && !dismiss) {
-                    val data = result.data as? JsonObject
-                    val customer = (data?.get("suggestions") as? JsonArray)?.mapNotNull { it as? JsonObject }
-                        ?.firstOrNull { (it["customer_id"] as? JsonPrimitive)?.longOrNull == match.contactId }
-                    val message = (customer?.get("whatsapp_text") as? JsonPrimitive)?.contentOrNull
-                        ?: (data?.get("whatsapp_text") as? JsonPrimitive)?.contentOrNull
-                    message?.takeIf { it.isNotBlank() }?.let {
-                        RadarShareDraft(it, (customer?.get("phone") as? JsonPrimitive)?.contentOrNull,
-                            (customer?.get("active_channels") as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
-                            (customer?.get("social_links") as? JsonObject).orEmpty().mapNotNull { (key, value) ->
-                                (value as? JsonPrimitive)?.contentOrNull?.let { key to it }
-                            }.toMap())
-                    }
+                    buildShareDraft(result.data, match.contactId)
                 } else null
                 mutable.value = mutable.value.copy(
                     submittingId = null,
@@ -214,7 +203,22 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
         }
     }
 
-    fun suggestBatch(matches: List<RadarMatch>) {
+    private fun buildShareDraft(response: JsonElement?, contactId: Long): RadarShareDraft? {
+                    val data = response as? JsonObject
+                    val customer = (data?.get("suggestions") as? JsonArray)?.mapNotNull { it as? JsonObject }
+                        ?.firstOrNull { (it["customer_id"] as? JsonPrimitive)?.longOrNull == contactId }
+                    val message = (customer?.get("whatsapp_text") as? JsonPrimitive)?.contentOrNull
+                        ?: (data?.get("whatsapp_text") as? JsonPrimitive)?.contentOrNull
+                    return message?.takeIf { it.isNotBlank() }?.let {
+                        RadarShareDraft(it, (customer?.get("phone") as? JsonPrimitive)?.contentOrNull,
+                            (customer?.get("active_channels") as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
+                            (customer?.get("social_links") as? JsonObject).orEmpty().mapNotNull { (key, value) ->
+                                (value as? JsonPrimitive)?.contentOrNull?.let { key to it }
+                            }.toMap())
+                    }
+    }
+
+    fun suggestBatch(matches: List<RadarMatch>, share: Boolean = false) {
         if (mutable.value.submittingId != null || matches.isEmpty() || matches.size > 10 ||
             matches.map { it.contactId }.distinct().size != 1 ||
             matches.any { it.status == "suggested" || it.status == "dismissed" ||
@@ -231,13 +235,16 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                         propertyId = it.propertyId, token = it.listingToken)
                 }
                 val result = api.suggestContactMatches(matches.first().contactId,
-                    ContactSuggestRequest(matches = payload, requireAll = true))
+                    ContactSuggestRequest(matches = payload, requireAll = true, requirePublicLinks = share))
                 if (!result.ok) error(result.error ?: "ثبت پیشنهادها ناموفق بود")
                 val count = (result.data as? JsonObject)?.get("suggested_count")?.jsonPrimitive?.intOrNull
                     ?: matches.size
+                val draft = if (share && count == matches.size) buildShareDraft(result.data, matches.first().contactId) else null
                 mutable.value = mutable.value.copy(
                     submittingId = null,
-                    notice = if (count == matches.size) "پیشنهادهای انتخابی ثبت شدند."
+                    shareDraft = draft,
+                    notice = if (share && count == matches.size && draft == null) "پیشنهادها ثبت شدند؛ متن ارسال در دسترس نیست."
+                    else if (count == matches.size) "پیشنهادهای انتخابی ثبت شدند."
                     else "$count از ${matches.size} پیشنهاد ثبت شد؛ وضعیت بقیه را بررسی کنید.",
                 )
                 refresh()
@@ -511,15 +518,22 @@ fun MatchRadarScreen(
             if (selectedMatches.isNotEmpty()) {
                 item(key = "batch_actions") {
                     Surface(shape = shapes.CardSmall, color = colors.surfaceVariant) {
-                        Row(Modifier.fillMaxWidth().padding(spacing.sm),
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                            Text("${selectedMatches.size} انتخاب", Modifier.weight(1f),
-                                style = MaterialTheme.typography.labelMedium)
-                            TextButton(onClick = { selectedIds = emptySet() }) { Text("لغو") }
-                            Button(onClick = {
-                                viewModel.suggestBatch(selectedMatches)
-                            }, enabled = state.submittingId == null) { Text("ثبت گروهی") }
+                        Column(Modifier.fillMaxWidth().padding(spacing.sm),
+                            verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Text("${selectedMatches.size} فایل انتخاب‌شده", Modifier.weight(1f),
+                                    style = MaterialTheme.typography.labelMedium)
+                                TextButton(onClick = { selectedIds = emptySet() },
+                                    enabled = state.submittingId == null) { Text("لغو") }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                                OutlinedButton(onClick = { viewModel.suggestBatch(selectedMatches) },
+                                    modifier = Modifier.weight(1f), enabled = state.submittingId == null,
+                                    shape = shapes.Button) { Text("ثبت پیشنهاد") }
+                                Button(onClick = { viewModel.suggestBatch(selectedMatches, share = true) },
+                                    modifier = Modifier.weight(1f), enabled = state.submittingId == null,
+                                    shape = shapes.Button) { Text("ثبت و ارسال") }
+                            }
                         }
                     }
                 }
