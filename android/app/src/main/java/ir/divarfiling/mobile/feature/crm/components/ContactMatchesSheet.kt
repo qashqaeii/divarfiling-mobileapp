@@ -137,7 +137,7 @@ fun ContactMatchesSheet(
             groups.flatMap { it.crmMatches + it.divarMatches }
         } else {
             matches?.crmMatches.orEmpty() + matches?.divarMatches.orEmpty()
-        }.sortedByDescending { it.score }
+        }.distinctBy(::contactMatchSelectionKey).sortedByDescending { it.score }
     }
     var pendingDismiss by remember(selectionSessionId) { mutableStateOf<PropertyMatchDto?>(null) }
     pendingDismiss?.let { match ->
@@ -188,7 +188,7 @@ fun ContactMatchesSheet(
     val allSelected = filteredMatches.isNotEmpty() && filteredMatches.all {
         contactMatchSelectionKey(it) in selected
     }
-    val canSubmit = selectedCount > 0 && !isSubmitting
+    val canSubmit = selectedCount > 0 && !isSubmitting && !isLoading && matches?.eligible == true
     val topMatches = remember(filteredMatches) { filteredMatches.take(3) }
 
     val shareChannels = remember(contactPhone, activeChannels, socialLinks) {
@@ -226,7 +226,7 @@ fun ContactMatchesSheet(
                         variant = DfEmptyVariant.Locked,
                     )
                 }
-                allMatches.isEmpty() -> {
+                allMatches.isEmpty() && !crmHasMore && !divarHasMore -> {
                     DfEmptyState(
                         title = "ملک مناسبی پیدا نشد",
                         subtitle = if (matches?.divarLocked == true) {
@@ -285,9 +285,10 @@ fun ContactMatchesSheet(
                     if (filteredMatches.isEmpty()) {
                         DfEmptyState(
                             title = if (searchQuery.isNotBlank()) "نتیجه‌ای برای جستجوی شما نیست" else "در این فیلتر نتیجه‌ای نیست",
-                            subtitle = "عبارت جستجو یا فیلتر دیگری را امتحان کنید.",
+                            subtitle = if (crmHasMore || divarHasMore) "برای بررسی فایل‌های بیشتر، نتایج بعدی را دریافت کنید." else "عبارت جستجو یا فیلتر دیگری را امتحان کنید.",
                             variant = DfEmptyVariant.NoResults,
                         )
+                        ContactMatchPaginationSection(activeFilter, crmHasMore, divarHasMore, isLoadingMoreCrm, isLoadingMoreDivar, paginationError, onLoadMoreCrm, onLoadMoreDivar, onRetryPagination)
                     } else if (groups.isNotEmpty() && activeFilter == MatchFilter.ALL && searchQuery.isBlank()) {
                         groups.forEach { group ->
                             val groupMatches = (group.crmMatches + group.divarMatches)
@@ -302,8 +303,10 @@ fun ContactMatchesSheet(
                                     rejectEnabled = !isSubmitting,
                                     selected = contactMatchSelectionKey(match) in selected,
                                     onToggle = {
+                                        if (!isSubmitting) {
                                         val key = contactMatchSelectionKey(match)
                                         selected = if (key in selected) selected - key else selected + key
+                                        }
                                     },
                                 )
                             }
@@ -839,10 +842,11 @@ private fun SmartMatchCard(
 
     Surface(
         onClick = onToggle,
+        enabled = rejectEnabled,
         modifier = Modifier.fillMaxWidth(),
         shape = AppShapes.Card,
         color = if (selected) androidx.compose.ui.graphics.lerp(DfThemeColors.surface(), DfThemeColors.primaryContainer(), 0.42f) else DfThemeColors.surface(),
-        border = BorderStroke(0.7.dp, DfThemeColors.outlineSubtle()),
+        border = BorderStroke(1.dp, if (selected) primary else DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
@@ -911,7 +915,7 @@ private fun SmartMatchCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    match.reasons.take(3).forEach { reason ->
+                    match.reasons.filter { it.isNotBlank() }.distinct().take(2).forEach { reason ->
                         MatchChip(reason, scoreColor, filled = false)
                     }
                 }
@@ -927,7 +931,7 @@ private fun SmartMatchCard(
                 if (match.reasons.isNotEmpty() || match.score > 0) {
                     TextButton(onClick = { showWhy = true }) {
                         Icon(DfIcons.Sparkles, null, modifier = Modifier.size(16.dp))
-                        Text("چرا مناسبه؟", modifier = Modifier.padding(start = 4.dp))
+                        Text("چرا مناسب است؟", modifier = Modifier.padding(start = 4.dp))
                     }
                 }
                 TextButton(onClick = onReject, enabled = rejectEnabled) {
@@ -939,7 +943,7 @@ private fun SmartMatchCard(
     if (showWhy) {
         AlertDialog(
             onDismissRequest = { showWhy = false },
-            title = { Text("چرا این فایل مناسبه؟") },
+            title = { Text("چرا این فایل مناسب است؟") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (match.score > 0) Text("تطابق: ${DateUtils.toPersianDigits(match.score.toString())}٪", color = scoreColor)
