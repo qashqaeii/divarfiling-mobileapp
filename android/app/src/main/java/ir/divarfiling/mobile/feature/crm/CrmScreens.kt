@@ -841,7 +841,12 @@ fun ContactsScreen(
     }
     if(showContactTools) {
         DfModalBottomSheet(onDismissRequest = { showContactTools = false }) {
-            DfSheetScaffold(title = "ابزارهای مخاطبین", onClose = { showContactTools = false }, compactContent = true, bodyHeightFraction = .86f) {
+            DfSheetScaffold(title = "ابزارهای مخاطبین",
+ headerAction = { ir.divarfiling.mobile.feature.crm.components.CrmContextHelp("مخاطبین", listOf(
+                    "ثبت مخاطب" to "مخاطب را دستی، هوشمند، از دفترچه تلفن یا فایل ورودی ثبت کنید.",
+                    "نیازهای مشتری" to "بودجه و مشخصات ملک مورد نظر را در پرونده مخاطب تکمیل کنید تا پیشنهادهای مناسب را بررسی کنید.",
+                    "پیگیری و عملیات گروهی" to "از پرونده مخاطب برای پیگیری و بررسی املاک مرتبط استفاده کنید. برای چاپ چند مخاطب، آن‌ها را انتخاب و ستون‌های خروجی را مشخص کنید."
+                )) }, onClose = { showContactTools = false }, compactContent = true, bodyHeightFraction = .86f) {
                 CrmWorkspaceRow("مخاطبین گوشی", "بررسی و انتقال مخاطبین دفترچه تلفن", DfIcons.Users) {
                     showContactTools = false; showDeviceContacts = true
                 }
