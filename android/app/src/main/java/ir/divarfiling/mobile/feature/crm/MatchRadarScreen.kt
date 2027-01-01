@@ -563,6 +563,7 @@ fun MatchRadarScreen(
                             propertyDraft = ""
                             viewModel.setFilters(status = "active", source = "all", order = "newest", minScore = 0, query = "")
                         }) { Text("پاک کردن فیلترها") }
+                        }
                     }
                 }
             }
