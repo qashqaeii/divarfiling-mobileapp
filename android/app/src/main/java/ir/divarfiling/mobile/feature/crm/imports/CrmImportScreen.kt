@@ -65,11 +65,11 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
                 }
             }
         }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp),
+        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 DfFeatureCard {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         DfFeatureSection("انتخاب مقصد")
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             CrmImportKind.entries.forEach { kind ->
@@ -119,7 +119,7 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
             }
             item {
                 DfFeatureCard {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         DfFeatureSection("فایل ورودی")
                         if (state.filename.isNotBlank()) {
                             Text(state.filename, style = AppTypography.labelLarge, color = DfThemeColors.textPrimary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -130,7 +130,7 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
                         }
                         DfFeatureAction(if (state.filename.isBlank()) "انتخاب فایل" else "تغییر فایل",
                             { picker.launch(arrayOf("text/*", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/octet-stream")) },
-                            Modifier.fillMaxWidth(), enabled = !state.busy && !state.selecting && !state.templateBusy, secondary = true)
+                            Modifier.fillMaxWidth(), enabled = !state.busy && !state.selecting && !state.templateBusy, secondary = true, icon = DfIcons.Upload)
                         Text(if (state.zonkan) "برای شناسایی برگه‌ها، فایل به سرور ارسال می‌شود؛ ثبت اطلاعات فقط پس از تأیید شماست." else "ثبت اطلاعات فقط پس از تأیید شما انجام می‌شود.",
                             style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
                         if (state.zonkan && state.sheets.isNotEmpty()) {
@@ -167,7 +167,7 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
             state.result?.let { result ->
                 item {
                     DfFeatureCard {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             DfFeatureSection(if (result.replayed) "رسید ورود قبلی" else "نتیجه ورود فایل")
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 listOf("ثبت‌شده" to result.created, "ردشده" to result.skipped, "کل ردیف‌ها" to result.totalRows).forEach { (label, count) ->
