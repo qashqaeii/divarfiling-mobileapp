@@ -182,8 +182,13 @@ fun PropertyNearbyPoisSection(
     val summary = DateUtils.toPersianDigits(listOfNotNull(score?.let { "امتیاز $it از ۱۰۰" }, status).joinToString(" · "))
     PropertyDetailSection("امکانات و دسترسی‌ها", DfIcons.Compass, modifier,
         summary = summary, identity = property.id) {
-        if (canEdit && hasCoords) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            CrmContextHelp("امکانات و دسترسی‌ها", listOf(
+                "ثبت موقعیت" to "ابتدا موقعیت ملک را روی نقشه مشخص کنید تا امکانات اطراف قابل محاسبه باشند.",
+                "امتیاز دسترسی" to "امتیاز از ۱۰۰، خلاصه‌ای از دسترسی به امکانات شناسایی‌شده اطراف ملک است؛ تضمین کیفیت یا زمان سفر نیست.",
+                "به‌روزرسانی" to "در صورت تغییر موقعیت یا نیاز به اطلاعات تازه، محاسبه امکانات اطراف را دوباره انجام دهید. نبود داده به معنی نبود امکانات نیست."
+            ))
+            if (canEdit && hasCoords) {
                 ir.divarfiling.mobile.core.design.components.DfMaterialTextButton(
                     onClick = { onFetch(hasStored || failed || processing) },
                     enabled = !isLoading,
