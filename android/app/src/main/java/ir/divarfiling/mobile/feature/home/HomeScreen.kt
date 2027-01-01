@@ -228,19 +228,32 @@ fun HomeScreen(
                         onNavigateProperties = onNavigateProperties, onNavigateContacts = onNavigateContacts))
                     Surface(
                         onClick = onNavigateRadar,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                         shape = AppShapes.CardSmall,
-                        color = DfThemeColors.surface(),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                        color = DfThemeColors.primary().copy(alpha = 0.065f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.22f)),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                         ) {
-                            Icon(DfIcons.LocateFixed, contentDescription = null, tint = DfThemeColors.primary(), modifier = Modifier.size(18.dp))
-                            Text("رادار هوشمند", style = AppTypography.labelLarge, color = DfThemeColors.textPrimary(), modifier = Modifier.weight(1f))
-                            Text("تطبیق فایل و مشتری", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                            Surface(shape = AppShapes.CardSmall, color = DfThemeColors.primary().copy(alpha = 0.12f)) {
+                                androidx.compose.foundation.layout.Box(
+                                    modifier = Modifier.size(34.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(DfIcons.LocateFixed, contentDescription = null,
+                                        tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("رادار هوشمند", style = AppTypography.labelLarge,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                    color = DfThemeColors.textPrimary())
+                                Text("تطبیق هوشمند فایل و مشتری", style = AppTypography.labelSmall,
+                                    color = DfThemeColors.textSecondary())
+                            }
                             Icon(DfIcons.ChevronLeft, contentDescription = null, tint = DfThemeColors.textSecondary(), modifier = Modifier.size(16.dp))
                         }
                     }
