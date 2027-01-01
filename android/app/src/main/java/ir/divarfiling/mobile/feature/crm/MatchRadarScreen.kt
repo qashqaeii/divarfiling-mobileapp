@@ -170,8 +170,8 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
 
     suspend fun rewriteShareMessage(message: String): String {
         val result = api.aiShareCopy(ir.divarfiling.mobile.core.network.AiShareCopyRequest(
-            mode = ir.divarfiling.mobile.core.network.AiShareCopyMode.MESSAGE, currentText = message))
-        if (!result.ok) error("بازنویسی متن انجام نشد.")
+            mode = ir.divarfiling.mobile.core.network.AiShareCopyMode.RADAR_SHARE, currentText = message))
+        if (!result.ok) error(result.error ?: "بازنویسی متن انجام نشد.")
         val rewritten = ((result.data as? JsonObject)?.get("text") as? JsonPrimitive)?.contentOrNull
             ?.takeIf { it.isNotBlank() } ?: error("متن پیشنهادی دریافت نشد.")
         val urlPattern = Regex("https?://[^\\s]+")
@@ -853,7 +853,7 @@ private fun RadarShareDialog(draft: RadarShareDraft, onClose: () -> Unit, onRewr
                             } catch (exc: CancellationException) {
                                 throw exc
                             } catch (exc: Exception) {
-                                rewriteError = "بازنویسی انجام نشد؛ متن فعلی حفظ شد."
+                                rewriteError = (exc.message?.takeIf { it.any { ch -> ch in '\u0600'..'\u06ff' } } ?: "بازنویسی انجام نشد.") + " متن فعلی حفظ شد."
                             } finally {
                                 rewriting = false
                             }
