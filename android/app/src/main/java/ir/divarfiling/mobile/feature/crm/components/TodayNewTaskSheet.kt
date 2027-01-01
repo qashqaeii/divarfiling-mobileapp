@@ -1,6 +1,14 @@
 package ir.divarfiling.mobile.feature.crm.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.unit.dp
+import ir.divarfiling.mobile.core.design.AppShapes
+import ir.divarfiling.mobile.core.design.AppSpacing
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,16 +45,16 @@ fun TodayNewTaskSheet(
     val selectedName = contactChoices.firstOrNull { it.first.id == selectedContactId }?.second.orEmpty()
 
     DfSheetScaffold(
-        title = "کار جدید",
-        subtitle = "یادآور یا پیگیری جدید برای مخاطب ثبت کنید",
-        icon = DfIcons.ListTodo,
+        title = "یادآور جدید",
+        subtitle = "زمان پیگیری مشتری را مشخص کنید تا فراموش نشود",
+        icon = DfIcons.Bell,
         sectionLabel = "میز کار",
         onClose = if (isSubmitting) null else onDismiss,
         bodyHeightFraction = 0.78f,
         compactContent = true,
         footer = {
             DfSheetActions(
-                primaryText = if (isSubmitting) "در حال ثبت…" else "ثبت کار",
+                primaryText = if (isSubmitting) "در حال ثبت…" else "ثبت یادآور",
                 onPrimary = onSubmit,
                 primaryEnabled = !isSubmitting && selectedContactId != null && title.isNotBlank(),
                 isSubmitting = isSubmitting,
@@ -54,7 +62,11 @@ fun TodayNewTaskSheet(
             )
         },
     ) {
-        DfSheetSection(title = "جزئیات کار") {
+        DfSheetSection(title = "اطلاعات یادآور") {
+            Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surface(),
+                border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
+                Column(Modifier.fillMaxWidth().padding(AppSpacing.md),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
             if (contacts.isEmpty()) {
                 Text(
                     text = "ابتدا یک مخاطب در CRM ثبت کنید",
@@ -75,8 +87,8 @@ fun TodayNewTaskSheet(
             DfTextField(
                 value = title,
                 onValueChange = onTitleChange,
-                label = "عنوان کار",
-                placeholder = "مثلاً پیگیری تماس",
+                label = "موضوع یادآور",
+                placeholder = "مثلاً تماس برای بازدید ملک",
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 enabled = !isSubmitting,
@@ -86,6 +98,8 @@ fun TodayNewTaskSheet(
                 onChange = onDueChange,
                 enabled = !isSubmitting,
             )
+                }
+            }
         }
     }
 }
