@@ -796,6 +796,8 @@ fun ContactDetailScreen(
         }
     }
 
+    var filingAiBusy by remember { mutableStateOf(false) }
+    var filingAiError by remember { mutableStateOf<String?>(null) }
     if (state.showSendFilingSheet) {
         SendFilingSheet(
             step = state.filingPickerStep,
@@ -816,6 +818,26 @@ fun ContactDetailScreen(
             onNoteChange = viewModel::onSendListingNoteChange,
             onToggleTemplatePicker = viewModel::toggleTemplatePicker,
             onApplyTemplate = viewModel::applyMessageTemplate,
+            aiLoading = filingAiBusy,
+            aiError = filingAiError,
+            onGenerateAi = {
+                val original = state.sendListingNote
+                val listing = state.filingListings.firstOrNull { it.token == state.selectedListingToken }
+                if (!filingAiBusy && listing != null) {
+                    filingAiBusy = true
+                    filingAiError = null
+                    val contextText = listOfNotNull(
+                        listing.title?.takeIf { it.isNotBlank() },
+                        original.takeIf { it.isNotBlank() }
+                    ).joinToString("\n")
+                    viewModel.rewritePortfolioMessage(contextText) { generated, error ->
+                        filingAiBusy = false
+                        if (generated != null && state.sendListingNote == original) {
+                            viewModel.onSendListingNoteChange(generated)
+                        } else filingAiError = error ?: "متن تغییر کرده است؛ دوباره تلاش کنید."
+                    }
+                }
+            },
             onDismiss = { viewModel.toggleSendFilingSheet(false) },
             onDatasetSelected = viewModel::selectFilingDataset,
             onBackToDatasets = viewModel::backToFilingDatasets,
