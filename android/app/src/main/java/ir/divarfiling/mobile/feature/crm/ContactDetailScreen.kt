@@ -127,6 +127,36 @@ fun ContactDetailScreen(
         }
     }
 
+    state.portfolioSharePreview?.let { preview ->
+        var message by rememberSaveable(preview.message) { mutableStateOf(preview.message) }
+        AlertDialog(
+            onDismissRequest = viewModel::clearPortfolioSharePreview,
+            title = { Text("پیش‌نمایش پیام املاک") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                    Text("متن و لینک‌های عمومی را قبل از ارسال بررسی کنید.")
+                    ir.divarfiling.mobile.feature.ai.voice.VoiceTextField(
+                        value = message, onValueChange = { message = it },
+                        modifier = Modifier.fillMaxWidth(), label = "متن پیام",
+                        minLines = 3, maxLines = 8,
+                    )
+                    TextButton(onClick = { message = preview.message },
+                        enabled = message != preview.message) { Text("بازگردانی متن اولیه") }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    ContactSocialShare.open(context, preview.copy(message = message))
+                    viewModel.clearPortfolioSharePreview()
+                }, enabled = message.isNotBlank()) {
+                    Text(if (preview.channel == "copy") "کپی متن" else "ادامه ارسال")
+                }
+            },
+            dismissButton = { TextButton(onClick = viewModel::clearPortfolioSharePreview) { Text("انصراف") } },
+        )
+    }
+
     LaunchedEffect(state.pendingSocialShare) {
         val pending = state.pendingSocialShare ?: return@LaunchedEffect
         ContactSocialShare.open(context, pending)
@@ -422,7 +452,7 @@ fun ContactDetailScreen(
                         }
                         if (properties.isNotEmpty()) {
                             item {
-                                ContactDetailSectionHeader("املاک مرتبط", properties.size)
+                                ContactDetailSectionHeader("فایل‌های املاک من", properties.size)
                                 if (detail.canEdit) TextButton(
                                     onClick = {
                                         selectedPropertyIds = if (selectedProperties.size == properties.size) arrayListOf()
