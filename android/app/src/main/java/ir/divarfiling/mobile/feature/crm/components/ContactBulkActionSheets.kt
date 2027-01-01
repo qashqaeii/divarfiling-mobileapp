@@ -219,23 +219,23 @@ fun ContactsSelectionBar(
     onPrint: (() -> Unit)? = null,
 ) {
     val countLabel = DateUtils.toPersianDigits(selectedCount.toString())
-    var expanded by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     ir.divarfiling.mobile.core.design.components.DfSelectionBar(
         label = "$countLabel مخاطب", onCancel = onCancel, enabled = enabled, modifier = modifier,
     ) {
-            if (onPrint != null) androidx.compose.material3.IconButton(onClick = onPrint, enabled = enabled) {
-                Icon(DfIcons.File, "چاپ / PDF")
+        if (onPrint != null) androidx.compose.material3.IconButton(onClick = onPrint, enabled = enabled) {
+            Icon(DfIcons.Printer, "چاپ مخاطبین انتخاب‌شده")
+        }
+        androidx.compose.material3.IconButton(onClick = onPrimary, enabled = enabled) {
+            Icon(
+                if (primaryText.contains("بازیابی")) DfIcons.RotateCcw else DfIcons.Archive,
+                primaryText,
+            )
+        }
+        if (secondaryText != null && onSecondary != null) {
+            androidx.compose.material3.IconButton(onClick = onSecondary, enabled = enabled) {
+                Icon(DfIcons.Archive, secondaryText)
             }
-            androidx.compose.foundation.layout.Box {
-                androidx.compose.material3.IconButton(onClick = { expanded = true }, enabled = enabled) {
-                    Icon(DfIcons.MoreVertical, "عملیات گروهی")
-                }
-                androidx.compose.material3.DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    androidx.compose.material3.DropdownMenuItem(text = { Text(primaryText) }, enabled = enabled, onClick = { expanded = false; onPrimary() })
-                    if (secondaryText != null && onSecondary != null) {
-                        androidx.compose.material3.DropdownMenuItem(text = { Text(secondaryText) }, enabled = enabled, onClick = { expanded = false; onSecondary() })
-                    }
-                }
-            }
+        }
+
     }
 }
