@@ -227,14 +227,17 @@ class CrmRepository @Inject constructor(
         matches: List<PropertyMatchDto>,
         note: String? = null,
         requirePublicLinks: Boolean = false,
+        requireAll: Boolean = false,
     ): ApiResult<ContactSuggestResponse> {
         return try {
             val response = api.suggestContactMatches(
                 contactId,
-                ContactSuggestRequest(matches = matches, note = note, requirePublicLinks = requirePublicLinks),
+                ContactSuggestRequest(matches = matches, note = note, requirePublicLinks = requirePublicLinks, requireAll = requireAll),
             )
             if (!response.ok) return ApiResult.Error(response.error ?: "ثبت پیشنهاد ناموفق")
             ApiResult.Success(response.requireData(json))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             ApiResult.Error(e.message ?: "خطای شبکه")
         }
