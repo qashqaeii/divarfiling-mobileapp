@@ -5,6 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.core.design.AppTypography
@@ -20,6 +25,8 @@ import ir.divarfiling.mobile.feature.crm.PropertyConstants
 internal fun CrmExportFilters(properties: Boolean, filters: Map<String, String>,
     onChange: (Map<String, String>) -> Unit, exporting: Boolean,
     locations: PropertyLocationOptionsDto? = null, loading: Boolean = false, retry: (() -> Unit)? = null) {
+    var expanded by remember { mutableStateOf(false) }
+    val activeCount = filters.count { (key, value) -> key != "archive_scope" && value.isNotBlank() }
     fun set(key: String, value: String) {
         onChange(filters.toMutableMap().apply { if (value.isBlank()) remove(key) else put(key, value)
             if (key == "archive_scope") remove("archive_due")
@@ -27,14 +34,18 @@ internal fun CrmExportFilters(properties: Boolean, filters: Map<String, String>,
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("محدوده خروجی", style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
-        Text("فیلترهای این بخش مستقل از فهرست هستند؛ تمام نتایج منطبق در سرور صادر می‌شوند.",
+        Text("تمام نتایج مطابق فیلترهای زیر در فایل خروجی قرار می‌گیرند.",
             style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         val scope = linkedMapOf("active" to "جاری", "archived" to "بایگانی", "all" to "همه")
         DfDropdown(label = "محدوده", value = scope[filters["archive_scope"]] ?: "جاری",
             options = scope.values.toList(), enabled = !exporting,
             onSelect = { label -> set("archive_scope", scope.entries.first { it.value == label }.key) })
-        DfGlassTextButton(text = "پاک کردن فیلترها و انتخاب همه", enabled = !exporting,
-            onClick = { onChange(mapOf("archive_scope" to "all")) }, compact = true)
+        TextButton(onClick = { expanded = !expanded }, enabled = !exporting) {
+            Text((if (expanded) "بستن فیلترهای تکمیلی" else "فیلترهای تکمیلی") + if (activeCount > 0) " (${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(activeCount.toString())})" else "")
+        }
+        if (activeCount > 0) DfGlassTextButton(text = "پاک کردن فیلترهای تکمیلی", enabled = !exporting,
+            onClick = { onChange(mapOf("archive_scope" to (filters["archive_scope"] ?: "active"))) }, compact = true)
+        if (expanded) {
         DfTextField(value = filters["q"].orEmpty(), onValueChange = { set("q", it) },
             label = "جستجو", enabled = !exporting)
         if (properties) {
@@ -55,6 +66,7 @@ internal fun CrmExportFilters(properties: Boolean, filters: Map<String, String>,
             ExportChoice("وضعیت", "status", CrmConstants.COMMUNICATION_STATUSES, filters, !exporting, ::set)
             ExportChoice("اولویت", "priority", CrmConstants.PRIORITIES, filters, !exporting, ::set)
             ExportChoice("منبع", "source", CrmConstants.SOURCES, filters, !exporting, ::set)
+        }
         }
     }
 }
