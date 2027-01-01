@@ -128,13 +128,13 @@ fun DfUnifiedSheetActions(
         if (shouldStackSheetActions(maxWidth.value, LocalDensity.current.fontScale, primaryText.length, secondaryText.length)) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 DfUnifiedButton(primaryText, onPrimary, Modifier.fillMaxWidth(), if (destructive) DfButtonKind.DestructiveFilled else DfButtonKind.Primary,
-                    enabled = primaryEnabled, loading = isSubmitting)
+                    enabled = primaryEnabled && !isSubmitting, loading = isSubmitting)
                 DfUnifiedButton(secondaryText, onSecondary, Modifier.fillMaxWidth(), DfButtonKind.Secondary, enabled = !isSubmitting)
             }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
                 DfUnifiedButton(primaryText, onPrimary, Modifier.weight(1.8f), if (destructive) DfButtonKind.DestructiveFilled else DfButtonKind.Primary,
-                    enabled = primaryEnabled, loading = isSubmitting)
+                    enabled = primaryEnabled && !isSubmitting, loading = isSubmitting)
                 DfUnifiedButton(secondaryText, onSecondary, Modifier.weight(1f), DfButtonKind.Secondary, enabled = !isSubmitting)
             }
         }
