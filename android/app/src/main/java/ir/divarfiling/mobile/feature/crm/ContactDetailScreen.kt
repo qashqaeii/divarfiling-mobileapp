@@ -225,6 +225,8 @@ fun ContactDetailScreen(
                         onDeviceTransfer = { requestedDeviceTransfer = true },
                     )
                     val statusForBar = contactCommunicationStatus(contactInfo)
+                    val canManage = detail.canEdit && !contactInfo.isArchived
+                    val canMatch = canManage && CrmConstants.isMatchEligible(contactInfo.customerType)
                     var section by rememberSaveable(contactInfo.id) { mutableStateOf("overview") }
                     val listings = detail.linkedListings
                     val properties = detail.properties
@@ -333,7 +335,7 @@ fun ContactDetailScreen(
                                 Modifier.padding(horizontal = AppSpacing.screenHorizontal))
                         }
                         if(section == "overview") {
-                        if (detail.canEdit && CrmConstants.isMatchEligible(contactInfo.customerType) && !contactInfo.isArchived) {
+                        if (canMatch && nbaAction.kind != ContactNbaKind.ViewSuggestions) {
                             item(key = "contact-smart-matches") {
                                 ContactDetailEmptyActionCard(
                                     title = "فایل‌های پیشنهادی",
@@ -344,7 +346,7 @@ fun ContactDetailScreen(
                                 )
                             }
                         }
-                        item {
+                        if (canManage || nbaAction.kind == ContactNbaKind.Call || nbaAction.kind == ContactNbaKind.ContinueDeal) item {
                             ContactDetailNextStepCard(
                                 title = nbaAction.title,
                                 subtitle = nbaAction.subtitle,
@@ -402,7 +404,10 @@ fun ContactDetailScreen(
                         }
                         if(section == "followup") {
                         val reminders = detail.reminders
-                        if(reminders.isEmpty()) item {
+                        if (!canManage && reminders.isEmpty() && detail.deals.isEmpty()) item {
+                            Text("پیگیری یا معامله‌ای ثبت نشده است.", modifier = Modifier.padding(AppSpacing.screenHorizontal), color = DfThemeColors.textSecondary())
+                        }
+                        if(reminders.isEmpty() && canManage) item {
                             ContactDetailEmptyActionCard(title = "یادآوری ثبت نشده", subtitle = "پیگیری بعدی را تنظیم کنید", cta = "یادآور جدید", onClick = { viewModel.toggleReminderDialog(true) }, icon = DfIcons.Bell)
                         }
                         if (reminders.isNotEmpty()) {
@@ -421,7 +426,7 @@ fun ContactDetailScreen(
 
                         val deals = detail.deals
                         if (deals.isNotEmpty()) item { ContactDetailSectionHeader("معاملات", deals.size) }
-                        if (deals.isEmpty()) {
+                        if (deals.isEmpty() && canManage) {
                             item {
                                 ContactDetailEmptyActionCard(
                                     title = "هنوز معامله‌ای ثبت نشده",
@@ -512,7 +517,10 @@ fun ContactDetailScreen(
                             }
                         }
 
-                        if(properties.isEmpty() && listings.isEmpty()) item {
+                        if(properties.isEmpty() && listings.isEmpty() && !canManage) item {
+                            Text("فایل مرتبطی ثبت نشده است.", modifier = Modifier.padding(AppSpacing.screenHorizontal), color = DfThemeColors.textSecondary())
+                        }
+                        if(properties.isEmpty() && listings.isEmpty() && canManage) item {
                             ContactDetailEmptyActionCard(title = "فایل مرتبطی ثبت نشده", subtitle = "فایل مناسب را برای مخاطب ارسال کنید", cta = "ارسال فایل", onClick = { viewModel.toggleSendFilingSheet(true) }, icon = DfIcons.Share2)
                         }
                         }
