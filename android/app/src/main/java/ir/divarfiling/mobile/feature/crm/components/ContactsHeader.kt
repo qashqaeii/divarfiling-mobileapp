@@ -113,6 +113,10 @@ fun ContactsHeader(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (onAddContact != null) IconButton(onClick = onAddContact, modifier = Modifier.size(48.dp)) {
+                Icon(DfIcons.UserPlus, "مخاطب جدید", tint = iconTint, modifier = Modifier.size(20.dp))
+            }
+            voiceAssistant?.invoke()
             ir.divarfiling.mobile.core.design.components.DfHeaderNotificationButton(notificationCount, onNotificationsClick)
             IconButton(
                 onClick = onMenuClick,
@@ -128,16 +132,7 @@ fun ContactsHeader(
                 )
             }
         }
-            if (onAddContact != null || voiceAssistant != null) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (onAddContact != null) androidx.compose.material3.TextButton(onClick = onAddContact) {
-                        Icon(DfIcons.UserPlus, null, modifier = Modifier.size(18.dp))
-                        Text("مخاطب جدید", modifier = Modifier.padding(start = 4.dp))
-                    }
-                    voiceAssistant?.invoke()
-                }
-            }
+
         }
     }
 }
