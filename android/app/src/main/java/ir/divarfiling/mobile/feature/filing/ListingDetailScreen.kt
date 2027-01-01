@@ -323,13 +323,19 @@ fun ListingDetailScreen(
         DfModalBottomSheet(onDismissRequest = viewModel::dismissSendDialog) {
                 ListingSendSheet(
                 note = state.sendNote,
-                previewText = sendPreview,
+                previewText = state.sendPreviewOverride ?: sendPreview,
                 isSubmitting = state.isLinking,
+                isGenerating = state.sendAiLoading,
+                aiError = state.sendAiError,
+                canUndoAi = state.sendPreviewPrevious != null,
+                onGenerateAi = { viewModel.generateSendPreview(state.sendPreviewOverride ?: sendPreview) },
+                onUndoAi = viewModel::undoSendAi,
+                onPreviewChange = viewModel::onSendPreviewChange,
                 onNoteChange = viewModel::onSendNoteChange,
                 onSend = { viewModel.sendToContact(false) },
                 onSendWhatsApp = { viewModel.sendToContact(true) },
                 onSendBale = {
-                    DossierShareActions.openBale(context, sendPreview)
+                    DossierShareActions.openBale(context, state.sendPreviewOverride ?: sendPreview)
                     viewModel.sendToContact(false)
                 },
                 onDismiss = viewModel::dismissSendDialog,
