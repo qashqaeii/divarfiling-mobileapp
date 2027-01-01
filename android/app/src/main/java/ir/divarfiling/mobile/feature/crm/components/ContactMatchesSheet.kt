@@ -205,6 +205,13 @@ fun ContactMatchesSheet(
         ) {
             DfSheetHeader(
                 title = "فایل‌های پیشنهادی",
+                compact = true,
+                headerAction = { CrmContextHelp("فایل‌های پیشنهادی", listOf(
+                    "پیشنهادها از کجا می‌آیند؟" to "ملک‌های املاک من و فایلینگ دیوار با نیازهای ثبت‌شده مخاطب مقایسه می‌شوند.",
+                    "انتخاب فایل" to "با فیلتر منبع و درصد تطبیق، فایل‌ها را بررسی کنید. جستجو روی نتایج بارگذاری‌شده انجام می‌شود.",
+                    "ثبت و ارسال" to "فایل‌های مناسب را انتخاب کنید و پیشنهاد را ثبت یا از مسیر پیام‌رسان ارسال کنید.",
+                    "نتایج نامناسب" to "اگر مشتری ملکی را رد کرده است، رد ملک را ثبت کنید تا برای همین مخاطب دوباره پیشنهاد نشود."
+                )) },
                 subtitle = if (isLoading) null else "${DateUtils.toPersianDigits(serverTotalCount.toString())} پیشنهاد · بهترین تطبیق ${DateUtils.toPersianDigits((allMatches.maxOfOrNull { it.score } ?: 0).toString())}٪",
                 onClose = if (isSubmitting) null else onDismiss,
             )
