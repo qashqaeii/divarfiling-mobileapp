@@ -166,6 +166,8 @@ fun ContactsScreen(
     var showSaveFilterDialog by remember { mutableStateOf(false) }
     var saveFilterName by remember { mutableStateOf("") }
     var showCreateMenu by remember { mutableStateOf(false) }
+    var showBulkTagDialog by remember { mutableStateOf(false) }
+    var bulkTagDraft by remember { mutableStateOf("") }
     var showContactFilters by rememberSaveable { mutableStateOf(false) }
     var showContactTools by rememberSaveable { mutableStateOf(false) }
     var showDeviceContacts by remember { mutableStateOf(false) }
@@ -339,6 +341,39 @@ fun ContactsScreen(
         }
     }
 
+    if (showBulkTagDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { if (!state.bulkSubmitting) showBulkTagDialog = false },
+            title = { Text("افزودن برچسب گروهی") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
+                    Text("برچسب جدید به مخاطبین انتخاب‌شده اضافه می‌شود و برچسب‌های قبلی حفظ خواهند شد.")
+                    androidx.compose.material3.OutlinedTextField(
+                        value = bulkTagDraft,
+                        onValueChange = { bulkTagDraft = it.take(80) },
+                        label = { Text("نام برچسب") },
+                        singleLine = true,
+                    )
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        viewModel.addTagToSelectedContacts(bulkTagDraft)
+                        showBulkTagDialog = false
+                        bulkTagDraft = ""
+                    },
+                    enabled = !state.bulkSubmitting && bulkTagDraft.isNotBlank(),
+                ) { Text("افزودن برچسب") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { showBulkTagDialog = false }) {
+                    Text("انصراف")
+                }
+            },
+        )
+    }
+
     if (state.showBulkConfirm) {
         val eligibleCount = state.bulkConfirmEligibleCount
         val legacyRestoreCount = state.selectedContactIds.count { id ->
@@ -406,6 +441,7 @@ fun ContactsScreen(
                         ContactsSelectionBar(
                             selectedCount = selectedCount,
                             onPrint = printContacts,
+                            onAddTag = { showBulkTagDialog = true },
                             primaryText = "بازیابی انتخاب‌شده‌ها",
                             onPrimary = viewModel::requestBulkRestoreConfirm,
                             onCancel = viewModel::toggleSelectMode,
@@ -419,6 +455,7 @@ fun ContactsScreen(
                         ContactsSelectionBar(
                             selectedCount = selectedCount,
                             onPrint = printContacts,
+                            onAddTag = { showBulkTagDialog = true },
                             primaryText = "بازیابی بایگانی‌ها",
                             onPrimary = viewModel::requestBulkRestoreConfirm,
                             secondaryText = "بایگانی جاری‌ها",
@@ -434,6 +471,7 @@ fun ContactsScreen(
                         ContactsSelectionBar(
                             selectedCount = selectedCount,
                             onPrint = printContacts,
+                            onAddTag = { showBulkTagDialog = true },
                             primaryText = "بایگانی انتخاب‌شده‌ها",
                             onPrimary = viewModel::requestBulkArchiveConfirm,
                             onCancel = viewModel::toggleSelectMode,
