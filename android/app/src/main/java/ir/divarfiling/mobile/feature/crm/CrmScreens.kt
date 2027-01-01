@@ -462,14 +462,14 @@ fun ContactsScreen(
                         notificationCount = state.notificationBadgeCount,
                         onNotificationsClick = onNavigateNotifications,
                         onMenuClick = { showContactTools = true },
-                        onAddContact = { showCreateMenu = true },
-                        voiceAssistant = {
+                        onAddContact = if (!state.selectMode && state.archiveScope == ContactArchiveScope.ACTIVE) ({ showCreateMenu = true }) else null,
+                        voiceAssistant = if (!state.selectMode && state.archiveScope == ContactArchiveScope.ACTIVE) ({
                             SmartCommandHost(profile = SmartCommandProfileKey.CONTACTS,
                                 onNavigateContact = onContactClick, onNavigateProperty = onPropertyClick,
                                 onNavigateTodayContext = onSmartCommandNavigateToday,
                                 onNavigatePropertiesContext = onSmartCommandNavigateProperties,
                                 compactEntry = true)
-                        },
+                        }) else null,
                         onBack = onBack,
                         title = if (ownerMode) "مالکین" else "مخاطبین",
                         subtitle = buildString {
@@ -489,13 +489,13 @@ fun ContactsScreen(
                     Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
                         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         DfPanelSearchField(query = state.query, onQueryChange = viewModel::onQueryChange,
-                            placeholder = "نام، شماره یا شرکت…", onSearch = viewModel::search,
-                            modifier = Modifier.weight(1f))
+                            placeholder = "نام، شماره یا شرکت…", onSearch = { contactFocus.clearFocus(); viewModel.search() },
+                            modifier = Modifier.weight(1f), compact = true)
                         Surface(onClick = { contactFocus.clearFocus(); showContactFilters = true },
                             shape = FilingChrome.shapeSmall, color = FilingChrome.surface(), border = FilingChrome.border(emphasized = contactFilterCount > 0)) {
-                            Row(Modifier.heightIn(min = 52.dp).padding(horizontal = 10.dp),
+                            Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Icon(DfIcons.Filter, contentDescription = "فیلتر مخاطبین", tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
+                                Icon(DfIcons.Filter, contentDescription = "فیلتر مخاطبین", tint = if (contactFilterCount > 0) DfThemeColors.primary() else DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
                                 if(contactFilterCount > 0) Text(DateUtils.toPersianDigits(contactFilterCount.toString()), style = AppTypography.labelSmall, color = DfThemeColors.primary())
                             }
                         }
@@ -647,7 +647,7 @@ fun ContactsScreen(
                                 if (!state.selectMode) onContactClick(contact.id)
                             },
                             onSuggestClick = if (
-                                !contact.isArchived &&
+                                !state.selectMode && !contact.isArchived &&
                                 CrmConstants.isMatchEligible(contact.customerType)
                             ) {
                                 { onContactSuggest(contact.id) }
