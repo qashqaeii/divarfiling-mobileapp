@@ -725,6 +725,11 @@ fun PropertiesScreen(
         DfModalBottomSheet(onDismissRequest = { showPropertyTools = false }) {
             DfSheetScaffold(
                 title = "ابزارهای املاک من",
+                headerAction = { ir.divarfiling.mobile.feature.crm.components.CrmContextHelp("املاک من", listOf(
+                    "ثبت ملک" to "ملک جدید را دستی یا با ثبت هوشمند وارد کنید. برای انتقال چند فایل از ورود گروهی استفاده کنید.",
+                    "جستجو و مدیریت" to "با جستجو و فیلترها فایل مورد نظر را پیدا کنید. فایل‌های بایگانی‌شده از بخش بایگانی قابل بازیابی هستند.",
+                    "عملیات گروهی و چاپ" to "چند ملک را انتخاب کنید. از نوار پایین برای اشتراک یا چاپ استفاده کنید؛ سایر عملیات در منوی بیشتر قرار دارند. در چاپ، ستون‌ها را انتخاب و از سرویس چاپ گوشی برای چاپ یا PDF استفاده کنید."
+                )) },
                 subtitle = "ثبت، سازمان‌دهی و مدیریت فایل‌ها",
                 onClose = { showPropertyTools = false },
                 compactContent = true,
