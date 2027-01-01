@@ -136,9 +136,11 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
     }
 
     fun scheduleFollowUp(match: RadarMatch) {
-        if (mutable.value.submittingId != null || match.status == "suggested" || match.status == "dismissed") return
+        if (mutable.value.submittingId != null || mutable.value.loading ||
+            match.status == "suggested" || match.status == "dismissed" ||
+            mutable.value.items.none { it == match }) return
+        mutable.value = mutable.value.copy(submittingId = match.id, notice = null)
         viewModelScope.launch {
-            mutable.value = mutable.value.copy(submittingId = match.id, notice = null)
             try {
                 val dueAt = OffsetDateTime.now(ZoneId.systemDefault())
                     .plusDays(1).withHour(10).withMinute(0).withSecond(0).withNano(0)
@@ -181,14 +183,16 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
     fun closeShareDraft() { mutable.value = mutable.value.copy(shareDraft = null) }
 
     fun act(match: RadarMatch, dismiss: Boolean, share: Boolean = false) {
-        if (mutable.value.submittingId != null || match.status == "suggested" || match.status == "dismissed") return
-        if (match.source == "crm" && match.propertyId == null ||
+        if (mutable.value.submittingId != null || mutable.value.loading ||
+            match.status == "suggested" || match.status == "dismissed" ||
+            mutable.value.items.none { it == match }) return
+        if (match.source !in setOf("crm", "divar") || match.source == "crm" && (match.propertyId ?: 0L) <= 0L ||
             match.source == "divar" && match.listingToken.isNullOrBlank()) {
             mutable.value = mutable.value.copy(notice = "اطلاعات ملک برای این عملیات کامل نیست.")
             return
         }
+        mutable.value = mutable.value.copy(submittingId = match.id, notice = null)
         viewModelScope.launch {
-            mutable.value = mutable.value.copy(submittingId = match.id, notice = null)
             try {
                 val payload = PropertyMatchDto(
                     source = match.source,
@@ -243,18 +247,18 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
     }
 
     fun suggestBatch(matches: List<RadarMatch>, share: Boolean = false) {
-        if (mutable.value.submittingId != null || matches.isEmpty() || matches.size > 10 ||
+        if (mutable.value.submittingId != null || mutable.value.loading || matches.isEmpty() || matches.size > 10 ||
             matches.map { it.contactId }.distinct().size != 1 ||
             matches.map { it.id }.distinct().size != matches.size ||
             matches.any { candidate -> mutable.value.items.none { it == candidate } } ||
             matches.any { it.status == "suggested" || it.status == "dismissed" ||
-                (it.source == "crm" && it.propertyId == null) ||
+                it.source !in setOf("crm", "divar") || (it.source == "crm" && (it.propertyId ?: 0L) <= 0L) ||
                 (it.source == "divar" && it.listingToken.isNullOrBlank()) }) {
             mutable.value = mutable.value.copy(notice = "فقط ۱ تا ۱۰ پیشنهاد معتبر برای یک مشتری انتخاب کنید.")
             return
         }
+        mutable.value = mutable.value.copy(submittingId = matches.first().id, notice = null)
         viewModelScope.launch {
-            mutable.value = mutable.value.copy(submittingId = matches.first().id, notice = null)
             try {
                 val payload = matches.map {
                     PropertyMatchDto(source = it.source, score = it.score, title = it.title,
