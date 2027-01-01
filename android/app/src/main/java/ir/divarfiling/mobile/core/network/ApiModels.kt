@@ -448,7 +448,7 @@ data class PropertyMatchDto(
     @SerialName("thumbnail_url") val thumbnailUrl: String? = null,
     @SerialName("image_url") val imageUrl: String? = null,
     val images: List<String> = emptyList(),
-    @SerialName("source_health") val sourceHealth: String? = null,
+    @SerialName("source_health") val sourceHealth: ListingSourceHealthDto? = null,
     @SerialName("source_status") val sourceStatus: String? = null,
 )
 
