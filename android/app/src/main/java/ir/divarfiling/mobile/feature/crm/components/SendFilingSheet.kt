@@ -29,6 +29,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -90,6 +91,9 @@ fun SendFilingSheet(
     onNoteChange: (String) -> Unit,
     onToggleTemplatePicker: (Boolean) -> Unit,
     onApplyTemplate: (MessageTemplateDto) -> Unit,
+    aiLoading: Boolean = false,
+    aiError: String? = null,
+    onGenerateAi: () -> Unit = {},
     onDismiss: () -> Unit,
     onDatasetSelected: (String) -> Unit,
     onBackToDatasets: () -> Unit,
@@ -177,6 +181,12 @@ fun SendFilingSheet(
                     onToggleMessageExpanded = { messageExpanded = !messageExpanded },
                     onToggleTemplatePicker = onToggleTemplatePicker,
                     onApplyTemplate = onApplyTemplate,
+            aiLoading = aiLoading,
+            aiError = aiError,
+            onGenerateAi = onGenerateAi,
+                    aiLoading = aiLoading,
+                    aiError = aiError,
+                    onGenerateAi = onGenerateAi,
                 )
             }
         }
@@ -344,6 +354,9 @@ private fun SendFilingListingStep(
     onToggleMessageExpanded: () -> Unit,
     onToggleTemplatePicker: (Boolean) -> Unit,
     onApplyTemplate: (MessageTemplateDto) -> Unit,
+    aiLoading: Boolean = false,
+    aiError: String? = null,
+    onGenerateAi: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -716,6 +729,9 @@ private fun SendFilingMessageSection(
     onToggleExpanded: () -> Unit,
     onToggleTemplatePicker: (Boolean) -> Unit,
     onApplyTemplate: (MessageTemplateDto) -> Unit,
+    aiLoading: Boolean = false,
+    aiError: String? = null,
+    onGenerateAi: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -771,6 +787,16 @@ private fun SendFilingMessageSection(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             ) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onGenerateAi, enabled = hasSelection && !isSubmitting && !aiLoading) {
+                        if (aiLoading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        else Icon(DfIcons.Sparkles, contentDescription = "تولید یادداشت با هوش مصنوعی",
+                            modifier = Modifier.size(20.dp), tint = DfThemeColors.primary())
+                    }
+                }
+                aiError?.let { Text(it, style = AppTypography.labelSmall,
+                    color = DfThemeColors.error()) }
                 DfTextField(
                     value = note,
                     onValueChange = onNoteChange,
@@ -801,6 +827,9 @@ private fun SendFilingTemplatePicker(
     isSubmitting: Boolean,
     onToggleShowAll: () -> Unit,
     onApplyTemplate: (MessageTemplateDto) -> Unit,
+    aiLoading: Boolean = false,
+    aiError: String? = null,
+    onGenerateAi: () -> Unit = {},
 ) {
     when {
         templatesLoading -> {
