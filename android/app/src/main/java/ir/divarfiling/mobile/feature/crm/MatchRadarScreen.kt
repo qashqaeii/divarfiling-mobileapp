@@ -664,6 +664,7 @@ fun MatchRadarScreen(
         }
     }
 }
+}
 
 @Composable
 private fun RadarOpportunityCard(
