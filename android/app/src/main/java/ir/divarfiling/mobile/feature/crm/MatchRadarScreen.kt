@@ -85,6 +85,7 @@ data class RadarState(
     val minScore: Int = 0,
     val propertyId: Long? = null,
     val loadingMore: Boolean = false,
+    val paginationError: String? = null,
     val error: String? = null,
     val items: List<RadarMatch> = emptyList(),
     val total: Int = 0,
@@ -236,7 +237,7 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
         val before = mutable.value
         if (before.loading || before.loadingMore) return
         fetchJob = viewModelScope.launch {
-            mutable.value = before.copy(loading = !append, loadingMore = append, error = null)
+            mutable.value = before.copy(loading = !append, loadingMore = append, error = null, paginationError = null)
             try {
                 val envelope = api.getMatchRadar(page = page, minScore = before.minScore,
                     status = before.status, source = before.source, order = before.order, query = before.query,
@@ -270,7 +271,8 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                     loading = false, loadingMore = false, items = unique,
                     total = data["total"]?.jsonPrimitive?.intOrNull ?: unique.size,
                     page = data["page"]?.jsonPrimitive?.intOrNull ?: page,
-                    hasNext = data["has_next"]?.jsonPrimitive?.booleanOrNull ?: false,
+                    hasNext = (data["has_next"]?.jsonPrimitive?.booleanOrNull ?: false) &&
+                        (data["page"]?.jsonPrimitive?.intOrNull ?: page) >= page,
                     error = null,
                 )
             } catch (exc: CancellationException) {
@@ -278,7 +280,7 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
             } catch (exc: Exception) {
                 mutable.value = mutable.value.copy(loading = false, loadingMore = false,
                     error = if (append) null else "ارتباط با رادار برقرار نشد. دوباره تلاش کنید.",
-                    notice = if (append) "دریافت فرصت‌های بیشتر ناموفق بود؛ دوباره تلاش کنید." else mutable.value.notice)
+                    paginationError = if (append) "دریافت فرصت‌های بیشتر ناموفق بود." else null)
             }
         }
     }
@@ -305,11 +307,14 @@ fun MatchRadarScreen(
     LaunchedEffect(initialPropertyId) { if (initialPropertyId != null) viewModel.setPropertyScope(initialPropertyId) }
     var selectedIds by remember { mutableStateOf(setOf<Long>()) }
     val selectedMatches = state.items.filter { it.id in selectedIds }
-    LaunchedEffect(state.query, state.source, state.status, state.minScore) { selectedIds = emptySet() }
-    LaunchedEffect(state.items.size, state.hasNext, state.loadingMore) {
+    LaunchedEffect(state.query, state.source, state.status, state.minScore, state.propertyId, state.order) { selectedIds = emptySet() }
+    LaunchedEffect(state.items) {
+        selectedIds = selectedIds.intersect(state.items.filter { it.status != "suggested" && it.status != "dismissed" }.map { it.id }.toSet())
+    }
+    LaunchedEffect(state.items.size, state.hasNext, state.loadingMore, state.paginationError) {
         snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
             .distinctUntilChanged().collect { last ->
-                if (state.hasNext && !state.loadingMore && last >= listState.layoutInfo.totalItemsCount - 4) viewModel.loadMore()
+                if (state.hasNext && !state.loadingMore && state.paginationError == null && state.items.isNotEmpty() && last >= listState.layoutInfo.totalItemsCount - 4) viewModel.loadMore()
             }
     }
     LaunchedEffect(state.notice) {
@@ -488,7 +493,6 @@ fun MatchRadarScreen(
                             TextButton(onClick = { selectedIds = emptySet() }) { Text("لغو") }
                             Button(onClick = {
                                 viewModel.suggestBatch(selectedMatches)
-                                selectedIds = emptySet()
                             }, enabled = state.submittingId == null) { Text("ثبت گروهی") }
                         }
                     }
@@ -514,12 +518,12 @@ fun MatchRadarScreen(
                     Surface(shape = shapes.Card, color = colors.errorContainer) {
                         Column(Modifier.fillMaxWidth().padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                             Text(message, color = colors.onErrorContainer, style = MaterialTheme.typography.bodyMedium)
-                            TextButton(onClick = { viewModel.refresh(state.page) }) { Text("تلاش دوباره") }
+                            TextButton(onClick = { viewModel.refresh() }) { Text("تلاش دوباره") }
                         }
                     }
                 }
             }
-            if (!state.loading && state.error == null && state.items.isEmpty()) {
+            if (!state.loading && state.error == null && state.items.isEmpty() && !state.hasNext) {
                 item(key = "empty") {
                     Column(
                         Modifier.fillMaxWidth().padding(vertical = spacing.xxxl),
@@ -559,7 +563,12 @@ fun MatchRadarScreen(
                     Box(Modifier.fillMaxWidth().padding(spacing.sm),
                         contentAlignment = androidx.compose.ui.Alignment.Center) {
                         if (state.loadingMore) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                        else TextButton(onClick = { viewModel.loadMore() }) { Text("نمایش فرصت‌های بیشتر") }
+                        else Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                            state.paginationError?.let { Text(it, color = colors.error, style = MaterialTheme.typography.bodySmall) }
+                            TextButton(onClick = { viewModel.loadMore() }) {
+                                Text(if (state.paginationError != null) "تلاش دوباره" else "نمایش فرصت‌های بیشتر")
+                            }
+                        }
                     }
                 }
             }
