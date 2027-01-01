@@ -17,11 +17,23 @@ import ir.divarfiling.mobile.core.design.components.DfMaterialButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.CircularProgressIndicator
 import ir.divarfiling.mobile.core.design.components.DfMaterialOutlinedButton as OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.hilt.navigation.compose.hiltViewModel
+import kotlinx.coroutines.launch
+import ir.divarfiling.mobile.data.repository.ApiResult
+import ir.divarfiling.mobile.feature.ai.message.ShareCopyAiViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -56,18 +68,29 @@ fun DossierShareSheet(
     onIncludeAddressChange: (Boolean) -> Unit,
     onIncludeInternalNotesChange: (Boolean) -> Unit,
     onIncludeAmenitiesChange: (Boolean) -> Unit,
-    onShare: () -> Unit,
-    onWhatsApp: () -> Unit,
-    onBale: (() -> Unit)? = null,
-    onTelegram: (() -> Unit)? = null,
-    onSms: (() -> Unit)? = null,
-    onCopy: () -> Unit,
+    onShare: (String) -> Unit,
+    onWhatsApp: (String) -> Unit,
+    onBale: ((String) -> Unit)? = null,
+    onTelegram: ((String) -> Unit)? = null,
+    onSms: ((String) -> Unit)? = null,
+    onCopy: (String) -> Unit,
     onCopyPublicLink: (() -> Unit)? = null,
     onOpenPublicPreview: (() -> Unit)? = null,
     onManagePublicShare: (() -> Unit)? = null,
     onSendToContact: (() -> Unit)? = null,
     onDismiss: () -> Unit,
+    aiViewModel: ShareCopyAiViewModel = hiltViewModel(),
 ) {
+    var editedText by remember { mutableStateOf(previewText) }
+    var previousText by remember { mutableStateOf<String?>(null) }
+    var aiLoading by remember { mutableStateOf(false) }
+    var aiError by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(previewText) {
+        editedText = previewText
+        previousText = null
+        aiError = null
+    }
     val subtitle = when (kind) {
         DossierShareKind.FILING -> "انتخاب مسیر ارسال، پیش‌نمایش و تنظیم محتوای پیام"
         DossierShareKind.PERSONAL -> "ارسال ملک به مشتری با کنترل اطلاعات قابل‌نمایش"
@@ -89,8 +112,8 @@ fun DossierShareSheet(
         bodyHeightFraction = 0.82f,
         footer = {
             DossierShareFooter(
-                onSystemShare = onShare,
-                onCopy = onCopy,
+                onSystemShare = { onShare(editedText) },
+                onCopy = { onCopy(editedText) },
             )
         },
     ) {
@@ -98,12 +121,12 @@ fun DossierShareSheet(
             title = "ارسال سریع",
             subtitle = "کانال دلخواه را انتخاب کنید؛ هر گزینه پیام را همان‌جا آماده می‌کند.",
         ) {
-            DossierWhatsAppAction(onClick = onWhatsApp)
+            DossierWhatsAppAction(onClick = { onWhatsApp(editedText) })
 
             val channels = buildList {
-                onBale?.let { add(DossierShareChannel("بله", "ارسال در پیام‌رسان بله", DfIcons.MessageCircle, it)) }
-                onTelegram?.let { add(DossierShareChannel("تلگرام", "ارسال در تلگرام", DfIcons.Send, it)) }
-                onSms?.let { add(DossierShareChannel("پیامک", "ارسال از طریق SMS", DfIcons.Smartphone, it)) }
+                onBale?.let { add(DossierShareChannel("بله", "ارسال در پیام‌رسان بله", DfIcons.MessageCircle, { it(editedText) })) }
+                onTelegram?.let { add(DossierShareChannel("تلگرام", "ارسال در تلگرام", DfIcons.Send, { it(editedText) })) }
+                onSms?.let { add(DossierShareChannel("پیامک", "ارسال از طریق SMS", DfIcons.Smartphone, { it(editedText) })) }
                 onSendToContact?.let {
                     add(DossierShareChannel("مخاطب CRM", "ارسال و ثبت در پرونده", DfIcons.UserPlus, it))
                 }
@@ -134,22 +157,48 @@ fun DossierShareSheet(
             title = "پیش‌نمایش پیام",
             subtitle = "همان متنی که برای مشتری ارسال می‌شود",
         ) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = AppShapes.CardSmall,
-                color = DfThemeColors.surfaceVariant().copy(alpha = 0.42f),
-            ) {
-                Text(
-                    text = previewText,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 120.dp, max = 220.dp)
-                        .verticalScroll(rememberScrollState())
-                        .padding(12.dp),
-                    style = AppTypography.bodyDescription,
-                    color = DfThemeColors.textPrimary(),
-                )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically) {
+                if (previousText != null) {
+                    IconButton(onClick = {
+                        previousText?.let { editedText = it }
+                        previousText = null
+                    }, enabled = !aiLoading) {
+                        Icon(DfIcons.RotateCcw, contentDescription = "بازگردانی متن قبلی",
+                            modifier = Modifier.size(20.dp))
+                    }
+                }
+                IconButton(onClick = {
+                    val original = editedText
+                    aiLoading = true
+                    aiError = null
+                    scope.launch {
+                        when (val result = aiViewModel.rewrite(original)) {
+                            is ApiResult.Success -> {
+                                if (editedText == original) {
+                                    previousText = original
+                                    editedText = result.data
+                                } else aiError = "متن در حین تولید تغییر کرد؛ دوباره تلاش کنید."
+                            }
+                            is ApiResult.Error -> aiError = result.message
+                        }
+                        aiLoading = false
+                    }
+                }, enabled = !aiLoading && editedText.isNotBlank()) {
+                    if (aiLoading) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else Icon(DfIcons.Sparkles, contentDescription = "بازنویسی متن با هوش مصنوعی",
+                        tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
+                }
             }
+            aiError?.let { Text(it, style = AppTypography.labelSmall, color = DfThemeColors.error()) }
+            DfTextField(
+                value = editedText,
+                onValueChange = { editedText = it },
+                label = "متن پیام",
+                singleLine = false,
+                minLines = 5,
+                enabled = !aiLoading,
+            )
         }
 
         DfSheetSection(
