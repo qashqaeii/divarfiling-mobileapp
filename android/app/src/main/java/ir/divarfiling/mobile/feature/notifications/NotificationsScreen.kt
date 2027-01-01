@@ -158,7 +158,7 @@ fun NotificationsScreen(
                                 top = AppSpacing.xs,
                                 bottom = AppSpacing.xxl,
                             ),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                         ) {
                             if (state.error != null) {
                                 item {
@@ -178,19 +178,28 @@ fun NotificationsScreen(
                                 }
                             }
                             item(key = "notification-filter") {
-                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Surface(shape = AppShapes.CardSmall, color = DfThemeColors.surface(),
+                                    border = BorderStroke(1.dp, DfThemeColors.outlineSubtle())) {
+                                Column(Modifier.fillMaxWidth().padding(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("فیلتر اعلان‌ها", style = AppTypography.labelLarge,
+                                    color = DfThemeColors.textPrimary(),
+                                    modifier = Modifier.padding(horizontal = 4.dp))
+                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     listOf(Triple("all", "همه", state.items.size), Triple("action", "نیاز به اقدام", actionItems.size),
                                         Triple("unread", "خوانده‌نشده", state.items.count { !it.isRead }), Triple("older", "خوانده‌شده", state.items.count { it.isRead })).forEach { (id,label,count) ->
                                         val active = notificationFilter == id
-                                        Surface(onClick = { notificationFilter = id }, modifier = Modifier.heightIn(min = 48.dp).semantics { selected = active },
-                                            shape = AppShapes.CardSmall, color = if(active) DfThemeColors.primaryContainer() else Color.Transparent,
-                                            border = null) {
+                                        Surface(onClick = { notificationFilter = id }, modifier = Modifier.heightIn(min = 40.dp).semantics { selected = active },
+                                            shape = AppShapes.CardSmall, color = if(active) DfThemeColors.primaryContainer() else DfThemeColors.surfaceVariant().copy(alpha = 0.4f),
+                                            border = if (active) BorderStroke(1.dp, DfThemeColors.primary().copy(alpha = 0.2f)) else null) {
                                             Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                                 Text(label, style = AppTypography.labelSmall, color = if (active) DfThemeColors.onPrimaryContainer() else DfThemeColors.textPrimary())
                                                 Text(DateUtils.toPersianDigits(count.toString()), style = AppTypography.labelSmall, color = if (active) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary())
                                             }
                                         }
                                     }
+                                }
+                                }
                                 }
                             }
                             notificationGroup(
