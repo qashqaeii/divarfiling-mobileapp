@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -66,8 +67,16 @@ data class CrmImportResult(
     val replayed: Boolean = false,
 )
 
+@Serializable
+data class ZonkanSheet(val name: String, val total: Int, val eligible: Int, val excluded: Int, val supported: Boolean)
+@Serializable
+data class ZonkanInspection(val sheets: List<ZonkanSheet>)
+
 data class CrmImportUiState(
     val kind: CrmImportKind = CrmImportKind.CONTACTS,
+    val zonkan: Boolean = false,
+    val sheets: List<ZonkanSheet> = emptyList(),
+    val selectedSheets: Set<String> = emptySet(),
     val uri: Uri? = null,
     val filename: String = "",
     val selecting: Boolean = false,
@@ -98,10 +107,24 @@ class CrmImportViewModel @Inject constructor(
         mutable.value = CrmImportUiState(kind = kind)
     }
 
+    fun chooseSource(zonkan: Boolean) {
+        val current = mutable.value
+        if (current.busy || current.selecting || current.templateBusy || current.kind != CrmImportKind.PROPERTIES) return
+        selectedFileBytes = null
+        mutable.value = CrmImportUiState(kind = current.kind, zonkan = zonkan)
+    }
+
+    fun toggleSheet(name: String) {
+        mutable.update { state ->
+            if (state.busy || state.selecting || state.result != null || state.sheets.none { it.name == name && it.supported && it.eligible > 0 }) state
+            else state.copy(selectedSheets = if (name in state.selectedSheets) state.selectedSheets - name else state.selectedSheets + name)
+        }
+    }
+
     fun select(uri: Uri) {
         if (mutable.value.busy || mutable.value.selecting || mutable.value.templateBusy) return
         selectedFileBytes = null
-        mutable.update { it.copy(selecting = true, uri = null, filename = "", result = null, error = null) }
+        mutable.update { it.copy(selecting = true, uri = null, filename = "", result = null, error = null, sheets = emptyList(), selectedSheets = emptySet()) }
         viewModelScope.launch {
             try {
                 val name = withContext(Dispatchers.IO) {
@@ -116,6 +139,15 @@ class CrmImportViewModel @Inject constructor(
                 val bytes = withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(uri)?.use { readBoundedImport(it) }
                         ?: error("فایل قابل خواندن نیست.")
+                }
+                if (mutable.value.zonkan) {
+                    require(name.endsWith(".xlsx", ignoreCase = true)) { "خروجی زونکن باید XLSX باشد." }
+                    val part = MultipartBody.Part.createFormData("file", name, bytes.toRequestBody("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet".toMediaType()))
+                    val response = api.importCrmFile("properties", part, "false".toRequestBody("text/plain".toMediaType()),
+                        source = "zonkan".toRequestBody("text/plain".toMediaType()), inspect = "true".toRequestBody("text/plain".toMediaType()))
+                    if (!response.ok) error(response.error ?: "بررسی برگه‌ها ناموفق بود.")
+                    val sheets = response.requireData<ZonkanInspection>(json).sheets
+                    mutable.update { it.copy(sheets = sheets, selectedSheets = sheets.filter { sheet -> sheet.supported && sheet.eligible > 0 }.map { sheet -> sheet.name }.toSet()) }
                 }
                 selectedFileBytes = bytes
                 mutable.update { it.copy(uri = uri, filename = name) }
@@ -179,14 +211,16 @@ class CrmImportViewModel @Inject constructor(
         val snapshot = mutable.value
         if (snapshot.uri == null) return
         val bytes = selectedFileBytes ?: return
-        if (snapshot.busy || snapshot.selecting || snapshot.templateBusy || snapshot.result != null) return
+        if (snapshot.busy || snapshot.selecting || snapshot.templateBusy || snapshot.result != null || (snapshot.zonkan && snapshot.selectedSheets.isEmpty())) return
         mutable.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
             try {
                 val ext = snapshot.filename.substringAfterLast('.').lowercase()
                 val mime = if (ext == "csv") "text/csv" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                 val part = MultipartBody.Part.createFormData("file", snapshot.filename.substringAfterLast('/').substringAfterLast('\\'), bytes.toRequestBody(mime.toMediaType()))
-                val response = api.importCrmFile(snapshot.kind.key, part, "true".toRequestBody("text/plain".toMediaType()))
+                val response = api.importCrmFile(snapshot.kind.key, part, "true".toRequestBody("text/plain".toMediaType()),
+                    source = if (snapshot.zonkan) "zonkan".toRequestBody("text/plain".toMediaType()) else null,
+                    selectedSheets = if (snapshot.zonkan) json.encodeToString(kotlinx.serialization.builtins.ListSerializer(String.serializer()), snapshot.selectedSheets.sorted()).toRequestBody("text/plain".toMediaType()) else null)
                 if (!response.ok) mutable.update { it.copy(error = response.error ?: "ورود فایل ناموفق بود.") }
                 else mutable.update { it.copy(result = response.requireData<CrmImportResult>(json)) }
             } catch (e: CancellationException) { throw e }
@@ -201,7 +235,7 @@ class CrmImportViewModel @Inject constructor(
         val current = mutable.value
         if (!current.busy && !current.selecting && !current.templateBusy) {
             selectedFileBytes = null
-            mutable.value = CrmImportUiState(kind = current.kind)
+            mutable.value = CrmImportUiState(kind = current.kind, zonkan = current.zonkan)
         }
     }
 }
