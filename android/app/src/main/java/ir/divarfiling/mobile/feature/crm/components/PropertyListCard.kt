@@ -84,13 +84,13 @@ fun PropertyListCard(
     val archiveDueLabel = property.archiveDueStatus?.label?.takeIf { it.isNotBlank() }
     val location = PropertyFilters.locationLabel(property)
     val cover = property.thumbnailUrl?.takeIf { it.isNotBlank() }
-        ?: property.images.firstOrNull()
+        ?: property.images.firstOrNull { it.isNotBlank() }
 
     Surface(
         modifier = modifier.fillMaxWidth().combinedClickable(
             onClick = { if (selectionMode) onToggleSelect?.invoke() else onClick() },
-            onLongClick = { onLongSelect?.invoke() },
-        ).dfMotionReveal(DfRevealPattern.SoftScale).semantics { if (selectionMode) this.selected = selected },
+            onLongClick = onLongSelect,
+        ).dfMotionReveal(DfRevealPattern.SoftScale).semantics { if (showSelection) this.selected = selected },
         shape = AppShapes.Card,
         color = if (selected) androidx.compose.ui.graphics.lerp(DfThemeColors.surface(), DfThemeColors.primary(), 0.08f) else DfThemeColors.surface(),
         border = BorderStroke(
@@ -178,10 +178,10 @@ fun PropertyListCard(
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        property.dealMode?.let {
+                        property.dealMode?.takeIf { it.isNotBlank() }?.let {
                             PropertyBadge(text = it, color = DfThemeColors.textSecondary(), bg = DfThemeColors.surfaceVariant())
                         }
-                        PropertyBadge(text = txStatus, color = statusColor, bg = statusBg.copy(alpha = 0.55f))
+                        if (!archived && txStatus.isNotBlank()) PropertyBadge(text = txStatus, color = statusColor, bg = statusBg.copy(alpha = 0.55f))
                         if (archived) {
                             PropertyBadge(
                                 text = "بایگانی",
