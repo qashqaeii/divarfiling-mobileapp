@@ -129,32 +129,24 @@ fun ContactDetailScreen(
 
     state.portfolioSharePreview?.let { preview ->
         var message by rememberSaveable(preview.message) { mutableStateOf(preview.message) }
-        AlertDialog(
-            onDismissRequest = viewModel::clearPortfolioSharePreview,
-            title = { Text("پیش‌نمایش پیام املاک") },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                    Text("متن و لینک‌های عمومی را قبل از ارسال بررسی کنید.")
-                    ir.divarfiling.mobile.feature.ai.voice.VoiceTextField(
-                        value = message, onValueChange = { message = it },
-                        modifier = Modifier.fillMaxWidth(), label = "متن پیام",
-                        minLines = 3, maxLines = 8,
-                    )
-                    TextButton(onClick = { message = preview.message },
-                        enabled = message != preview.message) { Text("بازگردانی متن اولیه") }
+        ir.divarfiling.mobile.core.design.components.DfModalBottomSheet(onDismissRequest = viewModel::clearPortfolioSharePreview) {
+            ir.divarfiling.mobile.core.design.components.DfSheetScaffold(
+                title = "پیش‌نمایش پیام املاک", onClose = viewModel::clearPortfolioSharePreview, compactContent = true,
+                footer = {
+                    androidx.compose.material3.Button(onClick = {
+                        ContactSocialShare.open(context, preview.copy(message = message))
+                        viewModel.clearPortfolioSharePreview()
+                    }, enabled = message.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+                        Text(if (preview.channel == "copy") "کپی متن" else "ادامه ارسال")
+                    }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    ContactSocialShare.open(context, preview.copy(message = message))
-                    viewModel.clearPortfolioSharePreview()
-                }, enabled = message.isNotBlank()) {
-                    Text(if (preview.channel == "copy") "کپی متن" else "ادامه ارسال")
-                }
-            },
-            dismissButton = { TextButton(onClick = viewModel::clearPortfolioSharePreview) { Text("انصراف") } },
-        )
+            ) {
+                Text("متن و لینک‌های عمومی را قبل از ارسال بررسی کنید.")
+                ir.divarfiling.mobile.feature.ai.voice.VoiceTextField(value = message, onValueChange = { message = it },
+                    modifier = Modifier.fillMaxWidth(), label = "متن پیام", minLines = 3, maxLines = 8)
+                TextButton(onClick = { message = preview.message }, enabled = message != preview.message) { Text("بازگردانی متن اولیه") }
+            }
+        }
     }
 
     LaunchedEffect(state.pendingSocialShare) {
@@ -263,11 +255,9 @@ fun ContactDetailScreen(
                         )
                     }
                     portfolioShareItems?.let { files ->
-                        AlertDialog(
-                            onDismissRequest = { portfolioShareItems = null },
-                            title = { Text("ارسال به مخاطب") },
-                            text = {
-                                Column(Modifier.verticalScroll(rememberScrollState())) {
+                        ir.divarfiling.mobile.core.design.components.DfModalBottomSheet(onDismissRequest = { portfolioShareItems = null }) {
+                            ir.divarfiling.mobile.core.design.components.DfSheetScaffold(title = "ارسال به مخاطب", onClose = { portfolioShareItems = null }, compactContent = true) {
+                                Column(Modifier.fillMaxWidth()) {
                                     Text("متن و لینک عمومی ${DateUtils.toPersianDigits(files.size.toString())} ملک برای ${contactInfo.fullName} آماده می‌شود.")
                                     shareTargets.forEach { target ->
                                         TextButton(onClick = {
@@ -282,9 +272,8 @@ fun ContactDetailScreen(
                                         viewModel.shareRelatedProperties(files, "copy")
                                     }, enabled = !state.isSubmitting) { Text("کپی متن و لینک عمومی") }
                                 }
-                            },
-                            confirmButton = { TextButton(onClick = { portfolioShareItems = null }) { Text("بستن") } },
-                        )
+                            }
+                        }
                     }
                     val contactListState = rememberLazyListState()
                     LaunchedEffect(section) { contactListState.scrollToItem(0) }
