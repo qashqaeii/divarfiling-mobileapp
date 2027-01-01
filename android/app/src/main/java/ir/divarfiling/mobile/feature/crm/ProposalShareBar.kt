@@ -17,8 +17,8 @@ internal fun ProposalShareBar(
     send: (String) -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.SpaceEvenly) {
-        channels.forEach { channel ->
+        horizontalArrangement = Arrangement.spacedBy(4.dp, androidx.compose.ui.Alignment.CenterHorizontally)) {
+        channels.distinctBy { it.key }.forEach { channel ->
             IconButton(onClick = { send(channel.key) }, enabled = enabled,
                 modifier = Modifier.size(48.dp)) {
                 val label = "ارسال با ${channel.label}"
