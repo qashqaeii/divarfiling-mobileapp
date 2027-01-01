@@ -22,6 +22,7 @@ fun PropertiesHeader(
     summary: String? = null,
     onExpandControls: (() -> Unit)? = null,
     smartEntry: (@Composable () -> Unit)? = null,
+    onMapClick: (() -> Unit)? = null,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -74,6 +75,11 @@ fun PropertiesHeader(
             IconButton(onClick = onOrganizerClick) {
                 Icon(DfIcons.Archive, "کمد و زونکن", Modifier.size(20.dp),
                     tint = if (organizerActive) DfThemeColors.primary() else DfThemeColors.textSecondary())
+            }
+            if (onMapClick != null) {
+                IconButton(onClick = onMapClick, modifier = Modifier.size(44.dp)) {
+                    Icon(DfIcons.Map, "نقشه املاک من", Modifier.size(20.dp), tint = DfThemeColors.textSecondary())
+                }
             }
             IconButton(onClick = onMenuClick) {
                 Icon(DfIcons.MoreVertical, "ابزارهای املاک من", Modifier.size(20.dp), tint = DfThemeColors.textSecondary())
