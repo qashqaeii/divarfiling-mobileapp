@@ -2736,6 +2736,7 @@ data class AiQuotaData(
 enum class AiShareCopyMode {
     @SerialName("welcome") WELCOME,
     @SerialName("message") MESSAGE,
+    @SerialName("radar_share") RADAR_SHARE,
 }
 
 @Serializable
