@@ -879,6 +879,9 @@ private fun SmartMatchCard(
     onImageUnavailable: () -> Unit = {},
 ) {
     var showWhy by remember(match) { mutableStateOf(false) }
+    var imageFailed by remember(match) { mutableStateOf(false) }
+    val imageProvided = !match.image.isNullOrBlank() || !match.thumbnailUrl.isNullOrBlank() ||
+        !match.imageUrl.isNullOrBlank() || match.images.any { it.isNotBlank() }
     val primary = DfThemeColors.primary()
     val scoreColor = if (match.score > 0) scoreAccent(match.score) else DfThemeColors.textMuted()
     val isCrm = match.source == "crm"
@@ -928,18 +931,9 @@ private fun SmartMatchCard(
                     ) {
                         SourceBadge(isCrm)
                         matchIntentChip(match)
-                        if (!isCrm) {
-                            val status = match.sourceHealth?.status ?: match.sourceStatus
-                            val label = when (status) {
-                                "active" -> "موجود در دیوار"
-                                "suspected", "not_found" -> "احتمالاً حذف‌شده"
-                                "inactive_confirmed" -> "حذف‌شده"
-                                "temporary_error" -> "بررسی ناموفق"
-                                else -> "بررسی‌نشده"
-                            }
-                            Text(label, style = AppTypography.meta,
-                                color = if (status == "active") DfThemeColors.success()
-                                    else DfThemeColors.textSecondary(), maxLines = 1)
+                        if (!isCrm && (!imageProvided || imageFailed)) {
+                            Text("شاید از دیوار حذف شده", style = AppTypography.meta,
+                                color = DfThemeColors.textSecondary(), maxLines = 1)
                         }
                     }
                     if (location.isNotBlank()) {
@@ -955,7 +949,7 @@ private fun SmartMatchCard(
                     modifier = Modifier.size(72.dp),
                     shape = AppShapes.CardSmall,
                     contentDescription = "تصویر ${match.title.orEmpty()}",
-                    onImageUnavailable = onImageUnavailable,
+                    onImageUnavailable = { imageFailed = true; onImageUnavailable() },
                 )
                 MatchScoreRing(score = match.score, accent = scoreColor)
             }
