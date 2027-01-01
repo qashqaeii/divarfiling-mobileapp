@@ -50,7 +50,7 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
                                 DfFeatureFilter(state.kind == kind, { viewModel.chooseKind(kind) }, kind.label, enabled = !state.busy && !state.selecting && !state.templateBusy)
                             }
                         }
-                        if (state.kind == CrmImportKind.PROPERTIES) {
+                        run {
                             DfFeatureSection("مبدأ اطلاعات")
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 DfFeatureFilter(!state.zonkan, { viewModel.chooseSource(false) }, "اکسل استاندارد", enabled = !state.busy && !state.selecting && !state.templateBusy)
@@ -103,6 +103,10 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
                             style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
                         if (state.zonkan && state.sheets.isNotEmpty()) {
                             DfFeatureSection("برگه‌های فایل")
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                androidx.compose.material3.TextButton(onClick = { viewModel.selectAllSheets(true) }, enabled = !state.busy && state.result == null) { Text("انتخاب همه") }
+                                androidx.compose.material3.TextButton(onClick = { viewModel.selectAllSheets(false) }, enabled = !state.busy && state.result == null) { Text("لغو انتخاب") }
+                            }
                             state.sheets.forEach { sheet ->
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     androidx.compose.material3.Checkbox(
@@ -116,7 +120,7 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
                                     }
                                 }
                             }
-                            Text("برگه‌های انتخاب‌شده: " + number(state.selectedSheets.size), style = AppTypography.labelLarge)
+                            Text("برگه‌های انتخاب‌شده: " + number(state.selectedSheets.size) + " · رکورد قابل ورود: " + number(state.sheets.filter { it.name in state.selectedSheets }.sumOf { it.eligible }), style = AppTypography.labelLarge)
                         }
                         DfFeatureAction("تأیید و شروع ورود", { confirm = true }, Modifier.fillMaxWidth(),
                             enabled = state.uri != null && !state.busy && !state.selecting && !state.templateBusy && state.result == null && (!state.zonkan || state.selectedSheets.isNotEmpty()), loading = state.busy)
