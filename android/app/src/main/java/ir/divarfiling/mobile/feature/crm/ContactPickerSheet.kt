@@ -41,6 +41,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 
 data class ContactPickerUiState(
@@ -66,14 +69,32 @@ class ContactPickerViewModel @Inject constructor(
         requestJob?.cancel()
         requestJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
-            when (val result = crmRepository.getContacts(query = query, pageSize = 100)) {
-                is ApiResult.Success -> _uiState.update {
-                    if (it.query != query) it
-                    else it.copy(contacts = result.data.items, isLoading = false)
+            try {
+                val result = withTimeout(15_000L) {
+                    crmRepository.getContacts(query = query, pageSize = 50)
                 }
-                is ApiResult.Error -> _uiState.update {
-                    if (it.query != query) it
-                    else it.copy(contacts = emptyList(), isLoading = false, error = result.message)
+                _uiState.update { current ->
+                    if (current.query != query) current
+                    else when (result) {
+                        is ApiResult.Success -> current.copy(
+                            contacts = result.data.items, isLoading = false, error = null)
+                        is ApiResult.Error -> current.copy(
+                            isLoading = false, error = result.message)
+                    }
+                }
+            } catch (_: TimeoutCancellationException) {
+                _uiState.update { current ->
+                    if (current.query != query) current
+                    else current.copy(isLoading = false,
+                        error = "دریافت مخاطبین بیش از حد طول کشید. دوباره تلاش کنید.")
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _uiState.update { current ->
+                    if (current.query != query) current
+                    else current.copy(isLoading = false,
+                        error = "دریافت مخاطبین انجام نشد. اتصال اینترنت را بررسی کنید.")
                 }
             }
         }
@@ -83,7 +104,7 @@ class ContactPickerViewModel @Inject constructor(
         if (_uiState.value.query == query) return
         debounceJob?.cancel()
         requestJob?.cancel()
-        _uiState.update { it.copy(query = query, contacts = emptyList(), isLoading = true, error = null) }
+        _uiState.update { it.copy(query = query, isLoading = true, error = null) }
         debounceJob = viewModelScope.launch {
             delay(300)
             load(query)
@@ -117,8 +138,8 @@ fun ContactPickerSheet(
                 placeholder = "جستجوی نام یا تلفن…",
             )
             when {
-                state.isLoading -> DfContactListSkeleton(count = 5)
-                state.error != null -> DfEmptyState(
+                state.isLoading && state.contacts.isEmpty() -> DfContactListSkeleton(count = 3)
+                state.error != null && state.contacts.isEmpty() -> DfEmptyState(
                     title = "دریافت مخاطبین ناموفق بود",
                     subtitle = state.error ?: "اتصال را بررسی کنید.",
                     variant = DfEmptyVariant.Error,
