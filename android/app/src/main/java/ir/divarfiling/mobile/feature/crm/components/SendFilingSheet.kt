@@ -181,9 +181,6 @@ fun SendFilingSheet(
                     onToggleMessageExpanded = { messageExpanded = !messageExpanded },
                     onToggleTemplatePicker = onToggleTemplatePicker,
                     onApplyTemplate = onApplyTemplate,
-            aiLoading = aiLoading,
-            aiError = aiError,
-            onGenerateAi = onGenerateAi,
                     aiLoading = aiLoading,
                     aiError = aiError,
                     onGenerateAi = onGenerateAi,
@@ -407,6 +404,9 @@ private fun SendFilingListingStep(
             onToggleExpanded = onToggleMessageExpanded,
             onToggleTemplatePicker = onToggleTemplatePicker,
             onApplyTemplate = onApplyTemplate,
+            aiLoading = aiLoading,
+            aiError = aiError,
+            onGenerateAi = onGenerateAi,
         )
     }
 }
@@ -827,9 +827,6 @@ private fun SendFilingTemplatePicker(
     isSubmitting: Boolean,
     onToggleShowAll: () -> Unit,
     onApplyTemplate: (MessageTemplateDto) -> Unit,
-    aiLoading: Boolean = false,
-    aiError: String? = null,
-    onGenerateAi: () -> Unit = {},
 ) {
     when {
         templatesLoading -> {
