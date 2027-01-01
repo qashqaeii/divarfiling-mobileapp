@@ -57,6 +57,11 @@ fun MarketplacePublicationSheet(state: PublisherUiState, viewModel: MarketplaceP
         DfSheetScaffold(
             title = if (bulk) "انتشار گروهی در بازار" else "مدیریت انتشار ملک",
             subtitle = "بازار عمومی فایلینگ دیوار",
+            headerAction = { ir.divarfiling.mobile.feature.crm.components.CrmContextHelp("انتشار ملک", listOf(
+                "انتشار عمومی" to "انتشار در بازار با ارسال لینک به یک مشتری متفاوت است. اطلاعات مجاز و تصاویر ملک برای بازدیدکنندگان بازار نمایش داده می‌شوند.",
+                "حریم خصوصی" to "آدرس دقیق، یادداشت داخلی و لینک دیوار در بازار منتشر نمی‌شوند. موقعیت عمومی تقریبی است.",
+                "مدیریت انتشار" to "مدت انتشار و پیش‌نمایش را بررسی کنید. برای فایل‌های منتشرشده، تمدید یا توقف انتشار از گزینه‌های موجود امکان‌پذیر است."
+            )) },
             sectionLabel = "بازار املاک",
             icon = DfIcons.Building,
             onClose = if (state.submitting) null else viewModel::close,
