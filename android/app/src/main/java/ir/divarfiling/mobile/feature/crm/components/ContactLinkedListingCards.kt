@@ -28,6 +28,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import ir.divarfiling.mobile.core.design.AppShapes
 import androidx.compose.ui.unit.dp
 import ir.divarfiling.mobile.R
 import ir.divarfiling.mobile.core.design.AppSpacing
@@ -66,11 +68,12 @@ internal fun ContactLinkedListingCard(
     onShare: (LinkedListingShareTarget) -> Unit,
     onCopy: () -> Unit,
     canShare: Boolean = true,
+    isSubmitting: Boolean = false,
 ) {
     val title = listing.title?.takeIf { it.isNotBlank() } ?: listing.token
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
-        shape = RoundedCornerShape(12.dp),
+        shape = AppShapes.Card,
         color = if (selected) DfThemeColors.primaryContainer().copy(alpha = 0.35f) else DfThemeColors.surface(),
         border = BorderStroke(1.dp, if (selected) DfThemeColors.primary() else DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
@@ -80,14 +83,15 @@ internal fun ContactLinkedListingCard(
                 if (canShare) Checkbox(
                     checked = selected,
                     onCheckedChange = { onToggle() },
+                    enabled = !isSubmitting,
                     modifier = Modifier.size(48.dp).semantics { contentDescription = "انتخاب $title" },
                 )
                 Column(Modifier.weight(1f).padding(top = 6.dp, end = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(title, style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
+                    Text(title, style = AppTypography.cardTitle, color = DfThemeColors.textPrimary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     listing.price?.takeIf { it.isNotBlank() }?.let {
                         Text(ContactLinkedListingShare.priceLabel(it), style = AppTypography.bodyDescription, fontWeight = FontWeight.SemiBold,
-                            color = DfThemeColors.textPrimary())
+                            color = DfThemeColors.textPrimary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -101,11 +105,12 @@ internal fun ContactLinkedListingCard(
                     androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
                 }
                 val link = listing.link?.takeIf { it.isNotBlank() }
-                IconButton(onClick = { link?.let(onOpenLink) }, enabled = link != null, modifier = Modifier.size(48.dp)) {
+                if (link != null) TextButton(onClick = { onOpenLink(link) }, enabled = !isSubmitting) {
                     Icon(DfIcons.ExternalLink, contentDescription = "مشاهده فایل $title", modifier = Modifier.size(20.dp),
-                        tint = if (link != null) DfThemeColors.textSecondary() else DfThemeColors.textMuted())
+                        tint = DfThemeColors.textSecondary())
+                    Text("مشاهده فایل", modifier = Modifier.padding(start = 4.dp), style = AppTypography.labelSmall)
                 }
-                if (canShare && !selectionMode) LinkedListingShareIcons(targets, "فایل $title", onShare, onCopy)
+                if (canShare && !selectionMode) LinkedListingShareIcons(targets, "فایل $title", onShare, onCopy, enabled = !isSubmitting, directActions = false)
             }
         }
     }
@@ -131,7 +136,7 @@ internal fun LinkedListingSelectionBar(
             Modifier.fillMaxWidth().padding(horizontal = AppSpacing.xs, vertical = AppSpacing.xxs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onClear, modifier = Modifier.size(48.dp)) {
+            IconButton(onClick = onClear, enabled = !isSubmitting, modifier = Modifier.size(48.dp)) {
                 Icon(DfIcons.X, "لغو انتخاب", tint = DfThemeColors.textSecondary())
             }
             Text("${DateUtils.toPersianDigits(count.toString())} فایل انتخاب شد",
@@ -143,7 +148,7 @@ internal fun LinkedListingSelectionBar(
                     Text(if (isSubmitting) "در حال آماده‌سازی…" else "ارسال به مخاطب", modifier = Modifier.padding(start = 4.dp))
                 }
             } else {
-                LinkedListingShareIcons(targets, "فایل‌های انتخاب‌شده", onShare, onCopy)
+                LinkedListingShareIcons(targets, "فایل‌های انتخاب‌شده", onShare, onCopy, enabled = !isSubmitting)
             }
         }
     }
@@ -155,18 +160,20 @@ private fun LinkedListingShareIcons(
     subject: String,
     onShare: (LinkedListingShareTarget) -> Unit,
     onCopy: () -> Unit,
+    enabled: Boolean = true,
+    directActions: Boolean = true,
 ) {
     // At most two direct actions, so the row fits a narrow screen in RTL.
     val direct = targets.sortedBy { when (it.key) { "whatsapp" -> 0; "telegram" -> 1; "bale" -> 2; else -> 3 } }.take(2)
-    direct.forEach { target ->
+    if (directActions) direct.forEach { target ->
         val label = CrmContactChannels.channelDef(target.key)?.label ?: target.key
-        IconButton(onClick = { onShare(target) }, modifier = Modifier.size(48.dp)) {
+        IconButton(onClick = { onShare(target) }, enabled = enabled, modifier = Modifier.size(48.dp)) {
             LinkedListingChannelIcon(target.key, "ارسال $subject با $label")
         }
     }
     var expanded by remember { mutableStateOf(false) }
     androidx.compose.foundation.layout.Box {
-        IconButton(onClick = { expanded = true }, modifier = Modifier.size(48.dp)) {
+        IconButton(onClick = { expanded = true }, enabled = enabled, modifier = Modifier.size(48.dp)) {
             Icon(DfIcons.Share2, "روش‌های دیگر ارسال $subject", tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -175,12 +182,14 @@ private fun LinkedListingShareIcons(
                 DropdownMenuItem(
                     text = { Text(label, style = AppTypography.bodyDescription) },
                     leadingIcon = { LinkedListingChannelIcon(target.key, null) },
+                    enabled = enabled,
                     onClick = { expanded = false; onShare(target) },
                 )
             }
             DropdownMenuItem(
                 text = { Text("کپی متن فایل", style = AppTypography.bodyDescription) },
                 leadingIcon = { Icon(DfIcons.Copy, null, tint = DfThemeColors.textSecondary()) },
+                enabled = enabled,
                 onClick = { expanded = false; onCopy() },
             )
         }
