@@ -9,6 +9,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import ir.divarfiling.mobile.core.design.AppSpacing
+import ir.divarfiling.mobile.core.design.AppTypography
+import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DfIcons
 
 @Composable
@@ -18,19 +20,15 @@ fun DfContextHelp(title: String, sections: List<Pair<String, String>>) {
     IconButton(onClick = { open = true }) {
         Icon(DfIcons.Info, contentDescription = "راهنمای $title")
     }
-    if (open) AlertDialog(
-        onDismissRequest = { open = false },
-        title = { Text("راهنمای $title", style = MaterialTheme.typography.titleMedium) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
-                sections.forEach { (heading, body) ->
-                    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
-                        Text(heading, style = MaterialTheme.typography.titleSmall)
-                        Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+    if (open) DfModalBottomSheet(onDismissRequest = { open = false }) {
+        DfSheetScaffold(title = "راهنمای $title", onClose = { open = false }, compactContent = true) {
+            sections.forEachIndexed { index, (heading, body) ->
+                if (index > 0) HorizontalDivider(color = DfThemeColors.outlineSubtle())
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                    Text(heading, style = AppTypography.sectionTitle, color = DfThemeColors.textPrimary())
+                    Text(body, style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = { open = false }) { Text("بستن") } },
-    )
+        }
+    }
 }
