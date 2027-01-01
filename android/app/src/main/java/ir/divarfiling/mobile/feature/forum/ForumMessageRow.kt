@@ -227,6 +227,13 @@ fun ForumMessageRow(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                         ) {
+                            if (!deleted && message.viewCount > 0) {
+                                Text(
+                                    text = "بازدید نمایشی (×۵): " + DateUtils.toPersianDigits((message.viewCount.toLong() * 5L).toString()),
+                                    style = AppTypography.labelSmall,
+                                    color = DfThemeColors.textSecondary(),
+                                )
+                            }
                             if (message.isEdited && !deleted) {
                                 Text(
                                     text = "ویرایش‌شده",
