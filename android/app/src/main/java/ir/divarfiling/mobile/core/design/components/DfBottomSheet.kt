@@ -246,6 +246,108 @@ fun DfSheetScaffold(
 }
 
 @Composable
+fun DfSheetScaffold(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    sectionLabel: String? = null,
+    icon: ImageVector? = null,
+    @DrawableRes iconRes: Int? = null,
+    iconContainerColor: Color? = null,
+    iconTint: Color? = null,
+    onClose: (() -> Unit)? = null,
+    scrollable: Boolean = true,
+    // Short dialogs wrap their content; longer forms get a more usable scroll viewport.
+    bodyHeightFraction: Float = 0.82f,
+    footer: @Composable (() -> Unit)? = null,
+    compactContent: Boolean = false,
+    contentScrollKey: Any? = null,
+    headerAction: @Composable (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
+    val fontScale = density.fontScale
+    val imeInsets = WindowInsets.ime
+    val keyboardVisible by remember(imeInsets, density) {
+        derivedStateOf { imeInsets.getBottom(density) > 0 }
+    }
+    val scrollState = rememberScrollState()
+    LaunchedEffect(contentScrollKey) { if (contentScrollKey != null) scrollState.scrollTo(0) }
+
+    // Use the modal's measured constraints, not just the physical display size:
+    // keyboard, multi-window, display zoom and OEM insets can all shrink this space.
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val availableHeight = maxHeight
+        val policy = resolveSheetViewport(
+            availableHeightDp = availableHeight.value,
+            fontScale = fontScale,
+            keyboardVisible = keyboardVisible,
+            scrollable = scrollable,
+        )
+        val compactHeader = compactContent || policy.compactHeader
+        val horizontalInset = if (compactHeader || maxWidth < 360.dp) AppSpacing.sm else AppSpacing.md
+        val maxSheetHeight = resolveSheetHeightDp(
+            availableHeightDp = availableHeight.value,
+            screenHeightDp = configuration.screenHeightDp.toFloat(),
+            bodyHeightFraction = bodyHeightFraction,
+            compactHeader = policy.compactHeader,
+        ).dp
+        val outerModifier = if (footer != null && !scrollable) {
+            Modifier.fillMaxWidth().height(maxSheetHeight)
+        } else {
+            Modifier.fillMaxWidth().heightIn(max = maxSheetHeight)
+        }
+        val header: @Composable () -> Unit = {
+            DfSheetHeader(
+                title = title,
+                subtitle = if (policy.compactHeader) null else subtitle,
+                sectionLabel = if (policy.compactHeader) null else sectionLabel,
+                icon = if (policy.compactHeader) null else icon,
+                iconRes = if (policy.compactHeader) null else iconRes,
+                iconContainerColor = iconContainerColor ?: DfThemeColors.primaryContainer(),
+                iconTint = iconTint ?: DfThemeColors.primary(),
+                onClose = onClose,
+                compact = compactHeader,
+                headerAction = headerAction,
+            )
+        }
+
+        Column(modifier = outerModifier) {
+            if (!policy.scrollEntireSheet) header()
+
+            // Keep the SAME bounded scroll node and form subtree across keyboard
+            // transitions. Moving verticalScroll between ancestors detaches the
+            // old relocation target while the IME is trying to reveal its caret.
+            // Only the stateless header/footer move, never the active editor.
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = footer != null && !scrollable)
+                    .fillMaxWidth()
+                    .then(if (scrollable) Modifier.verticalScroll(scrollState) else Modifier),
+            ) {
+                if (policy.scrollEntireSheet) header()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (!scrollable && footer != null) Modifier.weight(1f)
+                            else if (!scrollable) Modifier.wrapContentHeight()
+                            else Modifier,
+                        )
+                        .padding(horizontal = horizontalInset)
+                        .padding(bottom = AppSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                    content = content,
+                )
+                if (policy.scrollEntireSheet) footer?.let { DfSheetFooter(content = it) }
+            }
+            if (!policy.scrollEntireSheet) footer?.let { DfSheetFooter(content = it) }
+        }
+    }
+}
+
+@Composable
 fun DfSheetHeader(
     title: String,
     modifier: Modifier = Modifier,
