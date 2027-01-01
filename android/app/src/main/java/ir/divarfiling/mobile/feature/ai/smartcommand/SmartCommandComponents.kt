@@ -72,6 +72,7 @@ fun SmartCommandHost(
     onNavigateTodayContext: () -> Unit = {},
     viewModel: SmartCommandViewModel = hiltViewModel(key = "smart_command_${profile.name}"),
     compactEntry: Boolean = false,
+    showQuotaHint: Boolean = true,
 ) {
     LaunchedEffect(profile) { viewModel.bindProfile(profile) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -87,7 +88,7 @@ fun SmartCommandHost(
         title = state.profile?.title?.ifBlank { "دستیار هوشمند" } ?: "دستیار هوشمند",
         subtitle = SmartCommandMapping.entrySubtitle(state.profile, profile),
         placeholder = SmartCommandMapping.entryPlaceholder(state.profile, profile),
-        quotaHint = state.quotaHint,
+        quotaHint = state.quotaHint.takeIf { showQuotaHint },
         enabled = !showDisabled,
         disabledMessage = blockMessage,
         onOpen = viewModel::openSheet,
