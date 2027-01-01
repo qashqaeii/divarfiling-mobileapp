@@ -1040,7 +1040,7 @@ class ContactDetailViewModel @Inject constructor(
         if (_uiState.value.isSubmitting) return
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true, error = null) }
-            when (val result = crmRepository.dismissContactMatch(contactId, match)) {
+            when (val result = crmRepository.dismissContactMatch(contactId, match.copy(requireActive = true))) {
                 is ApiResult.Success -> {
                     matchesLoadGeneration += 1
                     _uiState.update {
@@ -1061,13 +1061,37 @@ class ContactDetailViewModel @Inject constructor(
     fun suggestMatches(matches: List<PropertyMatchDto>, shareChannel: String? = null) {
         val uniqueMatches = matches.distinctBy { contactMatchSelectionKey(it) }
         if (uniqueMatches.isEmpty() || _uiState.value.isSubmitting) return
+        val current = _uiState.value.matchesData
+        if (current?.eligible != true || uniqueMatches.any {
+                when (it.source) {
+                    "crm" -> (it.propertyId ?: 0L) <= 0L
+                    "divar" -> it.token.isNullOrBlank() && (it.listingId ?: 0L) <= 0L
+                    else -> true
+                }
+            }) {
+            _uiState.update { it.copy(error = "اطلاعات پیشنهاد معتبر نیست؛ فهرست را تازه‌سازی کنید.") }
+            return
+        }
+        val available = (current.crmMatches + current.divarMatches +
+            current.matchGroups.flatMap { it.crmMatches + it.divarMatches })
+            .map { contactMatchSelectionKey(it) }.toSet()
+        if (uniqueMatches.any { contactMatchSelectionKey(it) !in available }) {
+            _uiState.update { it.copy(error = "برخی فایل‌ها دیگر در نتایج فعلی نیستند؛ انتخاب را بررسی کنید.") }
+            return
+        }
         val note = _uiState.value.matchSuggestNote.trim().ifBlank { null }
         val contact = _uiState.value.data?.contact
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true, error = null) }
-            when (val result = crmRepository.suggestContactMatches(contactId, uniqueMatches, note, requirePublicLinks = shareChannel != null)) {
+            when (val result = crmRepository.suggestContactMatches(contactId, uniqueMatches, note, requirePublicLinks = shareChannel != null, requireAll = true)) {
                 is ApiResult.Success -> {
-                    val shareText = result.data.whatsappText?.takeIf { it.isNotBlank() }
+                    if (result.data.suggestedCount != uniqueMatches.size) {
+                        _uiState.update { it.copy(isSubmitting = false,
+                            error = "تعداد پیشنهادهای ثبت‌شده با انتخاب شما یکسان نیست؛ فهرست را تازه‌سازی کنید.") }
+                        return@launch
+                    }
+                    val recipient = result.data.suggestions.firstOrNull { it.customerId == contactId }
+                    val shareText = (recipient?.whatsappText ?: result.data.whatsappText)?.takeIf { it.isNotBlank() }
                     _uiState.update {
                         it.copy(
                             isSubmitting = false,
@@ -1080,8 +1104,8 @@ class ContactDetailViewModel @Inject constructor(
                                 PendingContactSocialShare(
                                     channel = shareChannel,
                                     message = shareText,
-                                    phone = contact?.phone,
-                                    socialLinks = contact?.socialLinks.orEmpty(),
+                                    phone = recipient?.phone ?: contact?.phone,
+                                    socialLinks = recipient?.socialLinks?.takeIf { it.isNotEmpty() } ?: contact?.socialLinks.orEmpty(),
                                 )
                             } else {
                                 null
