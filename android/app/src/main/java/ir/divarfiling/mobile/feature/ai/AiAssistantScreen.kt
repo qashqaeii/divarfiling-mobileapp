@@ -158,7 +158,6 @@ fun AiAssistantScreen(
                             title = "دستیار هوشمند",
                             subtitle = "فرمان هوشمند و ابزارهای مشاور املاک",
                             sectionLabel = DfHeaderSections.AI,
-                            titleIconRes = DfDecorIcons.Sparkles,
                             onBack = onBack,
                         )
                     }
@@ -166,6 +165,7 @@ fun AiAssistantScreen(
                     item {
                         SmartCommandHost(
                             profile = SmartCommandProfileKey.GLOBAL,
+                            showQuotaHint = state.quota == null,
                             modifier = Modifier.padding(horizontal = pad),
                             onNavigateContact = onNavigateContact,
                             onNavigateProperty = onNavigateProperty,
@@ -423,14 +423,14 @@ private fun AiQuotaHero(
                 Text(
                     when {
                         !enabled -> "سرویس AI برای این حساب خاموش است"
-                        isUnlimited -> "استفاده نامحدود ∞"
+                        isUnlimited -> "استفاده نامحدود"
                         else -> "${DateUtils.toPersianDigits(remaining.toString())} از ${DateUtils.toPersianDigits(limit.toString())} درخواست باقی مانده"
                     },
                     style = AppTypography.bodyDescription,
                     color = DfThemeColors.textSecondary(),
                 )
             }
-            DfBadge(
+            if (!isUnlimited) DfBadge(
                 text = when {
                     !enabled -> "خاموش"
                     isUnlimited -> "∞"
