@@ -295,14 +295,25 @@ fun ContactDetailScreen(
                             }
                         }
                         item(key = "contact-sections") {
-                            DfDetailSectionSelector(listOf("overview" to "پرونده", "followup" to "پیگیری",
-                                "files" to "املاک", "history" to "سوابق"), section, {
-                                    if (section != it) selectedListingIds = arrayListOf()
+                            DfDetailSectionSelector(listOf("overview" to "پرونده", "files" to "املاک مرتبط",
+                                "followup" to "پیگیری", "history" to "سوابق"), section, {
+                                    if (section != it) clearSelection()
                                     section = it
                                 },
                                 Modifier.padding(horizontal = AppSpacing.screenHorizontal))
                         }
                         if(section == "overview") {
+                        if (detail.canEdit && CrmConstants.isMatchEligible(contactInfo.customerType) && !contactInfo.isArchived) {
+                            item(key = "contact-smart-matches") {
+                                ContactDetailEmptyActionCard(
+                                    title = "فایل‌های پیشنهادی",
+                                    subtitle = "ملک‌های متناسب با معیارهای این مخاطب را بررسی و پیشنهاد کنید.",
+                                    cta = "مشاهده پیشنهادها",
+                                    onClick = { viewModel.toggleMatchesSheet(true) },
+                                    icon = DfIcons.Sparkles,
+                                )
+                            }
+                        }
                         item {
                             ContactDetailNextStepCard(
                                 title = nbaAction.title,
@@ -379,7 +390,7 @@ fun ContactDetailScreen(
                         }
 
                         val deals = detail.deals
-                        item { ContactDetailSectionHeader("معاملات", deals.size) }
+                        if (deals.isNotEmpty()) item { ContactDetailSectionHeader("معاملات", deals.size) }
                         if (deals.isEmpty()) {
                             item {
                                 ContactDetailEmptyActionCard(
@@ -398,6 +409,17 @@ fun ContactDetailScreen(
 
                         }
                         if(section == "files") {
+                        if (detail.canEdit && CrmConstants.isMatchEligible(contactInfo.customerType) && !contactInfo.isArchived) {
+                            item(key = "files-smart-matches") {
+                                ContactDetailEmptyActionCard(
+                                    title = "پیشنهاد ملک به مخاطب",
+                                    subtitle = "فایل‌های مناسب جدید را بر اساس معیارهای مخاطب پیدا کنید.",
+                                    cta = "مشاهده پیشنهادها",
+                                    onClick = { viewModel.toggleMatchesSheet(true) },
+                                    icon = DfIcons.Sparkles,
+                                )
+                            }
+                        }
                         if (properties.isNotEmpty()) {
                             item {
                                 ContactDetailSectionHeader("املاک مرتبط", properties.size)
