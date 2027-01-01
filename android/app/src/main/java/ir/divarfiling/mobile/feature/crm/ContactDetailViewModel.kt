@@ -884,23 +884,14 @@ class ContactDetailViewModel @Inject constructor(
 
     fun loadMatches(openSheet: Boolean = false, reset: Boolean = false) {
         if (!reset && _uiState.value.matchesLoading) return
+        val generation = ++matchesLoadGeneration
+        pendingContactMatchRetry = null
+        _uiState.update {
+            it.copy(matchesLoading = true, showMatchesSheet = openSheet || it.showMatchesSheet,
+                error = null, matchesPaginationError = null, matchesData = null,
+                matchesLoadingMoreCrm = false, matchesLoadingMoreDivar = false)
+        }
         viewModelScope.launch {
-            val generation = if (reset) {
-                matchesLoadGeneration += 1
-                matchesLoadGeneration
-            } else {
-                matchesLoadGeneration
-            }
-            _uiState.update {
-                it.copy(
-                    matchesLoading = true,
-                    showMatchesSheet = openSheet || it.showMatchesSheet,
-                    error = null,
-                    matchesPaginationError = null,
-                    matchesLoadingMoreCrm = false,
-                    matchesLoadingMoreDivar = false,
-                )
-            }
             when (
                 val result = crmRepository.getContactMatches(
                     contactId = contactId,
@@ -910,20 +901,7 @@ class ContactDetailViewModel @Inject constructor(
                 )
             ) {
                 is ApiResult.Success -> {
-                    if (generation != matchesLoadGeneration) {
-                        _uiState.update { state ->
-                            if (!state.showMatchesSheet) {
-                                state.copy(
-                                    matchesLoading = false,
-                                    matchesLoadingMoreCrm = false,
-                                    matchesLoadingMoreDivar = false,
-                                )
-                            } else {
-                                state
-                            }
-                        }
-                        return@launch
-                    }
+                    if (generation != matchesLoadGeneration) return@launch
                     _uiState.update {
                         it.copy(
                             matchesData = result.data,
@@ -933,20 +911,7 @@ class ContactDetailViewModel @Inject constructor(
                     }
                 }
                 is ApiResult.Error -> {
-                    if (generation != matchesLoadGeneration) {
-                        _uiState.update { state ->
-                            if (!state.showMatchesSheet) {
-                                state.copy(
-                                    matchesLoading = false,
-                                    matchesLoadingMoreCrm = false,
-                                    matchesLoadingMoreDivar = false,
-                                )
-                            } else {
-                                state
-                            }
-                        }
-                        return@launch
-                    }
+                    if (generation != matchesLoadGeneration) return@launch
                     _uiState.update {
                         it.copy(matchesLoading = false, error = result.message)
                     }
@@ -978,7 +943,7 @@ class ContactDetailViewModel @Inject constructor(
             ContactMatchPageSource.CRM -> resolveContactCrmHasMore(data)
             ContactMatchPageSource.DIVAR -> resolveContactDivarHasMore(data)
         }
-        if (!hasMore) return
+        if (!data.eligible || !hasMore) return
         if (current.matchesLoading || current.matchesLoadingMoreCrm || current.matchesLoadingMoreDivar) return
 
         val nextCrmPage = if (source == ContactMatchPageSource.CRM) {
@@ -993,15 +958,13 @@ class ContactDetailViewModel @Inject constructor(
         }
         val generation = matchesLoadGeneration
 
+        pendingContactMatchRetry = source
+        _uiState.update {
+            it.copy(matchesPaginationError = null,
+                matchesLoadingMoreCrm = source == ContactMatchPageSource.CRM,
+                matchesLoadingMoreDivar = source == ContactMatchPageSource.DIVAR)
+        }
         viewModelScope.launch {
-            pendingContactMatchRetry = source
-            _uiState.update {
-                it.copy(
-                    matchesPaginationError = null,
-                    matchesLoadingMoreCrm = source == ContactMatchPageSource.CRM,
-                    matchesLoadingMoreDivar = source == ContactMatchPageSource.DIVAR,
-                )
-            }
             when (
                 val result = crmRepository.getContactMatches(
                     contactId = contactId,
@@ -1012,6 +975,12 @@ class ContactDetailViewModel @Inject constructor(
             ) {
                 is ApiResult.Success -> {
                     if (generation != matchesLoadGeneration) return@launch
+                    if (!result.data.eligible || (source == ContactMatchPageSource.CRM && result.data.crmPage < nextCrmPage) ||
+                        (source == ContactMatchPageSource.DIVAR && result.data.divarPage < nextDivarPage)) {
+                        _uiState.update { it.copy(matchesLoadingMoreCrm = false, matchesLoadingMoreDivar = false,
+                            matchesPaginationError = "نتایج تغییر کرده‌اند؛ فهرست را تازه‌سازی کنید.") }
+                        return@launch
+                    }
                     pendingContactMatchRetry = null
                     _uiState.update { state ->
                         val merged = mergeContactMatchesPage(state.matchesData, result.data, source)
@@ -1061,7 +1030,7 @@ class ContactDetailViewModel @Inject constructor(
 
     fun suggestMatches(matches: List<PropertyMatchDto>, shareChannel: String? = null) {
         val uniqueMatches = matches.distinctBy { contactMatchSelectionKey(it) }
-        if (uniqueMatches.isEmpty() || _uiState.value.isSubmitting) return
+        if (uniqueMatches.isEmpty() || _uiState.value.isSubmitting || _uiState.value.matchesLoading) return
         val current = _uiState.value.matchesData
         if (current?.eligible != true || uniqueMatches.any {
                 when (it.source) {
