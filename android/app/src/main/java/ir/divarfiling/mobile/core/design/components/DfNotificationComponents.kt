@@ -209,9 +209,9 @@ fun DfNotificationItem(
     val compact = kind == DfNotificationSectionKind.Older
     val actionRequired = kind == DfNotificationSectionKind.Action
     val containerColor = when {
-        isAnnouncement -> DfThemeColors.primaryContainer().copy(alpha = if (isRead) 0.25f else 0.55f)
-        !isRead -> DfThemeColors.surfaceVariant().copy(alpha = 0.45f)
-        else -> Color.Transparent
+        isAnnouncement -> DfThemeColors.primaryContainer().copy(alpha = if (isRead) 0.18f else 0.32f)
+        !isRead -> DfThemeColors.surfaceVariant().copy(alpha = 0.28f)
+        else -> DfThemeColors.surface()
     }
 
     Surface(
@@ -221,22 +221,25 @@ fun DfNotificationItem(
         },
         shape = AppShapes.CardSmall,
         color = containerColor,
-        border = null,
+        border = BorderStroke(1.dp, if (actionRequired && !isRead) visual.accent.copy(alpha = 0.25f) else DfThemeColors.outlineSubtle()),
         shadowElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth()
-                .defaultMinSize(minHeight = if (compact) 56.dp else 60.dp)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .defaultMinSize(minHeight = if (compact) 72.dp else 82.dp)
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            Box(
-                modifier = Modifier.size(28.dp),
-                contentAlignment = Alignment.Center,
+            Surface(
+                shape = AppShapes.CardSmall,
+                color = visual.container.copy(alpha = if (isRead) 0.48f else 0.85f),
             ) {
-                Icon(visual.icon, contentDescription = null, tint = if (isRead && !actionRequired) DfThemeColors.textSecondary() else visual.accent,
-                    modifier = Modifier.size(if (compact) 20.dp else 24.dp))
+                Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                    Icon(visual.icon, contentDescription = null,
+                        tint = if (isRead && !actionRequired) DfThemeColors.textSecondary() else visual.accent,
+                        modifier = Modifier.size(20.dp))
+                }
             }
             Column(
                 modifier = Modifier.weight(1f),
