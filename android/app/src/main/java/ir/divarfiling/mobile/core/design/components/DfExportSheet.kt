@@ -56,7 +56,7 @@ fun DfExportSheet(
     DfSheetScaffold(
         title = title,
         subtitle = subtitle,
-        headerAction = { ir.divarfiling.mobile.feature.crm.components.CrmContextHelp("خروجی اطلاعات", listOf(
+        headerAction = { DfContextHelp("خروجی اطلاعات", listOf(
             "محدوده خروجی" to "محدوده و فیلترهای نمایش داده‌شده را بررسی کنید تا فایل شامل اطلاعات مورد نظر باشد.",
             "انتخاب فرمت" to "اکسل برای مشاهده و ویرایش جدولی، CSV برای انتقال داده و JSON برای استفاده نرم‌افزاری مناسب است؛ فقط فرمت‌های موجود قابل انتخاب هستند.",
             "دریافت فایل" to "پس از آماده شدن خروجی، آن را ذخیره یا از طریق گزینه اشتراک‌گذاری ارسال کنید. فایل ممکن است اطلاعات خصوصی داشته باشد."
