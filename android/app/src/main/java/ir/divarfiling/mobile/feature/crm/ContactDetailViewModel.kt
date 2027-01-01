@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import ir.divarfiling.mobile.core.network.AiShareCopyMode
+import ir.divarfiling.mobile.core.network.AiShareCopyRequest
 import ir.divarfiling.mobile.core.network.ActivityDto
 import ir.divarfiling.mobile.core.network.ContactDetailData
 import ir.divarfiling.mobile.core.network.ContactDto
@@ -1192,6 +1194,22 @@ class ContactDetailViewModel @Inject constructor(
         }
         it.copy(matchSuggestNote = next, showMatchTemplatePicker = false)
     }
+    fun rewritePortfolioMessage(text: String, onResult: (String?, String?) -> Unit) {
+        if (text.isBlank()) return
+        viewModelScope.launch {
+            when (val result = extrasRepository.aiShareCopy(
+                AiShareCopyRequest(AiShareCopyMode.MESSAGE, text.take(1500))
+            )) {
+                is ApiResult.Success -> {
+                    val generated = result.data.text.trim()
+                    onResult(generated.takeIf { it.isNotBlank() },
+                        if (generated.isBlank()) "متن تولیدشده خالی است." else null)
+                }
+                is ApiResult.Error -> onResult(null, result.message)
+            }
+        }
+    }
+
     fun clearPortfolioSharePreview() = _uiState.update { it.copy(portfolioSharePreview = null) }
 
     fun clearPendingSocialShare() = _uiState.update { it.copy(pendingSocialShare = null) }
