@@ -396,10 +396,16 @@ fun ContactsScreen(
         bottomBar = {
             if (state.selectMode && state.selectedContactIds.isNotEmpty()) {
                 val selectedCount = state.selectedContactIds.size
+                val printableContacts = state.contacts.filter { it.id in state.selectedContactIds }
+                val printContacts: (() -> Unit)? = if (printableContacts.size == selectedCount) ({
+                    CrmBulkPrint.open(context, "مخاطبین انتخاب‌شده", listOf("نام", "شماره تماس", "نوع مخاطب", "وضعیت"),
+                        printableContacts.map { listOf(it.fullName, it.phone.orEmpty(), it.customerType.orEmpty(), it.status.orEmpty()) })
+                }) else null
                 when (state.archiveScope) {
                     ContactArchiveScope.ARCHIVED -> {
                         ContactsSelectionBar(
                             selectedCount = selectedCount,
+                            onPrint = printContacts,
                             primaryText = "بازیابی انتخاب‌شده‌ها",
                             onPrimary = viewModel::requestBulkRestoreConfirm,
                             onCancel = viewModel::toggleSelectMode,
@@ -412,6 +418,7 @@ fun ContactsScreen(
                     ContactArchiveScope.ALL -> {
                         ContactsSelectionBar(
                             selectedCount = selectedCount,
+                            onPrint = printContacts,
                             primaryText = "بازیابی بایگانی‌ها",
                             onPrimary = viewModel::requestBulkRestoreConfirm,
                             secondaryText = "بایگانی جاری‌ها",
@@ -426,6 +433,7 @@ fun ContactsScreen(
                     else -> {
                         ContactsSelectionBar(
                             selectedCount = selectedCount,
+                            onPrint = printContacts,
                             primaryText = "بایگانی انتخاب‌شده‌ها",
                             onPrimary = viewModel::requestBulkArchiveConfirm,
                             onCancel = viewModel::toggleSelectMode,
