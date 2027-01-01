@@ -31,7 +31,7 @@ fun DfFeatureAction(text: String, onClick: () -> Unit, modifier: Modifier = Modi
     enabled: Boolean = true, loading: Boolean = false, secondary: Boolean = false,
     icon: ImageVector? = null) {
     DfUnifiedButton(text, onClick, modifier, if (secondary) DfButtonKind.Secondary else DfButtonKind.Primary,
-        enabled = enabled, loading = loading, compact = true, icon = icon)
+        enabled = enabled && !loading, loading = loading, compact = true, icon = icon)
 }
 
 @Composable
@@ -108,9 +108,9 @@ fun DfFeatureSection(title: String, detail: String? = null, icon: ImageVector? =
 @Composable
 fun DfFeatureFilter(selected: Boolean, onClick: () -> Unit, label: String, modifier: Modifier = Modifier, enabled: Boolean = true) {
     FilterChip(selected = selected, onClick = onClick, enabled = enabled, modifier = modifier,
-        label = { Text(label, style = AppTypography.labelLarge) },
-        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = DfThemeColors.surfaceVariant(),
-            selectedLabelColor = DfThemeColors.textPrimary(), labelColor = DfThemeColors.textSecondary()))
+        label = { Text(label, style = AppTypography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = DfThemeColors.primaryContainer(),
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer, labelColor = DfThemeColors.textSecondary()))
 }
 
 @Composable
