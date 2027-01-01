@@ -214,6 +214,7 @@ fun ContactsSelectionBar(
     onCancel: () -> Unit,
     enabled: Boolean,
     modifier: Modifier = Modifier,
+    onPrint: (() -> Unit)? = null,
 ) {
     val countLabel = DateUtils.toPersianDigits(selectedCount.toString())
     Surface(
@@ -243,6 +244,7 @@ fun ContactsSelectionBar(
                     )
 
                 }
+                if (onPrint != null) TextButton(onClick = onPrint, enabled = enabled) { Text("چاپ / PDF") }
                 TextButton(onClick = onCancel, enabled = enabled) { Text("لغو انتخاب") }
             }
             Row(
