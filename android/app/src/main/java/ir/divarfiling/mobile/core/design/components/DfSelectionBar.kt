@@ -22,8 +22,8 @@ fun DfSelectionBar(
             HorizontalDivider(color = DfThemeColors.outlineSubtle())
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onCancel, enabled = enabled) { Icon(DfIcons.X, "لغو انتخاب") }
-                Text(label, style = AppTypography.labelSmall, modifier = Modifier.weight(1f),
+                IconButton(onClick = onCancel, enabled = enabled) { Icon(DfIcons.X, "لغو انتخاب", tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp)) }
+                Text(label, style = AppTypography.labelSmall, color = DfThemeColors.textPrimary(), modifier = Modifier.weight(1f),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 actions()
             }
