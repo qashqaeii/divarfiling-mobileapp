@@ -1689,10 +1689,24 @@ class PropertiesViewModel @Inject constructor(
         }
     }
 
-    fun applyPropertyFilters(city: String, neighborhood: String, street: String, transactionStatus: String?, dealMode: String?, propertyType: String?) {
-        _uiState.update { it.copy(city = city.ifBlank { null }, cityQuery = city,
-            neighborhood = neighborhood, street = street, transactionStatus = transactionStatus,
-            dealMode = dealMode?.let(PropertyConstants::normalizeDealMode), propertyType = propertyType, activeSavedFilterId = null) }
+    fun applyPropertyFilters(city: String, neighborhood: String, street: String, transactionStatus: String?, dealMode: String?, propertyType: String?,
+        archiveScope: PropertyArchiveScope = _uiState.value.archiveScope,
+        archiveDueFilter: ir.divarfiling.mobile.feature.crm.components.ArchiveDueFilter = _uiState.value.archiveDueFilter,
+    ) {
+        _uiState.update {
+            val changed = it.archiveScope != archiveScope
+            it.copy(city = city.ifBlank { null }, cityQuery = city,
+                neighborhood = neighborhood, street = street, transactionStatus = transactionStatus,
+                dealMode = dealMode?.let(PropertyConstants::normalizeDealMode), propertyType = propertyType, activeSavedFilterId = null,
+                archiveScope = archiveScope,
+                archiveDueFilter = if (archiveScope == PropertyArchiveScope.ARCHIVED) archiveDueFilter else ir.divarfiling.mobile.feature.crm.components.ArchiveDueFilter.ALL,
+                archiveKpi = if (archiveScope == PropertyArchiveScope.ARCHIVED) it.archiveKpi else null,
+                properties = if (changed) emptyList() else it.properties,
+                selectedPropertyIds = if (changed) emptySet() else it.selectedPropertyIds,
+                selectMode = if (changed) false else it.selectMode,
+                showBulkConfirm = if (changed) false else it.showBulkConfirm,
+            )
+        }
         load()
     }
 
