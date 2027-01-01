@@ -407,6 +407,12 @@ fun MatchRadarScreen(
                         }
                         Text("تطبیق فایل و مشتری", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                     }
+                    ir.divarfiling.mobile.feature.crm.components.CrmContextHelp("رادار هوشمند", listOf(
+                        "رادار چه کاری انجام می‌دهد؟" to "ملک‌ها را با نیازهای ثبت‌شده مشتریان مقایسه می‌کند و فرصت‌های مناسب را نمایش می‌دهد.",
+                        "درصد تطبیق" to "برای بررسی دلیل پیشنهاد، جزئیات مقایسه را باز کنید. درصد بالا به معنی قطعی بودن معامله نیست.",
+                        "ثبت و ارسال پیشنهاد" to "پیشنهاد را ثبت کنید یا متن پیام را پیش از ارسال به مشتری بررسی و ویرایش کنید.",
+                        "پیگیری و فیلترها" to "با فیلترها نتایج را محدود کنید و برای فرصت‌های مناسب یادآوری پیگیری ثبت کنید."
+                    ))
                     IconButton(enabled = !state.loading, onClick = { viewModel.refresh() }) {
                         Icon(icons.RefreshCw, contentDescription = "تازه‌سازی")
                     }
