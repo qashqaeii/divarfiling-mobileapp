@@ -777,50 +777,103 @@ private fun RadarOpportunityCard(
 @Composable
 private fun RadarComparisonDialog(match: RadarMatch, onDismiss: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val matched = match.comparisonRows.count { it.status == "match" }
+    val review = match.comparisonRows.count { it.status == "review" }
     DfModalBottomSheet(onDismissRequest = onDismiss) {
-        DfSheetScaffold(title = "چرا این فایل مناسب است؟", onClose = onDismiss, compactContent = true) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(match.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text("امتیاز تطبیق: ${match.score} از ۱۰۰", style = MaterialTheme.typography.titleSmall,
-                    color = colors.primary)
-                Text(
-                    if (match.comparisonHistorical) "امتیاز و مقایسه مربوط به زمان ثبت پیشنهاد است."
-                    else "مقایسه بر اساس معیارهای فعلی مشتری و اطلاعات ثبت‌شده ملک.",
-                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
-                )
-                if (match.comparisonRows.isEmpty()) {
-                    if (match.reasons.isEmpty()) {
-                        Text("جزئیات قابل نمایش برای این تطبیق موجود نیست.", style = MaterialTheme.typography.bodySmall)
-                    } else {
-                        match.reasons.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+        DfSheetScaffold(title = "بررسی تناسب ملک", onClose = onDismiss, compactContent = true) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = colors.primaryContainer.copy(alpha = .45f),
+                    border = BorderStroke(1.dp, colors.primary.copy(alpha = .14f)),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(ir.divarfiling.mobile.core.design.DfIcons.Sparkles, contentDescription = null,
+                                tint = colors.primary, modifier = Modifier.size(20.dp))
+                            Text("تحلیل تناسب با نیاز مشتری", style = MaterialTheme.typography.labelLarge,
+                                color = colors.onSurfaceVariant)
+                        }
+                        Text(match.title, style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("${match.score}٪", style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold, color = colors.primary)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("امتیاز تطبیق", style = MaterialTheme.typography.labelSmall,
+                                    color = colors.onSurfaceVariant)
+                                LinearProgressIndicator(
+                                    progress = { (match.score.coerceIn(0, 100)) / 100f },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
                     }
                 }
-                match.comparisonRows.forEachIndexed { index, row ->
-                    if (index > 0) HorizontalDivider(color = colors.outlineVariant)
+                Text(
+                    if (match.comparisonHistorical) "این ارزیابی در زمان ثبت پیشنهاد ذخیره شده است."
+                    else "ارزیابی بر اساس معیارهای فعلی مشتری و مشخصات ثبت‌شده ملک است.",
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                )
+                if (match.comparisonRows.isNotEmpty()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (matched > 0) AssistChip(onClick = {}, enabled = false,
+                            label = { Text("$matched معیار منطبق") },
+                            leadingIcon = { Icon(ir.divarfiling.mobile.core.design.DfIcons.Check, null, Modifier.size(16.dp)) })
+                        if (review > 0) AssistChip(onClick = {}, enabled = false,
+                            label = { Text("$review نیازمند بررسی") })
+                    }
+                    match.comparisonRows.forEach { row ->
                         val (indicator, tint) = when (row.status) {
                             "match" -> "✓" to colors.primary
                             "review" -> "!" to colors.error
                             else -> "؟" to colors.onSurfaceVariant
                         }
-                        Text(indicator, color = tint, style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.width(20.dp))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(row.label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                            Text(row.actual.ifBlank { "نامشخص" }, style = MaterialTheme.typography.bodyMedium)
-                            Text("درخواست: ${row.wanted}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                            Text(row.explanation, style = MaterialTheme.typography.labelSmall, color = tint)
+                        Surface(shape = RoundedCornerShape(12.dp), color = colors.surface,
+                            border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .7f))) {
+                            Row(Modifier.fillMaxWidth().padding(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Surface(shape = RoundedCornerShape(8.dp), color = tint.copy(alpha = .1f)) {
+                                    Box(Modifier.size(30.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                        Text(indicator, color = tint, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(row.label, style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold)
+                                    Text(row.actual.ifBlank { "نامشخص" }, style = MaterialTheme.typography.bodyMedium)
+                                    if (row.wanted.isNotBlank()) Text("نیاز مشتری: ${row.wanted}",
+                                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                    if (row.explanation.isNotBlank()) Text(row.explanation,
+                                        style = MaterialTheme.typography.bodySmall, color = tint)
+                                }
+                            }
                         }
                     }
+                } else if (match.reasons.isNotEmpty()) {
+                    Text("دلایل پیشنهاد", style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold)
+                    match.reasons.forEach { reason ->
+                        Surface(shape = RoundedCornerShape(12.dp), color = colors.surface,
+                            border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .7f))) {
+                            Row(Modifier.fillMaxWidth().padding(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(ir.divarfiling.mobile.core.design.DfIcons.Check, null,
+                                    tint = colors.primary, modifier = Modifier.size(18.dp))
+                                Text(reason, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                } else {
+                    Text("جزئیات بیشتری برای این تطبیق ثبت نشده است.",
+                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
             }
         }
     }
 }
-
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
