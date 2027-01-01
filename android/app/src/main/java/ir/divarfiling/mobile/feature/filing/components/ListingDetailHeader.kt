@@ -181,8 +181,13 @@ fun ListingAdvertiserDetail(listing: ListingDetailDto, onAnalysis: (() -> Unit)?
         modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
         shape = FilingChrome.shape, color = FilingChrome.surface(), border = FilingChrome.border(),
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("نوع آگهی‌دهنده", style = AppTypography.cardTitle, color = DfThemeColors.textPrimary())
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text("نوع آگهی‌دهنده", style = AppTypography.labelSmall,
+                color = DfThemeColors.textSecondary(), modifier = Modifier.weight(1f))
             if (ListingAdvertiserUtils.hasInteractiveAnalysis(listing) && onAnalysis != null) {
                 AdvertiserAnalysisChip(
                     label = ListingAdvertiserUtils.compactBadgeLabel(listing),
