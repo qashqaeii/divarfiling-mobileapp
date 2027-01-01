@@ -49,6 +49,9 @@ import javax.inject.Inject
 
 data class ContactPickerUiState(
     val contacts: List<ContactDto> = emptyList(),
+    val page: Int = 1,
+    val hasMore: Boolean = false,
+    val loadingMore: Boolean = false,
     val query: String = "",
     val isLoading: Boolean = false,
     val error: String? = null,
@@ -66,27 +69,29 @@ class ContactPickerViewModel @Inject constructor(
 
     init { load() }
 
-    fun load(query: String = _uiState.value.query) {
+    fun load(query: String = _uiState.value.query, append: Boolean = false) {
+        if (append && (_uiState.value.isLoading || _uiState.value.loadingMore || !_uiState.value.hasMore)) return
         requestJob?.cancel()
+        val page = if (append) _uiState.value.page + 1 else 1
         requestJob = viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
+            _uiState.update { it.copy(isLoading = !append, loadingMore = append, error = null) }
             try {
                 val result = withTimeout(15_000L) {
-                    crmRepository.getContacts(query = query, pageSize = 50)
+                    crmRepository.getContacts(query = query, page = page, pageSize = 50)
                 }
                 _uiState.update { current ->
                     if (current.query != query) current
                     else when (result) {
                         is ApiResult.Success -> current.copy(
-                            contacts = result.data.items, isLoading = false, error = null)
+                            contacts = (if (append) current.contacts + result.data.items else result.data.items).distinctBy { it.id }, page = page, hasMore = result.data.hasMore, isLoading = false, loadingMore = false, error = null)
                         is ApiResult.Error -> current.copy(
-                            isLoading = false, error = result.message)
+                            isLoading = false, loadingMore = false, error = result.message)
                     }
                 }
             } catch (_: TimeoutCancellationException) {
                 _uiState.update { current ->
                     if (current.query != query) current
-                    else current.copy(isLoading = false,
+                    else current.copy(isLoading = false, loadingMore = false,
                         error = "دریافت مخاطبین بیش از حد طول کشید. دوباره تلاش کنید.")
                 }
             } catch (cancelled: CancellationException) {
@@ -94,7 +99,7 @@ class ContactPickerViewModel @Inject constructor(
             } catch (_: Exception) {
                 _uiState.update { current ->
                     if (current.query != query) current
-                    else current.copy(isLoading = false,
+                    else current.copy(isLoading = false, loadingMore = false,
                         error = "دریافت مخاطبین انجام نشد. اتصال اینترنت را بررسی کنید.")
                 }
             }
@@ -105,7 +110,7 @@ class ContactPickerViewModel @Inject constructor(
         if (_uiState.value.query == query) return
         debounceJob?.cancel()
         requestJob?.cancel()
-        _uiState.update { it.copy(query = query, isLoading = true, error = null) }
+        _uiState.update { it.copy(query = query, contacts = emptyList(), page = 1, hasMore = false, loadingMore = false, isLoading = true, error = null) }
         debounceJob = viewModelScope.launch {
             delay(300)
             load(query)
@@ -169,6 +174,11 @@ fun ContactPickerSheet(
                                 avatarKey = contact.avatarKey,
                                 onClick = { onContactSelected(contact) },
                             )
+                        }
+                        if (state.hasMore) item {
+                            androidx.compose.material3.TextButton(onClick = { viewModel.load(append = true) }, enabled = !state.loadingMore, modifier = Modifier.fillMaxWidth()) {
+                                Text(if (state.loadingMore) "در حال دریافت…" else if (state.error != null) "تلاش مجدد" else "نمایش مخاطبین بیشتر")
+                            }
                         }
                     }
                 }
