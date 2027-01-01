@@ -447,7 +447,7 @@ fun PropertiesScreen(
                 onMenuClick = { showPropertyTools = true },
                 onBack = onBack,
                 onMapClick = onNavigateMap,
-                onAddClick = if (!state.selectMode && state.archiveScope == PropertyArchiveScope.ACTIVE) ({ viewModel.toggleCreate(true) }) else null,
+                onAddClick = { viewModel.toggleCreate(true) },
                 smartEntry = if (state.archiveScope == PropertyArchiveScope.ACTIVE) ({
                     SmartCommandHost(profile = SmartCommandProfileKey.PROPERTIES,
                     onNavigateContact = onContactClick, onNavigateProperty = onPropertyClick,
