@@ -131,6 +131,10 @@ data class ListingDetailUiState(
     val showReminderSheet: Boolean = false,
     val editForm: ListingEditForm = ListingEditForm(),
     val sendNote: String = "",
+    val sendPreviewOverride: String? = null,
+    val sendPreviewPrevious: String? = null,
+    val sendAiLoading: Boolean = false,
+    val sendAiError: String? = null,
     val reminderTitle: String = "",
     val reminderNote: String = "",
     val reminderDueMillis: Long = System.currentTimeMillis() + 60 * 60 * 1000L,
@@ -787,13 +791,46 @@ class ListingDetailViewModel @Inject constructor(
             it.copy(
                 showContactPicker = false,
                 showSendDialog = true,
+                sendPreviewOverride = null,
+                sendPreviewPrevious = null,
+                sendAiError = null,
                 pendingContactId = contactId,
                 sendNote = "",
             )
         }
     }
 
-    fun onSendNoteChange(note: String) = _uiState.update { it.copy(sendNote = note) }
+    fun onSendNoteChange(note: String) = _uiState.update { it.copy(sendNote = note, sendPreviewOverride = null) }
+
+    fun onSendPreviewChange(text: String) = _uiState.update { it.copy(sendPreviewOverride = text) }
+
+    fun undoSendAi() = _uiState.update {
+        it.copy(sendPreviewOverride = it.sendPreviewPrevious, sendPreviewPrevious = null, sendAiError = null)
+    }
+
+    fun generateSendPreview(currentText: String) {
+        val before = _uiState.value
+        if (!before.showSendDialog || before.sendAiLoading || before.isLinking || currentText.isBlank()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(sendAiLoading = true, sendAiError = null) }
+            val result = extrasRepository.aiShareCopy(
+                AiShareCopyRequest(AiShareCopyMode.MESSAGE, currentText.take(1500))
+            )
+            _uiState.update { current ->
+                if (!current.showSendDialog) current.copy(sendAiLoading = false)
+                else when (result) {
+                    is ApiResult.Success -> {
+                        val generated = result.data.text.trim()
+                        if (generated.isBlank() || (current.sendPreviewOverride ?: currentText) != currentText) {
+                            current.copy(sendAiLoading = false, sendAiError = "متن تغییر کرده است؛ دوباره تلاش کنید.")
+                        } else current.copy(sendAiLoading = false, sendPreviewPrevious = currentText,
+                            sendPreviewOverride = generated, sendAiError = null)
+                    }
+                    is ApiResult.Error -> current.copy(sendAiLoading = false, sendAiError = result.message)
+                }
+            }
+        }
+    }
 
     fun toggleShareSheet(show: Boolean) = _uiState.update { it.copy(showShareSheet = show) }
     private fun ListingDetailUiState.withShareSettings(share: ListingPublicShareDto?) = copy(
@@ -916,7 +953,7 @@ class ListingDetailViewModel @Inject constructor(
     }
 
     fun dismissSendDialog() {
-        _uiState.update { it.copy(showSendDialog = false, pendingContactId = null, sendNote = "") }
+        _uiState.update { it.copy(showSendDialog = false, pendingContactId = null, sendNote = "", sendPreviewOverride = null, sendPreviewPrevious = null) }
     }
 
     fun savePublicShareSettings() {
@@ -976,7 +1013,8 @@ class ListingDetailViewModel @Inject constructor(
         val listing = _uiState.value.listing ?: return
         val contactId = _uiState.value.pendingContactId ?: return
         val note = _uiState.value.sendNote.trim()
-        val shareMessage = DossierShareFormatter.fromDetail(
+        if (_uiState.value.sendAiLoading) return
+        val shareMessage = _uiState.value.sendPreviewOverride ?: DossierShareFormatter.fromDetail(
             listing,
             DossierShareOptions(
                 customNote = note,
