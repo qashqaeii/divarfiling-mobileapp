@@ -109,9 +109,16 @@ class CrmImportViewModel @Inject constructor(
 
     fun chooseSource(zonkan: Boolean) {
         val current = mutable.value
-        if (current.busy || current.selecting || current.templateBusy || current.kind != CrmImportKind.PROPERTIES) return
+        if (current.busy || current.selecting || current.templateBusy) return
         selectedFileBytes = null
         mutable.value = CrmImportUiState(kind = current.kind, zonkan = zonkan)
+    }
+
+    fun selectAllSheets(selected: Boolean) {
+        mutable.update { state ->
+            if (state.busy || state.selecting || state.result != null) state
+            else state.copy(selectedSheets = if (selected) state.sheets.filter { it.supported && it.eligible > 0 }.map { it.name }.toSet() else emptySet())
+        }
     }
 
     fun toggleSheet(name: String) {
@@ -143,7 +150,7 @@ class CrmImportViewModel @Inject constructor(
                 if (mutable.value.zonkan) {
                     require(name.endsWith(".xlsx", ignoreCase = true)) { "خروجی زونکن باید XLSX باشد." }
                     val part = MultipartBody.Part.createFormData("file", name, bytes.toRequestBody("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet".toMediaType()))
-                    val response = api.importCrmFile("properties", part, "false".toRequestBody("text/plain".toMediaType()),
+                    val response = api.importCrmFile(mutable.value.kind.key, part, "false".toRequestBody("text/plain".toMediaType()),
                         source = "zonkan".toRequestBody("text/plain".toMediaType()), inspect = "true".toRequestBody("text/plain".toMediaType()))
                     if (!response.ok) error(response.error ?: "بررسی برگه‌ها ناموفق بود.")
                     val sheets = response.requireData<ZonkanInspection>(json).sheets
