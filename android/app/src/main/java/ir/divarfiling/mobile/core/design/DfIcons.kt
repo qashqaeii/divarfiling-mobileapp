@@ -13,6 +13,8 @@ object DfIcons {
     val Users: ImageVector = LucideIcons.Users
     val Handshake: ImageVector = LucideIcons.Handshake
     val Building: ImageVector = LucideIcons.Building2
+    val Printer: ImageVector = LucideIcons.Printer
+    val Archive: ImageVector = LucideIcons.Archive
     val File: ImageVector = LucideIcons.FileText
     val Phone: ImageVector = LucideIcons.Phone
     val PhoneIncoming: ImageVector = LucideIcons.PhoneIncoming
