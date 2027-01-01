@@ -138,7 +138,7 @@ fun ForumPinnedBar(
             .clickable(onClick = onToggle),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
-        tonalElevation = 1.dp,
+        tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {
         Column(Modifier.padding(AppSpacing.sm)) {
@@ -170,7 +170,7 @@ fun ForumPinnedBar(
             }
             val preview = if (message.isDeleted) "پیام حذف شده" else message.body
             Text(
-                text = if (expanded) preview else preview.take(80),
+                text = preview,
                 style = AppTypography.meta,
                 maxLines = if (expanded) 8 else 2,
                 overflow = TextOverflow.Ellipsis,
@@ -287,7 +287,7 @@ fun ForumComposerBar(
                         IconButton(
                             onClick = onDismissFailed,
                             enabled = !isSending,
-                            modifier = Modifier.size(36.dp),
+                            modifier = Modifier.size(48.dp),
                         ) {
                             Icon(DfIcons.X, contentDescription = "لغو ارسال ناموفق",
                                 tint = DfThemeColors.textSecondary())
@@ -337,7 +337,7 @@ fun ForumComposerBar(
                         }
                         IconButton(
                             onClick = if (editMode) onCancelEdit else onCancelReply,
-                            modifier = Modifier.size(40.dp),
+                            modifier = Modifier.size(48.dp),
                         ) {
                             Icon(
                                 DfIcons.X,
@@ -438,7 +438,7 @@ fun ForumMessageActionBar(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.BottomNav,
         color = DfThemeColors.surface(),
-        tonalElevation = 2.dp,
+        tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {
         Row(
@@ -478,7 +478,7 @@ private fun ForumActionChip(
         color = DfThemeColors.surfaceVariant().copy(alpha = 0.45f),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
+            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
         ) {
@@ -500,7 +500,7 @@ fun ForumReactionPicker(
             .padding(horizontal = AppSpacing.screenHorizontal, vertical = AppSpacing.xs),
         shape = AppShapes.Card,
         color = DfThemeColors.surface(),
-        tonalElevation = 2.dp,
+        tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {
         Row(
