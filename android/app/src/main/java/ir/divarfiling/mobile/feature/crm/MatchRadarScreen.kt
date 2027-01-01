@@ -162,6 +162,19 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
         }
     }
 
+    suspend fun rewriteShareMessage(message: String): String {
+        val result = api.aiShareCopy(ir.divarfiling.mobile.core.network.AiShareCopyRequest(
+            mode = ir.divarfiling.mobile.core.network.AiShareCopyMode.MESSAGE, currentText = message))
+        if (!result.ok) error("بازنویسی متن انجام نشد.")
+        val rewritten = ((result.data as? JsonObject)?.get("text") as? JsonPrimitive)?.contentOrNull
+            ?.takeIf { it.isNotBlank() } ?: error("متن پیشنهادی دریافت نشد.")
+        val urlPattern = Regex("https?://[^\\s]+")
+        val originalLinks = urlPattern.findAll(message).map { it.value }.toSet()
+        val rewrittenLinks = urlPattern.findAll(rewritten).map { it.value }.toSet()
+        if (originalLinks != rewrittenLinks) error("لینک‌های پیام تغییر کرده‌اند؛ متن اصلی حفظ شد.")
+        return rewritten
+    }
+
     fun closeShareDraft() { mutable.value = mutable.value.copy(shareDraft = null) }
 
     fun act(match: RadarMatch, dismiss: Boolean, share: Boolean = false) {
@@ -329,7 +342,7 @@ fun MatchRadarScreen(
     val snack = remember { SnackbarHostState() }
     val context = androidx.compose.ui.platform.LocalContext.current
     state.shareDraft?.let { draft ->
-        RadarShareDialog(draft, onClose = viewModel::closeShareDraft, onShare = { channel, message ->
+        RadarShareDialog(draft, onClose = viewModel::closeShareDraft, onRewrite = viewModel::rewriteShareMessage, onShare = { channel, message ->
             ContactSocialShare.open(context, channel, message, draft.phone, draft.links)
         })
     }
@@ -784,8 +797,12 @@ private fun RadarComparisonDialog(match: RadarMatch, onDismiss: () -> Unit) {
 
 
 @Composable
-private fun RadarShareDialog(draft: RadarShareDraft, onClose: () -> Unit, onShare: (String, String) -> Unit) {
+private fun RadarShareDialog(draft: RadarShareDraft, onClose: () -> Unit, onRewrite: suspend (String) -> String, onShare: (String, String) -> Unit) {
     var message by remember(draft) { mutableStateOf(draft.text) }
+    var previous by remember(draft) { mutableStateOf<String?>(null) }
+    var rewriting by remember(draft) { mutableStateOf(false) }
+    var rewriteError by remember(draft) { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     val channels = ContactSocialShare.resolveMessagingChannels(draft.phone, draft.channels, draft.links)
     AlertDialog(
         onDismissRequest = onClose,
@@ -795,19 +812,52 @@ private fun RadarShareDialog(draft: RadarShareDraft, onClose: () -> Unit, onShar
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("پیشنهاد ثبت شده است. متن را بررسی و روش ارسال را انتخاب کنید.",
                     style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(value = message, onValueChange = { message = it },
+                ir.divarfiling.mobile.feature.ai.voice.VoiceTextField(
+                    value = message, onValueChange = { message = it },
                     modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 8,
-                    label = { Text("متن پیام") })
+                    enabled = !rewriting, label = "متن پیام")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    OutlinedButton(onClick = {
+                        val original = message
+                        rewriting = true
+                        rewriteError = null
+                        scope.launch {
+                            try {
+                                val revised = onRewrite(original)
+                                if (message == original) {
+                                    previous = original
+                                    message = revised
+                                }
+                            } catch (exc: CancellationException) {
+                                throw exc
+                            } catch (exc: Exception) {
+                                rewriteError = "بازنویسی انجام نشد؛ متن فعلی حفظ شد."
+                            } finally {
+                                rewriting = false
+                            }
+                        }
+                    }, enabled = !rewriting && message.isNotBlank(), modifier = Modifier.weight(1f)) {
+                        if (rewriting) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        else Text("بازنویسی هوشمند")
+                    }
+                    if (previous != null) TextButton(onClick = {
+                        previous?.let { message = it }
+                        previous = null
+                    }, enabled = !rewriting) { Text("بازگردانی") }
+                }
+                rewriteError?.let { Text(it, color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall) }
                 channels.forEach { channel ->
                     OutlinedButton(onClick = { onShare(channel.key, message) },
-                        enabled = message.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+                        enabled = !rewriting && message.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
                         channel.vectorIcon?.let { Icon(it, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) }
                         Text(channel.label)
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onShare("copy", message) }, enabled = message.isNotBlank()) { Text("کپی متن") } },
+        confirmButton = { TextButton(onClick = { onShare("copy", message) }, enabled = !rewriting && message.isNotBlank()) { Text("کپی متن") } },
         dismissButton = { TextButton(onClick = onClose) { Text("بستن") } },
     )
 }
