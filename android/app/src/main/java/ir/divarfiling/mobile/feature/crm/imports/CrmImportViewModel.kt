@@ -90,14 +90,17 @@ class CrmImportViewModel @Inject constructor(
     private val mutable = MutableStateFlow(CrmImportUiState(kind = initialKind))
     val state = mutable.asStateFlow()
     private var preparedTemplate: ByteArray? = null
+    private var selectedFileBytes: ByteArray? = null
 
     fun chooseKind(kind: CrmImportKind) {
         if (mutable.value.busy || mutable.value.selecting || mutable.value.templateBusy || mutable.value.kind == kind) return
+        selectedFileBytes = null
         mutable.value = CrmImportUiState(kind = kind)
     }
 
     fun select(uri: Uri) {
         if (mutable.value.busy || mutable.value.selecting || mutable.value.templateBusy) return
+        selectedFileBytes = null
         mutable.update { it.copy(selecting = true, uri = null, filename = "", result = null, error = null) }
         viewModelScope.launch {
             try {
@@ -110,6 +113,11 @@ class CrmImportViewModel @Inject constructor(
                     } ?: error("فایل قابل خواندن نیست.")
                 }
                 require(supportedImportFilename(name)) { "فقط فایل CSV یا XLSX انتخاب کنید." }
+                val bytes = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { readBoundedImport(it) }
+                        ?: error("فایل قابل خواندن نیست.")
+                }
+                selectedFileBytes = bytes
                 mutable.update { it.copy(uri = uri, filename = name) }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { mutable.update { it.copy(error = e.message ?: "فایل قابل خواندن نیست.") } }
@@ -169,17 +177,15 @@ class CrmImportViewModel @Inject constructor(
 
     fun submit() {
         val snapshot = mutable.value
-        val uri = snapshot.uri ?: return
+        if (snapshot.uri == null) return
+        val bytes = selectedFileBytes ?: return
         if (snapshot.busy || snapshot.selecting || snapshot.templateBusy || snapshot.result != null) return
         mutable.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
             try {
-                val bytes = withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(uri)?.use { readBoundedImport(it) } ?: error("فایل قابل خواندن نیست.")
-                }
                 val ext = snapshot.filename.substringAfterLast('.').lowercase()
                 val mime = if (ext == "csv") "text/csv" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                val part = MultipartBody.Part.createFormData("file", "crm-import.$ext", bytes.toRequestBody(mime.toMediaType()))
+                val part = MultipartBody.Part.createFormData("file", snapshot.filename.substringAfterLast('/').substringAfterLast('\\'), bytes.toRequestBody(mime.toMediaType()))
                 val response = api.importCrmFile(snapshot.kind.key, part, "true".toRequestBody("text/plain".toMediaType()))
                 if (!response.ok) mutable.update { it.copy(error = response.error ?: "ورود فایل ناموفق بود.") }
                 else mutable.update { it.copy(result = response.requireData<CrmImportResult>(json)) }
@@ -193,6 +199,9 @@ class CrmImportViewModel @Inject constructor(
 
     fun reset() {
         val current = mutable.value
-        if (!current.busy && !current.selecting && !current.templateBusy) mutable.value = CrmImportUiState(kind = current.kind)
+        if (!current.busy && !current.selecting && !current.templateBusy) {
+            selectedFileBytes = null
+            mutable.value = CrmImportUiState(kind = current.kind)
+        }
     }
 }
