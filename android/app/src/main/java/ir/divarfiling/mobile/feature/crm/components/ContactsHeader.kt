@@ -65,14 +65,7 @@ fun ContactsHeader(
         shadowElevation = 0.dp,
     ) {
         Column(Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(0.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (onBack != null) {
+        ir.divarfiling.mobile.core.design.components.DfCompactHeaderRow {           if (onBack != null) {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier
@@ -120,11 +113,7 @@ fun ContactsHeader(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            ContactsHeaderBellButton(
-                notificationCount = notificationCount,
-                iconTint = iconTint,
-                onClick = onNotificationsClick,
-            )
+            ir.divarfiling.mobile.core.design.components.DfHeaderNotificationButton(notificationCount, onNotificationsClick)
             IconButton(
                 onClick = onMenuClick,
                 modifier = Modifier
@@ -148,49 +137,6 @@ fun ContactsHeader(
                     }
                     voiceAssistant?.invoke()
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ContactsHeaderBellButton(
-    notificationCount: Int,
-    iconTint: Color,
-    onClick: () -> Unit,
-) {
-    Box {
-        IconButton(
-            onClick = onClick,
-            modifier = Modifier.size(48.dp),
-        ) {
-            Icon(
-                imageVector = DfIcons.Bell,
-                contentDescription = "اعلان‌ها",
-                tint = iconTint,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        if (notificationCount > 0) {
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = (-2).dp, y = 6.dp)
-                    .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp),
-                shape = CircleShape,
-                color = DfThemeColors.error(),
-            ) {
-                Text(
-                    text = if (notificationCount > 9) {
-                        "۹+"
-                    } else {
-                        DateUtils.toPersianDigits(notificationCount.toString())
-                    },
-                    style = AppTypography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = AppColors.Surface,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
-                )
             }
         }
     }
