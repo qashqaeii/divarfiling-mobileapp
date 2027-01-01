@@ -4,6 +4,7 @@ import android.content.Context
 import ir.divarfiling.mobile.BuildConfig
 import ir.divarfiling.mobile.core.datastore.SessionStore
 import ir.divarfiling.mobile.core.export.ExportFormat
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -85,10 +86,20 @@ class ExportRepository @Inject constructor(
                     ?.takeIf { it.isNotBlank() }
                     ?: defaultFileName
                 val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-                val file = File(dir, fileName)
-                file.outputStream().use { out -> body.byteStream().copyTo(out) }
-                ApiResult.Success(file)
+                val safeName = sanitizeFileName(fileName.substringAfterLast('/').substringAfterLast('\\'))
+                    .takeUnless { it == "." || it == ".." } ?: sanitizeFileName(defaultFileName)
+                val file = File.createTempFile("export-", "-$safeName", dir)
+                try {
+                    file.outputStream().use { out -> body.byteStream().copyTo(out) }
+                    require(file.length() > 0) { "فایل خروجی خالی است." }
+                    ApiResult.Success(file)
+                } catch (e: Exception) {
+                    file.delete()
+                    throw e
+                }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             ApiResult.Error(e.message ?: "خطای دانلود")
         }
