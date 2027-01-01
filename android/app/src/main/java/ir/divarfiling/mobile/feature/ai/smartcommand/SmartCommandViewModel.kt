@@ -154,15 +154,15 @@ class SmartCommandViewModel @Inject constructor(
 
     fun parse(resumeCorrection: Boolean = false) {
         val state = _uiState.value
-        if (state.blockReason != null || state.phase == SmartCommandPhase.Parsing || state.confirmInFlight || state.contactResolveInFlight) return
+        if (state.blockReason != null || state.isLoadingCapabilities || state.phase == SmartCommandPhase.Parsing || state.confirmInFlight || state.contactResolveInFlight ||
+            state.voicePhase in listOf(VoiceInputPhase.Listening, VoiceInputPhase.ProcessingSpeech, VoiceInputPhase.RequestingPermission)) return
         val text = state.inputText.trim()
         if (text.isBlank()) {
             _uiState.update { it.copy(errorMessage = "یک فرمان کوتاه بنویسید.") }
             return
         }
         parseSlowJob?.cancel()
-        viewModelScope.launch {
-            _uiState.update {
+        _uiState.update {
                 it.copy(
                     recentCommands = if (resumeCorrection) it.recentCommands else (listOf(text) + it.recentCommands.filterNot { old -> old == text }).take(10),
                     phase = SmartCommandPhase.Parsing,
@@ -172,6 +172,7 @@ class SmartCommandViewModel @Inject constructor(
                     wrongIntent = null,
                 )
             }
+        viewModelScope.launch {
             parseSlowJob = launch {
                 delay(2_000)
                 _uiState.update { current ->
@@ -297,9 +298,10 @@ class SmartCommandViewModel @Inject constructor(
     }
 
     fun selectContactCandidate(contactId: Long) {
-        val commandId = _uiState.value.parseResult?.commandId ?: return
-        viewModelScope.launch {
-            _uiState.update {
+        val state = _uiState.value
+        if (contactId <= 0L || state.contactResolveInFlight || state.confirmInFlight || state.phase == SmartCommandPhase.Parsing) return
+        val commandId = state.parseResult?.commandId ?: return
+        _uiState.update {
                 it.copy(
                     phase = SmartCommandPhase.ResolvingContact,
                     selectedContactId = contactId,
@@ -307,6 +309,7 @@ class SmartCommandViewModel @Inject constructor(
                     errorMessage = null,
                 )
             }
+        viewModelScope.launch {
             when (val result = repository.resolveContact(commandId, contactId)) {
                 is ApiResult.Success -> applyResolve(result.data)
                 is ApiResult.Error -> {
@@ -388,7 +391,9 @@ class SmartCommandViewModel @Inject constructor(
 
     private fun loadCapabilities(profile: SmartCommandProfileKey) {
         viewModelScope.launch {
-            when (val result = repository.getCapabilities()) {
+            val result = repository.getCapabilities()
+            if (boundProfile != profile) return@launch
+            when (result) {
                 is ApiResult.Success -> {
                     val caps = result.data
                     val prof = profile.profile(caps.smartCommandProfiles)
