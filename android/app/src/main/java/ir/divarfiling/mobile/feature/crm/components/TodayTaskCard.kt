@@ -22,6 +22,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,15 +85,15 @@ fun TodayTaskCard(
         color = DfThemeColors.surface(),
         border = BorderStroke(
             1.dp,
-            if (isOverdue && !isCompleted) DfThemeColors.error().copy(alpha = 0.45f) else DfThemeColors.outlineSubtle().copy(alpha = 0.35f),
+            if (isOverdue && !isCompleted) DfThemeColors.error().copy(alpha = 0.32f) else DfThemeColors.outlineSubtle(),
         ),
         shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -139,6 +140,7 @@ fun TodayTaskCard(
                     }
                 }
             }
+            HorizontalDivider(color = DfThemeColors.outlineSubtle().copy(alpha = 0.6f))
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.xs),
@@ -190,6 +192,21 @@ fun TodayTaskCard(
                         onClick = onComplete,
                     )
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (item.contact?.id != null) TodayQuickAction(
+                        icon = DfIcons.User,
+                        tint = DfThemeColors.textSecondary(),
+                        contentDescription = "مشاهده مخاطب",
+                        enabled = !isActionRunning,
+                        onClick = onViewContact,
+                    )
+                    if (!isCompleted) TodayQuickAction(
+                        icon = DfIcons.Calendar,
+                        tint = DfThemeColors.textSecondary(),
+                        contentDescription = "تعویق پیگیری",
+                        enabled = !isActionRunning,
+                        onClick = { showMenu = true },
+                    )
                 Box {
                     IconButton(
                         onClick = { showMenu = true },
@@ -221,6 +238,7 @@ fun TodayTaskCard(
                             onClick = { showMenu = false; onViewContact() },
                         )
                     }
+                }
                 }
             }
         }
@@ -290,7 +308,7 @@ private fun TodayQuickAction(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = if (enabled) tint else tint.copy(alpha = 0.45f),
-            modifier = Modifier.size(21.dp),
+            modifier = Modifier.size(20.dp),
         )
     }
 }
