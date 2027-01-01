@@ -1201,7 +1201,24 @@ fun TodayScreen(
                 }
                 state.data?.let { today ->
                     item(key = "today-filters") {
-                        ir.divarfiling.mobile.feature.crm.components.TodayFilterTabsRow(chips = filterChips, selectedTab = selectedTab, onTabSelected = { selectedTab = it })
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
+                            shape = AppShapes.CardSmall,
+                            color = DfThemeColors.surface(),
+                            border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(vertical = AppSpacing.sm),
+                                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
+                                Text("فیلتر کارها", style = AppTypography.labelLarge,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = AppSpacing.md),
+                                    color = DfThemeColors.textPrimary())
+                                ir.divarfiling.mobile.feature.crm.components.TodayFilterTabsRow(
+                                    chips = filterChips, selectedTab = activeTab,
+                                    onTabSelected = { selectedTab = it },
+                                )
+                            }
+                        }
                     }
                     item(key = "today-search") {
                         DfPanelSearchField(query = state.query, onQueryChange = viewModel::onQueryChange,
