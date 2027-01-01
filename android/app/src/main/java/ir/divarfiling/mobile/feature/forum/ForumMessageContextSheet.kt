@@ -86,7 +86,7 @@ fun ForumMessageContextSheet(
                 .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.72f).dp)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -190,12 +190,10 @@ private data class ForumContextAction(
 private fun ForumContextActionTile(action: ForumContextAction, modifier: Modifier = Modifier) {
     val tint = if (action.destructive) DfThemeColors.error() else DfThemeColors.textPrimary()
     Surface(
-        modifier = modifier.heightIn(min = 58.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         onClick = action.onClick,
         shape = AppShapes.CardSmall,
-        color = if (action.destructive) DfThemeColors.errorContainer().copy(alpha = 0.45f)
-            else DfThemeColors.surfaceVariant().copy(alpha = 0.38f),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
+        color = DfThemeColors.surface(),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xs),
@@ -235,7 +233,7 @@ private fun ForumContextMessagePreview(message: ForumMessageDto) {
             Text(
                 text = if (message.isDeleted) "این پیام حذف شده است" else message.body,
                 style = AppTypography.bodyDescription,
-                maxLines = 3,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 color = DfThemeColors.textPrimary(),
             )
@@ -246,7 +244,7 @@ private fun ForumContextMessagePreview(message: ForumMessageDto) {
 @Composable
 fun ForumChatDaySeparator(label: String, modifier: Modifier = Modifier) {
     Box(
-        modifier = modifier.fillMaxWidth().padding(vertical = AppSpacing.md),
+        modifier = modifier.fillMaxWidth().padding(vertical = AppSpacing.sm),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
