@@ -411,6 +411,7 @@ internal fun RadarComparisonRow.sentence(): String {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MatchRadarScreen(
     onBack: () -> Unit,
