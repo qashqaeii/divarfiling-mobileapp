@@ -472,7 +472,14 @@ fun PropertiesScreen(
                 onNotificationsClick = onNavigateNotifications,
                 onMenuClick = { showPropertyTools = true },
                 onBack = onBack,
-                onAddClick = { viewModel.toggleCreate(true) },
+                onAddClick = if (!state.selectMode && state.archiveScope == PropertyArchiveScope.ACTIVE) ({ viewModel.toggleCreate(true) }) else null,
+                smartEntry = if (state.archiveScope == PropertyArchiveScope.ACTIVE) ({
+                    SmartCommandHost(profile = SmartCommandProfileKey.PROPERTIES,
+                    onNavigateContact = onContactClick, onNavigateProperty = onPropertyClick,
+                    onNavigateTodayContext = onSmartCommandNavigateToday,
+                    onNavigateContactsContext = onSmartCommandNavigateContacts,
+                    compactEntry = true)
+                }) else null,
                 onSelectClick = viewModel::toggleSelectMode,
                 selectionMode = state.selectMode,
                 summary = if (state.selectMode) {
@@ -571,11 +578,7 @@ fun PropertiesScreen(
                             Icon(DfIcons.Map, contentDescription = "نقشه املاک من",
                                 tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
                         }
-                        SmartCommandHost(profile = SmartCommandProfileKey.PROPERTIES,
-                            onNavigateContact = onContactClick, onNavigateProperty = onPropertyClick,
-                            onNavigateTodayContext = onSmartCommandNavigateToday,
-                            onNavigateContactsContext = onSmartCommandNavigateContacts,
-                            compactEntry = true)
+
                     }
                     if (organizerActive) {
                         Surface(
