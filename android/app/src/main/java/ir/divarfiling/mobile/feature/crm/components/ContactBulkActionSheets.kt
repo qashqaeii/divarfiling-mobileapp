@@ -10,6 +10,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -216,16 +218,16 @@ fun ContactsSelectionBar(
     val countLabel = DateUtils.toPersianDigits(selectedCount.toString())
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = FilingChrome.shape,
+        shape = FilingChrome.shapeSmall,
         color = FilingChrome.surface(),
-        border = FilingChrome.border(emphasized = true),
-        shadowElevation = FilingChrome.elevationRaised,
+        border = FilingChrome.border(),
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -239,26 +241,9 @@ fun ContactsSelectionBar(
                         fontWeight = FontWeight.Bold,
                         color = DfThemeColors.textPrimary(),
                     )
-                    Text(
-                        text = "اقدام گروهی روی فهرست",
-                        style = AppTypography.meta,
-                        color = DfThemeColors.textMuted(),
-                    )
+
                 }
-                Surface(
-                    onClick = onCancel,
-                    enabled = enabled,
-                    shape = FilingChrome.shapeSmall,
-                    color = DfThemeColors.error().copy(alpha = 0.10f),
-                ) {
-                    Text(
-                        text = "لغو",
-                        style = AppTypography.meta,
-                        fontWeight = FontWeight.Bold,
-                        color = DfThemeColors.error(),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                    )
-                }
+                TextButton(onClick = onCancel, enabled = enabled) { Text("لغو انتخاب") }
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -296,7 +281,7 @@ fun ContactsSelectionBar(
                         text = primaryText,
                         style = AppTypography.labelLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 13.dp),
