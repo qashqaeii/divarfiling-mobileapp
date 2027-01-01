@@ -915,9 +915,11 @@ private fun RadarShareDialog(draft: RadarShareDraft, onClose: () -> Unit, onRewr
                                 rewriting = false
                             }
                         }
-                    }, enabled = !rewriting && message.isNotBlank(), modifier = Modifier.weight(1f)) {
+                    }, enabled = !rewriting && message.isNotBlank(), modifier = Modifier.size(44.dp)) {
                         if (rewriting) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                        else Text("بازنویسی هوشمند")
+                        else Icon(ir.divarfiling.mobile.core.design.DfIcons.Sparkles,
+                            contentDescription = "بازنویسی پیام با هوش مصنوعی",
+                            modifier = Modifier.size(20.dp))
                     }
                     if (previous != null) TextButton(onClick = {
                         previous?.let { message = it }
