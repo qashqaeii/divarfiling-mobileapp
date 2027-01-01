@@ -43,7 +43,7 @@ fun DfFeatureSheetActions(primaryText: String, onPrimary: () -> Unit, primaryEna
 
 @Composable
 fun DfFeatureHeader(title: String, subtitle: String, onBack: () -> Unit, onRefresh: (() -> Unit)? = null,
-    refreshing: Boolean = false) {
+    refreshing: Boolean = false, headerAction: @Composable (() -> Unit)? = null) {
     Surface(color = DfThemeColors.surface()) {
         Column(Modifier.fillMaxWidth().statusBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xxs),
@@ -53,6 +53,7 @@ fun DfFeatureHeader(title: String, subtitle: String, onBack: () -> Unit, onRefre
                     Text(title, modifier = Modifier.dfMotionReveal(DfRevealPattern.Split, 0), style = AppTypography.sectionTitle, color = DfThemeColors.textPrimary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(subtitle, modifier = Modifier.dfMotionReveal(DfRevealPattern.Split, 1), style = AppTypography.meta, color = DfThemeColors.textSecondary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
+                headerAction?.invoke()
                 if (onRefresh != null) IconButton(onClick = onRefresh, enabled = !refreshing, modifier = Modifier.size(DfHeaderMetrics.actionTouchSize)) {
                     if (refreshing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     else Icon(DfIcons.RefreshCw, "تازه‌سازی", tint = DfThemeColors.primary())
