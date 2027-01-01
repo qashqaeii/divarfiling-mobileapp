@@ -377,88 +377,45 @@ fun PropertiesScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             if (state.selectMode && state.selectedPropertyIds.isNotEmpty()) {
+                var more by remember { mutableStateOf(false) }
+                val selected = state.properties.filter { it.id in state.selectedPropertyIds }
+                val ready = !state.bulkSubmitting && selected.size == state.selectedPropertyIds.size
                 Surface(color = DfThemeColors.surface(), shadowElevation = 0.dp) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("${DateUtils.toPersianDigits(state.selectedPropertyIds.size.toString())} فایل انتخاب شده",
-                            style = AppTypography.labelSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        TextButton(onClick = viewModel::toggleSelectMode, enabled = !state.bulkSubmitting) { Text("لغو انتخاب") }
-                    }
-                    val selectedProperties = state.properties.filter { it.id in state.selectedPropertyIds }
-                    TextButton(onClick = {
-                        CrmBulkPrint.open(context, "املاک انتخاب‌شده", listOf("عنوان", "نوع معامله", "موقعیت", "متراژ"),
-                            selectedProperties.map { listOf(it.title, it.dealMode.orEmpty(), PropertyFilters.locationLabel(it), PropertyFilters.formatArea(it.area).orEmpty()) })
-                    }, enabled = !state.bulkSubmitting && selectedProperties.size == state.selectedPropertyIds.size) { Text("چاپ / PDF") }
-                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                        DfPrimaryButton(
-                            text = "اشتراک‌گذاری",
-                            onClick = {
-                                val message = selectedProperties.joinToString("\n\n──────────\n\n") {
-                                    DossierShareFormatter.fromProperty(it)
-                                }
-                                if (message.isNotBlank()) DossierShareActions.shareText(context, message, "اشتراک املاک انتخاب‌شده")
-                            },
-                            enabled = selectedProperties.isNotEmpty() && !state.bulkSubmitting,
-                            modifier = Modifier.weight(1f),
-                        )
-                        DfSecondaryButton(
-                            text = "کپی اطلاعات",
-                            onClick = {
-                                val message = selectedProperties.joinToString("\n\n──────────\n\n") {
-                                    DossierShareFormatter.fromProperty(it)
-                                }
-                                if (message.isNotBlank()) DossierShareActions.copyToClipboard(context, message, "selected_properties")
-                            },
-                            enabled = selectedProperties.isNotEmpty() && !state.bulkSubmitting,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    if (state.archiveScope != PropertyArchiveScope.ARCHIVED) {
-                        ir.divarfiling.mobile.core.design.components.DfFeatureAction(text = "انتشار گروهی در بازار", icon = DfIcons.Upload, onClick = { publisher.openBulk(state.selectedPropertyIds) },
-                            enabled = !state.bulkSubmitting, modifier = Modifier.fillMaxWidth())
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-                        when (state.archiveScope) {
-                            PropertyArchiveScope.ARCHIVED -> {
-                                DfPrimaryButton(
-                                    text = "بازیابی انتخاب‌شده‌ها",
-                                    onClick = viewModel::requestBulkRestoreConfirm,
-                                    enabled = !state.bulkSubmitting,
-                                    modifier = Modifier.weight(1f),
-                                )
+                    Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+                        HorizontalDivider()
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = viewModel::toggleSelectMode, enabled = !state.bulkSubmitting) {
+                                Icon(DfIcons.X, "لغو انتخاب")
                             }
-                            PropertyArchiveScope.ALL -> {
-                                DfSecondaryButton(
-                                    text = "بایگانی جاری‌ها",
-                                    onClick = viewModel::requestBulkArchiveConfirm,
-                                    enabled = !state.bulkSubmitting,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                DfSecondaryButton(
-                                    text = "بازیابی بایگانی‌ها",
-                                    onClick = viewModel::requestBulkRestoreConfirm,
-                                    enabled = !state.bulkSubmitting,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                            else -> {
-                                DfPrimaryButton(
-                                    text = "بایگانی انتخاب‌شده‌ها",
-                                    onClick = viewModel::requestBulkArchiveConfirm,
-                                    enabled = !state.bulkSubmitting,
-                                    modifier = Modifier.weight(1f),
-                                )
+                            Text("${DateUtils.toPersianDigits(state.selectedPropertyIds.size.toString())} فایل",
+                                style = AppTypography.labelSmall, modifier = Modifier.weight(1f))
+                            IconButton(enabled = ready, onClick = {
+                                CrmBulkPrint.open(context, "املاک انتخاب‌شده", listOf("عنوان", "نوع معامله", "موقعیت", "متراژ"),
+                                    selected.map { listOf(it.title, it.dealMode.orEmpty(), PropertyFilters.locationLabel(it), PropertyFilters.formatArea(it.area).orEmpty()) })
+                            }) { Icon(DfIcons.File, "چاپ / PDF") }
+                            IconButton(enabled = ready, onClick = {
+                                DossierShareActions.shareText(context, selected.joinToString("\n\n") { DossierShareFormatter.fromProperty(it) }, "اشتراک املاک انتخاب‌شده")
+                            }) { Icon(DfIcons.Share2, "اشتراک‌گذاری") }
+                            Box {
+                                IconButton(onClick = { more = true }, enabled = !state.bulkSubmitting) {
+                                    Icon(DfIcons.MoreVertical, "عملیات بیشتر")
+                                }
+                                androidx.compose.material3.DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+                                    androidx.compose.material3.DropdownMenuItem(text = { Text("کپی اطلاعات") }, enabled = ready, onClick = {
+                                        more = false
+                                        DossierShareActions.copyToClipboard(context, selected.joinToString("\n\n") { DossierShareFormatter.fromProperty(it) }, "selected_properties")
+                                    })
+                                    if (state.archiveScope != PropertyArchiveScope.ARCHIVED) {
+                                        androidx.compose.material3.DropdownMenuItem(text = { Text("انتشار گروهی در بازار") }, onClick = { more = false; publisher.openBulk(state.selectedPropertyIds) })
+                                        androidx.compose.material3.DropdownMenuItem(text = { Text("بایگانی جاری‌ها") }, onClick = { more = false; viewModel.requestBulkArchiveConfirm() })
+                                    }
+                                    if (state.archiveScope != PropertyArchiveScope.ACTIVE) {
+                                        androidx.compose.material3.DropdownMenuItem(text = { Text("بازیابی بایگانی‌ها") }, onClick = { more = false; viewModel.requestBulkRestoreConfirm() })
+                                    }
+                                }
                             }
                         }
-
                     }
-                }
                 }
             }
         },
