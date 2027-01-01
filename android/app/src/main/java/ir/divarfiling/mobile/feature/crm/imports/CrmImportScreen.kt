@@ -46,15 +46,19 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
         if (name.endsWith(".xlsx")) excelPicker.launch(name) else templatePicker.launch(name)
     }
     Scaffold(containerColor = DfScreenContainerColor,
-        topBar = { DfFeatureHeader("ورود گروهی اطلاعات", state.kind.label, onBack) },
+        topBar = { DfFeatureHeader("ورود گروهی اطلاعات", state.kind.label, onBack, headerAction = {
+            ir.divarfiling.mobile.feature.crm.components.CrmContextHelp("ورود اطلاعات", listOf(
+                "انتخاب مقصد و مبدأ" to "املاک یا مخاطبین را انتخاب کنید. برای فایل استاندارد از قالب همان بخش و برای خروجی زونکن از گزینه زونکن استفاده کنید.",
+                "برگه‌های زونکن" to "پس از بررسی فایل XLSX، برگه‌های قابل ورود و تعداد ردیف‌ها نمایش داده می‌شوند. فقط برگه‌های مورد نیاز را انتخاب کنید.",
+                "محدودیت فایل" to "حداکثر حجم ۲ مگابایت و تعداد ۱۰۰۰ ردیف است. فایل استاندارد CSV یا XLSX و فایل زونکن XLSX است.",
+                "تأیید و نتیجه" to "پس از تأیید، نتیجه ثبت، موارد تکراری و خطاهای احتمالی را بررسی کنید. برای اصلاح خطاها، فایل را اصلاح و دوباره انتخاب کنید."
+            ))
+        }) },
         bottomBar = {
             if (state.result == null) {
                 androidx.compose.material3.Surface {
                     Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (state.zonkan && state.sheets.isNotEmpty()) Text(
-                            number(state.selectedSheets.size) + " برگه · " + number(selectedRows) + " رکورد قابل ورود",
-                            style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
                         DfFeatureAction(if (state.busy) "در حال ورود اطلاعات…" else "تأیید و شروع ورود",
                             { confirm = true }, Modifier.fillMaxWidth(), enabled = canSubmit, loading = state.busy)
                     }
@@ -130,7 +134,7 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
                         Text(if (state.zonkan) "برای شناسایی برگه‌ها، فایل به سرور ارسال می‌شود؛ ثبت اطلاعات فقط پس از تأیید شماست." else "ثبت اطلاعات فقط پس از تأیید شما انجام می‌شود.",
                             style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
                         if (state.zonkan && state.sheets.isNotEmpty()) {
-                            DfFeatureSection("برگه‌های فایل")
+                            DfFeatureSection("برگه‌های فایل", detail = number(state.selectedSheets.size) + " برگه · " + number(selectedRows) + " رکورد قابل ورود")
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 androidx.compose.material3.TextButton(onClick = { viewModel.selectAllSheets(true) }, enabled = !state.busy && state.result == null) { Text("انتخاب همه") }
                                 androidx.compose.material3.TextButton(onClick = { viewModel.selectAllSheets(false) }, enabled = !state.busy && state.result == null) { Text("لغو انتخاب") }
