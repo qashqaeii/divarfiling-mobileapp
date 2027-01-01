@@ -24,6 +24,7 @@ fun PropertiesHeader(
     selectionMode: Boolean = false,
     summary: String? = null,
     onExpandControls: (() -> Unit)? = null,
+    smartEntry: (@Composable () -> Unit)? = null,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -78,6 +79,7 @@ fun PropertiesHeader(
                         tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
                 }
             }
+            if (!selectionMode) smartEntry?.invoke()
             if (onSelectClick != null) {
                 IconButton(onClick = onSelectClick, modifier = Modifier.size(48.dp)) {
                     Icon(if (selectionMode) DfIcons.X else DfIcons.ClipboardList,
