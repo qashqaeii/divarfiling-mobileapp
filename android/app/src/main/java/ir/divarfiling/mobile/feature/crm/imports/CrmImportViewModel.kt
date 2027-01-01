@@ -109,7 +109,7 @@ class CrmImportViewModel @Inject constructor(
 
     fun chooseSource(zonkan: Boolean) {
         val current = mutable.value
-        if (current.busy || current.selecting || current.templateBusy) return
+        if (current.busy || current.selecting || current.templateBusy || current.zonkan == zonkan) return
         selectedFileBytes = null
         mutable.value = CrmImportUiState(kind = current.kind, zonkan = zonkan)
     }
@@ -137,7 +137,7 @@ class CrmImportViewModel @Inject constructor(
                 val name = withContext(Dispatchers.IO) {
                     context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
                         require(cursor.moveToFirst()) { "فایل قابل خواندن نیست." }
-                        val n = cursor.getString(0).orEmpty()
+                        val n = cursor.getString(0).orEmpty().substringAfterLast('/').substringAfterLast('\\')
                         if (!cursor.isNull(1)) require(cursor.getLong(1) in 1..MAX_BYTES.toLong()) { "حجم فایل باید حداکثر ۲ مگابایت باشد." }
                         n
                     } ?: error("فایل قابل خواندن نیست.")
@@ -178,7 +178,7 @@ class CrmImportViewModel @Inject constructor(
                     else template.csvContent.toByteArray(Charsets.UTF_8)
                 require(bytes.isNotEmpty() && bytes.size <= MAX_BYTES) { "محتوای قالب نامعتبر است." }
                 preparedTemplate = bytes
-                mutable.update { it.copy(templateReadyFilename = if (excel) CONTACT_XLSX_FILENAME else snapshot.kind.templateFilename) }
+                mutable.update { it.copy(templateReadyFilename = if (contacts && excel) CONTACT_XLSX_FILENAME else snapshot.kind.templateFilename) }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
                 preparedTemplate = null
