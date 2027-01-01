@@ -376,18 +376,19 @@ fun PropertiesScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             if (state.selectMode && state.selectedPropertyIds.isNotEmpty()) {
+                Surface(color = DfThemeColors.surface(), shadowElevation = 0.dp) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(AppSpacing.md),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                        .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
                 ) {
-                    Text(
-                        "${DateUtils.toPersianDigits(state.selectedPropertyIds.size.toString())} فایل انتخاب شده",
-                        style = AppTypography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("${DateUtils.toPersianDigits(state.selectedPropertyIds.size.toString())} فایل انتخاب شده",
+                            style = AppTypography.labelSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        TextButton(onClick = viewModel::toggleSelectMode, enabled = !state.bulkSubmitting) { Text("لغو انتخاب") }
+                    }
                     val selectedProperties = state.properties.filter { it.id in state.selectedPropertyIds }
                     Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                         DfPrimaryButton(
@@ -450,13 +451,9 @@ fun PropertiesScreen(
                                 )
                             }
                         }
-                        DfSecondaryButton(
-                            text = "لغو",
-                            onClick = viewModel::toggleSelectMode,
-                            enabled = !state.bulkSubmitting,
-                            modifier = Modifier.weight(0.6f),
-                        )
+
                     }
+                }
                 }
             }
         },
