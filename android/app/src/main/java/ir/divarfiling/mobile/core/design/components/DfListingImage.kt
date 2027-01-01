@@ -36,6 +36,7 @@ fun DfListingImage(
     shape: Shape = RoundedCornerShape(0.dp),
     contentDescription: String? = null,
     onRemoteImageFailure: (() -> Unit)? = null,
+    onImageUnavailable: (() -> Unit)? = null,
 ) {
     val candidates = remember(thumbnailUrl, images) {
         ListingImageUtils.buildGalleryUrls(thumbnailUrl, images)
@@ -48,6 +49,7 @@ fun DfListingImage(
         contentAlignment = Alignment.Center,
     ) {
         if (activeUrl.isNullOrBlank()) {
+            LaunchedEffect(candidates) { onImageUnavailable?.invoke() }
             DfListingImagePlaceholder(contentDescription = contentDescription)
         } else {
             SubcomposeAsyncImage(
@@ -70,6 +72,7 @@ fun DfListingImage(
                         } else {
                             val error = painter.state as? AsyncImagePainter.State.Error
                             LaunchedEffect(activeUrl, error) {
+                                onImageUnavailable?.invoke()
                                 val cause = error?.result?.throwable
                                 if (cause is coil.network.HttpException && cause.response.code in listOf(404, 410)) {
                                     onRemoteImageFailure?.invoke()
