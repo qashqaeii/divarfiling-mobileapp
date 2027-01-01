@@ -271,13 +271,13 @@ fun ListingDetailScreen(
                 onIncludeAddressChange = {},
                 onIncludeInternalNotesChange = {},
                 onIncludeAmenitiesChange = viewModel::onShareIncludeAmenitiesChange,
-                onShare = { DossierShareActions.shareText(context, preview) },
-                onWhatsApp = { DossierShareActions.openWhatsApp(context, preview) },
-                onBale = { DossierShareActions.openBale(context, preview) },
-                onTelegram = { DossierShareActions.openTelegram(context, preview) },
-                onSms = { DossierShareActions.openSms(context, preview) },
-                onCopy = {
-                    DossierShareActions.copyToClipboard(context, preview)
+                onShare = { text -> DossierShareActions.shareText(context, text) },
+                onWhatsApp = { text -> DossierShareActions.openWhatsApp(context, text) },
+                onBale = { text -> DossierShareActions.openBale(context, text) },
+                onTelegram = { text -> DossierShareActions.openTelegram(context, text) },
+                onSms = { text -> DossierShareActions.openSms(context, text) },
+                onCopy = { text ->
+                    DossierShareActions.copyToClipboard(context, text)
                     viewModel.showMessage("متن پیام کپی شد")
                 },
                 onCopyPublicLink = publicShare?.shareUrl?.takeIf { it.isNotBlank() }?.let { url ->
