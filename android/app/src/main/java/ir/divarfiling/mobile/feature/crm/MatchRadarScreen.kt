@@ -567,6 +567,7 @@ fun MatchRadarScreen(
                     }
                 }
             }
+            }
             if (selectedMatches.isNotEmpty()) {
                 item(key = "batch_actions") {
                     ir.divarfiling.mobile.core.design.components.DfSelectionBar(
@@ -663,7 +664,6 @@ fun MatchRadarScreen(
             }
         }
     }
-}
 }
 
 @Composable
