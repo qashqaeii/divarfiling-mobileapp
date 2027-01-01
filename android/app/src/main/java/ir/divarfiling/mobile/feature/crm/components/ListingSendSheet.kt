@@ -75,7 +75,7 @@ fun ListingSendSheet(
                 horizontalArrangement = Arrangement.End) {
                 if (canUndoAi) {
                     IconButton(onClick = onUndoAi, enabled = !isSubmitting && !isGenerating) {
-                        Icon(DfIcons.Undo2, contentDescription = "بازگردانی متن قبلی",
+                        Icon(DfIcons.RotateCcw, contentDescription = "بازگردانی متن قبلی",
                             modifier = Modifier.size(20.dp))
                     }
                 }
