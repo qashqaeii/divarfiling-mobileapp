@@ -151,7 +151,8 @@ object ContactSocialShare {
                     Toast.makeText(context, "شماره یا آیدی معتبر مخاطب را ثبت کنید", Toast.LENGTH_LONG).show()
                 }
             }
-            else -> DossierShareActions.shareText(context, text, "ارسال پیام")
+            "other" -> DossierShareActions.shareText(context, text, "ارسال پیام")
+            else -> Toast.makeText(context, "روش ارسال معتبر نیست", Toast.LENGTH_SHORT).show()
         }
     }
 }
