@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import ir.divarfiling.mobile.core.design.components.DfListingImage
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.Canvas
@@ -94,6 +96,7 @@ private enum class MatchFilter(val label: String) {
     CRM("شخصی"),
     DIVAR("دیوار"),
     TOP("برتر"),
+    DIVAR_ACTIVE("موجود در دیوار"),
 }
 
 private const val TOP_SCORE_THRESHOLD = 70
@@ -175,6 +178,8 @@ fun ContactMatchesSheet(
             MatchFilter.CRM -> allMatches.filter { it.source == "crm" }
             MatchFilter.DIVAR -> allMatches.filter { it.source == "divar" }
             MatchFilter.TOP -> allMatches.filter { it.score >= TOP_SCORE_THRESHOLD }
+            MatchFilter.DIVAR_ACTIVE -> allMatches.filter { it.source == "divar" &&
+                (it.sourceHealth?.status ?: it.sourceStatus) == "active" }
         }
         val query = searchQuery.trim()
         if (query.isBlank()) bySource else bySource.filter { match ->
@@ -261,6 +266,8 @@ fun ContactMatchesSheet(
                         crmCount = crmTotalCount,
                         divarCount = divarTotalCount,
                         topCount = allMatches.count { it.score >= TOP_SCORE_THRESHOLD },
+                        activeDivarCount = allMatches.count { it.source == "divar" &&
+                            (it.sourceHealth?.status ?: it.sourceStatus) == "active" },
                         onFilterChange = { activeFilter = it },
                     )
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -454,6 +461,7 @@ private fun MatchFilterBar(
     crmCount: Int,
     divarCount: Int,
     topCount: Int,
+    activeDivarCount: Int,
     onFilterChange: (MatchFilter) -> Unit,
 ) {
     val scroll = rememberScrollState()
@@ -486,6 +494,15 @@ private fun MatchFilterBar(
                 selected = activeFilter == MatchFilter.DIVAR,
                 accent = DfThemeColors.error(),
                 onClick = { onFilterChange(MatchFilter.DIVAR) },
+            )
+        }
+        if (divarCount > 0) {
+            MatchFilterChip(
+                label = MatchFilter.DIVAR_ACTIVE.label,
+                count = activeDivarCount,
+                selected = activeFilter == MatchFilter.DIVAR_ACTIVE,
+                accent = DfThemeColors.success(),
+                onClick = { onFilterChange(MatchFilter.DIVAR_ACTIVE) },
             )
         }
         if (topCount > 0) {
@@ -891,6 +908,19 @@ private fun SmartMatchCard(
                     ) {
                         SourceBadge(isCrm)
                         matchIntentChip(match)
+                        if (!isCrm) {
+                            val status = match.sourceHealth?.status ?: match.sourceStatus
+                            val label = when (status) {
+                                "active" -> "موجود در دیوار"
+                                "suspected", "not_found" -> "احتمالاً حذف‌شده"
+                                "inactive_confirmed" -> "حذف‌شده"
+                                "temporary_error" -> "بررسی ناموفق"
+                                else -> "بررسی‌نشده"
+                            }
+                            Text(label, style = AppTypography.meta,
+                                color = if (status == "active") DfThemeColors.success()
+                                    else DfThemeColors.textSecondary(), maxLines = 1)
+                        }
                     }
                     if (location.isNotBlank()) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -899,6 +929,13 @@ private fun SmartMatchCard(
                         }
                     }
                 }
+                DfListingImage(
+                    thumbnailUrl = match.thumbnailUrl ?: match.imageUrl,
+                    images = match.images,
+                    modifier = Modifier.size(72.dp),
+                    shape = AppShapes.CardSmall,
+                    contentDescription = "تصویر ${match.title.orEmpty()}",
+                )
                 MatchScoreRing(score = match.score, accent = scoreColor)
             }
             match.priceLabel?.takeIf { it.isNotBlank() }?.let { price ->
