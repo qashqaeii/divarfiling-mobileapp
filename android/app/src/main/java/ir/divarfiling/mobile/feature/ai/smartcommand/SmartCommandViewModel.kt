@@ -125,6 +125,9 @@ class SmartCommandViewModel @Inject constructor(
 
     fun onInputChange(text: String) {
         val trimmed = text.take(SmartCommandMapping.MAX_INPUT_CHARS)
+        val state = _uiState.value
+        if (state.phase == SmartCommandPhase.Parsing || state.confirmInFlight || state.contactResolveInFlight) return
+        if (trimmed != state.inputText && state.parseResult != null) clearPreviewKeepInput()
         _uiState.update { it.copy(inputText = trimmed, errorMessage = null) }
     }
 
@@ -240,7 +243,7 @@ class SmartCommandViewModel @Inject constructor(
         }
         val merged = SmartCommandMapping.mergeCorrections(corrections)
         if (merged == null) {
-            confirm()
+            _uiState.update { it.copy(errorMessage = "اصلاحات قابل ثبت نیستند؛ اطلاعات را دوباره بررسی کنید.") }
             return
         }
         _uiState.update { it.copy(inputText = merged) }
@@ -249,6 +252,9 @@ class SmartCommandViewModel @Inject constructor(
 
     fun confirm() {
         val state = _uiState.value
+        if (state.phase != SmartCommandPhase.Preview || state.confirmInFlight ||
+            state.contactResolveInFlight || state.wrongIntent != null || state.blockReason != null ||
+            state.voicePhase in listOf(VoiceInputPhase.Listening, VoiceInputPhase.ProcessingSpeech, VoiceInputPhase.RequestingPermission)) return
         if (hasPreviewEdits()) {
             applyPreviewEditsAndReparse()
             return
@@ -266,9 +272,8 @@ class SmartCommandViewModel @Inject constructor(
             }
             return
         }
-        if (state.confirmInFlight) return
+        _uiState.update { it.copy(phase = SmartCommandPhase.Confirming, confirmInFlight = true, errorMessage = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(phase = SmartCommandPhase.Confirming, confirmInFlight = true, errorMessage = null) }
             when (val result = repository.confirm(commandId)) {
                 is ApiResult.Success -> {
                     val data = result.data
