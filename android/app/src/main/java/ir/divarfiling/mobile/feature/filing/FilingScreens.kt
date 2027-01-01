@@ -199,6 +199,26 @@ fun DatasetsScreen(
     Scaffold(
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
+        bottomBar = {
+            if (selectedDatasetIds.isNotEmpty()) {
+                ir.divarfiling.mobile.core.design.components.DfSelectionBar(
+                    label = "${DateUtils.toPersianDigits(selectedDatasetIds.size.toString())} فایل",
+                    onCancel = { selectedDatasetIds = emptySet() },
+                    enabled = !state.isDeleting,
+                    modifier = Modifier.navigationBarsPadding().padding(AppSpacing.md),
+                ) {
+                    IconButton(onClick = { onMultiDatasetBrowse(selectedDatasetIds, false) }, enabled = !state.isDeleting) {
+                        Icon(DfIcons.List, contentDescription = "نمایش آگهی‌های انتخاب‌شده")
+                    }
+                    IconButton(onClick = { onMultiDatasetBrowse(selectedDatasetIds, true) }, enabled = !state.isDeleting) {
+                        Icon(DfIcons.Map, contentDescription = "نمایش فایل‌های انتخاب‌شده روی نقشه")
+                    }
+                    IconButton(onClick = { viewModel.openBulkDelete(selectedDatasetIds) }, enabled = !state.isDeleting) {
+                        Icon(DfIcons.Trash, contentDescription = "حذف فایل‌های انتخاب‌شده")
+                    }
+                }
+            }
+        },
     ) { padding ->
         val listBottomPad = AppSpacing.lg
         DfPullRefresh(
@@ -230,21 +250,6 @@ fun DatasetsScreen(
                         DfPanelSearchField(query = searchDraft, onQueryChange = { searchDraft = it }, placeholder = "نام فایل، شهر یا محله…",
                             onSearch = { focus.clearFocus() }, modifier = Modifier.weight(1f))
                         FilingCompactFilter(datasetFilterCount) { focus.clearFocus(); datasetFiltersOpen = true }
-                    }
-                }
-                if (selectedDatasetIds.isNotEmpty()) {
-                    item(key = "dataset-bulk-actions") {
-                        Column(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                Text("${DateUtils.toPersianDigits(selectedDatasetIds.size.toString())} دیتاست انتخاب شده", style = AppTypography.labelLarge, color = DfThemeColors.primary())
-                                TextButton(onClick = { selectedDatasetIds = emptySet() }) { Text("لغو انتخاب") }
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                DfPrimaryButton(text = "نمایش آگهی‌ها", onClick = { onMultiDatasetBrowse(selectedDatasetIds, false) }, modifier = Modifier.weight(1f))
-                                DfSecondaryButton(text = "نمایش روی نقشه", onClick = { onMultiDatasetBrowse(selectedDatasetIds, true) }, modifier = Modifier.weight(1f))
-                            }
-                            DfSecondaryButton(text = "حذف دیتاست‌های انتخاب‌شده", onClick = { viewModel.openBulkDelete(selectedDatasetIds) }, modifier = Modifier.fillMaxWidth())
-                        }
                     }
                 }
                 item(key = "dataset-count") {
