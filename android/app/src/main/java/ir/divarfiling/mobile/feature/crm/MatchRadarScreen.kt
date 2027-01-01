@@ -738,12 +738,12 @@ private fun RadarOpportunityCard(
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             ) {
-                Button(onClick = onSuggest, enabled = !busy && match.status != "suggested" && match.status != "dismissed", modifier = Modifier.weight(1f),
+                Button(onClick = onSuggestAndShare, enabled = !busy && match.status != "suggested" && match.status != "dismissed", modifier = Modifier.weight(1f),
                     shape = shapes.Button, contentPadding = PaddingValues(horizontal = spacing.xs, vertical = spacing.xs)) {
-                    Icon(if (match.status == "suggested") icons.CircleCheck else icons.Send,
+                    Icon(if (match.status == "suggested") icons.CircleCheck else icons.Share2,
                         contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(5.dp))
-                    Text(if (match.status == "suggested") "ثبت‌شده" else "ثبت پیشنهاد",
+                    Text(if (match.status == "suggested") "ثبت‌شده" else "ثبت و ارسال",
                         style = MaterialTheme.typography.labelMedium, maxLines = 1)
                 }
                 OutlinedButton(onClick = onFollowUp, enabled = !busy && match.status != "dismissed" && match.status != "suggested", modifier = Modifier.weight(1f),
@@ -757,8 +757,8 @@ private fun RadarOpportunityCard(
                         Icon(icons.MoreVertical, contentDescription = "گزینه‌های بیشتر")
                     }
                     DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
-                        DropdownMenuItem(text = { Text("ثبت و ارسال پیشنهاد") }, enabled = !busy && match.status != "dismissed" && match.status != "suggested",
-                            onClick = { more = false; onSuggestAndShare() }, leadingIcon = { Icon(icons.Share2, null) })
+                        DropdownMenuItem(text = { Text("ثبت بدون ارسال") }, enabled = !busy && match.status != "dismissed" && match.status != "suggested",
+                            onClick = { more = false; onSuggest() }, leadingIcon = { Icon(icons.Check, null) })
                         DropdownMenuItem(text = { Text("پرونده مشتری") }, onClick = { more = false; onContact() },
                             leadingIcon = { Icon(icons.User, null) })
                         DropdownMenuItem(text = { Text("رد تطبیق") }, enabled = !busy && match.status != "dismissed" && match.status != "suggested",
