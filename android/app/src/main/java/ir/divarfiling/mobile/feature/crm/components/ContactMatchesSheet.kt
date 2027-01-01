@@ -349,8 +349,8 @@ fun ContactMatchesSheet(
                             SmartMatchCard(
                                 match = match,
                                 onReject = { pendingDismiss = match },
-                                    onOpen = { onOpenMatch(match) },
-                                    onImageUnavailable = { unavailableImages = unavailableImages + contactMatchSelectionKey(match) },
+                                onOpen = { onOpenMatch(match) },
+                                onImageUnavailable = { unavailableImages = unavailableImages + contactMatchSelectionKey(match) },
                                 rejectEnabled = !isSubmitting,
                                 selected = contactMatchSelectionKey(match) in selected,
                                 onToggle = {
