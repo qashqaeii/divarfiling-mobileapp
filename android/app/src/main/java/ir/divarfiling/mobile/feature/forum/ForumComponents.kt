@@ -251,14 +251,14 @@ fun ForumComposerBar(
         color = DfThemeColors.surface(),
         shadowElevation = 0.dp,
         border = null,
-        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
+        shape = androidx.compose.ui.graphics.RectangleShape,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(
                 start = AppSpacing.sm,
                 end = AppSpacing.sm,
-                top = AppSpacing.sm,
-                bottom = AppSpacing.sm,
+                top = AppSpacing.xs,
+                bottom = AppSpacing.xs,
             ),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
@@ -391,11 +391,11 @@ fun ForumComposerBar(
                 Surface(
                     onClick = onSend,
                     enabled = sendEnabled && !isSending,
-                    modifier = Modifier.size(52.dp),
+                    modifier = Modifier.size(48.dp),
                     shape = RoundedCornerShape(18.dp),
                     color = if (sendEnabled || isSending) DfThemeColors.primary()
                         else DfThemeColors.surfaceVariant(),
-                    shadowElevation = if (sendEnabled || isSending) 2.dp else 0.dp,
+                    shadowElevation = 0.dp,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         if (isSending) {
@@ -408,7 +408,7 @@ fun ForumComposerBar(
                             Icon(
                                 if (editMode) DfIcons.Check else DfIcons.Send,
                                 contentDescription = if (editMode) "ذخیره ویرایش" else "ارسال پیام",
-                                tint = if (sendEnabled) androidx.compose.ui.graphics.Color.White
+                                tint = if (sendEnabled) MaterialTheme.colorScheme.onPrimary
                                 else DfThemeColors.textSecondary(),
                                 modifier = Modifier.size(22.dp),
                             )
@@ -551,6 +551,11 @@ fun ForumTopBar(
             }
         },
         actions = {
+            ir.divarfiling.mobile.feature.crm.components.CrmContextHelp("تالار گفتگو", listOf(
+                "گفتگو" to "پیام خود را بنویسید و ارسال کنید. برای یافتن پیام‌های قبلی از جستجو استفاده کنید.",
+                "پاسخ و واکنش" to "از گزینه‌های پیام برای پاسخ، واکنش یا گزارش استفاده کنید.",
+                "حریم خصوصی" to "اطلاعات محرمانه مشتریان و شماره تماس افراد را در تالار عمومی منتشر نکنید."
+            ))
             IconButton(onClick = onToggleSearch) {
                 Icon(
                     if (searchOpen) DfIcons.X else DfIcons.Search,
