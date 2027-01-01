@@ -445,6 +445,11 @@ data class PropertyMatchDto(
     @SerialName("internal_url") val internalUrl: String? = null,
     @SerialName("public_share_url") val publicShareUrl: String? = null,
     @SerialName("require_active") val requireActive: Boolean = false,
+    @SerialName("thumbnail_url") val thumbnailUrl: String? = null,
+    @SerialName("image_url") val imageUrl: String? = null,
+    val images: List<String> = emptyList(),
+    @SerialName("source_health") val sourceHealth: String? = null,
+    @SerialName("source_status") val sourceStatus: String? = null,
 )
 
 @Serializable
