@@ -104,6 +104,8 @@ private fun fa(n:Int)=DateUtils.toPersianDigits(n.toString())
 @Composable internal fun MapAtlasLegendSheet(layer:String,meta:MapLayerMetaV3?,onDismiss:()->Unit){
     DfModalBottomSheet(onDismissRequest=onDismiss){
         DfSheetScaffold(title="راهنمای نقشه",subtitle=atlasLayer(layer).label,onClose=onDismiss,bodyHeightFraction=.78f,compactContent=true){
+            Text("برای مشاهده آگهی‌های یک محدوده، روی نقطه یا خوشه بزنید. با تغییر فیلترها و لایه، داده‌های نقشه تغییر می‌کنند.",style=AppTypography.bodyDescription,color=DfThemeColors.textSecondary())
+            HorizontalDivider()
             if(layer=="markers"){
                 listOf("مالک احتمالی" to 0xFF10B981,"مشاور" to 0xFF2563EB,"مشاور پنهان احتمالی" to 0xFFF59E0B,"نامشخص" to 0xFF64748B).forEach{(label,color)->
                     Row(Modifier.fillMaxWidth().heightIn(min=40.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
@@ -133,7 +135,6 @@ private fun fa(n:Int)=DateUtils.toPersianDigits(n.toString())
                 if(layer=="relative")Text("مقدار منفی پایین‌تر و مقدار مثبت بالاتر از مشابه‌هاست؛ ارزش قطعی ملک نیست.",style=AppTypography.meta)
                 if(layer=="health")Text("سلامت فقط آخرین وضعیت ثبت‌شده است؛ وضعیت نامشخص فعال محسوب نمی‌شود.",style=AppTypography.meta)
             }
-            OutlinedButton(onClick=onDismiss,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("بستن راهنما")}
         }
     }
 }
