@@ -153,7 +153,7 @@ fun ForumScreen(
                 .firstOrNull { it is ForumChatListItem.Message }
                 ?.let { (it as ForumChatListItem.Message).message.id }
                 ?: 0L
-            scrollAnchorOffset = listState.layoutInfo.visibleItemsInfo.firstOrNull()?.offset ?: 0
+            scrollAnchorOffset = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == chatItems.firstOrNull { entry -> entry is ForumChatListItem.Message && entry.message.id == scrollAnchorMessageId }?.stableKey }?.offset?.let { -it } ?: listState.firstVisibleItemScrollOffset
         } else if (!state.loadingOlder && wasLoadingOlder && scrollAnchorMessageId != 0L) {
             val idx = chatItems.indexOfFirst {
                 it is ForumChatListItem.Message && it.message.id == scrollAnchorMessageId
@@ -189,11 +189,12 @@ fun ForumScreen(
     }
 
     LaunchedEffect(listState, chatItems) {
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { it.index } }
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { it.key } }
             .distinctUntilChanged()
-            .collect { indices ->
-                indices.mapNotNull { idx ->
-                    when (val item = chatItems.getOrNull(idx)) {
+            .collect { keys ->
+                val byKey = chatItems.associateBy { it.stableKey }
+                keys.mapNotNull { key ->
+                    when (val item = byKey[key]) {
                         is ForumChatListItem.Message -> item.message.id
                         else -> null
                     }
