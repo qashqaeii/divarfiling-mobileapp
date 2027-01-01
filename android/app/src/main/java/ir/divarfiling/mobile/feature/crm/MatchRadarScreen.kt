@@ -1,5 +1,7 @@
 package ir.divarfiling.mobile.feature.crm
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.*
 import ir.divarfiling.mobile.core.design.components.DfModalBottomSheet
 import ir.divarfiling.mobile.core.design.components.DfSheetScaffold
@@ -110,12 +112,12 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
 
     fun setFilters(status: String = mutable.value.status, source: String = mutable.value.source,
                    order: String = mutable.value.order, minScore: Int = mutable.value.minScore,
-                   query: String = mutable.value.query) {
+        query: String = mutable.value.query, propertyId: Long? = mutable.value.propertyId) {
         val current = mutable.value
         if (current.status == status && current.source == source && current.order == order &&
-            current.minScore == minScore && current.query == query) return
+            current.minScore == minScore && current.query == query && current.propertyId == propertyId) return
         fetchJob?.cancel()
-        mutable.value = current.copy(status = status, source = source, order = order,
+        mutable.value = current.copy(status = status, source = source, order = order, propertyId = propertyId,
             minScore = minScore, goldenOnly = minScore >= 90, query = query,
             loading = false, loadingMore = false, page = 1, hasNext = false, items = emptyList())
         refresh()
@@ -348,6 +350,67 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
 
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RadarOptions(title: String, selected: String, choices: List<Pair<String, String>>, select: (String) -> Unit) {
+    Text(title, style = MaterialTheme.typography.labelLarge)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        choices.forEach { (key, label) ->
+            FilterChip(selected = selected == key, onClick = { select(key) }, label = { Text(label) })
+        }
+    }
+}
+
+internal fun radarVerdict(score: Int, name: String): String {
+    val result = when {
+        score >= 90 -> "عالیه"
+        score >= 75 -> "خوبه"
+        score >= 60 -> "بد نیست"
+        else -> "نیاز به بررسی داره"
+    }
+    return "برای ${name.ifBlank { "این مشتری" }} $result"
+}
+
+@Composable
+private fun radarTint(light: Long, dark: Long): Color =
+    Color(if (MaterialTheme.colorScheme.surface.luminance() < .4f) dark else light)
+
+@Composable
+private fun scoreTint(score: Int): Color = when {
+    score >= 90 -> radarTint(0xFF087342, 0xFF78E4AD)
+    score >= 75 -> radarTint(0xFF006D73, 0xFF76DDE2)
+    score >= 60 -> radarTint(0xFF924D05, 0xFFFFC371)
+    else -> radarTint(0xFFB22236, 0xFFFF98A6)
+}
+
+internal fun RadarComparisonRow.sentence(): String {
+    val value = actual.trim()
+    val request = wanted.trim()
+    val missing = setOf("", "—", "-", "نامشخص", "ثبت نشده", "null")
+    if (value in missing) return if (request in missing) "اطلاعات $label کافی نیست."
+        else "وضعیت $label مشخص نیست. خواستهٔ مشتری: $request."
+    if (request in missing) return "$label ملک: $value. ${explanation.ifBlank { "خواستهٔ مشتری مشخص نیست." }}"
+    if (status == "unknown") return "$label ملک: $value. خواستهٔ مشتری: $request. این مورد نیاز به بررسی دارد."
+    val fits = status == "match"
+    val join = if (fits) "و" else "اما"
+    return when (label.trim()) {
+        "قیمت فروش", "قیمت", "رهن", "اجاره", "ودیعه", "اجاره ماهانه" ->
+            if (fits) "$label این ملک $value است و با بودجهٔ مشتری ($request) هم‌خوانی دارد."
+            else "$label این ملک $value است، اما بودجهٔ مشتری $request است."
+        "موقعیت", "محله", "محله‌ها" ->
+            if (fits && request.split('،', ',').any { it.trim() == value })
+                "ملک در $value است و مشتری هم این محله را می‌خواهد."
+            else "ملک در $value است $join مشتری در این محدوده‌ها دنبال ملک است: $request."
+        "متراژ", "مساحت", "زیربنا" -> "مساحت ملک $value است $join مشتری $request می‌خواهد."
+        "نوع ملک" -> "این ملک $value است $join مشتری $request می‌خواهد."
+        "آسانسور", "پارکینگ", "انباری", "بالکن" ->
+            if (value in listOf("دارد", "ندارد") && request in listOf("دارد", "بله", "ضروری", "الزامی", "لازم", label))
+                "ملک $label $value $join مشتری $label می‌خواهد."
+            else "$label ملک: $value. خواستهٔ مشتری: $request."
+        else -> "$label ملک $value است $join مشتری $request می‌خواهد."
+    }
+}
+
 @Composable
 fun MatchRadarScreen(
     onBack: () -> Unit,
@@ -364,7 +427,8 @@ fun MatchRadarScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     state.shareDraft?.let { draft ->
         RadarShareDialog(draft, onClose = viewModel::closeShareDraft, onRewrite = viewModel::rewriteShareMessage, onShare = { channel, message ->
-            ContactSocialShare.open(context, channel, message, draft.phone, draft.links)
+            if (channel == "other") ir.divarfiling.mobile.core.share.DossierShareActions.shareText(context, message, "ارسال پیشنهاد ملک")
+            else ContactSocialShare.open(context, channel, message, draft.phone, draft.links)
         })
     }
     var followUpMatch by remember { mutableStateOf<RadarMatch?>(null) }
@@ -372,7 +436,57 @@ fun MatchRadarScreen(
     val listState = rememberLazyListState()
     var searchDraft by remember { mutableStateOf(state.query) }
     var advanced by remember { mutableStateOf(false) }
-    var propertyDraft by remember { mutableStateOf(initialPropertyId?.toString() ?: state.propertyId?.toString().orEmpty()) }
+    val filtered = state.propertyId != null || state.status != "active" || state.source != "all" ||
+        state.minScore > 0 || state.order != "newest"
+    if (advanced) {
+        var propertyDraft by remember { mutableStateOf(state.propertyId?.toString().orEmpty()) }
+        var status by remember { mutableStateOf(state.status) }
+        var source by remember { mutableStateOf(state.source) }
+        var order by remember { mutableStateOf(state.order) }
+        var golden by remember { mutableStateOf(state.goldenOnly) }
+        val id = propertyDraft.toLongOrNull()
+        val invalid = propertyDraft.isNotBlank() && (id ?: 0L) <= 0L
+        DfModalBottomSheet(onDismissRequest = { advanced = false }) {
+            DfSheetScaffold(title = "فیلترهای رادار", onClose = { advanced = false },
+                compactContent = true, footer = {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TextButton(onClick = {
+                            searchDraft = ""
+                            viewModel.setFilters("active", "all", "newest", 0, "", null)
+                            advanced = false
+                        }) { Text("پاک کردن همه") }
+                        Button(onClick = {
+                            viewModel.setFilters(status, if (id != null) "crm" else source,
+                                order, if (golden) 90 else 0, searchDraft.trim(), id)
+                            advanced = false
+                        }, enabled = !invalid, modifier = Modifier.weight(1f)) { Text("اعمال فیلترها") }
+                    }
+                }) {
+                RadarOptions("وضعیت", status, listOf("active" to "فعال", "pending" to "جدید",
+                    "notified" to "اطلاع‌داده‌شده", "suggested" to "ثبت‌شده",
+                    "dismissed" to "ردشده", "all" to "همه")) { status = it }
+                FilterChip(selected = golden, onClick = { golden = !golden },
+                    label = { Text("فقط طلایی‌ها (۹۰ به بالا)") },
+                    leadingIcon = { Icon(icons.Zap, null, Modifier.size(16.dp)) })
+                HorizontalDivider()
+                RadarOptions("منبع", if (id != null) "crm" else source,
+                    listOf("all" to "همه", "crm" to "املاک من", "divar" to "دیوار")) {
+                    source = it
+                    if (it != "crm") propertyDraft = ""
+                }
+                RadarOptions("مرتب‌سازی", order,
+                    listOf("newest" to "جدیدترین", "score" to "بالاترین امتیاز")) { order = it }
+                OutlinedTextField(value = propertyDraft,
+                    onValueChange = { propertyDraft = it.filter(Char::isDigit).take(12) },
+                    label = { Text("شناسه ملک در املاک من") },
+                    supportingText = { Text(if (invalid) "شناسه باید بزرگ‌تر از صفر باشد."
+                        else "برای یافتن مشتریان یک ملک خاص، شناسه آن را وارد کنید.") },
+                    keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                    isError = invalid, singleLine = true, shape = shapes.CardSmall,
+                    modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
     LaunchedEffect(initialPropertyId) { if (initialPropertyId != null) viewModel.setPropertyScope(initialPropertyId) }
     var selectedIds by remember { mutableStateOf(setOf<Long>()) }
     val selectedMatches = state.items.filter { it.id in selectedIds }
@@ -407,10 +521,6 @@ fun MatchRadarScreen(
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
                             Text("رادار هوشمند", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Surface(shape = shapes.Chip, color = colors.surfaceVariant) {
-                                Text("جدید", modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                                    style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                            }
                         }
                         Text("تطبیق فایل و مشتری", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                     }
@@ -433,22 +543,6 @@ fun MatchRadarScreen(
             contentPadding = PaddingValues(start = spacing.screenHorizontal, end = spacing.screenHorizontal, top = spacing.sm, bottom = spacing.fabClearance),
             verticalArrangement = Arrangement.spacedBy(spacing.xs),
         ) {
-            item(key = "summary") {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = spacing.xs),
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("فرصت‌های قابل پیگیری", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text("فایل‌های متناسب با مشتریان شما", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                    }
-                    Surface(shape = shapes.Chip, color = colors.primaryContainer) {
-                        Text("${state.total} مورد", modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs),
-                            style = MaterialTheme.typography.labelMedium, color = colors.onPrimaryContainer)
-                    }
-                }
-            }
             item(key = "filters") {
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                     Row(
@@ -482,90 +576,19 @@ fun MatchRadarScreen(
                             onClick = { advanced = !advanced },
                             modifier = Modifier.size(52.dp),
                             shape = shapes.CardSmall,
-                            color = if (advanced) colors.primaryContainer else colors.surface,
-                            border = BorderStroke(1.dp, if (advanced) colors.primary.copy(alpha = .45f) else colors.outlineVariant),
+                            color = if (filtered) colors.primaryContainer else colors.surface,
+                            border = BorderStroke(1.dp, if (filtered) colors.primary.copy(alpha = .45f) else colors.outlineVariant),
                         ) {
                             Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
                                 Icon(
                                     icons.SlidersHorizontal,
-                                    contentDescription = if (advanced) "بستن فیلترها" else "نمایش فیلترها",
+                                    contentDescription = if (filtered) "ویرایش فیلترهای فعال" else "نمایش فیلترها",
                                     modifier = Modifier.size(20.dp),
-                                    tint = if (advanced) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                                    tint = if (filtered) colors.onPrimaryContainer else colors.onSurfaceVariant,
                                 )
                             }
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                        FilterChip(selected = state.status == "active",
-                            onClick = { viewModel.setFilters(status = "active") },
-                            label = { Text("فعال") }, shape = shapes.Chip)
-                        FilterChip(selected = state.minScore >= 90,
-                            onClick = { viewModel.setGoldenOnly(state.minScore < 90) },
-                            label = { Text("طلایی ۹۰+") }, shape = shapes.Chip)
-
-                    }
-                    if (advanced) {
-                        Surface(shape = shapes.Card, color = colors.surfaceVariant.copy(alpha = .45f),
-                            border = BorderStroke(1.dp, colors.outlineVariant)) {
-                        Column(Modifier.fillMaxWidth().padding(spacing.sm), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Icon(icons.SlidersHorizontal, contentDescription = null, modifier = Modifier.size(18.dp), tint = colors.primary)
-                            Spacer(Modifier.width(spacing.xs))
-                            Text("فیلترهای پیشرفته", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        }
-                        HorizontalDivider(color = colors.outlineVariant)
-                        OutlinedTextField(
-                            value = propertyDraft,
-                            onValueChange = { propertyDraft = it.filter(Char::isDigit).take(12) },
-                            label = { Text("رادار معکوس · شناسه ملک") },
-                            placeholder = { Text("شناسه عددی ملک در املاک من") },
-                            supportingText = { Text("مشتریان مناسب برای یک ملک مشخص؛ خالی = همه املاک") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                            trailingIcon = {
-                                TextButton(onClick = {
-                                    val id = propertyDraft.toLongOrNull()
-                                    if (propertyDraft.isBlank() || id != null && id > 0) {
-                                        viewModel.setPropertyScope(id)
-                                    }
-                                }, enabled = propertyDraft.isBlank() || (propertyDraft.toLongOrNull() ?: 0) > 0) {
-                                    Text("اعمال")
-                                }
-                            },
-                        )
-
-                        Text("وضعیت", style = MaterialTheme.typography.labelMedium)
-                        Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                            listOf("active" to "فعال", "pending" to "جدید", "notified" to "اطلاع‌داده‌شده",
-                                "suggested" to "ثبت‌شده", "dismissed" to "ردشده", "all" to "همه").forEach { (value, label) ->
-                                FilterChip(selected = state.status == value, onClick = { viewModel.setFilters(status = value) },
-                                    label = { Text(label) }, shape = shapes.Chip)
-                            }
-                        }
-                        Text("منبع", style = MaterialTheme.typography.labelMedium)
-                        Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                            listOf("all" to "همه", "crm" to "املاک من", "divar" to "دیوار").forEach { (value, label) ->
-                                FilterChip(selected = state.source == value, onClick = { viewModel.setFilters(source = value) },
-                                    label = { Text(label) }, shape = shapes.Chip)
-                            }
-                        }
-                        Text("مرتب‌سازی", style = MaterialTheme.typography.labelMedium)
-                        Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                            listOf("newest" to "جدیدترین", "score" to "بالاترین امتیاز").forEach { (value, label) ->
-                                FilterChip(selected = state.order == value, onClick = { viewModel.setFilters(order = value) },
-                                    label = { Text(label) }, shape = shapes.Chip)
-                            }
-                        }
-                        TextButton(onClick = {
-                            searchDraft = ""
-                            viewModel.setPropertyScope(null)
-                            propertyDraft = ""
-                            viewModel.setFilters(status = "active", source = "all", order = "newest", minScore = 0, query = "")
-                        }) { Text("پاک کردن فیلترها") }
-                        }
-                    }
-                }
             }
             }
             if (selectedMatches.isNotEmpty()) {
@@ -687,6 +710,9 @@ private fun RadarOpportunityCard(
     var showComparison by remember(match.id) { mutableStateOf(false) }
     if (showComparison) RadarComparisonDialog(match, onDismiss = { showComparison = false })
     val golden = match.score >= 90
+    val scoreColor = scoreTint(match.score)
+    val sourceColor = if (match.source == "crm") radarTint(0xFF7040AB, 0xFFD4B4FF)
+        else radarTint(0xFFB22236, 0xFFFF98A6)
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
         shape = shapes.Card,
@@ -697,25 +723,20 @@ private fun RadarOpportunityCard(
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
                 Text(match.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Surface(shape = shapes.Chip, color = colors.surfaceVariant) {
-                    Text("${match.score}/۱۰۰", Modifier.padding(horizontal = spacing.xs, vertical = 5.dp),
+                Surface(shape = shapes.Chip, color = scoreColor.copy(alpha = .1f)) {
+                    Text(ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits("${match.score}٪"), Modifier.padding(horizontal = spacing.xs, vertical = 5.dp),
                         style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
-                        color = colors.onSurfaceVariant)
+                        color = scoreColor)
                 }
             }
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                Icon(icons.User, null, Modifier.size(14.dp), tint = colors.onSurfaceVariant)
-                Text(match.contactName, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Surface(shape = shapes.Chip, color = colors.surfaceVariant) {
-                    Row(Modifier.padding(horizontal = spacing.xs, vertical = 4.dp),
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(if (match.source == "crm") icons.Building else icons.LocateFixed,
-                            null, Modifier.size(13.dp), tint = colors.onSurfaceVariant)
-                        Text(if (match.source == "crm") "املاک من" else "دیوار",
-                            style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                    }
+                Text(radarVerdict(match.score, match.contactName), Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Surface(shape = shapes.Chip, color = sourceColor.copy(alpha = .1f)) {
+                    Text(if (match.source == "crm") "املاک من" else "دیوار",
+                        Modifier.padding(horizontal = spacing.xs, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelSmall, color = sourceColor)
                 }
             }
             if (golden || match.reasons.isNotEmpty()) {
@@ -782,52 +803,23 @@ private fun RadarComparisonDialog(match: RadarMatch, onDismiss: () -> Unit) {
     DfModalBottomSheet(onDismissRequest = onDismiss) {
         DfSheetScaffold(title = "بررسی تناسب ملک", onClose = onDismiss, compactContent = true) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = colors.primaryContainer.copy(alpha = .45f),
-                    border = BorderStroke(1.dp, colors.primary.copy(alpha = .14f)),
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(ir.divarfiling.mobile.core.design.DfIcons.Sparkles, contentDescription = null,
-                                tint = colors.primary, modifier = Modifier.size(20.dp))
-                            Text("تحلیل تناسب با نیاز مشتری", style = MaterialTheme.typography.labelLarge,
-                                color = colors.onSurfaceVariant)
-                        }
-                        Text(match.title, style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("${match.score}٪", style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold, color = colors.primary)
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("امتیاز تطبیق", style = MaterialTheme.typography.labelSmall,
-                                    color = colors.onSurfaceVariant)
-                                LinearProgressIndicator(
-                                    progress = { (match.score.coerceIn(0, 100)) / 100f },
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                        }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(match.title, style = MaterialTheme.typography.titleMedium, maxLines = 2,
+                            overflow = TextOverflow.Ellipsis)
+                        Text(radarVerdict(match.score, match.contactName), style = MaterialTheme.typography.bodyMedium)
                     }
+                    Text(ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits("${match.score}٪"),
+                        color = scoreTint(match.score), style = MaterialTheme.typography.titleLarge)
                 }
-                Text(
-                    if (match.comparisonHistorical) "این ارزیابی در زمان ثبت پیشنهاد ذخیره شده است."
-                    else "ارزیابی بر اساس معیارهای فعلی مشتری و مشخصات ثبت‌شده ملک است.",
-                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
-                )
+                if (match.comparisonHistorical) Text("این ارزیابی مربوط به زمان ثبت پیشنهاد است.",
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 if (match.comparisonRows.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (matched > 0) AssistChip(onClick = {}, enabled = false,
-                            label = { Text("$matched معیار منطبق") },
-                            leadingIcon = { Icon(ir.divarfiling.mobile.core.design.DfIcons.Check, null, Modifier.size(16.dp)) })
-                        if (review > 0) AssistChip(onClick = {}, enabled = false,
-                            label = { Text("$review نیازمند بررسی") })
-                    }
-                    match.comparisonRows.forEach { row ->
+                    Text("$matched معیار مطابق خواستهٔ مشتری · $review مورد نیازمند بررسی",
+                        style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                    match.comparisonRows.sortedBy { it.status != "review" }.forEach { row ->
                         val (indicator, tint) = when (row.status) {
-                            "match" -> "✓" to colors.primary
+                            "match" -> "✓" to scoreTint(100)
                             "review" -> "!" to colors.error
                             else -> "؟" to colors.onSurfaceVariant
                         }
@@ -840,15 +832,8 @@ private fun RadarComparisonDialog(match: RadarMatch, onDismiss: () -> Unit) {
                                         Text(indicator, color = tint, fontWeight = FontWeight.Bold)
                                     }
                                 }
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(row.label, style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold)
-                                    Text(row.actual.ifBlank { "نامشخص" }, style = MaterialTheme.typography.bodyMedium)
-                                    if (row.wanted.isNotBlank()) Text("نیاز مشتری: ${row.wanted}",
-                                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                                    if (row.explanation.isNotBlank()) Text(row.explanation,
-                                        style = MaterialTheme.typography.bodySmall, color = tint)
-                                }
+                                Text(ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(row.sentence()),
+                                    Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                     }
@@ -886,18 +871,13 @@ private fun RadarShareDialog(draft: RadarShareDraft, onClose: () -> Unit, onRewr
     val channels = ContactSocialShare.resolveMessagingChannels(draft.phone, draft.channels, draft.links)
     DfModalBottomSheet(onDismissRequest = onClose) {
         DfSheetScaffold(title = "ارسال پیشنهاد به مشتری", onClose = onClose, compactContent = true,
-            footer = { Button(onClick = { onShare("copy", message) }, enabled = !rewriting && message.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("کپی متن") } }) {
+            footer = { ProposalShareBar(channels, !rewriting && message.isNotBlank()) { onShare(it, message) } }) {
             Column(Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("پیشنهاد ثبت شده است. متن را بررسی و روش ارسال را انتخاب کنید.",
-                    style = MaterialTheme.typography.bodySmall)
-                ir.divarfiling.mobile.feature.ai.voice.VoiceTextField(
-                    value = message, onValueChange = { message = it },
-                    modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 8,
-                    enabled = !rewriting, label = "متن پیام")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    OutlinedButton(onClick = {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text("پیشنهاد ثبت شد. متن را پیش از ارسال بررسی کنید.", Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall)
+                    IconButton(onClick = {
                         val original = message
                         rewriting = true
                         rewriteError = null
@@ -916,26 +896,25 @@ private fun RadarShareDialog(draft: RadarShareDraft, onClose: () -> Unit, onRewr
                                 rewriting = false
                             }
                         }
-                    }, enabled = !rewriting && message.isNotBlank(), modifier = Modifier.size(44.dp)) {
+                    }, enabled = !rewriting && message.isNotBlank()) {
                         if (rewriting) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                         else Icon(ir.divarfiling.mobile.core.design.DfIcons.Sparkles,
                             contentDescription = "بازنویسی پیام با هوش مصنوعی",
-                            modifier = Modifier.size(20.dp))
+                            tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
                     }
-                    if (previous != null) TextButton(onClick = {
+                    if (previous != null) IconButton(onClick = {
                         previous?.let { message = it }
                         previous = null
-                    }, enabled = !rewriting) { Text("بازگردانی") }
+                    }, enabled = !rewriting) {
+                        Icon(ir.divarfiling.mobile.core.design.DfIcons.RotateCcw, "بازگردانی متن قبلی", Modifier.size(20.dp))
+                    }
                 }
                 rewriteError?.let { Text(it, color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall) }
-                channels.forEach { channel ->
-                    OutlinedButton(onClick = { onShare(channel.key, message) },
-                        enabled = !rewriting && message.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
-                        channel.vectorIcon?.let { Icon(it, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) }
-                        Text(channel.label)
-                    }
-                }
+                ir.divarfiling.mobile.feature.ai.voice.VoiceTextField(
+                    value = message, onValueChange = { message = it },
+                    modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 8,
+                    enabled = !rewriting, label = "متن پیام")
             }
         }
     }

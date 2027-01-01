@@ -40,7 +40,6 @@ fun FilingHubHeader(
     userName: String,
     notificationCount: Int,
     onNotificationsClick: () -> Unit,
-    onMenuClick: () -> Unit,
     modifier: Modifier = Modifier,
     onExtractClick: (() -> Unit)? = null,
     onStatsClick: (() -> Unit)? = null,
@@ -90,19 +89,6 @@ fun FilingHubHeader(
                 iconTint = iconTint,
                 onClick = onNotificationsClick,
             )
-            IconButton(
-                onClick = onMenuClick,
-                modifier = Modifier
-                    .size(48.dp)
-                    .semantics { contentDescription = "تنظیمات و گزینه‌ها" },
-            ) {
-                Icon(
-                    imageVector = DfIcons.MoreVertical,
-                    contentDescription = "گزینه‌ها",
-                    tint = iconTint,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
         }
     }
 }
@@ -158,7 +144,6 @@ private fun FilingHubHeaderPreview() {
             userName = "حسین",
             notificationCount = 9,
             onNotificationsClick = {},
-            onMenuClick = {},
             onExtractClick = {},
             onStatsClick = {},
         )

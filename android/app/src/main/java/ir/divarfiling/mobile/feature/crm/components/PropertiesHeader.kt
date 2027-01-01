@@ -13,15 +13,12 @@ import ir.divarfiling.mobile.core.design.*
 
 @Composable
 fun PropertiesHeader(
-    userName: String,
-    notificationCount: Int,
-    onNotificationsClick: () -> Unit,
+    onOrganizerClick: () -> Unit,
+    organizerActive: Boolean,
     onMenuClick: () -> Unit,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     onAddClick: (() -> Unit)? = null,
-    onSelectClick: (() -> Unit)? = null,
-    selectionMode: Boolean = false,
     summary: String? = null,
     onExpandControls: (() -> Unit)? = null,
     smartEntry: (@Composable () -> Unit)? = null,
@@ -31,8 +28,8 @@ fun PropertiesHeader(
         color = DfThemeColors.surface(),
         shadowElevation = 0.dp,
     ) {
-        Column(Modifier.fillMaxWidth()) {
-        ir.divarfiling.mobile.core.design.components.DfCompactHeaderRow {           if (onBack != null) {
+        ir.divarfiling.mobile.core.design.components.DfCompactHeaderRow {
+            if (onBack != null) {
                 IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                     Icon(DfIcons.ChevronLeft, contentDescription = "بازگشت",
                         tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
@@ -68,28 +65,18 @@ fun PropertiesHeader(
                     }
                 }
             }
-            if (onSelectClick != null) {
-                IconButton(onClick = onSelectClick, modifier = Modifier.size(48.dp)) {
-                    Icon(if (selectionMode) DfIcons.X else DfIcons.ClipboardList,
-                        contentDescription = if (selectionMode) "انصراف از انتخاب" else "انتخاب چند ملک",
-                        tint = if (selectionMode) DfThemeColors.primary() else DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
+            if (onAddClick != null) {
+                IconButton(onClick = onAddClick) {
+                    Icon(DfIcons.Plus, "ملک جدید", Modifier.size(22.dp), tint = DfThemeColors.primary())
                 }
             }
-            ir.divarfiling.mobile.core.design.components.DfHeaderNotificationButton(notificationCount, onNotificationsClick)
-            IconButton(onClick = onMenuClick, modifier = Modifier.size(48.dp)) {
-                Icon(DfIcons.MoreVertical, contentDescription = "گزینه‌ها",
-                    tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
+            smartEntry?.invoke()
+            IconButton(onClick = onOrganizerClick) {
+                Icon(DfIcons.Archive, "کمد و زونکن", Modifier.size(20.dp),
+                    tint = if (organizerActive) DfThemeColors.primary() else DfThemeColors.textSecondary())
             }
-        }
-            if (!selectionMode && (onAddClick != null || smartEntry != null)) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (onAddClick != null) TextButton(onClick = onAddClick) {
-                        Icon(DfIcons.Plus, null, modifier = Modifier.size(18.dp))
-                        Text("ملک جدید", modifier = Modifier.padding(start = 4.dp))
-                    }
-                    smartEntry?.invoke()
-                }
+            IconButton(onClick = onMenuClick) {
+                Icon(DfIcons.MoreVertical, "ابزارهای املاک من", Modifier.size(20.dp), tint = DfThemeColors.textSecondary())
             }
         }
     }

@@ -419,9 +419,8 @@ fun PropertiesScreen(
                 .consumeWindowInsets(padding).statusBarsPadding(),
         ) {
             PropertiesHeader(
-                userName = state.userName,
-                notificationCount = state.notificationBadgeCount,
-                onNotificationsClick = onNavigateNotifications,
+                    organizerActive = organizerActive,
+                    onOrganizerClick = { focusManager.clearFocus(); showFilingOrganizer = true },
                 onMenuClick = { showPropertyTools = true },
                 onBack = onBack,
                 onAddClick = if (!state.selectMode && state.archiveScope == PropertyArchiveScope.ACTIVE) ({ viewModel.toggleCreate(true) }) else null,
@@ -432,8 +431,6 @@ fun PropertiesScreen(
                     onNavigateContactsContext = onSmartCommandNavigateContacts,
                     compactEntry = true)
                 }) else null,
-                onSelectClick = viewModel::toggleSelectMode,
-                selectionMode = state.selectMode,
                 summary = if (state.selectMode) {
                     "${DateUtils.toPersianDigits(state.selectedPropertyIds.size.toString())} انتخاب"
                 } else {
@@ -484,12 +481,6 @@ fun PropertiesScreen(
                                 if (filterCount > 0) Text(DateUtils.toPersianDigits(filterCount.toString()),
                                     style = AppTypography.labelSmall, color = DfThemeColors.primary())
                             }
-                        }
-                        IconButton(onClick = { focusManager.clearFocus(); showFilingOrganizer = true },
-                            modifier = Modifier.size(48.dp)) {
-                            Icon(DfIcons.Folder, contentDescription = "کمد و زونکن",
-                                tint = if (organizerActive) DfThemeColors.primary() else DfThemeColors.textSecondary(),
-                                modifier = Modifier.size(20.dp))
                         }
                     }
                     Row(
@@ -756,7 +747,12 @@ fun PropertiesScreen(
                     color = DfThemeColors.textSecondary(),
                     modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
                 )
-                PropertyWorkspaceAction("کمد و زونکن", "دسته‌بندی و مدیریت پوشه‌های املاک", DfIcons.Folder) {
+                PropertyWorkspaceAction(if (state.selectMode) "پایان انتخاب" else "انتخاب چند ملک",
+                    "انتخاب فایل‌ها برای عملیات گروهی", DfIcons.ClipboardList) {
+                    showPropertyTools = false
+                    viewModel.toggleSelectMode()
+                }
+                PropertyWorkspaceAction("کمد و زونکن", "دسته‌بندی و مدیریت پوشه‌های املاک", DfIcons.Archive) {
                     showPropertyTools = false
                     showFilingOrganizer = true
                 }

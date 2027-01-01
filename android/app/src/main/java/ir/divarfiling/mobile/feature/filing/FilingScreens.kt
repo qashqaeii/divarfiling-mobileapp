@@ -220,7 +220,6 @@ fun DatasetsScreen(
                         userName = state.userName,
                         notificationCount = state.notificationBadgeCount,
                         onNotificationsClick = onNavigateNotifications,
-                        onMenuClick = onNavigateSettings,
                         onExtractClick = { focus.clearFocus(); onNavigateExtract() },
                         onStatsClick = { focus.clearFocus(); datasetStatsOpen = true },
                     )

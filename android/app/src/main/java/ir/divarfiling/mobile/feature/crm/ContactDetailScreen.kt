@@ -143,42 +143,22 @@ fun ContactDetailScreen(
             ir.divarfiling.mobile.core.design.components.DfSheetScaffold(
                 title = "پیش‌نمایش پیام املاک", onClose = viewModel::clearPortfolioSharePreview, compactContent = true,
                 footer = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val available = ContactSocialShare.resolveMessagingChannels(
-                            preview.phone, emptyList(), preview.socialLinks
-                        )
-                        available.forEach { channel ->
-                            androidx.compose.material3.Button(
-                                onClick = {
-                                    ContactSocialShare.open(context, preview.copy(channel = channel.key, message = message))
-                                    viewModel.clearPortfolioSharePreview()
-                                },
-                                enabled = message.isNotBlank() && !aiBusy,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Icon(DfIcons.Send, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text("ارسال با ${channel.label}")
-                            }
+                    val available = ContactSocialShare.resolveMessagingChannels(
+                        preview.phone, emptyList(), preview.socialLinks
+                    )
+                    ProposalShareBar(available, message.isNotBlank() && !aiBusy) { key ->
+                        if (key == "other") {
+                            ir.divarfiling.mobile.core.share.DossierShareActions.shareText(context, message, "ارسال پیشنهاد ملک")
+                        } else {
+                            ContactSocialShare.open(context, preview.copy(channel = key, message = message))
                         }
-                        androidx.compose.material3.OutlinedButton(
-                            onClick = {
-                                ir.divarfiling.mobile.core.share.DossierShareActions.shareText(context, message, "ارسال پیشنهاد ملک")
-                                viewModel.clearPortfolioSharePreview()
-                            },
-                            enabled = message.isNotBlank(), modifier = Modifier.fillMaxWidth(),
-                        ) { Text("ارسال با برنامه‌های دیگر") }
-                        TextButton(onClick = {
-                            ContactSocialShare.open(context, preview.copy(channel = "copy", message = message))
-                            viewModel.clearPortfolioSharePreview()
-                        }, enabled = message.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("کپی متن و لینک") }
+                        viewModel.clearPortfolioSharePreview()
                     }
                 }
             ) {
-                Text("متن و لینک‌های عمومی را قبل از ارسال بررسی کنید.")
-                Row(modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("متن و لینک‌ها را پیش از ارسال بررسی کنید.", Modifier.weight(1f),
+                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
                     if (previousAiText != null) {
                         IconButton(onClick = {
                             previousAiText?.let { message = it }
