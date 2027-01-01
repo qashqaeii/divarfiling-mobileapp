@@ -100,6 +100,7 @@ data class ContactDetailUiState(
     val templatesLoading: Boolean = false,
     val showTemplatePicker: Boolean = false,
     val pendingSocialShare: PendingContactSocialShare? = null,
+    val portfolioSharePreview: PendingContactSocialShare? = null,
     val showMatchesSheet: Boolean = false,
     val matchesData: ContactMatchesData? = null,
     val matchesLoading: Boolean = false,
@@ -1124,12 +1125,28 @@ class ContactDetailViewModel @Inject constructor(
     fun shareRelatedProperties(items: List<ContactPortfolioShareItem>, channel: String) {
         val contact = _uiState.value.data?.contact ?: return
         if (items.isEmpty() || _uiState.value.isSubmitting || _uiState.value.data?.canEdit != true) return
+        val unique = items.distinct()
+        val detail = _uiState.value.data ?: return
+        if (unique.any { item ->
+                when (item.source) {
+                    "crm" -> detail.properties.none { it.id == item.propertyId }
+                    "divar" -> detail.linkedListings.none { it.id == item.listingId }
+                    else -> true
+                }
+            }) {
+            _uiState.update { it.copy(error = "فایل انتخاب‌شده دیگر در پرونده مخاطب موجود نیست.") }
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true, error = null) }
-            when (val result = crmRepository.shareContactPortfolio(contactId, items.distinct())) {
+            when (val result = crmRepository.shareContactPortfolio(contactId, unique)) {
                 is ApiResult.Success -> {
+                    if (result.data.count != unique.size || result.data.text.isBlank()) {
+                        _uiState.update { it.copy(isSubmitting = false, error = "پیام کامل آماده نشد؛ فایل‌ها را بررسی کنید.") }
+                        return@launch
+                    }
                     _uiState.update {
-                        it.copy(isSubmitting = false, pendingSocialShare = PendingContactSocialShare(
+                        it.copy(isSubmitting = false, portfolioSharePreview = PendingContactSocialShare(
                             channel = channel, message = result.data.text,
                             phone = contact.phone, socialLinks = contact.socialLinks,
                         ))
@@ -1204,6 +1221,8 @@ class ContactDetailViewModel @Inject constructor(
         }
         it.copy(matchSuggestNote = next, showMatchTemplatePicker = false)
     }
+    fun clearPortfolioSharePreview() = _uiState.update { it.copy(portfolioSharePreview = null) }
+
     fun clearPendingSocialShare() = _uiState.update { it.copy(pendingSocialShare = null) }
     fun toggleNoteDialog(show: Boolean) = _uiState.update { it.copy(showNoteDialog = show) }
     fun toggleReminderDialog(show: Boolean) = _uiState.update {
