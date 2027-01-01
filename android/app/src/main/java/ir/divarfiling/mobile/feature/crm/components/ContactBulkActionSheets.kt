@@ -217,11 +217,15 @@ fun ContactsSelectionBar(
     enabled: Boolean,
     modifier: Modifier = Modifier,
     onPrint: (() -> Unit)? = null,
+    onAddTag: (() -> Unit)? = null,
 ) {
     val countLabel = DateUtils.toPersianDigits(selectedCount.toString())
     ir.divarfiling.mobile.core.design.components.DfSelectionBar(
         label = "$countLabel مخاطب", onCancel = onCancel, enabled = enabled, modifier = modifier,
     ) {
+        if (onAddTag != null) androidx.compose.material3.IconButton(onClick = onAddTag, enabled = enabled) {
+            Icon(DfIcons.Tag, "افزودن برچسب به مخاطبین")
+        }
         if (onPrint != null) androidx.compose.material3.IconButton(onClick = onPrint, enabled = enabled) {
             Icon(DfIcons.Printer, "چاپ مخاطبین انتخاب‌شده")
         }
