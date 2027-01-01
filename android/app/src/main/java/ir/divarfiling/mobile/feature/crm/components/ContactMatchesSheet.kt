@@ -1309,41 +1309,6 @@ private fun ColumnScope.TemplateQuickPicker(
 }
 
 @Composable
-private fun MatchLoadedCountLine(
-    activeFilter: MatchFilter,
-    loadedCrm: Int,
-    totalCrm: Int,
-    loadedDivar: Int,
-    totalDivar: Int,
-    loadedAll: Int,
-    totalAll: Int,
-) {
-    val text = when (activeFilter) {
-        MatchFilter.CRM -> if (totalCrm > loadedCrm) {
-            "${DateUtils.toPersianDigits(loadedCrm.toString())} از ${DateUtils.toPersianDigits(totalCrm.toString())} ملک نمایش داده شده"
-        } else {
-            "${DateUtils.toPersianDigits(loadedCrm.toString())} ملک"
-        }
-        MatchFilter.DIVAR -> if (totalDivar > loadedDivar) {
-            "${DateUtils.toPersianDigits(loadedDivar.toString())} از ${DateUtils.toPersianDigits(totalDivar.toString())} آگهی دیوار نمایش داده شده"
-        } else {
-            "${DateUtils.toPersianDigits(loadedDivar.toString())} آگهی دیوار"
-        }
-        MatchFilter.TOP, MatchFilter.ALL -> if (totalAll > loadedAll) {
-            "${DateUtils.toPersianDigits(loadedAll.toString())} از ${DateUtils.toPersianDigits(totalAll.toString())} فایل نمایش داده شده"
-        } else {
-            "${DateUtils.toPersianDigits(loadedAll.toString())} فایل"
-        }
-    }
-    Text(
-        text,
-        style = AppTypography.labelSmall,
-        color = DfThemeColors.textMuted(),
-        modifier = Modifier.padding(top = 2.dp),
-    )
-}
-
-@Composable
 private fun ContactMatchPaginationSection(
     activeFilter: MatchFilter,
     crmHasMore: Boolean,
@@ -1356,7 +1321,10 @@ private fun ContactMatchPaginationSection(
     onRetryPagination: () -> Unit,
 ) {
     val showCrm = crmHasMore && activeFilter in setOf(MatchFilter.ALL, MatchFilter.CRM, MatchFilter.TOP)
-    val showDivar = divarHasMore && activeFilter in setOf(MatchFilter.ALL, MatchFilter.DIVAR, MatchFilter.TOP)
+    val showDivar = divarHasMore && activeFilter in setOf(
+        MatchFilter.ALL, MatchFilter.DIVAR, MatchFilter.TOP,
+        MatchFilter.DIVAR_ACTIVE, MatchFilter.DIVAR_REMOVED,
+    )
     if (!showCrm && !showDivar && paginationError.isNullOrBlank()) return
 
     Column(
