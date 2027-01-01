@@ -15,10 +15,11 @@ fun DfSelectionBar(
     onCancel: () -> Unit,
     enabled: Boolean,
     modifier: Modifier = Modifier,
+    applyNavigationInsets: Boolean = true,
     actions: @Composable RowScope.() -> Unit,
 ) {
     Surface(modifier = modifier.fillMaxWidth(), color = DfThemeColors.surface(), shadowElevation = 0.dp) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+        Column(Modifier.fillMaxWidth().then(if (applyNavigationInsets) Modifier.navigationBarsPadding() else Modifier)) {
             HorizontalDivider(color = DfThemeColors.outlineSubtle())
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically) {
