@@ -7,6 +7,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.filled.ThumbDown
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -148,6 +154,7 @@ private fun FeedbackSection(
         ) {
             FeedbackActionButton(
                 text = "درست بود",
+                positive = true,
                 selected = submitted == "correct",
                 onClick = onCorrect,
                 enabled = !isSubmitting,
@@ -155,6 +162,7 @@ private fun FeedbackSection(
             )
             FeedbackActionButton(
                 text = "نادرست بود",
+                positive = false,
                 selected = submitted == "incorrect" || showCorrection,
                 onClick = onIncorrect,
                 enabled = !isSubmitting,
@@ -213,6 +221,7 @@ private fun FeedbackSection(
 @Composable
 private fun FeedbackActionButton(
     text: String,
+    positive: Boolean,
     selected: Boolean,
     onClick: () -> Unit,
     enabled: Boolean,
@@ -229,17 +238,26 @@ private fun FeedbackActionButton(
             if (selected) DfThemeColors.primary().copy(alpha = 0.45f) else DfThemeColors.outlineSubtle(),
         ),
     ) {
-        Text(
-            text = text,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 12.dp),
-            style = AppTypography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = if (selected) DfThemeColors.onPrimaryContainer() else DfThemeColors.textPrimary(),
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = if (positive) Icons.Filled.ThumbUp else Icons.Filled.ThumbDown,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = if (selected) DfThemeColors.onPrimaryContainer() else DfThemeColors.textSecondary(),
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+            Text(
+                text = text,
+                style = AppTypography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = if (selected) DfThemeColors.onPrimaryContainer() else DfThemeColors.textPrimary(),
+                maxLines = 1,
+            )
+        }
     }
 }
 
