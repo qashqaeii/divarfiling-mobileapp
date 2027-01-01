@@ -13,6 +13,7 @@ import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DfThemeColors
 import ir.divarfiling.mobile.core.design.DfIcons
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DfContextHelp(title: String, sections: List<Pair<String, String>>) {
     if (sections.isEmpty()) return
