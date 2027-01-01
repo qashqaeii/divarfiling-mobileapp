@@ -579,7 +579,48 @@ fun ListingsScreen(
         containerColor = DfScreenContainerColor,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (comparisonMode) Surface(color = DfThemeColors.surface(), tonalElevation = 2.dp) {
+            if (state.selectedListingTokens.isNotEmpty()) {
+                val selectedListings = state.listings.filter { it.token in state.selectedListingTokens }
+                val enabled = !state.isBulkListingDeleting
+                val completeSelection = selectedListings.size == state.selectedListingTokens.size
+                val selectionMessage = {
+                    selectedListings.joinToString("\\n\\n──────────\\n\\n") { listing ->
+                                            DossierShareFormatter.fromListing(listing)
+                                        }.replace("\\n", "\n")
+                }
+                ir.divarfiling.mobile.core.design.components.DfSelectionBar(
+                    label = "${DateUtils.toPersianDigits(state.selectedListingTokens.size.toString())} آگهی",
+                    onCancel = viewModel::clearListingSelection,
+                    enabled = enabled,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                ) {
+                    IconButton(onClick = {
+                        val message = selectionMessage()
+                        if (message.isNotBlank()) DossierShareActions.shareText(context, message, "اشتراک آگهی‌های انتخاب‌شده")
+                    }, enabled = enabled && completeSelection) {
+                        Icon(DfIcons.Share2, "اشتراک‌گذاری آگهی‌ها", modifier = Modifier.size(20.dp))
+                    }
+                    IconButton(onClick = {
+                        val message = selectionMessage()
+                        if (message.isNotBlank()) DossierShareActions.copyToClipboard(context, message, "selected_listings")
+                    }, enabled = enabled && completeSelection) {
+                        Icon(DfIcons.Copy, "کپی اطلاعات آگهی‌ها", modifier = Modifier.size(20.dp))
+                    }
+                    IconButton(onClick = {
+                        comparison = selectedListings.take(MAX_COMPARE_LISTINGS)
+                        showComparison = true
+                    }, enabled = enabled && completeSelection && selectedListings.size >= 2) {
+                        Icon(DfIcons.Scale, "مقایسه آگهی‌های انتخاب‌شده", modifier = Modifier.size(20.dp))
+                    }
+                    IconButton(onClick = viewModel::selectAllLoadedListings,
+                        enabled = enabled && state.listings.any { it.token !in state.selectedListingTokens }) {
+                        Icon(DfIcons.ListTodo, "انتخاب همه آگهی‌های بارگذاری‌شده", modifier = Modifier.size(20.dp))
+                    }
+                    IconButton(onClick = viewModel::requestBulkListingDelete, enabled = enabled) {
+                        Icon(DfIcons.Trash, "حذف از فایلینگ", modifier = Modifier.size(20.dp))
+                    }
+                }
+            } else if (comparisonMode) Surface(color = DfThemeColors.surface(), tonalElevation = 2.dp) {
                 Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = AppSpacing.screenHorizontal, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("دو یا سه آگهی را از همین فایل انتخاب کنید.", style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
@@ -646,55 +687,6 @@ fun ListingsScreen(
                         onSearch = { viewModel.load(datasetId, reset = true) }, activeFilterCount = filterCount,
                         onOpenFilters = { viewModel.loadLocations(datasetId); showFilters = true }, compact = true,
                         activeFilterChips = if (filterCount > 0) ({ ListingsActiveFilterChips(state.filters, ::formatFilterNumber, { viewModel.clearFilters(datasetId) }) }) else null)
-                }
-                if (state.selectedListingTokens.isNotEmpty()) {
-                    item(key = "listing-bulk-actions") {
-                        Column(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text("${DateUtils.toPersianDigits(state.selectedListingTokens.size.toString())} آگهی انتخاب‌شده", style = AppTypography.labelLarge, color = DfThemeColors.primary())
-                                TextButton(onClick = viewModel::clearListingSelection) { Text("لغو انتخاب") }
-                            }
-                            val selectedListings = state.listings.filter { it.token in state.selectedListingTokens }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                DfPrimaryButton(
-                                    text = "اشتراک‌گذاری",
-                                    onClick = {
-                                        val message = selectedListings.joinToString("\\n\\n──────────\\n\\n") { listing ->
-                                            DossierShareFormatter.fromListing(listing)
-                                        }.replace("\\n", "\n")
-                                        if (message.isNotBlank()) DossierShareActions.shareText(context, message, "اشتراک آگهی‌های انتخاب‌شده")
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                )
-                                DfSecondaryButton(
-                                    text = "کپی اطلاعات",
-                                    onClick = {
-                                        val message = selectedListings.joinToString("\\n\\n──────────\\n\\n") { listing ->
-                                            DossierShareFormatter.fromListing(listing)
-                                        }.replace("\\n", "\n")
-                                        if (message.isNotBlank()) DossierShareActions.copyToClipboard(context, message, "selected_listings")
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                DfSecondaryButton(
-                                    text = "مقایسه انتخاب‌ها",
-                                    onClick = {
-                                        comparison = selectedListings.take(MAX_COMPARE_LISTINGS)
-                                        showComparison = comparison.isNotEmpty()
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                )
-                                DfSecondaryButton(text = "انتخاب همه", onClick = viewModel::selectAllLoadedListings, modifier = Modifier.weight(1f))
-                            }
-                            DfSecondaryButton(
-                                text = "حذف از فایلینگ",
-                                onClick = viewModel::requestBulkListingDelete,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
                 }
                 item(key = "listing-actions") {
                     Row(Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screenHorizontal),
