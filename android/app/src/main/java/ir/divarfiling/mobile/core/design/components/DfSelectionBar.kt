@@ -1,0 +1,32 @@
+package ir.divarfiling.mobile.core.design.components
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import ir.divarfiling.mobile.core.design.*
+
+@Composable
+fun DfSelectionBar(
+    label: String,
+    onCancel: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit,
+) {
+    Surface(modifier = modifier.fillMaxWidth(), color = DfThemeColors.surface(), shadowElevation = 0.dp) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+            HorizontalDivider(color = DfThemeColors.outlineSubtle())
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onCancel, enabled = enabled) { Icon(DfIcons.X, "لغو انتخاب") }
+                Text(label, style = AppTypography.labelSmall, modifier = Modifier.weight(1f),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                actions()
+            }
+        }
+    }
+}
