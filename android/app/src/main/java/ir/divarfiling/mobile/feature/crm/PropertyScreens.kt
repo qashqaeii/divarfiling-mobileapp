@@ -188,7 +188,7 @@ fun PropertiesScreen(
     var showPropertyTools by rememberSaveable { mutableStateOf(false) }
     var showPropertyFilters by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
-    val filterCount = listOf(state.transactionStatus != null, state.dealMode != null, state.propertyType != null,
+    val filterCount = listOf(state.archiveScope != PropertyArchiveScope.ACTIVE, state.transactionStatus != null, state.dealMode != null, state.propertyType != null,
         state.cityQuery.isNotBlank(), state.neighborhood.isNotBlank(), state.street.isNotBlank(), state.selectedCabinetId != null || state.selectedFolderId != null,
         state.archiveScope == PropertyArchiveScope.ARCHIVED && state.archiveDueFilter != ir.divarfiling.mobile.feature.crm.components.ArchiveDueFilter.ALL).count { it }
     val organizerActive = state.selectedCabinetId != null || state.selectedFolderId != null
@@ -446,6 +446,7 @@ fun PropertiesScreen(
                     onOrganizerClick = { focusManager.clearFocus(); showFilingOrganizer = true },
                 onMenuClick = { showPropertyTools = true },
                 onBack = onBack,
+                onMapClick = onNavigateMap,
                 onAddClick = if (!state.selectMode && state.archiveScope == PropertyArchiveScope.ACTIVE) ({ viewModel.toggleCreate(true) }) else null,
                 smartEntry = if (state.archiveScope == PropertyArchiveScope.ACTIVE) ({
                     SmartCommandHost(profile = SmartCommandProfileKey.PROPERTIES,
@@ -505,46 +506,6 @@ fun PropertiesScreen(
                                     style = AppTypography.labelSmall, color = DfThemeColors.primary())
                             }
                         }
-                    }
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Surface(
-                            modifier = Modifier.weight(1f),
-                            shape = FilingChrome.shapeSmall,
-                            color = DfThemeColors.surface(),
-                            border = FilingChrome.border(),
-                        ) {
-                            Row(Modifier.fillMaxWidth().selectableGroup()) {
-                                PropertyArchiveScope.entries.forEach { scope ->
-                                    val active = scope == state.archiveScope
-                                    Surface(
-                                        modifier = Modifier.weight(1f).selectable(
-                                            selected = active,
-                                            role = Role.Tab,
-                                            onClick = { focusManager.clearFocus(); viewModel.onArchiveScopeChange(scope) },
-                                        ),
-                                        shape = FilingChrome.shapeSmall,
-                                        color = if (active) DfThemeColors.primary().copy(alpha = 0.10f) else DfThemeColors.surface(),
-                                    ) {
-                                        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 2.dp),
-                                            contentAlignment = Alignment.Center) {
-                                            Text(scope.label, style = AppTypography.labelSmall,
-                                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                                color = if (active) DfThemeColors.primary() else DfThemeColors.textSecondary(),
-                                                maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        IconButton(onClick = onNavigateMap, modifier = Modifier.size(48.dp)) {
-                            Icon(DfIcons.Map, contentDescription = "نقشه املاک من",
-                                tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
-                        }
-
                     }
                     if (organizerActive) {
                         Surface(
@@ -687,9 +648,11 @@ fun PropertiesScreen(
         var tx by rememberSaveable { mutableStateOf(state.transactionStatus) }
         var deal by rememberSaveable { mutableStateOf(state.dealMode) }
         var type by rememberSaveable { mutableStateOf(state.propertyType) }
+        var scope by rememberSaveable { mutableStateOf(state.archiveScope) }
+        var due by rememberSaveable { mutableStateOf(state.archiveDueFilter) }
         val apply = {
             focusManager.clearFocus()
-            viewModel.applyPropertyFilters(city, neighborhood, street, tx, deal, type)
+            viewModel.applyPropertyFilters(city, neighborhood, street, tx, deal, type, scope, due)
             showPropertyFilters = false
         }
         DfModalBottomSheet(onDismissRequest = { showPropertyFilters = false }) {
@@ -699,10 +662,32 @@ fun PropertiesScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         DfSecondaryButton(text = "پاک کردن", onClick = {
                             city = ""; neighborhood = ""; street = ""; tx = null; deal = null; type = null
+                            scope = PropertyArchiveScope.ACTIVE
+                            due = ir.divarfiling.mobile.feature.crm.components.ArchiveDueFilter.ALL
                         }, modifier = Modifier.weight(1f))
                         DfPrimaryButton(text = "اعمال فیلتر", onClick = apply, modifier = Modifier.weight(1f))
                     }
                 }) {
+                Text("وضعیت بایگانی", style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+                Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    PropertyArchiveScope.entries.forEach { option ->
+                        val active = scope == option
+                        Surface(
+                            modifier = Modifier.weight(1f).selectable(selected = active, role = Role.Tab, onClick = {
+                                scope = option
+                                if (option != PropertyArchiveScope.ARCHIVED) due = ir.divarfiling.mobile.feature.crm.components.ArchiveDueFilter.ALL
+                            }),
+                            shape = FilingChrome.shapeSmall,
+                            color = if (active) DfThemeColors.primary().copy(alpha = .10f) else DfThemeColors.surface(),
+                            border = FilingChrome.border(emphasized = active),
+                        ) {
+                            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+                                Text(option.label, style = AppTypography.labelLarge,
+                                    color = if (active) DfThemeColors.primary() else DfThemeColors.textSecondary())
+                            }
+                        }
+                    }
+                }
                 ir.divarfiling.mobile.feature.crm.components.PersonalPropertyFilterBody(
                     city = city, neighborhood = neighborhood, street = street,
                     transactionStatus = tx, dealMode = deal, propertyType = type,
@@ -711,8 +696,8 @@ fun PropertiesScreen(
                     options = state.locationOptions, loading = state.locationsLoading,
                     error = state.locationsError, retry = viewModel::loadLocationOptions,
                 )
-                if (state.archiveScope == PropertyArchiveScope.ARCHIVED) {
-                    ArchiveDueFilterStrip(selectedFilter = state.archiveDueFilter, onFilterSelect = viewModel::onArchiveDueFilterChange)
+                if (scope == PropertyArchiveScope.ARCHIVED) {
+                    ArchiveDueFilterStrip(selectedFilter = due, onFilterSelect = { due = it })
                 }
                 if (listOf(city, neighborhood, street).any { it.isNotBlank() } || tx != null || deal != null || type != null || hasSavableCriteria) {
                     TextButton(onClick = { apply(); viewModel.openSaveFilterDialog() }) {
