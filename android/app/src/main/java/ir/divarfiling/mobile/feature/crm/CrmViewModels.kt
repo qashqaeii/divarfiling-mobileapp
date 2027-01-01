@@ -913,6 +913,45 @@ class ContactsViewModel @Inject constructor(
         }
     }
 
+    fun addTagToSelectedContacts(rawTag: String) {
+        val tag = rawTag.trim().trim(',').trim()
+        val state = _uiState.value
+        if (state.bulkSubmitting || tag.isBlank()) return
+        val contacts = state.contacts.filter { it.id in state.selectedContactIds }
+        if (contacts.size != state.selectedContactIds.size) {
+            _uiState.update { it.copy(error = "برای برچسب‌گذاری، مخاطبین انتخاب‌شده باید بارگذاری شده باشند") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(bulkSubmitting = true) }
+            var completed = 0
+            var failure: String? = null
+            for (contact in contacts) {
+                val existing = contact.tags.orEmpty().split(',', '،').map(String::trim).filter(String::isNotBlank)
+                if (existing.any { it.equals(tag, ignoreCase = true) }) {
+                    completed++
+                    continue
+                }
+                when (val result = crmRepository.updateContact(contact.id,
+                    ContactUpdateRequest(tags = (existing + tag).joinToString(", ")))) {
+                    is ApiResult.Success -> completed++
+                    is ApiResult.Error -> {
+                        failure = result.message
+                        break
+                    }
+                }
+            }
+            _uiState.update {
+                it.copy(bulkSubmitting = false,
+                    selectedContactIds = if (failure == null) emptySet() else it.selectedContactIds,
+                    selectMode = failure != null,
+                    successMessage = if (completed > 0) "برچسب برای $completed مخاطب بررسی و ثبت شد" else null,
+                    error = failure?.let { message -> "عملیات کامل نشد ($completed از ${contacts.size}): $message" })
+            }
+            refresh()
+        }
+    }
+
     fun onBulkArchiveReasonChange(value: String) = _uiState.update { it.copy(bulkArchiveReason = value) }
 
     fun onBulkRestoreStatusChange(value: String) = _uiState.update { it.copy(bulkRestoreStatus = value) }
