@@ -254,8 +254,9 @@ fun ContactDetailScreen(
                         selectedListingIds = arrayListOf()
                         selectedPropertyIds = arrayListOf()
                     }
-                    BackHandler(enabled = selectionMode) { clearSelection() }
+                    BackHandler(enabled = selectionMode) { if (!state.isSubmitting) clearSelection() }
                     fun toggleProperty(id: Long) {
+                        if (state.isSubmitting || !detail.canEdit) return
                         selectedPropertyIds = ArrayList(
                             if (id in selectedPropertyIds) selectedPropertyIds.filterNot { it == id }
                             else selectedPropertyIds + id,
@@ -459,6 +460,7 @@ fun ContactDetailScreen(
                             item {
                                 ContactDetailSectionHeader("فایل‌های املاک من", properties.size)
                                 if (detail.canEdit) TextButton(
+                                    enabled = !state.isSubmitting,
                                     onClick = {
                                         selectedPropertyIds = if (selectedProperties.size == properties.size) arrayListOf()
                                         else ArrayList(properties.map { it.id })
@@ -487,7 +489,7 @@ fun ContactDetailScreen(
                                 ContactLinkedListingsHeader(
                                     count = listings.size,
                                     allSelected = selectedListings.size == listings.size,
-                                    canSelect = detail.canEdit,
+                                    canSelect = detail.canEdit && !state.isSubmitting,
                                     onToggleAll = {
                                         selectedListingIds = if (selectedListings.size == listings.size) arrayListOf()
                                             else ArrayList(listings.map { it.id })
@@ -513,6 +515,7 @@ fun ContactDetailScreen(
                                     onShare = { target -> viewModel.shareRelatedProperties(listingItems(listOf(listing)), target.key) },
                                     onCopy = { viewModel.shareRelatedProperties(listingItems(listOf(listing)), "copy") },
                                     canShare = detail.canEdit,
+                                    isSubmitting = state.isSubmitting,
                                 )
                             }
                         }
