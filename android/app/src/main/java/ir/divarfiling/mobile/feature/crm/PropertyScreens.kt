@@ -391,6 +391,10 @@ fun PropertiesScreen(
                         TextButton(onClick = viewModel::toggleSelectMode, enabled = !state.bulkSubmitting) { Text("لغو انتخاب") }
                     }
                     val selectedProperties = state.properties.filter { it.id in state.selectedPropertyIds }
+                    TextButton(onClick = {
+                        CrmBulkPrint.open(context, "املاک انتخاب‌شده", listOf("عنوان", "نوع معامله", "موقعیت", "متراژ"),
+                            selectedProperties.map { listOf(it.title, it.dealMode.orEmpty(), PropertyFilters.locationLabel(it), PropertyFilters.formatArea(it.area).orEmpty()) })
+                    }, enabled = !state.bulkSubmitting && selectedProperties.size == state.selectedPropertyIds.size) { Text("چاپ / PDF") }
                     Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
                         DfPrimaryButton(
                             text = "اشتراک‌گذاری",
