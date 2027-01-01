@@ -552,23 +552,18 @@ fun MatchRadarScreen(
             }
             if (selectedMatches.isNotEmpty()) {
                 item(key = "batch_actions") {
-                    Surface(shape = shapes.CardSmall, color = colors.surfaceVariant) {
-                        Column(Modifier.fillMaxWidth().padding(spacing.sm),
-                            verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                Text("${selectedMatches.size} فایل انتخاب‌شده", Modifier.weight(1f),
-                                    style = MaterialTheme.typography.labelMedium)
-                                TextButton(onClick = { selectedIds = emptySet() },
-                                    enabled = state.submittingId == null) { Text("لغو") }
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                                OutlinedButton(onClick = { viewModel.suggestBatch(selectedMatches) },
-                                    modifier = Modifier.weight(1f), enabled = state.submittingId == null,
-                                    shape = shapes.Button) { Text("ثبت پیشنهاد") }
-                                Button(onClick = { viewModel.suggestBatch(selectedMatches, share = true) },
-                                    modifier = Modifier.weight(1f), enabled = state.submittingId == null,
-                                    shape = shapes.Button) { Text("ثبت و ارسال") }
-                            }
+                    ir.divarfiling.mobile.core.design.components.DfSelectionBar(
+                        label = "${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(selectedMatches.size.toString())} فایل",
+                        onCancel = { selectedIds = emptySet() },
+                        enabled = state.submittingId == null,
+                    ) {
+                        IconButton(onClick = { viewModel.suggestBatch(selectedMatches) },
+                            enabled = state.submittingId == null) {
+                            Icon(ir.divarfiling.mobile.core.design.DfIcons.Check, "ثبت پیشنهاد")
+                        }
+                        IconButton(onClick = { viewModel.suggestBatch(selectedMatches, share = true) },
+                            enabled = state.submittingId == null) {
+                            Icon(ir.divarfiling.mobile.core.design.DfIcons.Share2, "ثبت و ارسال پیشنهاد")
                         }
                     }
                 }
