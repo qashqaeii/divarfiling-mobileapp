@@ -132,6 +132,9 @@ fun ContactDetailScreen(
 
     state.portfolioSharePreview?.let { preview ->
         var message by rememberSaveable(preview.message) { mutableStateOf(preview.message) }
+        var previousAiText by remember(preview.message) { mutableStateOf<String?>(null) }
+        var aiBusy by remember(preview.message) { mutableStateOf(false) }
+        var aiError by remember(preview.message) { mutableStateOf<String?>(null) }
         ir.divarfiling.mobile.core.design.components.DfModalBottomSheet(onDismissRequest = viewModel::clearPortfolioSharePreview) {
             ir.divarfiling.mobile.core.design.components.DfSheetScaffold(
                 title = "پیش‌نمایش پیام املاک", onClose = viewModel::clearPortfolioSharePreview, compactContent = true,
@@ -146,7 +149,7 @@ fun ContactDetailScreen(
                                     ContactSocialShare.open(context, preview.copy(channel = channel.key, message = message))
                                     viewModel.clearPortfolioSharePreview()
                                 },
-                                enabled = message.isNotBlank(),
+                                enabled = message.isNotBlank() && !aiBusy,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Icon(DfIcons.Send, contentDescription = null)
@@ -169,6 +172,39 @@ fun ContactDetailScreen(
                 }
             ) {
                 Text("متن و لینک‌های عمومی را قبل از ارسال بررسی کنید.")
+                Row(modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically) {
+                    if (previousAiText != null) {
+                        IconButton(onClick = {
+                            previousAiText?.let { message = it }
+                            previousAiText = null
+                        }, enabled = !aiBusy) {
+                            Icon(DfIcons.RotateCcw, contentDescription = "بازگردانی متن قبلی",
+                                modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    IconButton(onClick = {
+                        val original = message
+                        aiBusy = true
+                        aiError = null
+                        viewModel.rewritePortfolioMessage(original) { generated, error ->
+                            aiBusy = false
+                            if (generated != null && message == original) {
+                                previousAiText = original
+                                message = generated
+                            } else if (generated != null) {
+                                aiError = "متن تغییر کرده است؛ دوباره تلاش کنید."
+                            } else aiError = error ?: "تولید پیام انجام نشد."
+                        }
+                    }, enabled = !aiBusy && message.isNotBlank()) {
+                        if (aiBusy) androidx.compose.material3.CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        else Icon(DfIcons.Sparkles, contentDescription = "تولید متن با هوش مصنوعی",
+                            modifier = Modifier.size(20.dp))
+                    }
+                }
+                aiError?.let { Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
                 ir.divarfiling.mobile.feature.ai.voice.VoiceTextField(value = message, onValueChange = { message = it },
                     modifier = Modifier.fillMaxWidth(), label = "متن پیام", minLines = 3, maxLines = 8)
                 TextButton(onClick = { message = preview.message }, enabled = message != preview.message) { Text("بازگردانی متن اولیه") }
