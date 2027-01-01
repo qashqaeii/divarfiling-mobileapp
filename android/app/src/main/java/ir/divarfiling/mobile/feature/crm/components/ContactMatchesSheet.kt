@@ -617,13 +617,16 @@ private fun MatchSuggestFooter(
             Text("${DateUtils.toPersianDigits(totalCount.toString())} بارگذاری‌شده",
                 style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
         }
-        DfPrimaryButton(
-            text = if (selectedCount > 0) "ثبت ${DateUtils.toPersianDigits(selectedCount.toString())} پیشنهاد" else "انتخاب فایل برای ثبت",
-            onClick = onSuggest,
-            enabled = canSubmit,
-            loading = isSubmitting,
-            modifier = Modifier.fillMaxWidth(),
-        )
+
+        if (shareChannels.isEmpty() || selectedCount == 0) {
+            DfPrimaryButton(
+                text = if (selectedCount > 0) "ثبت ${DateUtils.toPersianDigits(selectedCount.toString())} پیشنهاد" else "انتخاب فایل",
+                onClick = onSuggest,
+                enabled = canSubmit,
+                loading = isSubmitting,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         if (shareChannels.isNotEmpty() && selectedCount > 0) {
             Surface(
                 onClick = onToggleShareExpanded,
@@ -637,7 +640,7 @@ private fun MatchSuggestFooter(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("ثبت و ارسال · پیامک و پیام‌رسان", style = AppTypography.labelLarge,
+                    Text("ثبت و ارسال ${DateUtils.toPersianDigits(selectedCount.toString())} پیشنهاد", style = AppTypography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = if (canSubmit) DfThemeColors.primary() else DfThemeColors.textMuted())
                     Icon(if (shareExpanded) DfIcons.ChevronUp else DfIcons.ChevronDown,
