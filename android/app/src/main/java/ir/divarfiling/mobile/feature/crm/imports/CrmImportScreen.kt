@@ -73,14 +73,14 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
                         DfFeatureSection("انتخاب مقصد")
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             CrmImportKind.entries.forEach { kind ->
-                                DfFeatureFilter(state.kind == kind, { viewModel.chooseKind(kind) }, kind.label, enabled = !state.busy && !state.selecting && !state.templateBusy)
+                                DfFeatureFilter(state.kind == kind, { viewModel.chooseKind(kind) }, kind.label, modifier = Modifier.weight(1f), enabled = !state.busy && !state.selecting && !state.templateBusy)
                             }
                         }
                         run {
                             DfFeatureSection("مبدأ اطلاعات")
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                DfFeatureFilter(!state.zonkan, { viewModel.chooseSource(false) }, "اکسل استاندارد", enabled = !state.busy && !state.selecting && !state.templateBusy)
-                                DfFeatureFilter(state.zonkan, { viewModel.chooseSource(true) }, "زونکن", enabled = !state.busy && !state.selecting && !state.templateBusy)
+                                DfFeatureFilter(!state.zonkan, { viewModel.chooseSource(false) }, "اکسل استاندارد", modifier = Modifier.weight(1f), enabled = !state.busy && !state.selecting && !state.templateBusy)
+                                DfFeatureFilter(state.zonkan, { viewModel.chooseSource(true) }, "زونکن", modifier = Modifier.weight(1f), enabled = !state.busy && !state.selecting && !state.templateBusy)
                             }
                         }
                         if (state.zonkan) Text("خروجی XLSX زونکن را انتخاب کنید و برگه‌های مورد نظر را مشخص کنید.", style = AppTypography.bodyDescription)
