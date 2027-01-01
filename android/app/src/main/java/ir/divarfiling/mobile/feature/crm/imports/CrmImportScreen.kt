@@ -38,7 +38,7 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
         if (name.endsWith(".xlsx")) excelPicker.launch(name) else templatePicker.launch(name)
     }
     Scaffold(containerColor = DfScreenContainerColor,
-        topBar = { DfFeatureHeader("ورود اطلاعات CRM", "مخاطبین و املاک من", onBack) }) { padding ->
+        topBar = { DfFeatureHeader("ورود گروهی اطلاعات", "مخاطبین و املاک من", onBack) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
@@ -79,7 +79,13 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
                 DfFeatureCard {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         DfFeatureSection("فایل ورودی")
-                        if (state.filename.isNotBlank()) Text(state.filename, style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+                        if (state.filename.isNotBlank()) {
+                            Text(state.filename, style = AppTypography.labelLarge, color = DfThemeColors.textPrimary())
+                            Text("مقصد: " + state.kind.label, style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                            if (state.result == null) DfFeatureAction("حذف فایل انتخاب‌شده", viewModel::reset,
+                                Modifier.fillMaxWidth(), secondary = true,
+                                enabled = !state.busy && !state.selecting && !state.templateBusy)
+                        }
                         DfFeatureAction(if (state.filename.isBlank()) "انتخاب فایل" else "تغییر فایل",
                             { picker.launch(arrayOf("text/*", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/octet-stream")) },
                             Modifier.fillMaxWidth(), enabled = !state.busy && !state.selecting && !state.templateBusy, secondary = true)
@@ -87,7 +93,11 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
                             style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
                         DfFeatureAction("تأیید و شروع ورود", { confirm = true }, Modifier.fillMaxWidth(),
                             enabled = state.uri != null && !state.busy && !state.selecting && !state.templateBusy && state.result == null, loading = state.busy)
-                        if (state.busy || state.selecting) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        if (state.busy || state.selecting) {
+                            LinearProgressIndicator(Modifier.fillMaxWidth())
+                            Text(if (state.selecting) "در حال بررسی فایل…" else "در حال ورود اطلاعات؛ لطفاً منتظر بمانید.",
+                                style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                        }
                     }
                 }
             }
