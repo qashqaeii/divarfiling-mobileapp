@@ -40,6 +40,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import ir.divarfiling.mobile.core.design.AppShapes
 import ir.divarfiling.mobile.core.design.AppSpacing
 import ir.divarfiling.mobile.core.design.AppTypography
 import ir.divarfiling.mobile.core.design.DateUtils
@@ -73,6 +76,7 @@ fun ContactListCard(
     onLongPressSelect: (() -> Unit)? = null,
     onArchiveDueClick: (() -> Unit)? = null,
 ) {
+    val compact = LocalConfiguration.current.screenWidthDp < 380 || LocalDensity.current.fontScale >= 1.25f
     val archived = contact.isArchived
     val statusText = if (archived) contact.displayStatus.orEmpty() else contact.status.orEmpty()
     val statusStyle = statusColors(statusText)
@@ -112,7 +116,7 @@ fun ContactListCard(
                 onLongClickLabel = "انتخاب مخاطب",
             )
             .semantics { if (selectionMode) this.selected = selected },
-        shape = FilingChrome.shapeSmall,
+        shape = AppShapes.Card,
         color = if (selected) DfThemeColors.primaryContainer() else FilingChrome.surface(),
         border = FilingChrome.border(emphasized = selected),
         shadowElevation = 0.dp,
@@ -148,26 +152,31 @@ fun ContactListCard(
                         style = AppTypography.meta, color = DfThemeColors.textSecondary(),
                         maxLines = 1, modifier = Modifier.weight(1f), overflow = TextOverflow.Ellipsis,
                     )
-                    if (followUpLabel != null) {
+                    if (followUpLabel != null && !compact) {
                         Text(followUpLabel, style = AppTypography.labelSmall,
                             color = DfThemeColors.warning(), maxLines = 1,
                             overflow = TextOverflow.Ellipsis)
                     }
                 }
+                if (compact && followUpLabel != null) Text(followUpLabel, style = AppTypography.labelSmall,
+                    color = archiveDueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (!selectionMode) {
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (!contact.phone.isNullOrBlank() && (channels.isEmpty() || "phone" in channels)) {
                         ContactCompactAction(DfIcons.Phone, "تماس", DfThemeColors.primary(), onCallClick)
                     }
-                    val primarySocial = social.take(2)
+                    val primarySocial = social.take(if (compact) 0 else 1)
                     primarySocial.forEach { channel ->
                         ContactCompactAction(channel.icon, channel.label, channel.accent) { onSocialClick(channel.key) }
                     }
-                    if (primarySocial.isEmpty() && "whatsapp" in channels && !contact.phone.isNullOrBlank()) {
+                    if (!compact && primarySocial.isEmpty() && "whatsapp" in channels && !contact.phone.isNullOrBlank()) {
                         ContactCompactAction(DfIcons.MessageCircle, "واتساپ", DfThemeColors.success(), onWhatsAppClick)
                     }
-                    if (social.size > 2 || canSuggest || (social.isEmpty() && "sms" in channels)) {
+                    if (canSuggest && !compact) {
+                        ContactCompactAction(DfIcons.Sparkles, "پیشنهاد ملک", DfThemeColors.primary()) { onSuggestClick?.invoke() }
+                    }
+                    if (social.size > primarySocial.size || (compact && canSuggest) || "sms" in channels || (compact && "whatsapp" in channels)) {
                         ContactCompactAction(DfIcons.ChevronLeft, "جزئیات و سایر راه‌ها", DfThemeColors.textSecondary(), onClick)
                     }
                 }
@@ -181,7 +190,7 @@ private fun ContactCompactAction(
     icon: ImageVector, label: String, tint: Color, onClick: () -> Unit,
 ) {
     Box(
-        modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp))
+        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(10.dp))
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
