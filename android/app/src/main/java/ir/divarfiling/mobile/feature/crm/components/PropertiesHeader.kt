@@ -31,6 +31,7 @@ fun PropertiesHeader(
         color = DfThemeColors.surface(),
         shadowElevation = 0.dp,
     ) {
+        Column(Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth()
                 .padding(horizontal = 4.dp, vertical = 2.dp),
@@ -73,13 +74,6 @@ fun PropertiesHeader(
                     }
                 }
             }
-            if (onAddClick != null) {
-                IconButton(onClick = onAddClick, modifier = Modifier.size(48.dp)) {
-                    Icon(DfIcons.Plus, contentDescription = "افزودن ملک",
-                        tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
-                }
-            }
-            if (!selectionMode) smartEntry?.invoke()
             if (onSelectClick != null) {
                 IconButton(onClick = onSelectClick, modifier = Modifier.size(48.dp)) {
                     Icon(if (selectionMode) DfIcons.X else DfIcons.ClipboardList,
@@ -110,6 +104,17 @@ fun PropertiesHeader(
             IconButton(onClick = onMenuClick, modifier = Modifier.size(48.dp)) {
                 Icon(DfIcons.MoreVertical, contentDescription = "گزینه‌ها",
                     tint = DfThemeColors.textSecondary(), modifier = Modifier.size(20.dp))
+            }
+        }
+            if (!selectionMode && (onAddClick != null || smartEntry != null)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (onAddClick != null) TextButton(onClick = onAddClick) {
+                        Icon(DfIcons.Plus, null, modifier = Modifier.size(18.dp))
+                        Text("ملک جدید", modifier = Modifier.padding(start = 4.dp))
+                    }
+                    smartEntry?.invoke()
+                }
             }
         }
     }
