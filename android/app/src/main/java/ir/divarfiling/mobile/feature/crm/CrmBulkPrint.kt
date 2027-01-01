@@ -1,6 +1,11 @@
 package ir.divarfiling.mobile.feature.crm
 
 import android.content.Context
+import android.app.Activity
+import android.content.ContextWrapper
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceError
+import android.webkit.RenderProcessGoneDetail
 import android.app.AlertDialog
 import android.print.PrintDocumentAdapter
 import android.os.Bundle
@@ -16,10 +21,18 @@ import android.text.TextUtils
 import android.widget.Toast
 
 internal object CrmBulkPrint {
+    private fun activityOf(context: Context): Activity? = when (context) {
+        is Activity -> context
+        is ContextWrapper -> if (context.baseContext !== context) activityOf(context.baseContext) else null
+        else -> null
+    }
+
     fun open(context: Context, title: String, headers: List<String>, rows: List<List<String>>) {
+        val activity = activityOf(context) ?: return
+        if (activity.isFinishing || activity.isDestroyed) return
         if (rows.isEmpty() || headers.isEmpty()) return
         val checked = BooleanArray(headers.size) { true }
-        val dialog = AlertDialog.Builder(context)
+        val dialog = AlertDialog.Builder(activity)
             .setTitle("تنظیمات چاپ")
             .setMultiChoiceItems(headers.toTypedArray(), checked) { _, index, value -> checked[index] = value }
             .setNegativeButton("انصراف", null)
@@ -32,7 +45,7 @@ internal object CrmBulkPrint {
                     Toast.makeText(context, "حداقل یک ستون انتخاب کنید", Toast.LENGTH_SHORT).show()
                 } else {
                     dialog.dismiss()
-                    print(context, title, indices.map { headers[it] }, rows.map { row -> indices.map { row.getOrNull(it).orEmpty() } })
+                    print(activity, title, indices.map { headers[it] }, rows.map { row -> indices.map { row.getOrNull(it).orEmpty() } })
                 }
             }
         }
@@ -59,13 +72,37 @@ internal object CrmBulkPrint {
             }
             append("</tbody></table></body></html>")
         }
-        val view = WebView(context)
+        val view = try { WebView(context) } catch (_: Exception) {
+            Toast.makeText(context, "پیش‌نمایش چاپ در دسترس نیست", Toast.LENGTH_SHORT).show()
+            return
+        }
         view.settings.javaScriptEnabled = false
         view.settings.blockNetworkLoads = true
+        view.settings.allowFileAccess = false
+        view.settings.allowContentAccess = false
         var started = false
+        var released = false
+        fun release() {
+            if (released) return
+            released = true
+            view.stopLoading()
+            view.destroy()
+        }
         view.webViewClient = object : WebViewClient() {
+            override fun onReceivedError(webView: WebView, request: WebResourceRequest, error: WebResourceError) {
+                if (request.isForMainFrame && !started) {
+                    release()
+                    Toast.makeText(context, "بارگذاری پیش‌نمایش ناموفق بود", Toast.LENGTH_SHORT).show()
+                }
+            }
+            override fun onRenderProcessGone(webView: WebView, detail: RenderProcessGoneDetail): Boolean {
+                release()
+                return true
+            }
             override fun onPageFinished(webView: WebView, url: String?) {
-                if (started) return
+                if (started || released) return
+                val activity = activityOf(context)
+                if (activity == null || activity.isFinishing || activity.isDestroyed) { release(); return }
                 started = true
                 try {
                     val delegate = webView.createPrintDocumentAdapter(title)
@@ -78,17 +115,22 @@ internal object CrmBulkPrint {
                             delegate.onWrite(pages, destination, cancellationSignal, callback)
                         }
                         override fun onFinish() {
-                            try { delegate.onFinish() } finally { webView.destroy() }
+                            try { delegate.onFinish() } finally { release() }
                         }
                     }
                     manager.print(title, adapter,
                         PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build())
                 } catch (_: Exception) {
-                    webView.destroy()
+                    release()
                     Toast.makeText(context, "امکان شروع چاپ نیست", Toast.LENGTH_SHORT).show()
                 }
             }
         }
-        view.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+        try {
+            view.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+        } catch (_: Exception) {
+            release()
+            Toast.makeText(context, "بارگذاری پیش‌نمایش ناموفق بود", Toast.LENGTH_SHORT).show()
+        }
     }
 }
