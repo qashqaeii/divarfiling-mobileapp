@@ -220,12 +220,9 @@ fun ContactsSelectionBar(
 ) {
     val countLabel = DateUtils.toPersianDigits(selectedCount.toString())
     var expanded by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    Surface(modifier = modifier.fillMaxWidth(), color = DfThemeColors.surface(), shadowElevation = 0.dp) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.material3.IconButton(onClick = onCancel, enabled = enabled) {
-                Icon(DfIcons.X, "لغو انتخاب")
-            }
-            Text("$countLabel مخاطب", style = AppTypography.labelSmall, modifier = Modifier.weight(1f))
+    ir.divarfiling.mobile.core.design.components.DfSelectionBar(
+        label = "$countLabel مخاطب", onCancel = onCancel, enabled = enabled, modifier = modifier,
+    ) {
             if (onPrint != null) androidx.compose.material3.IconButton(onClick = onPrint, enabled = enabled) {
                 Icon(DfIcons.File, "چاپ / PDF")
             }
@@ -234,12 +231,11 @@ fun ContactsSelectionBar(
                     Icon(DfIcons.MoreVertical, "عملیات گروهی")
                 }
                 androidx.compose.material3.DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    androidx.compose.material3.DropdownMenuItem(text = { Text(primaryText) }, onClick = { expanded = false; onPrimary() })
+                    androidx.compose.material3.DropdownMenuItem(text = { Text(primaryText) }, enabled = enabled, onClick = { expanded = false; onPrimary() })
                     if (secondaryText != null && onSecondary != null) {
-                        androidx.compose.material3.DropdownMenuItem(text = { Text(secondaryText) }, onClick = { expanded = false; onSecondary() })
+                        androidx.compose.material3.DropdownMenuItem(text = { Text(secondaryText) }, enabled = enabled, onClick = { expanded = false; onSecondary() })
                     }
                 }
             }
-        }
     }
 }
