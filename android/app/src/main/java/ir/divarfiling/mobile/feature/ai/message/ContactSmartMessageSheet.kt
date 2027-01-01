@@ -27,6 +27,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 
 import androidx.compose.runtime.Composable
 
@@ -242,6 +246,15 @@ fun ContactSmartMessageSheet(
             }
 
             DfSheetSection(title = "پیش‌نمایش") {
+                Row(modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = viewModel::generate,
+                        enabled = state.canUse && !state.isGenerating && !state.isLoading) {
+                        Icon(DfIcons.Sparkles, contentDescription = "تولید مجدد پیام با هوش مصنوعی",
+                            tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
+                    }
+                }
 
                 if (state.isGenerating) {
 
@@ -263,19 +276,13 @@ fun ContactSmartMessageSheet(
 
                 } else if (state.draftText.isNotBlank()) {
 
-                    DfCard(modifier = Modifier.fillMaxWidth()) {
-
-                        Text(
-
-                            state.draftText,
-
-                            style = AppTypography.body,
-
-                            modifier = Modifier.padding(AppSpacing.cardPadding),
-
-                        )
-
-                    }
+                    VoiceTextField(
+                        value = state.draftText,
+                        onValueChange = viewModel::onDraftChange,
+                        placeholder = "متن پیام را ویرایش کنید",
+                        singleLine = false,
+                        minLines = 4,
+                    )
 
                     DfSecondaryButton(
 
