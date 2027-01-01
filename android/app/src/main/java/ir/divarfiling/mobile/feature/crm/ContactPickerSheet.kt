@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.TimeoutCancellationException
@@ -178,6 +179,9 @@ fun ContactPickerSheet(
 
 data class ListingPickerUiState(
     val listings: List<ListingDto> = emptyList(),
+    val page: Int = 1,
+    val hasMore: Boolean = false,
+    val loadingMore: Boolean = false,
     val query: String = "",
     val isLoading: Boolean = false,
     val error: String? = null,
@@ -195,18 +199,30 @@ class ListingPickerViewModel @Inject constructor(
 
     init { load() }
 
-    fun load(query: String = _uiState.value.query) {
+    fun load(query: String = _uiState.value.query, append: Boolean = false) {
+        if (append && (_uiState.value.loadingMore || _uiState.value.isLoading || !_uiState.value.hasMore)) return
         requestJob?.cancel()
+        val page = if (append) _uiState.value.page + 1 else 1
         requestJob = viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
-            when (val result = filingRepository.searchListings(query = query, pageSize = 40)) {
+            _uiState.update { it.copy(isLoading = !append, loadingMore = append, error = null) }
+            val result = try {
+                withTimeout(15_000L) { filingRepository.searchListings(query = query, page = page, pageSize = 40) }
+            } catch (_: TimeoutCancellationException) {
+                ApiResult.Error("دریافت آگهی‌ها بیش از حد طول کشید.")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                ApiResult.Error("دریافت آگهی‌ها ناموفق بود.")
+            }
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            when (result) {
                 is ApiResult.Success -> _uiState.update {
                     if (it.query != query) it
-                    else it.copy(listings = result.data.items, isLoading = false)
+                    else it.copy(listings = (if (append) it.listings + result.data.items else result.data.items).distinctBy { row -> row.token }, page = page, hasMore = result.data.hasMore, isLoading = false, loadingMore = false)
                 }
                 is ApiResult.Error -> _uiState.update {
                     if (it.query != query) it
-                    else it.copy(listings = emptyList(), isLoading = false, error = result.message)
+                    else it.copy(listings = if (append) it.listings else emptyList(), isLoading = false, loadingMore = false, error = result.message)
                 }
             }
         }
@@ -216,7 +232,7 @@ class ListingPickerViewModel @Inject constructor(
         if (_uiState.value.query == query) return
         debounceJob?.cancel()
         requestJob?.cancel()
-        _uiState.update { it.copy(query = query, listings = emptyList(), isLoading = true, error = null) }
+        _uiState.update { it.copy(query = query, listings = emptyList(), page = 1, hasMore = false, loadingMore = false, isLoading = true, error = null) }
         debounceJob = viewModelScope.launch {
             delay(300)
             load(query)
@@ -250,7 +266,7 @@ fun ListingPickerSheet(
             )
             when {
                 state.isLoading -> DfCardListSkeleton(count = 5)
-                state.error != null -> DfEmptyState(
+                state.error != null && state.listings.isEmpty() -> DfEmptyState(
                     title = "دریافت آگهی‌ها ناموفق بود",
                     subtitle = state.error ?: "اتصال را بررسی کنید.",
                     variant = DfEmptyVariant.Error,
@@ -276,10 +292,22 @@ fun ListingPickerSheet(
                                     style = AppTypography.cardTitle,
                                 )
                                 Text(
-                                    listOfNotNull(listing.district, listing.city).joinToString("، "),
+                                    listOfNotNull(listing.city, listing.district).filter { it.isNotBlank() }.distinct().joinToString(" · "),
                                     style = AppTypography.labelSmall,
                                     color = DfThemeColors.textSecondary(),
                                 )
+                                val price = ir.divarfiling.mobile.core.filing.ListingPriceUtils.primaryPriceLine(listing)
+                                val details = listOfNotNull(
+                                    ir.divarfiling.mobile.core.filing.ListingPriceUtils.transactionLabel(listing).takeUnless { it == "نامشخص" },
+                                    listing.area?.takeIf { it > 0 }?.let { "$it متر" },
+                                    price?.let { "${it.label}: ${it.value}" },
+                                )
+                                if (details.isNotEmpty()) Text(details.joinToString(" · "), style = AppTypography.labelSmall, color = DfThemeColors.textSecondary())
+                            }
+                        }
+                        if (state.hasMore) item {
+                            androidx.compose.material3.TextButton(onClick = { viewModel.load(append = true) }, enabled = !state.loadingMore, modifier = Modifier.fillMaxWidth()) {
+                                Text(if (state.loadingMore) "در حال دریافت…" else if (state.error != null) "تلاش مجدد" else "نمایش آگهی‌های بیشتر")
                             }
                         }
                     }
