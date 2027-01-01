@@ -45,7 +45,10 @@ interface MobileApi {
     @Multipart
     @POST("crm/import/{kind}")
     suspend fun importCrmFile(@Path("kind") kind: String, @Part file: MultipartBody.Part,
-        @Part("confirm") confirm: RequestBody): ApiEnvelope
+        @Part("confirm") confirm: RequestBody,
+        @Part("source") source: RequestBody? = null,
+        @Part("inspect") inspect: RequestBody? = null,
+        @Part("selected_sheets") selectedSheets: RequestBody? = null): ApiEnvelope
 
     @GET("crm/automation")
     suspend fun getAutomationRules(): ApiEnvelope
