@@ -308,6 +308,11 @@ private fun InputAndPreviewStep(
     DfSheetScaffold(
         title = state.profile?.title?.ifBlank { "دستیار هوشمند" } ?: "دستیار هوشمند",
         subtitle = sheetSubtitle,
+        headerAction = { ir.divarfiling.mobile.feature.crm.components.CrmContextHelp("ثبت هوشمند", listOf(
+            "درخواست خود را وارد کنید" to "اطلاعات ملک یا مخاطب را با زبان ساده بنویسید یا با میکروفن بیان کنید.",
+            "بررسی درخواست" to "دستیار اطلاعات را استخراج می‌کند. جزئیات و موارد ضروری را بررسی و اصلاح کنید.",
+            "تأیید نهایی" to "اطلاعات فقط پس از تأیید شما ثبت می‌شود. برای تغییر متن، ویرایش درخواست را انتخاب کنید."
+        )) },
         icon = DfIcons.Sparkles,
         iconContainerColor = DfThemeColors.primaryContainer().copy(alpha = 0.45f),
         iconTint = DfThemeColors.primary(),
