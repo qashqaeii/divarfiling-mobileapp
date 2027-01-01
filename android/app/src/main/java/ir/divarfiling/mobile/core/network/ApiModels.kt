@@ -429,6 +429,7 @@ data class PropertyMatchDto(
     val source: String,
     val score: Int = 0,
     val title: String? = null,
+    val image: String? = null,
     @SerialName("price_label") val priceLabel: String? = null,
     val neighborhood: String? = null,
     val city: String? = null,
