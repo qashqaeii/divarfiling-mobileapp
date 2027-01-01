@@ -156,6 +156,9 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                 if (!response.ok) error(response.error ?: "ثبت یادآور ناموفق بود")
                 mutable.value = mutable.value.copy(submittingId = null, notice = "یادآور برای فردا ساعت ۱۰ ثبت شد.")
                 refresh()
+            } catch (exc: CancellationException) {
+                mutable.value = mutable.value.copy(submittingId = null)
+                throw exc
             } catch (exc: Exception) {
                 mutable.value = mutable.value.copy(submittingId = null, notice = "ثبت یادآور ناموفق بود؛ دوباره تلاش کنید.")
             }
@@ -201,6 +204,11 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                     api.suggestContactMatches(match.contactId, ContactSuggestRequest(matches = listOf(payload), requireAll = true, requirePublicLinks = share))
                 }
                 if (!result.ok) error(result.error ?: "عملیات ناموفق بود")
+                if (!dismiss && (result.data as? JsonObject)?.get("suggested_count")?.jsonPrimitive?.intOrNull != 1) {
+                    mutable.value = mutable.value.copy(submittingId = null, notice = "ثبت پیشنهاد تأیید نشد؛ وضعیت رادار را بررسی کنید.")
+                    refresh()
+                    return@launch
+                }
                 val draft = if (share && !dismiss) {
                     buildShareDraft(result.data, match.contactId)
                 } else null
@@ -210,6 +218,9 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                     notice = if (share && draft == null) "پیشنهاد ثبت شد؛ متن ارسال در دسترس نیست." else if (dismiss) "پیشنهاد رد شد." else "پیشنهاد برای مشتری ثبت شد.",
                 )
                 refresh()
+            } catch (exc: CancellationException) {
+                mutable.value = mutable.value.copy(submittingId = null)
+                throw exc
             } catch (exc: Exception) {
                 mutable.value = mutable.value.copy(submittingId = null, notice = "انجام عملیات ناموفق بود؛ دوباره تلاش کنید.")
             }
@@ -234,6 +245,8 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
     fun suggestBatch(matches: List<RadarMatch>, share: Boolean = false) {
         if (mutable.value.submittingId != null || matches.isEmpty() || matches.size > 10 ||
             matches.map { it.contactId }.distinct().size != 1 ||
+            matches.map { it.id }.distinct().size != matches.size ||
+            matches.any { candidate -> mutable.value.items.none { it == candidate } } ||
             matches.any { it.status == "suggested" || it.status == "dismissed" ||
                 (it.source == "crm" && it.propertyId == null) ||
                 (it.source == "divar" && it.listingToken.isNullOrBlank()) }) {
@@ -251,7 +264,7 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                     ContactSuggestRequest(matches = payload, requireAll = true, requirePublicLinks = share))
                 if (!result.ok) error(result.error ?: "ثبت پیشنهادها ناموفق بود")
                 val count = (result.data as? JsonObject)?.get("suggested_count")?.jsonPrimitive?.intOrNull
-                    ?: matches.size
+                    ?: 0
                 val draft = if (share && count == matches.size) buildShareDraft(result.data, matches.first().contactId) else null
                 mutable.value = mutable.value.copy(
                     submittingId = null,
@@ -261,6 +274,9 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                     else "$count از ${matches.size} پیشنهاد ثبت شد؛ وضعیت بقیه را بررسی کنید.",
                 )
                 refresh()
+            } catch (exc: CancellationException) {
+                mutable.value = mutable.value.copy(submittingId = null)
+                throw exc
             } catch (exc: Exception) {
                 mutable.value = mutable.value.copy(submittingId = null, notice = "ثبت گروهی ناموفق بود؛ دوباره تلاش کنید.")
             }
