@@ -157,7 +157,13 @@ fun ContactMatchesSheet(
     LaunchedEffect(allMatches) {
         selected = selected.intersect(allMatches.map(::contactMatchSelectionKey).toSet())
     }
-    var activeFilter by remember { mutableStateOf(MatchFilter.ALL) }
+    var activeFilter by remember(selectionSessionId) { mutableStateOf(MatchFilter.ALL) }
+    var unavailableImages by remember(selectionSessionId) { mutableStateOf(emptySet<String>()) }
+    fun hasUsableImage(match: PropertyMatchDto): Boolean =
+        !match.image.isNullOrBlank() || !match.thumbnailUrl.isNullOrBlank() ||
+            !match.imageUrl.isNullOrBlank() || match.images.any { it.isNotBlank() }
+    fun imageAvailable(match: PropertyMatchDto): Boolean =
+        hasUsableImage(match) && contactMatchSelectionKey(match) !in unavailableImages
     var searchQuery by remember(selectionSessionId) { mutableStateOf("") }
     var messageExpanded by remember { mutableStateOf(false) }
     var shareExpanded by remember(selectionSessionId) { mutableStateOf(true) }
@@ -173,16 +179,14 @@ fun ContactMatchesSheet(
         matches?.totalCount?.takeIf { it > 0 } ?: (crmTotalCount + divarTotalCount)
     }
 
-    val filteredMatches = remember(allMatches, activeFilter, searchQuery) {
+    val filteredMatches = remember(allMatches, activeFilter, searchQuery, unavailableImages) {
         val bySource = when (activeFilter) {
             MatchFilter.ALL -> allMatches
             MatchFilter.CRM -> allMatches.filter { it.source == "crm" }
             MatchFilter.DIVAR -> allMatches.filter { it.source == "divar" }
             MatchFilter.TOP -> allMatches.filter { it.score >= TOP_SCORE_THRESHOLD }
-            MatchFilter.DIVAR_ACTIVE -> allMatches.filter { it.source == "divar" &&
-                (it.sourceHealth?.status ?: it.sourceStatus) == "active" }
-            MatchFilter.DIVAR_REMOVED -> allMatches.filter { it.source == "divar" &&
-                (it.sourceHealth?.status ?: it.sourceStatus) in setOf("suspected", "not_found", "inactive_confirmed") }
+            MatchFilter.DIVAR_ACTIVE -> allMatches.filter { it.source == "divar" && imageAvailable(it) }
+            MatchFilter.DIVAR_REMOVED -> allMatches.filter { it.source == "divar" && !imageAvailable(it) }
         }
         val query = searchQuery.trim()
         if (query.isBlank()) bySource else bySource.filter { match ->
@@ -269,10 +273,8 @@ fun ContactMatchesSheet(
                         crmCount = crmTotalCount,
                         divarCount = divarTotalCount,
                         topCount = allMatches.count { it.score >= TOP_SCORE_THRESHOLD },
-                        activeDivarCount = allMatches.count { it.source == "divar" &&
-                            (it.sourceHealth?.status ?: it.sourceStatus) == "active" },
-                        removedDivarCount = allMatches.count { it.source == "divar" &&
-                            (it.sourceHealth?.status ?: it.sourceStatus) in setOf("suspected", "not_found", "inactive_confirmed") },
+                        activeDivarCount = allMatches.count { it.source == "divar" && imageAvailable(it) },
+                        removedDivarCount = allMatches.count { it.source == "divar" && !imageAvailable(it) },
                         onFilterChange = { activeFilter = it },
                     )
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -319,6 +321,8 @@ fun ContactMatchesSheet(
                                     match = match,
                                     onReject = { pendingDismiss = match },
                                     onOpen = { onOpenMatch(match) },
+                                onImageUnavailable = { unavailableImages = unavailableImages + contactMatchSelectionKey(match) },
+                                    onImageUnavailable = { unavailableImages = unavailableImages + contactMatchSelectionKey(match) },
                                     rejectEnabled = !isSubmitting,
                                     selected = contactMatchSelectionKey(match) in selected,
                                     onToggle = {
@@ -347,6 +351,8 @@ fun ContactMatchesSheet(
                                 match = match,
                                 onReject = { pendingDismiss = match },
                                     onOpen = { onOpenMatch(match) },
+                                onImageUnavailable = { unavailableImages = unavailableImages + contactMatchSelectionKey(match) },
+                                    onImageUnavailable = { unavailableImages = unavailableImages + contactMatchSelectionKey(match) },
                                 rejectEnabled = !isSubmitting,
                                 selected = contactMatchSelectionKey(match) in selected,
                                 onToggle = {
@@ -872,6 +878,7 @@ private fun SmartMatchCard(
     onReject: () -> Unit,
     rejectEnabled: Boolean,
     onOpen: () -> Unit,
+    onImageUnavailable: () -> Unit = {},
 ) {
     var showWhy by remember(match) { mutableStateOf(false) }
     val primary = DfThemeColors.primary()
@@ -945,11 +952,12 @@ private fun SmartMatchCard(
                     }
                 }
                 DfListingImage(
-                    thumbnailUrl = match.thumbnailUrl ?: match.imageUrl,
+                    thumbnailUrl = match.image ?: match.thumbnailUrl ?: match.imageUrl,
                     images = match.images,
                     modifier = Modifier.size(72.dp),
                     shape = AppShapes.CardSmall,
                     contentDescription = "تصویر ${match.title.orEmpty()}",
+                    onImageUnavailable = onImageUnavailable,
                 )
                 MatchScoreRing(score = match.score, accent = scoreColor)
             }
