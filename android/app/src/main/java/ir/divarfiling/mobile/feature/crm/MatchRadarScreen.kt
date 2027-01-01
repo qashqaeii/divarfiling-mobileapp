@@ -557,6 +557,7 @@ fun MatchRadarScreen(
             if (selectedMatches.isNotEmpty()) {
                 item(key = "batch_actions") {
                     ir.divarfiling.mobile.core.design.components.DfSelectionBar(
+                        applyNavigationInsets = false,
                         label = "${ir.divarfiling.mobile.core.design.DateUtils.toPersianDigits(selectedMatches.size.toString())} فایل",
                         onCancel = { selectedIds = emptySet() },
                         enabled = state.submittingId == null,
