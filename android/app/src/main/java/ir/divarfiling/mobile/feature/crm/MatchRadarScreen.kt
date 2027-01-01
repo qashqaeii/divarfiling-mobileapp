@@ -740,12 +740,12 @@ private fun RadarOpportunityCard(
                 Checkbox(
                     checked = selected, onCheckedChange = { onToggleSelect() },
                     enabled = !busy && match.status != "suggested" && match.status != "dismissed",
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.size(38.dp),
                 )
                 val actionsEnabled = !busy && match.status != "dismissed" && match.status != "suggested"
                 @Composable
                 fun radarAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean = true, action: () -> Unit) {
-                    IconButton(onClick = action, enabled = enabled, modifier = Modifier.size(44.dp)) {
+                    IconButton(onClick = action, enabled = enabled, modifier = Modifier.size(38.dp)) {
                         Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp),
                             tint = if (enabled) colors.onSurfaceVariant else colors.onSurfaceVariant.copy(alpha = .4f))
                     }
@@ -760,7 +760,7 @@ private fun RadarOpportunityCard(
                     enabled = actionsEnabled,
                     shape = shapes.Button,
                     color = if (actionsEnabled) colors.primary else colors.surfaceVariant,
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.size(38.dp),
                 ) {
                     Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
                         Icon(icons.Share2, contentDescription = "ثبت و ارسال پیشنهاد به مشتری",
