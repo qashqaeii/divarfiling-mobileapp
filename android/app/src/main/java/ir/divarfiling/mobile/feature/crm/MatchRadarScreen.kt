@@ -883,24 +883,14 @@ private fun RadarShareDialog(draft: RadarShareDraft, onClose: () -> Unit, onRewr
 
 @Composable
 private fun RadarFollowUpSheet(match: RadarMatch, onClose: () -> Unit, onConfirm: (OffsetDateTime) -> Unit) {
-    var days by remember { mutableStateOf(1) }
-    var hour by remember { mutableStateOf("10") }
-    var minute by remember { mutableStateOf("00") }
-    val due = runCatching { OffsetDateTime.now(ZoneId.systemDefault()).plusDays(days.toLong())
-        .withHour(hour.toInt()).withMinute(minute.toInt()).withSecond(0).withNano(0) }.getOrNull()
+    var millis by remember { mutableStateOf(System.currentTimeMillis() + 60 * 60 * 1000L) }
+    val due = java.time.Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toOffsetDateTime()
     DfModalBottomSheet(onDismissRequest = onClose) {
         DfSheetScaffold(title = "یادآور پیگیری", subtitle = match.title, onClose = onClose, compactContent = true,
-            footer = { Button(onClick = { due?.let(onConfirm) }, enabled = due?.isAfter(OffsetDateTime.now()) == true, modifier = Modifier.fillMaxWidth()) { Text("ثبت یادآور") } }) {
-            Text("روز پیگیری")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(0 to "امروز", 1 to "فردا", 7 to "هفته بعد").forEach { (value, label) ->
-                    FilterChip(selected = days == value, onClick = { days = value }, label = { Text(label) })
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = hour, onValueChange = { hour = it.take(2) }, label = { Text("ساعت") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number))
-                OutlinedTextField(value = minute, onValueChange = { minute = it.take(2) }, label = { Text("دقیقه") }, modifier = Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number))
-            }
+            footer = { Button(onClick = { if (due.isAfter(OffsetDateTime.now())) onConfirm(due) }, enabled = due.isAfter(OffsetDateTime.now()), modifier = Modifier.fillMaxWidth()) { Text("ثبت یادآور") } }) {
+            Text("تاریخ و ساعت پیگیری را انتخاب کنید.")
+            ir.divarfiling.mobile.core.design.components.DfDateTimeSelector(millis = millis, onChange = { millis = it })
+            if (!due.isAfter(OffsetDateTime.now())) Text("زمان یادآور باید در آینده باشد.", color = MaterialTheme.colorScheme.error)
         }
     }
 }
