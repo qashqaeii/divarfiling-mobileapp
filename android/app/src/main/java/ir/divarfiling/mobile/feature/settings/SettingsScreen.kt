@@ -165,6 +165,11 @@ fun SettingsScreen(
                         subtitle = "",
                         framed = false,
                         toolbarContent = {
+                            ir.divarfiling.mobile.feature.crm.components.CrmContextHelp("تنظیمات", listOf(
+                                "حساب و دستگاه" to "اطلاعات حساب و دستگاه را بررسی کنید و در صورت نیاز از پشتیبانی کمک بگیرید.",
+                                "اعلان‌ها" to "یادآوری مشتریان، پیگیری‌ها، استخراج و انقضای اشتراک را مطابق نیاز تنظیم کنید.",
+                                "نصب و پشتیبانی" to "برای نصب نسخه جدید از راهنمای نصب امن و منابع رسمی استفاده کنید."
+                            ))
                             ir.divarfiling.mobile.core.design.components.DfHubHeaderIconButton(
                                 icon = DfIcons.Bell, contentDescription = "اعلان‌ها",
                                 onClick = onNavigateNotifications, badgeCount = state.notificationBadgeCount,
@@ -497,7 +502,7 @@ fun SettingsScreen(
                             )
                             SettingsInfoRow(
                                 title = "نصب امن",
-                                subtitle = "در صورت هشدار Play Protect گزینه Install anyway",
+                                subtitle = "راهنمای نصب و بررسی هشدارهای امنیتی",
                                 icon = DfIcons.Lock,
                                 onClick = onNavigateInstallHelp,
                                 trailing = "راهنما",
