@@ -75,6 +75,8 @@ data class RadarMatch(
     val status: String = "",
 )
 
+data class RadarShareDraft(val text: String, val phone: String?, val channels: List<String>, val links: Map<String, String>)
+
 data class RadarState(
     val loading: Boolean = false,
     val goldenOnly: Boolean = false,
@@ -93,6 +95,7 @@ data class RadarState(
     val hasNext: Boolean = false,
     val submittingId: Long? = null,
     val notice: String? = null,
+    val shareDraft: RadarShareDraft? = null,
 )
 
 @HiltViewModel
@@ -159,7 +162,9 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
         }
     }
 
-    fun act(match: RadarMatch, dismiss: Boolean) {
+    fun closeShareDraft() { mutable.value = mutable.value.copy(shareDraft = null) }
+
+    fun act(match: RadarMatch, dismiss: Boolean, share: Boolean = false) {
         if (mutable.value.submittingId != null || match.status == "suggested" || match.status == "dismissed") return
         if (match.source == "crm" && match.propertyId == null ||
             match.source == "divar" && match.listingToken.isNullOrBlank()) {
@@ -180,12 +185,27 @@ class MatchRadarViewModel @Inject constructor(private val api: MobileApi) : View
                 val result = if (dismiss) {
                     api.dismissContactMatch(match.contactId, payload)
                 } else {
-                    api.suggestContactMatches(match.contactId, ContactSuggestRequest(matches = listOf(payload), requireAll = true))
+                    api.suggestContactMatches(match.contactId, ContactSuggestRequest(matches = listOf(payload), requireAll = true, requirePublicLinks = share))
                 }
                 if (!result.ok) error(result.error ?: "عملیات ناموفق بود")
+                val draft = if (share && !dismiss) {
+                    val data = result.data as? JsonObject
+                    val customer = (data?.get("suggestions") as? JsonArray)?.mapNotNull { it as? JsonObject }
+                        ?.firstOrNull { (it["customer_id"] as? JsonPrimitive)?.longOrNull == match.contactId }
+                    val message = (customer?.get("whatsapp_text") as? JsonPrimitive)?.contentOrNull
+                        ?: (data?.get("whatsapp_text") as? JsonPrimitive)?.contentOrNull
+                    message?.takeIf { it.isNotBlank() }?.let {
+                        RadarShareDraft(it, (customer?.get("phone") as? JsonPrimitive)?.contentOrNull,
+                            (customer?.get("active_channels") as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
+                            (customer?.get("social_links") as? JsonObject).orEmpty().mapNotNull { (key, value) ->
+                                (value as? JsonPrimitive)?.contentOrNull?.let { key to it }
+                            }.toMap())
+                    }
+                } else null
                 mutable.value = mutable.value.copy(
                     submittingId = null,
-                    notice = if (dismiss) "پیشنهاد رد شد." else "پیشنهاد برای مشتری ثبت شد.",
+                    shareDraft = draft,
+                    notice = if (share && draft == null) "پیشنهاد ثبت شد؛ متن ارسال در دسترس نیست." else if (dismiss) "پیشنهاد رد شد." else "پیشنهاد برای مشتری ثبت شد.",
                 )
                 refresh()
             } catch (exc: Exception) {
@@ -300,6 +320,12 @@ fun MatchRadarScreen(
     val shapes = ir.divarfiling.mobile.core.design.AppShapes
     val icons = ir.divarfiling.mobile.core.design.DfIcons
     val snack = remember { SnackbarHostState() }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    state.shareDraft?.let { draft ->
+        RadarShareDialog(draft, onClose = viewModel::closeShareDraft, onShare = { channel, message ->
+            ContactSocialShare.open(context, channel, message, draft.phone, draft.links)
+        })
+    }
     val listState = rememberLazyListState()
     var searchDraft by remember { mutableStateOf(state.query) }
     var advanced by remember { mutableStateOf(false) }
@@ -553,6 +579,7 @@ fun MatchRadarScreen(
                         busy = state.submittingId != null,
                         onContact = { onContact(match.contactId) },
                         onSuggest = { viewModel.act(match, dismiss = false) },
+                        onSuggestAndShare = { viewModel.act(match, dismiss = false, share = true) },
                         onDismiss = { viewModel.act(match, dismiss = true) },
                         onFollowUp = { viewModel.scheduleFollowUp(match) },
                     )
@@ -585,6 +612,7 @@ private fun RadarOpportunityCard(
     busy: Boolean,
     onContact: () -> Unit,
     onSuggest: () -> Unit,
+    onSuggestAndShare: () -> Unit,
     onDismiss: () -> Unit,
     onFollowUp: () -> Unit,
 ) {
@@ -677,6 +705,8 @@ private fun RadarOpportunityCard(
                         Icon(icons.MoreVertical, contentDescription = "گزینه‌های بیشتر")
                     }
                     DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+                        DropdownMenuItem(text = { Text("ثبت و ارسال پیشنهاد") }, enabled = !busy && match.status != "dismissed" && match.status != "suggested",
+                            onClick = { more = false; onSuggestAndShare() }, leadingIcon = { Icon(icons.Share2, null) })
                         DropdownMenuItem(text = { Text("پرونده مشتری") }, onClick = { more = false; onContact() },
                             leadingIcon = { Icon(icons.User, null) })
                         DropdownMenuItem(text = { Text("رد تطبیق") }, enabled = !busy && match.status != "dismissed" && match.status != "suggested",
@@ -735,5 +765,35 @@ private fun RadarComparisonDialog(match: RadarMatch, onDismiss: () -> Unit) {
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("بستن") } },
+    )
+}
+
+
+@Composable
+private fun RadarShareDialog(draft: RadarShareDraft, onClose: () -> Unit, onShare: (String, String) -> Unit) {
+    var message by remember(draft) { mutableStateOf(draft.text) }
+    val channels = ContactSocialShare.resolveMessagingChannels(draft.phone, draft.channels, draft.links)
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("ارسال پیشنهاد به مشتری") },
+        text = {
+            Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("پیشنهاد ثبت شده است. متن را بررسی و روش ارسال را انتخاب کنید.",
+                    style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(value = message, onValueChange = { message = it },
+                    modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 8,
+                    label = { Text("متن پیام") })
+                channels.forEach { channel ->
+                    OutlinedButton(onClick = { onShare(channel.key, message) },
+                        enabled = message.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+                        channel.vectorIcon?.let { Icon(it, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) }
+                        Text(channel.label)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onShare("copy", message) }, enabled = message.isNotBlank()) { Text("کپی متن") } },
+        dismissButton = { TextButton(onClick = onClose) { Text("بستن") } },
     )
 }
