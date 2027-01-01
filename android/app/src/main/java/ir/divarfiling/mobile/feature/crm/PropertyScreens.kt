@@ -1235,23 +1235,23 @@ fun PropertyDetailScreen(
                 onIncludeAddressChange = viewModel::onShareIncludeAddressChange,
                 onIncludeInternalNotesChange = viewModel::onShareIncludeNotesChange,
                 onIncludeAmenitiesChange = viewModel::onShareIncludeAmenitiesChange,
-                onShare = {
-                    DossierShareActions.shareText(context, preview)
+                onShare = { text ->
+                    DossierShareActions.shareText(context, text)
                 },
-                onWhatsApp = {
-                    DossierShareActions.openWhatsApp(context, preview)
+                onWhatsApp = { text ->
+                    DossierShareActions.openWhatsApp(context, text)
                 },
-                onBale = {
-                    DossierShareActions.openBale(context, preview)
+                onBale = { text ->
+                    DossierShareActions.openBale(context, text)
                 },
-                onTelegram = {
-                    DossierShareActions.openTelegram(context, preview)
+                onTelegram = { text ->
+                    DossierShareActions.openTelegram(context, text)
                 },
-                onSms = {
-                    DossierShareActions.openSms(context, preview)
+                onSms = { text ->
+                    DossierShareActions.openSms(context, text)
                 },
-                onCopy = {
-                    DossierShareActions.copyToClipboard(context, preview)
+                onCopy = { text ->
+                    DossierShareActions.copyToClipboard(context, text)
                     scope.launch { snackbar.showSnackbar("متن پیام کپی شد") }
                 },
                 onCopyPublicLink = publicShare?.shareUrl?.takeIf { it.isNotBlank() }?.let { url ->
