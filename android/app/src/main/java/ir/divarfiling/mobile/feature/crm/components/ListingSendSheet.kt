@@ -10,6 +10,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -29,6 +35,12 @@ fun ListingSendSheet(
     note: String,
     previewText: String,
     isSubmitting: Boolean,
+    isGenerating: Boolean = false,
+    aiError: String? = null,
+    canUndoAi: Boolean = false,
+    onGenerateAi: () -> Unit = {},
+    onUndoAi: () -> Unit = {},
+    onPreviewChange: (String) -> Unit = {},
     onNoteChange: (String) -> Unit,
     onSend: () -> Unit,
     onSendWhatsApp: () -> Unit,
@@ -48,7 +60,7 @@ fun ListingSendSheet(
             DfSheetActions(
                 primaryText = if (isSubmitting) "در حال ارسال…" else "ارسال به مخاطب",
                 onPrimary = onSend,
-                primaryEnabled = !isSubmitting,
+                primaryEnabled = !isSubmitting && !isGenerating,
                 isSubmitting = isSubmitting,
                 secondaryText = "انصراف",
                 onSecondary = onDismiss,
@@ -59,20 +71,34 @@ fun ListingSendSheet(
             title = "پیش‌نمایش پیام",
             subtitle = "همان متنی که برای مخاطب ذخیره می‌شود",
         ) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End) {
+                if (canUndoAi) {
+                    IconButton(onClick = onUndoAi, enabled = !isSubmitting && !isGenerating) {
+                        Icon(DfIcons.Undo2, contentDescription = "بازگردانی متن قبلی",
+                            modifier = Modifier.size(20.dp))
+                    }
+                }
+                IconButton(onClick = onGenerateAi, enabled = !isSubmitting && !isGenerating) {
+                    if (isGenerating) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else Icon(DfIcons.Sparkles, contentDescription = "تولید پیام با هوش مصنوعی",
+                        tint = DfThemeColors.primary(), modifier = Modifier.size(20.dp))
+                }
+            }
+            if (aiError != null) Text(aiError, style = AppTypography.bodyDescription,
+                color = DfThemeColors.error())
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = AppShapes.CardSmall,
                 color = DfThemeColors.surfaceVariant().copy(alpha = 0.42f),
             ) {
-                Text(
-                    text = previewText,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 100.dp, max = 180.dp)
-                        .verticalScroll(rememberScrollState())
-                        .padding(12.dp),
-                    style = AppTypography.bodyDescription,
-                    color = DfThemeColors.textPrimary(),
+                DfTextField(
+                    value = previewText,
+                    onValueChange = onPreviewChange,
+                    label = "متن پیام",
+                    singleLine = false,
+                    minLines = 4,
+                    enabled = !isSubmitting && !isGenerating,
                 )
             }
         }
