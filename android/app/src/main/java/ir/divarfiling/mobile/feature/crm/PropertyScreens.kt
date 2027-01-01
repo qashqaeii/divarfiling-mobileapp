@@ -380,15 +380,11 @@ fun PropertiesScreen(
                 var more by remember { mutableStateOf(false) }
                 val selected = state.properties.filter { it.id in state.selectedPropertyIds }
                 val ready = !state.bulkSubmitting && selected.size == state.selectedPropertyIds.size
-                Surface(color = DfThemeColors.surface(), shadowElevation = 0.dp) {
-                    Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
-                        HorizontalDivider()
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = viewModel::toggleSelectMode, enabled = !state.bulkSubmitting) {
-                                Icon(DfIcons.X, "لغو انتخاب")
-                            }
-                            Text("${DateUtils.toPersianDigits(state.selectedPropertyIds.size.toString())} فایل",
-                                style = AppTypography.labelSmall, modifier = Modifier.weight(1f))
+                ir.divarfiling.mobile.core.design.components.DfSelectionBar(
+                    label = "${DateUtils.toPersianDigits(state.selectedPropertyIds.size.toString())} فایل",
+                    onCancel = viewModel::toggleSelectMode,
+                    enabled = !state.bulkSubmitting,
+                ) {
                             IconButton(enabled = ready, onClick = {
                                 CrmBulkPrint.open(context, "املاک انتخاب‌شده", listOf("عنوان", "نوع معامله", "موقعیت", "متراژ"),
                                     selected.map { listOf(it.title, it.dealMode.orEmpty(), PropertyFilters.locationLabel(it), PropertyFilters.formatArea(it.area).orEmpty()) })
@@ -414,8 +410,6 @@ fun PropertiesScreen(
                                     }
                                 }
                             }
-                        }
-                    }
                 }
             }
         },
