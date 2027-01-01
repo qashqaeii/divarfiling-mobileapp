@@ -106,6 +106,11 @@ fun PublicShareSettingsSheet(
     DfSheetScaffold(
         title = "اشتراک با مشتری",
         subtitle = "پیام مشتری و تنظیمات صفحه عمومی",
+        headerAction = { ir.divarfiling.mobile.feature.crm.components.CrmContextHelp("اشتراک با مشتری", listOf(
+            "پیام و لینک" to "پیش‌نمایش پیام را بررسی کنید و از کانال دلخواه برای ارسال استفاده کنید. خاموش کردن صفحه عمومی، لینک مشتری را غیرفعال می‌کند.",
+            "حریم خصوصی" to "موقعیت تقریبی، آدرس کامل، یادداشت داخلی و نمایش امکانات اطراف را پیش از ذخیره بررسی کنید. اطلاعات خصوصی را فقط در صورت مجاز بودن نمایش دهید.",
+            "تنظیمات پیش‌فرض" to "در صورت انتخاب ذخیره به‌عنوان پیش‌فرض، تنظیمات نمایش برای لینک‌های عمومی جدید استفاده می‌شوند."
+        )) },
         sectionLabel = "فایلینگ",
         icon = DfIcons.Settings,
         onClose = if (isSubmitting || profileState.busy) null else dismiss,
