@@ -126,30 +126,18 @@ internal fun LinkedListingSelectionBar(
     onChooseChannel: (() -> Unit)? = null,
     isSubmitting: Boolean = false,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = DfThemeColors.surface(),
-        border = BorderStroke(1.dp, DfThemeColors.outlineSubtle()),
-        shadowElevation = 0.dp,
+    ir.divarfiling.mobile.core.design.components.DfSelectionBar(
+        label = "${DateUtils.toPersianDigits(count.toString())} فایل",
+        onCancel = onClear,
+        enabled = !isSubmitting,
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = AppSpacing.xs, vertical = AppSpacing.xxs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onClear, enabled = !isSubmitting, modifier = Modifier.size(48.dp)) {
-                Icon(DfIcons.X, "لغو انتخاب", tint = DfThemeColors.textSecondary())
+        if (onChooseChannel != null) {
+            IconButton(onClick = onChooseChannel, enabled = !isSubmitting) {
+                Icon(DfIcons.Share2, "ارسال به مخاطب")
             }
-            Text("${DateUtils.toPersianDigits(count.toString())} فایل انتخاب شد",
-                style = AppTypography.bodyDescription, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f), color = DfThemeColors.primary())
-            if (onChooseChannel != null) {
-                TextButton(onClick = onChooseChannel, enabled = !isSubmitting) {
-                    Icon(DfIcons.Share2, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Text(if (isSubmitting) "در حال آماده‌سازی…" else "ارسال به مخاطب", modifier = Modifier.padding(start = 4.dp))
-                }
-            } else {
-                LinkedListingShareIcons(targets, "فایل‌های انتخاب‌شده", onShare, onCopy, enabled = !isSubmitting)
-            }
+        } else {
+            LinkedListingShareIcons(targets, "فایل‌های انتخاب‌شده", onShare, onCopy,
+                enabled = !isSubmitting, directActions = false)
         }
     }
 }
