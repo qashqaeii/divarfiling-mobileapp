@@ -73,7 +73,7 @@ fun GeoToolsScreen(
     Scaffold(
         containerColor = DfScreenContainerColor,
         topBar = {
-            DfFeatureHeader("هوشمندی موقعیت", "تحلیل دسترسی و آدرس روی نقشه", onBack)
+            DfFeatureHeader("هوشمندی موقعیت", "تحلیل دسترسی و آدرس روی نقشه", onBack, headerAction = { ir.divarfiling.mobile.feature.crm.components.CrmContextHelp("هوشمندی موقعیت", listOf("انتخاب موقعیت" to "نقطه مورد نظر را روی نقشه مشخص کنید.", "تحلیل دسترسی" to "اطلاعات امکانات اطراف موقعیت را بررسی کنید؛ پوشش داده ممکن است کامل نباشد.")) })
         },
     ) { padding ->
         LazyColumn(
