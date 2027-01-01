@@ -47,6 +47,16 @@ class ContactLinkedListingShareTest {
     }
 
     @Test
+    fun smsTargetUsesOnlyValidatedRecipient() {
+        val valid = ContactLinkedListingShare.targets("+98 912 123 4567", emptyList(), emptyMap())
+        assertEquals("smsto:09121234567", valid.single { it.key == "sms" }.uri)
+        assertFalse(valid.single { it.key == "sms" }.pasteRequired)
+        for (invalid in listOf("0912", "abc09121234567", "02112345678", "")) {
+            assertFalse(ContactLinkedListingShare.targets(invalid, emptyList(), emptyMap()).any { it.key == "sms" })
+        }
+    }
+
+    @Test
     fun portfolioRequestDistinguishesPropertyAndLinkedListingIds() {
         val json = Json.encodeToString(ContactPortfolioShareRequest(listOf(
             ContactPortfolioShareItem("crm", propertyId = 12),
