@@ -685,12 +685,31 @@ private fun ListingDetailContent(
             }
 
             if(section == "overview") {
-            item {
-                ListingSourceHealthBadge(listing.sourceHealth, modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal), detailed = true)
-            }
-
-
-
+                item(key = "overview-specifications") {
+                    ListingSpecsCard(
+                        listing = listing,
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                    )
+                }
+                if (hasLocationInfo || hasCoordinates) {
+                    item(key = "overview-location") {
+                        ListingLocationSection(
+                            listing = listing,
+                            hasCoordinates = hasCoordinates,
+                            onNavigate = onNavigate,
+                            onCopyLink = onCopyLink,
+                            onOpenDivar = onOpenDivar,
+                            modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                        )
+                    }
+                }
+                item(key = "overview-source-health") {
+                    ListingSourceHealthBadge(
+                        listing.sourceHealth,
+                        modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                        detailed = false,
+                    )
+                }
             }
             if(section == "specs") {
             item {
@@ -711,16 +730,6 @@ private fun ListingDetailContent(
             }
 
             if(section == "people") {
-            item {
-                ir.divarfiling.mobile.feature.filing.components.ListingAdvertiserDetail(listing, onAdvertiserAnalysisClick)
-            }
-            item {
-                ListingNotesSection(
-                    meta = listing.meta,
-                    onEdit = onEditNotes,
-                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
-                )
-            }
 
             item {
                 ListingContactsSection(
@@ -743,6 +752,16 @@ private fun ListingDetailContent(
                 )
             }
 
+            item {
+                ir.divarfiling.mobile.feature.filing.components.ListingAdvertiserDetail(listing, onAdvertiserAnalysisClick)
+            }
+            item {
+                ListingNotesSection(
+                    meta = listing.meta,
+                    onEdit = onEditNotes,
+                    modifier = Modifier.padding(horizontal = AppSpacing.screenHorizontal),
+                )
+            }
             }
             if(section == "specs") {
             item {
