@@ -50,6 +50,15 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
                                 DfFeatureFilter(state.kind == kind, { viewModel.chooseKind(kind) }, kind.label, enabled = !state.busy && !state.selecting && !state.templateBusy)
                             }
                         }
+                        if (state.kind == CrmImportKind.PROPERTIES) {
+                            DfFeatureSection("مبدأ اطلاعات")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                DfFeatureFilter(!state.zonkan, { viewModel.chooseSource(false) }, "اکسل استاندارد", enabled = !state.busy && !state.selecting && !state.templateBusy)
+                                DfFeatureFilter(state.zonkan, { viewModel.chooseSource(true) }, "زونکن", enabled = !state.busy && !state.selecting && !state.templateBusy)
+                            }
+                        }
+                        if (state.zonkan) Text("خروجی XLSX زونکن را انتخاب کنید و برگه‌های مورد نظر را مشخص کنید.", style = AppTypography.bodyDescription)
+                        if (!state.zonkan) {
                         Text("از فایل CSV یا XLSX استفاده کنید؛ حداکثر ۲ مگابایت و ۱۰۰۰ ردیف. فایل‌های ملکی در وضعیت پیش‌نویس ثبت می‌شوند.",
                             style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
                         Text("ستون الزامی: " + if (state.kind == CrmImportKind.CONTACTS) "نام" else "عنوان",
@@ -72,6 +81,7 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
                         }, Modifier.fillMaxWidth(), secondary = true,
                             enabled = !state.busy && !state.selecting && !state.templateBusy, loading = state.templateBusy && state.kind == CrmImportKind.PROPERTIES)
                         state.templateMessage?.let { Text(it, style = AppTypography.labelSmall, color = DfThemeColors.success()) }
+                        }
                     }
                 }
             }
@@ -91,8 +101,25 @@ fun CrmImportScreen(onBack: () -> Unit, onContacts: () -> Unit, onProperties: ()
                             Modifier.fillMaxWidth(), enabled = !state.busy && !state.selecting && !state.templateBusy, secondary = true)
                         Text("فایل فقط پس از تأیید شما به سرور فایلینگ ارسال می‌شود. ارسال دوباره همان فایل، همان رسید قبلی را بازمی‌گرداند.",
                             style = AppTypography.bodyDescription, color = DfThemeColors.textSecondary())
+                        if (state.zonkan && state.sheets.isNotEmpty()) {
+                            DfFeatureSection("برگه‌های فایل")
+                            state.sheets.forEach { sheet ->
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    androidx.compose.material3.Checkbox(
+                                        checked = sheet.name in state.selectedSheets,
+                                        onCheckedChange = { viewModel.toggleSheet(sheet.name) },
+                                        enabled = sheet.supported && sheet.eligible > 0 && !state.busy && state.result == null)
+                                    Column(Modifier.weight(1f)) {
+                                        Text(sheet.name, style = AppTypography.labelLarge)
+                                        Text("کل: " + number(sheet.total) + " · قابل ورود: " + number(sheet.eligible) + " · خارج از ورود: " + number(sheet.excluded), style = AppTypography.labelSmall)
+                                        if (!sheet.supported) Text("برگه پشتیبانی نمی‌شود", style = AppTypography.labelSmall)
+                                    }
+                                }
+                            }
+                            Text("برگه‌های انتخاب‌شده: " + number(state.selectedSheets.size), style = AppTypography.labelLarge)
+                        }
                         DfFeatureAction("تأیید و شروع ورود", { confirm = true }, Modifier.fillMaxWidth(),
-                            enabled = state.uri != null && !state.busy && !state.selecting && !state.templateBusy && state.result == null, loading = state.busy)
+                            enabled = state.uri != null && !state.busy && !state.selecting && !state.templateBusy && state.result == null && (!state.zonkan || state.selectedSheets.isNotEmpty()), loading = state.busy)
                         if (state.busy || state.selecting) {
                             LinearProgressIndicator(Modifier.fillMaxWidth())
                             Text(if (state.selecting) "در حال بررسی فایل…" else "در حال ورود اطلاعات؛ لطفاً منتظر بمانید.",
